@@ -5,7 +5,8 @@ import { Studio, TYPES, isSource } from './studio.js';
 import { FACES, FAMILIES } from '../../devices/faces.js';
 import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
-import { meterPainter, trackLevel, ledColor } from '../../devices/painters.js';
+import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
+import { PHENOMENA, watchPhenomena } from './phenomena.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 
 const $ = id => document.getElementById(id);
@@ -95,6 +96,23 @@ function junk(rows) {
   const used = [];
   for (const o of studio.inst.values()) used.push(boxOf(o));
   const free = (x, y, w = 1, h = 1) => x + w <= COLS && !used.some(b => overlaps({ x, y, w, h }, b));
+  // souvenirs: one sticker per discovered phenomenon, each in a free spot of its own
+  for (const ph of PHENOMENA.filter(ph => found?.[ph.id])) {
+    for (let k = 0; k < 400; k++) {
+      const x = Math.floor(seed(ph.id, k) * (COLS - 3)), y = Math.floor(seed(ph.id, k + 999) * rows);
+      if (!free(x, y, 3, 1)) continue;
+      const el = document.createElement('i');
+      el.className = 'junk sticker souvenir' + (ph.id === fresh ? ' fresh' : '');
+      el.textContent = '★ ' + ph.tag;
+      el.title = ph.name;
+      el.style.setProperty('--c', ph.color);
+      el.style.setProperty('--r', ((seed(ph.id, 5) - 0.5) * 16).toFixed(1) + 'deg');
+      Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 7 + 'px' });
+      used.push({ x, y, w: 3, h: 1 });
+      caseEl.append(el);
+      break;
+    }
+  }
   let n = 0;
   for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
     if (!free(x, y) || n > 18) continue;
@@ -381,9 +399,49 @@ const DB4 = {
 $('preset-db4').addEventListener('click', () => { load(DB4); say('rack', 'DB-4 loaded'); });
 $('preset-empty').addEventListener('click', () => { load({ devices: [], channels: [] }); say('rack', 'empty'); });
 
+// ---------- discoveries ----------
+let found = null, fresh = null;
+const logList = $('loglist'), logEl = $('log'), toast = $('toast');
+const when = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function renderLog() {
+  const n = Object.keys(found).length;
+  $('logcount').textContent = `${n}/${PHENOMENA.length}`;
+  $('logkey').setAttribute('aria-pressed', n > 0);
+  logList.innerHTML = PHENOMENA.map((ph, i) => found[ph.id]
+    ? `<li class="got" style="--c:${ph.color}"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="tag">★ ${ph.tag}</span><b>${ph.name}</b><small class="jp">${ph.jp}</small><p>${ph.lore}</p><time>${when(found[ph.id].at)}</time></li>`
+    : `<li class="unknown"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="tag">???</span><b>unknown</b><p>hint: ${ph.hint}</p></li>`).join('');
+}
+const toggleLog = (show = logEl.hidden) => { logEl.hidden = !show; };
+$('logkey').addEventListener('click', () => toggleLog());
+logEl.addEventListener('click', e => { if (e.target === logEl) toggleLog(false); });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !logEl.hidden) { toggleLog(false); e.stopImmediatePropagation(); } }, true);
+let toastTimer, queue = [];
+// one moment at a time: finds that land together wait their turn
+function discover(ph) {
+  queue.push(ph);
+  if (queue.length === 1) moment(ph);
+}
+function moment(ph) {
+  fresh = ph.id;
+  celebrate();
+  say('discovery!', ph.name, 4000);
+  toast.innerHTML = `<span class="kicker">new phenomenon · ${PHENOMENA.indexOf(ph) + 1}/${PHENOMENA.length}</span><b>${ph.name}</b> <small class="jp">${ph.jp}</small><p>${ph.lore}</p>`;
+  toast.style.setProperty('--c', ph.color);
+  toast.hidden = false;
+  toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
+  setTimeout(() => { queue.shift(); if (queue.length) moment(queue[0]); }, 4500);
+  caseEl.classList.remove('eureka'); void caseEl.offsetWidth; caseEl.classList.add('eureka');
+  renderLog();
+  layoutAll();
+}
+found = watchPhenomena(studio, discover);
+renderLog();
+
 renderBrowser();
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));
   if (saved?.devices) { load(saved); say('studio', 'rack restored'); } else load(DB4);
 } catch { load(DB4); }
-window.studio = { studio, select, load, DB4 };
+window.studio = { studio, select, load, DB4, discover };

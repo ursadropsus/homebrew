@@ -394,24 +394,33 @@ export function leadPainter(p, playing) {
 }
 
 // ---------- voice cards: a creature that sings with its voice, and an LED ladder ----------
+// a shared moment of joy (a discovery): every creature cheers for a few seconds
+let cheerUntil = 0;
+export const celebrate = (ms = 3500) => { cheerUntil = performance.now() + ms; };
+const cheering = now => now < cheerUntil;
+
 export const VOICE_LOOK = [['cat', '#ff9a6b'], ['bunny', '#7fa2ff'], ['alien', '#5fe0a0'], ['star', '#ffd23f']];
 
 export function creaturePainter(p, [kind, body], level) {
   const spr = CREATURES[kind];
   return (cx, w, h, u, now, c) => {
     const on = p.on.value, lv = level(), t = now / 1000;
-    const awake = on && lv > 0.05, hop = awake ? Math.round(Math.abs(Math.sin(t * (2 + p.pitch.norm * 6))) * lv * 3) : 0;
+    const cheer = cheering(now), awake = (on && lv > 0.05) || cheer;
+    const hop = cheer ? Math.round(Math.abs(Math.sin(t * 9)) * 3) : awake ? Math.round(Math.abs(Math.sin(t * (2 + p.pitch.norm * 6))) * lv * 3) : 0;
     // as big as the window allows, on the left; the voice's note on the right
     const s = Math.max(1, Math.min(Math.floor((h - 3) / spr.length), Math.floor(w * 0.45 / spr[0].length)));
     const x0 = 3, y0 = h - spr.length * s - 1 - hop * s;
     const note = fmt.note(p.pitch.value).split(' ')[0];
     pixelText(cx, note, w - 2, 3, h >= 20 ? 2 : 1, on ? '#fff3e0' : c.dim, 'right');
-    const pal = { ...PAL, B: body, e: awake ? '#1a1a22' : body, q: awake && lv > 0.35 ? '#ff4f7b' : '#1a1a22' };
+    const pal = { ...PAL, B: body, e: awake ? '#1a1a22' : body, q: cheer || (awake && lv > 0.35) ? '#ff4f7b' : '#1a1a22' };
     cx.globalAlpha = on ? 1 : 0.45;
     drawSprite(cx, spr, x0, y0, s, pal);
     if (!awake) {                                         // closed eyes: a line where the eyes were
       spr.forEach((row, r) => [...row].forEach((ch, k) => { if (ch === 'e') { cx.fillStyle = '#1a1a22'; cx.fillRect(x0 + (k - 1) * s, y0 + r * s + Math.floor(s / 2), 2 * s, Math.max(1, s / 2)); } }));
       pixelText(cx, 'z', x0 + spr[0].length * s + 2 + Math.round((t % 2) * 2), Math.max(0, y0 - Math.round((t % 2) * 3)), 1, c.dim);
+    } else if (cheer) {                                   // a discovery: hearts and a bounce
+      pixelText(cx, '♥', x0 + spr[0].length * s + 2, Math.max(0, y0 - Math.round((t * 4) % 4)), 1, '#ff4f7b');
+      pixelText(cx, '!', x0 + spr[0].length * s + 7, Math.max(0, y0 + 1), 1, '#ffd23f');
     } else if (lv > 0.5) {                                // little notes when it's really singing
       pixelText(cx, '♪', x0 + spr[0].length * s + 2, Math.max(0, y0 + 2 - Math.round((t * 3) % 3) * 2), 1, body);
     }

@@ -106,7 +106,21 @@ The first prototype already sounds good; what's missing is the feel and the dept
         (overlapped devices get pushed down), click selects, del removes, autosave
   - [x] Mixer: a channel per source (level, pan, mute, send to the space bus), effects insert on
         the selected channel or bus, space bus (wet-only NEBULA), master with inserts + meter
-  - [ ] Device browser design (waiting on the gamification ideas: unlocks, collecting, naming?)
+  - [ ] Device browser → hardware shop (gamification slice 2: session Bits, sandbox switch)
+
+### Gamification: the rack as a habitat of embodied entities (agreed 2026-12-17)
+Each module is a bespoke apparatus embodying an entity (a MoMoo synth-goblin, a Reverb-Ghost from
+Oooloo IX); the player brings them into co-existence. Never judge musical quality: reward first-time,
+programmatic discoveries. Blend of playground + laboratory; challenges optional; sandbox always on hand.
+- [x] Slice 1: discovery engine (`instruments/studio/phenomena.js`): 12 phenomena checked over params
+      + routing, held a few seconds while running; a find = display + toast + light sweep + creatures
+      cheer + a souvenir sticker in the rack; catalogue overlay (found lore / unknown hints), persistent
+- [ ] Slice 2: session Bits earned by discoveries, browser becomes a hardware shop (prices, UNKNOWN
+      hardware, a small random starting machine), sandbox switch; catalogue + racks persist, economy resets
+- [ ] Slice 3: an inhabitant in every apparatus (name, home planet, spec line, likes/dislikes)
+- [ ] Later: visitors with loose requests (combinations of detectors), compatibility qualities between
+      entity families, mutation dial, power budget per machine, combinatorial discoveries (only once
+      the loop proves fun)
   - [ ] Structural undo (add/remove/move), named rack saves, recording, help card
   - [ ] Drag devices from the browser into a spot; reorder effects in a chain
 - [ ] Flip to the back panel and patch cables between devices

@@ -48,7 +48,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   autosave in `homebrew.studio.current`). Device panels come from `devices/faces.js` (size in
   30 px cells per family + markup + screen wiring); screens from `devices/painters.js`, looks from
   `devices/devices.css`, nameplates from `devices/dress.js`. Removing a device unplugs it (cables
-  fade), disposes it after the fade and `undefine`s its params.
+  fade), disposes it after the fade and `undefine`s its params. Phenomena (`phenomena.js`) are pure
+  checks over a rack snapshot; found ones persist in `homebrew.discoveries`. Never score taste.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
 

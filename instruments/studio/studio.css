@@ -126,3 +126,45 @@ body.studio {
 .mixer .busses { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
 .mixer .master .ctl hb-knob { --d: 44px; }
 .mixer .master hb-screen.meter { width: 34px; height: 70px; grid-row: span 2; }
+
+/* ---------- discoveries ---------- */
+.bar .log { gap: 8px; }
+.bar .log b { font: 800 11px var(--mono); letter-spacing: .06em; }
+.junk.sticker.souvenir {
+  font-size: 9px; padding: 4px 8px; transform: rotate(var(--r, 0deg));
+  background: linear-gradient(135deg, color-mix(in oklab, var(--c), #fff 45%), var(--c) 55%, color-mix(in oklab, var(--c), #ffd23f 30%));
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .6), inset 0 0 0 1.5px rgba(255, 255, 255, .7);
+}
+.junk.sticker.souvenir.fresh { animation: hb-stick .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes hb-stick { from { transform: rotate(var(--r)) scale(2.6); opacity: 0; } }
+/* a sweep of light across the rack when something is discovered */
+.case.eureka::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 60; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .22) 48%, rgba(255, 240, 200, .35) 50%, transparent 62%) -100% 0 / 200% 100% no-repeat;
+  animation: hb-sweep 1.4s ease-out both;
+}
+@keyframes hb-sweep { to { background-position: 200% 0; opacity: 0; } }
+.rackwrap { position: relative; }
+.toast {
+  position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 90; max-width: 520px;
+  padding: 12px 18px 12px 16px; border-radius: 12px; color: #1a1a22;
+  background: linear-gradient(180deg, #fffdf6, #f1ebdd); border-left: 8px solid var(--c, #ffd23f);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 40px color-mix(in oklab, var(--c, #ffd23f), transparent 50%);
+}
+.toast.show { animation: hb-toast .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes hb-toast { from { transform: translate(-50%, 30px) scale(.9); opacity: 0; } }
+.toast .kicker { display: block; font: 700 9px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #8a8579; }
+.toast b { font: 800 18px var(--sans); }
+.toast .jp, .catalogue .jp { font: 600 11px "Yu Gothic UI", "Meiryo", sans-serif; opacity: .6; }
+.toast p { margin: 4px 0 0; font: 500 12px/1.45 var(--sans); }
+.catalogue { width: min(760px, 90vw); max-height: 80vh; overflow-y: auto; }
+.catalogue h2 small { font: 600 12px "Yu Gothic UI", "Meiryo", sans-serif; opacity: .5; margin-left: 8px; }
+.catalogue ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.catalogue li { display: grid; grid-template-columns: auto auto 1fr auto; gap: 2px 8px; align-items: baseline; padding: 9px 12px; border-radius: 9px; background: #f3efe6; }
+.catalogue li p { grid-column: 1 / -1; margin: 2px 0 0; font: 500 12px/1.4 var(--sans); color: #3a3a37; }
+.catalogue li .no { font: 600 10px var(--mono); color: #9a958a; }
+.catalogue li .tag { font: 800 9px var(--mono); padding: 2px 6px; border-radius: 4px; background: var(--c, #ddd); }
+.catalogue li time { font: 600 10px var(--mono); color: #9a958a; }
+.catalogue li.unknown { background: #e9e5db; color: #8a8579; }
+.catalogue li.unknown .tag { background: #d6d1c4; }
+.catalogue li.unknown p { color: #8a8579; font-style: italic; }

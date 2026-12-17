@@ -13,6 +13,7 @@
   <button class="key" id="power" aria-pressed="false"><span class="led"></span><span>start</span><kbd>space</kbd></button>
   <hb-knob param="key" size="s" color="orange"></hb-knob>
   <hb-display id="display"></hb-display>
+  <button class="key log" id="logkey" title="phenomena you have discovered"><span class="led"></span><span>phenomena</span><b id="logcount">0/0</b></button>
   <div class="presets">
     <span class="caption">rack</span>
     <button class="key" id="preset-db4">DB-4</button>
@@ -24,7 +25,16 @@
 
 <main class="rackwrap" id="rackwrap">
   <div class="case rack" id="case"></div>
+  <div class="toast" id="toast" hidden></div>
 </main>
+
+<div class="overlay" id="log" hidden>
+  <div class="card catalogue" role="dialog" aria-label="phenomena catalogue">
+    <h2>Phenomena <small>現象カタログ</small></h2>
+    <div class="caption">things the machine has noticed you doing · esc to close</div>
+    <ol id="loglist"></ol>
+  </div>
+</div>
 
 <aside class="mixer rack" id="mixer" aria-label="mixer"></aside>
 
