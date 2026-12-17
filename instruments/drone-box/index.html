@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>DB-4 drone box</title>
 <link rel="stylesheet" href="../../kit/kit.css">
+<link rel="stylesheet" href="../../devices/devices.css">
 <style>
   .panel { width: 1600px; display: flex; flex-direction: column; gap: 26px; }
   .flex { display: flex; gap: 18px; }
@@ -57,58 +58,6 @@
   .space #tail { width: 250px; height: 104px; }
   #meter { width: 34px; height: 104px; }
 
-  /* ---------- device themes: each module is its own little machine ---------- */
-  [data-theme="brain"]  { --plate: #f6f1e7; --glow: #ff8fc7; }
-  [data-theme="blip1"]  { --plate: #ffd9c9; --glow: #ff7a3d; }
-  [data-theme="blip2"]  { --plate: #d6defe; --glow: #5b8cff; }
-  [data-theme="blip3"]  { --plate: #cbefdc; --glow: #2fd08a; }
-  [data-theme="blip4"]  { --plate: #fbeab3; --glow: #ffc21a; }
-  [data-theme="puff"]   { --plate: #e6dcfb; --glow: #b48cff; --oled-acc: #ffb347; }
-  [data-theme="mega"]   { --plate: #fbfbf8; --glow: #ff6fb8; }
-  [data-theme="wobble"] { --plate: #cdeef0; --glow: #2fd3e0; }
-  [data-theme="zap"]    { --plate: #ffcadd; --glow: #ff4f9a; --oled-acc: #ff6fae; --oled-alt: #6fe3ff; }
-  [data-theme="sprout"] { --plate: #e2f1bf; --glow: #7fdc2f; --oled-acc: #3fd28b; }
-  [data-theme="melody"] { --plate: #cfe8fb; --glow: #4fb3ff; --oled-acc: #ffd23f; }
-  [data-theme="pip"]    { --plate: #c9cc9a; --glow: #3fff6a; --oled-fg: #b6ffb0; --oled-acc: #3fff6a; }
-  [data-theme="nebula"] {
-    --plate: #262a55; --glow: #8f8aff; --ink: #f3f0ff; --muted: #aaa7dc; --rule: rgba(255, 255, 255, .2); --oled-acc: #ff8fc7;
-  }
-  /* surface material per family */
-  [data-theme="brain"] { --tex: var(--tex-brushed); }
-  [data-theme^="blip"] { --tex: var(--tex-gloss), var(--tex-powder); }
-  [data-theme="puff"] { --tex: var(--tex-brushed); }
-  [data-theme="mega"] { --tex: var(--tex-gloss); }
-  [data-theme="nebula"] { --tex: var(--tex-powder); }
-  [data-theme="pip"] { --tex: var(--tex-crinkle); }
-  [data-theme="wobble"] { --tex: var(--tex-powder); }
-  [data-theme="zap"] { --tex: var(--tex-gloss), var(--tex-powder); }
-  [data-theme="sprout"] { --tex: var(--tex-ribbed), var(--tex-powder); }
-  [data-theme="melody"] { --tex: var(--tex-gloss), var(--tex-brushed); }
-  /* LED backing glass per family */
-  [data-theme^="blip"] { --led-back: #16141c; }
-  [data-theme="puff"] { --led-back: #06201f; --led-gap: #021010; }
-  [data-theme="nebula"] { --led-back: #0e1030; --led-gap: #05061a; }
-  [data-theme="zap"] { --led-back: #23101c; --led-gap: #0d050a; }
-  [data-theme="sprout"] { --led-back: #0c1a0c; --led-gap: #040a04; }
-  [data-theme="pip"] { --led-back: #0c1a0c; --led-gap: #030803; }
-  [data-theme="mega"] { --led-back: #1a1720; }
-  [data-theme="melody"] { --led-back: #0e1828; --led-gap: #050a12; }
-  /* starry faceplate */
-  [data-theme="nebula"]::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .8;
-    background:
-      radial-gradient(1.5px 1.5px at 12% 30%, #fff, transparent), radial-gradient(1px 1px at 30% 80%, #fff, transparent),
-      radial-gradient(1.5px 1.5px at 55% 18%, #ffd23f, transparent), radial-gradient(1px 1px at 72% 70%, #fff, transparent),
-      radial-gradient(1.5px 1.5px at 88% 40%, #ff8fc7, transparent), radial-gradient(1px 1px at 46% 55%, #fff, transparent),
-      radial-gradient(1px 1px at 95% 85%, #6fe3ff, transparent), radial-gradient(1px 1px at 5% 75%, #fff, transparent);
-  }
-  [data-theme="nebula"] hb-knob .track { stroke: rgba(255, 255, 255, .14); }
-  /* rainbow badge stripe on the macro device */
-  [data-theme="mega"]::before {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 0 0 12px 12px;
-    background: linear-gradient(90deg, #ff8fc7, #ffd23f, #3fd28b, #6fe3ff, #c48cff);
-  }
-  /* PIP-OUT: chunky military-toy vibe */
   [data-theme="pip"] #meter { border: 3px solid #5d6040; }
   .card h2 { margin: 0 0 4px; font-size: 20px; }
   .card .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 36px; margin-top: 14px; }
