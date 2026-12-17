@@ -97,8 +97,9 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] Ribbon: scale zones or free slide, vibrato from vertical position, glide, hold
 - [ ] Simple step sequencer / arpeggiator for the lead
 
-### 4. A rack of devices (the Reason idea)
-- [ ] Devices as self-contained modules sharing the control kit
+### 4. A rack of devices (the Reason idea, but chaotic) — see "Modular rack plan" below
+- [ ] Devices as self-contained, multi-instance modules sharing the control kit
+- [ ] Studio page: device browser, chaotic rack, mixer + master; DB-4 becomes a rack preset
 - [ ] Flip to the back panel and patch cables between devices
 - [ ] Modulation sources (LFOs, random/sample-and-hold, envelope follower) patchable anywhere
 
@@ -109,13 +110,63 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [ ] Preset files: export/import JSON, factory preset bank
 - [ ] Installable/offline (PWA)
 
-## Next up (agreed 2026-12-17)
-1. Modulation: shared slow movers (sine/tri/smooth random/ramp, down to minutes per
+## Modular rack plan (agreed 2026-12-17)
+
+**Look: Reason's scrolling rack, without Reason's standard.** Size is part of identity:
+each *family* shares a form factor (like Pocket Operators vs OP-1 vs TP-7), but families
+differ. The rack looks like things were thrown together: dead space exposing steel rails
+and screw holes underneath, blank plates, modules not quite lining up.
+- A coarse hidden grid (rail units across, rack units down) so placement snaps, but
+  families pick odd sizes; each module gets a tiny seeded tilt/offset (never touching
+  hit-testing) so the seams aren't perfect.
+- Empty cells show the pseudo-rack: steel strips, holes, a stray screw, cable ties,
+  the odd sticker. New modules drop into the first space they fit (Tetris gravity);
+  drag to rearrange. The back panel mirrors the front, with cables in an overlay.
+- Family form factors (first guess): voices = tall narrow cards; instruments = big
+  slabs; effects = mid-size lab units; modulators = small pocket boxes; mixer/master =
+  wide low strips; utilities = tiny blocks.
+- At 1080p: device browser left (~280 px), rack centre (~1100 px, scrolls), mixer and
+  master right (~450 px).
+
+**Plumbing (invisible, the real work).**
+- Devices as classes with per-instance params (`blip#2.pitch`), so copies run side by
+  side with different settings.
+- Typed ports: stereo audio, notes/gates, modulation (CV), clock. CV is native Web
+  Audio: an audio-rate signal connected straight into an AudioParam.
+- Graph manager: connect/disconnect/auto-route with click-free changes.
+- Save format v2 = the rack (devices, positions, cables, params), with a converter that
+  loads today's DB-4 slots.
+- Screens sleep when off-screen or idle (one DB-4 already costs ~6.6 ms/frame).
+
+**Categories and gaps** (what exists → what's missing, most useful first):
+- Instruments: drone voices, lead, textures → drums, poly pad, sampler/granular (drop in
+  a WAV), plucked/physical, FM/wavetable.
+- Players: keyboard, ribbon → step sequencer, arpeggiator, chords, Euclidean, generative.
+- Modulators: macros → LFO, envelope, random/S&H, envelope follower, mod sequencer.
+- Effects: filter, ensemble, reverb, echo, shimmer, 7 ZAP FX → drive, EQ, compressor,
+  synced delay, freeze/granular, pitch shifter.
+- Mixing/mastering: hidden inside DB-4 → mixer (level/pan/sends/mute/solo), send/return
+  buses, master (EQ, limiter, loudness), recorder as a device.
+- Utilities: meter → clock/transport (foundational: nothing can sync without it),
+  splitter/merger, attenuator, scope, tuner.
+
+**Phases.**
+1. Fix knob-drag lag (cheap glow layers), then split DB-4 into device classes + ports +
+   save v2. DB-4 must look and sound identical afterwards.
+2. Studio page (DB-4 stays frozen and playable): chaotic rack layout, browser, add/remove/
+   drag, auto-routing, mixer + master, rack save/load; DB-4 as a rack preset.
+3. Back panel + cables; first modulators (LFO, envelope, random) — absorbs "Modulation".
+4. Clock/transport, then step sequencer and arpeggiator.
+5. New devices a few at a time (drums or sampler first).
+
+## Earlier ideas still wanted (fold into the phases above)
+1. Modulation (phase 3): shared slow movers (sine/tri/smooth random/ramp, down to minutes per
    cycle); hold a mover key + drag any knob to set its sweep; knob rings show range and
    a live moving dot. Needs base vs modulated value in the param registry. Replaces the
    hard-wired breath LFO.
-2. Voice editor: select a voice, a shared edit section shows deep params (wave morph,
+2. Voice editor (with the voice device): select a voice, a shared edit section shows deep params (wave morph,
    harmonics/brightness, detune, octave/sub, swell time, per-voice filter, drive).
 
 ## Open questions
-- One deep instrument first, or start the rack idea early?
+- ~~One deep instrument first, or start the rack idea early?~~ Rack first (see plan).
+- Mixer on the right at 1080p, or a second rack column? (leaning mixer)
