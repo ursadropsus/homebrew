@@ -40,17 +40,30 @@ VOICE_DEFAULTS.forEach((d, i) => {
 add({ id: 'spread', label: 'spread', min: 0, max: 40, default: 9, fmt: v => v.toFixed(1) + ' ct' });
 add({ id: 'drift', label: 'drift', min: 0, max: 1, default: 0.5, fmt: fmt.pct });
 add({ id: 'width', label: 'width', min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+// colour: string-machine ensemble chorus, and an airy noise layer
+add({ id: 'ensemble', label: 'ensemble', min: 0, max: 1, default: 0.35, fmt: fmt.pct });
+add({ id: 'air', label: 'air', min: 0, max: 1, default: 0, fmt: fmt.pct });
 // filter + breathing LFO
 add({ id: 'cutoff', label: 'cutoff', min: 80, max: 10240, curve: 'log', default: 900, fmt: fmt.hz });
 add({ id: 'res', label: 'reso', min: 0.5, max: 18, default: 5, fmt: fmt.num(1) });
+add({ id: 'fmode', label: 'mode', options: ['lowpass', 'bandpass', 'highpass'], default: 0,
+      fmt: v => ['lp', 'bp', 'hp'][v], detail() { return this.option; } });
 add({ id: 'breath', label: 'breath', min: 0.01, max: 1.28, curve: 'log', default: 0.07,
       fmt: v => (v < 1 ? (1 / v).toFixed(1) + ' s' : v.toFixed(2) + ' Hz') });
 add({ id: 'depth', label: 'depth', min: 0, max: 1, default: 0.55, fmt: fmt.pct });
 // space
 add({ id: 'reverb', label: 'reverb', min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+add({ id: 'decay', label: 'decay', min: 1.5, max: 20, curve: 'log', default: 7, fmt: v => v.toFixed(1) + ' s' });
+// octave-up pitch shift fed back through the reverb: the tail rises into a halo
+add({ id: 'shimmer', label: 'shimmer', min: 0, max: 1, default: 0.2, fmt: fmt.pct });
 add({ id: 'echo', label: 'echo', min: 0, max: 0.8, default: 0.25, fmt: fmt.pct });
 add({ id: 'time', label: 'time', min: 0.08, max: 1.6, curve: 'log', default: 0.62, fmt: fmt.sec });
+// out: tilt EQ pivots around ~1 kHz, dark ↔ bright
+add({ id: 'tone', label: 'tone', min: -1, max: 1, bipolar: true, default: 0,
+      fmt: v => (v > 0 ? 'bright ' : v < 0 ? 'dark ' : '') + Math.round(Math.abs(v) * 100) + '%' });
 add({ id: 'volume', label: 'volume', min: 0, max: 1, default: 0.75, fmt: fmt.pct });
+// what kind of sound Surprise reaches for
+add({ id: 'mood', label: 'mood', options: ['dark', 'warm', 'bright', 'space'], default: 2 });
 // lead
 add({ id: 'lead.scale', label: 'scale', options: Object.keys(SCALES), default: 1 });
 add({ id: 'lead.oct', label: 'octave', min: -2, max: 2, step: 1, bipolar: true, default: 0,
@@ -63,4 +76,4 @@ add({ id: 'lead.level', label: 'level', min: 0, max: 1, default: 0.6, fmt: fmt.p
 add({ id: 'lead.hold', label: 'hold', options: ['off', 'on'], default: 0 });
 
 // not saved in memory slots (performance state, not sound)
-export const VOLATILE = ['lead.hold'];
+export const VOLATILE = ['lead.hold', 'mood'];

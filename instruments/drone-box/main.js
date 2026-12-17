@@ -1,5 +1,5 @@
 // DB-4 drone box: wires the panel, computer keyboard, ribbon and memory to the engine.
-import { mountKit, fitPanel, fmt, snapshot, restore } from '../../kit/kit.js';
+import { mountKit, fitPanel, fmt, snapshot, restore, allParams } from '../../kit/kit.js';
 import { P, SCALES, VOLATILE } from './params.js';
 import { Engine } from './engine.js';
 
@@ -15,7 +15,11 @@ async function setPower(on) {
   if (on) {
     await engine.start();
     display.analyser = engine.analyser;
-  } else engine.stop();
+  } else {
+    engine.stop();
+    // keep recording through the fade-out, then finish the file
+    if (engine.recorder?.recording) setTimeout(() => engine.recorder.recording && toggleRec(), 700);
+  }
   $('power').setAttribute('aria-pressed', on);
   $('power').firstChild.nextSibling.textContent = on ? 'stop' : 'start';
 }
@@ -122,29 +126,91 @@ document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click'
     disarm();
     renderSlots();
   } else if (s[n]) {
+    // slots saved before newer params existed: those fall back to their defaults
+    allParams().forEach(p => !VOLATILE.includes(p.id) && p.reset());
     restore(s[n]);
     display.show('loaded', `slot ${n}`);
   } else display.show(`slot ${n}`, 'empty');
 }));
 renderSlots();
 
-// ---------- surprise ----------
-const CHORDS = [[1, 1.5, 2, 3], [1, 1.25, 1.5, 2], [1, 1.2, 1.5, 1.8], [1, 4 / 3, 2, 8 / 3], [1, 1.125, 1.5, 2.25]];
+// ---------- surprise, by mood ----------
+// [lo, hi] = random range; lists = pick one. Chords are frequency ratios against the root.
+const MOODS = {
+  dark: {
+    root: [36, 65], waves: [0, 1, 2, 2], fmode: [0],
+    chords: [[1, 1.5, 2, 3], [1, 1.2, 1.5, 1.8], [1, 4 / 3, 2, 8 / 3], [1, 1.2, 1.5, 2.4]],
+    cutoff: [250, 1400], res: [2, 11], breath: [0.02, 0.2], depth: [0.2, 0.9], spread: [2, 22], drift: [0.3, 0.9],
+    ensemble: [0, 0.4], air: [0, 0.08], reverb: [0.4, 0.8], decay: [4, 9], shimmer: [0, 0.08],
+    echo: [0, 0.5], time: [0.3, 1], tone: [-0.6, -0.1],
+  },
+  warm: {
+    root: [45, 90], waves: [0, 1, 1, 2], fmode: [0],
+    chords: [[1, 1.5, 2, 2.5], [1, 1.25, 1.5, 2], [1, 1.125, 1.5, 2.25], [1, 1.5, 2, 3]],
+    cutoff: [600, 2500], res: [1, 5], breath: [0.02, 0.12], depth: [0.2, 0.6], spread: [3, 14], drift: [0.2, 0.6],
+    ensemble: [0.3, 0.7], air: [0, 0.2], reverb: [0.5, 0.85], decay: [6, 12], shimmer: [0.05, 0.3],
+    echo: [0.1, 0.45], time: [0.4, 1.1], tone: [-0.2, 0.3],
+  },
+  bright: {
+    root: [65, 150], waves: [0, 0, 1, 1], fmode: [0],
+    chords: [[1, 1.25, 1.5, 1.875], [1, 1.125, 1.5, 2], [1, 1.5, 2, 2.5], [1, 1.25, 1.5, 2.25], [1, 1.5, 1.875, 2.25]],
+    cutoff: [2500, 8000], res: [0.7, 3], breath: [0.015, 0.06], depth: [0.1, 0.35], spread: [3, 12], drift: [0.1, 0.4],
+    ensemble: [0.4, 0.8], air: [0.1, 0.4], reverb: [0.65, 0.95], decay: [9, 18], shimmer: [0.3, 0.65],
+    echo: [0.1, 0.4], time: [0.4, 1.2], tone: [0.2, 0.6],
+  },
+  space: {
+    root: [50, 120], waves: [0, 1, 1, 3], fmode: [0, 1, 1],
+    chords: [[1, 1.5, 2, 3], [1, 1.125, 1.5, 1.6875], [1, 4 / 3, 16 / 9, 2.37], [1, 2, 3, 5]],
+    cutoff: [700, 3500], res: [1, 4], breath: [0.012, 0.05], depth: [0.4, 0.85], spread: [8, 25], drift: [0.3, 0.7],
+    ensemble: [0.5, 0.9], air: [0.2, 0.55], reverb: [0.75, 1], decay: [12, 20], shimmer: [0.45, 0.8],
+    echo: [0.3, 0.6], time: [0.6, 1.4], tone: [0.1, 0.5],
+  },
+};
 const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(Math.random() * a.length) | 0];
 $('surprise').addEventListener('click', () => {
-  const root = rnd(40, 80), chord = CHORDS[(Math.random() * CHORDS.length) | 0];
+  const m = MOODS[P.mood.option], chord = pick(m.chords);
+  // root snapped to a real note (A440), so the lead and anything you play along with stay in tune
+  const root = 440 * 2 ** (Math.round(12 * Math.log2(rnd(...m.root) / 440)) / 12);
   chord.forEach((r, i) => {
     const n = i + 1;
     P[`v${n}.pitch`].set(root * r * (1 + (Math.random() - 0.5) * 0.01));
     P[`v${n}.on`].set(i < 2 || Math.random() > 0.35 ? 1 : 0);
-    P[`v${n}.level`].set(rnd(0.35, 0.75));
-    P[`v${n}.wave`].set((Math.random() * 3) | 0);
+    P[`v${n}.level`].set(rnd(0.35, 0.75) * (1 - i * 0.1)); // upper voices a little quieter
+    P[`v${n}.wave`].set(pick(m.waves));
   });
-  P.spread.set(rnd(2, 22)); P.drift.set(rnd(0.2, 0.9)); P.cutoff.set(rnd(300, 2800));
-  P.res.set(rnd(1, 11)); P.breath.set(rnd(0.02, 0.22)); P.depth.set(rnd(0.2, 0.9));
-  P.reverb.set(rnd(0.35, 0.95)); P.echo.set(rnd(0, 0.5));
-  display.show('surprise', fmt.note(P['v1.pitch'].value) + ' drone');
+  P.fmode.set(pick(m.fmode));
+  for (const [k, v] of Object.entries(m)) if (P[k] && k !== 'fmode') P[k].set(rnd(...v));
+  display.show(`surprise · ${P.mood.option}`, fmt.note(root) + ' drone');
 });
+
+// ---------- record to WAV ----------
+const rec = $('rec');
+let recTimer;
+async function toggleRec() {
+  if (!engine.running && !engine.recorder?.recording) return needPower();
+  const r = engine.recorder;
+  if (!r.recording) {
+    r.start();
+    rec.setAttribute('aria-pressed', 'true');
+    recTimer = setInterval(() => {
+      const s = r.seconds | 0;
+      display.badge = `● REC ${String((s / 60) | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }, 250);
+    return;
+  }
+  clearInterval(recTimer);
+  display.badge = null;
+  rec.setAttribute('aria-pressed', 'false');
+  const blob = await r.stop();
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `db4-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.wav`;
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  display.show('saved', name, null, 3000);
+}
+rec.addEventListener('click', toggleRec);
 
 // handle for poking at it from the devtools console
 window.db4 = { engine, P };

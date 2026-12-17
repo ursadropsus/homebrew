@@ -38,7 +38,19 @@ class Display extends HTMLElement {
     this.dim = css.getPropertyValue('--oled-dim').trim() || '#555';
   }
 
+  // `badge` (e.g. '● REC 00:12') sits in the top-right corner over everything
   draw() {
+    this.drawMain();
+    if (!this.badge) return;
+    const { cv, cx } = this, u = cv.height / 100;
+    cx.font = `700 ${13 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
+    cx.textAlign = 'right';
+    cx.fillStyle = performance.now() % 1000 < 600 ? '#ff3b30' : '#7a1d18';
+    cx.fillText(this.badge, cv.width - 8 * u, 18 * u);
+    cx.textAlign = 'left';
+  }
+
+  drawMain() {
     const { cv, cx, fg, acc, dim } = this, w = cv.width, h = cv.height, u = h / 100;
     const now = performance.now();
     const dragging = document.querySelector('hb-knob.active');

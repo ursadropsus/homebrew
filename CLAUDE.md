@@ -16,7 +16,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
 ## Layout
 - `kit/` shared building blocks: `params.js` (parameter registry), `knob.js`,
   `display.js`, `kit.css` (design tokens + panel styling), `kit.js` (mount + fit),
-  `ribbon.js` (mouse-played strip).
+  `ribbon.js` (mouse-played strip), `recorder.js` (WAV capture),
+  `worklets/` (AudioWorklet processors: pitch shifter, recorder).
 - `instruments/<name>/` real instruments: `params.js` (declarations), `engine.js`
   (audio, no DOM), `main.js` (wiring: keyboard, memory), `index.html` (panel).
   `window.db4` exposes engine + params for console debugging.
@@ -40,4 +41,6 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - Every parameter is declared once in the registry; UI and engine subscribe to it.
 - Respect `prefers-reduced-motion`; controls must work with mouse and keyboard.
 - No external requests (fonts, CDNs): everything works offline.
+- Feedback loops (shimmer) need a DelayNode in the cycle and a soft clipper; after
+  touching one, check stability by maxing its params and watching analyser RMS for ~20 s.
 - Line endings: LF (see `.gitattributes`).

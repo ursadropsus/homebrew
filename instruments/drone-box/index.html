@@ -14,7 +14,8 @@
   hb-display { height: 112px; }
   .help { font: 500 11px/1.7 var(--mono); color: var(--muted); max-width: 46ch; }
   .help b { color: var(--ink); font-weight: 600; }
-  .controls { display: grid; grid-template-columns: auto auto; gap: 10px 10px; align-content: space-between; }
+  .controls { display: grid; grid-template-columns: auto auto auto; gap: 10px 10px; align-content: space-between; align-items: center; }
+  .controls .mood { grid-row: 1 / 3; grid-column: 3; }
   .controls .key { justify-content: flex-start; }
   .mem { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
   .mem .key { padding: 0 12px; }
@@ -29,6 +30,10 @@
 
   .lead .body { display: flex; gap: 18px; align-items: center; }
   .lead hb-ribbon { flex: 1 1 auto; height: 110px; }
+  .out .row { align-items: center; }
+  .side { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  /* record LED is red and blinks while recording */
+  .rec[aria-pressed="true"] .led { background: #ff3b30; box-shadow: 0 0 8px #ff3b30; animation: hb-blink 1s steps(1) infinite; }
   .lead .side { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 </style>
 </head>
@@ -50,6 +55,7 @@
       <div class="controls">
         <button class="key" id="power" aria-pressed="false"><span class="led"></span>start<kbd>space</kbd></button>
         <button class="key" id="surprise"><span class="led"></span>surprise</button>
+        <hb-knob param="mood" size="s" color="orange" class="mood"></hb-knob>
         <div class="mem">
           <span class="caption">memory</span>
           <button class="key" id="store"><span class="led"></span>store</button>
@@ -88,6 +94,7 @@
         <div class="row">
           <hb-knob param="cutoff" size="l"></hb-knob>
           <hb-knob param="res" color="dark"></hb-knob>
+          <hb-knob param="fmode" size="s" color="dark"></hb-knob>
           <hb-knob param="breath" size="s"></hb-knob>
           <hb-knob param="depth" size="s"></hb-knob>
         </div>
@@ -99,18 +106,35 @@
           <hb-knob param="width" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section"><h3><i>07</i>space · out</h3>
+      <div class="section"><h3><i>07</i>colour</h3>
         <div class="row">
-          <hb-knob param="reverb"></hb-knob>
-          <hb-knob param="echo" size="s"></hb-knob>
-          <hb-knob param="time" size="s"></hb-knob>
-          <hb-knob param="volume" color="dark"></hb-knob>
+          <hb-knob param="ensemble" color="blue"></hb-knob>
+          <hb-knob param="air"></hb-knob>
         </div>
       </div>
     </div>
 
     <div class="flex">
-      <div class="section lead"><h3><i>08</i>lead · ribbon</h3>
+      <div class="section"><h3><i>08</i>space</h3>
+        <div class="row">
+          <hb-knob param="reverb"></hb-knob>
+          <hb-knob param="decay" size="s"></hb-knob>
+          <hb-knob param="shimmer" color="yellow"></hb-knob>
+          <hb-knob param="echo" size="s"></hb-knob>
+          <hb-knob param="time" size="s"></hb-knob>
+        </div>
+      </div>
+      <div class="section out"><h3><i>09</i>out</h3>
+        <div class="row">
+          <hb-knob param="tone"></hb-knob>
+          <hb-knob param="volume" color="dark"></hb-knob>
+          <div class="side"><button class="key rec" id="rec" aria-pressed="false"><span class="led"></span>rec</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex">
+      <div class="section lead"><h3><i>10</i>lead · ribbon</h3>
         <div class="body">
           <hb-ribbon id="ribbon" label="lead ribbon: drag sideways for pitch, up for vibrato"></hb-ribbon>
           <div class="row">

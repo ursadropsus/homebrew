@@ -1,22 +1,53 @@
 // Drone box audio engine. Knows nothing about the DOM: it reads params and exposes
-// start/stop and a mono lead voice (noteOn/noteOff by source id).
+// start/stop, recording, and a mono lead voice (noteOn/noteOff by source id).
 //
-//  4 voices × 4 oscillators (detuned pair, centre, octave up), each panned
-//    → bus → lowpass (breathing LFO on cutoff) ─┐
-//  lead osc (vibrato) → envelope → level → lp ──┴→ post → dry ─────────────┐
-//                                                    ├→ convolver reverb ──┤→ master → comp → analyser → out
-//                                                    └→ delay ⟲ (lp + fb) ─┘
+//  4 voices × 4 oscs (panned) → bus → filter (LP/BP/HP, breath LFO) ─┐
+//  lead osc (vibrato) → env → level → lp ─────────────────────────────┤
+//  air: looped noise → band → slow swell ─────────────────────────────┴→ post
+//  post → ensemble (3 modulated delays, 120° apart) → fx
+//  fx → dry ────────────────────────────────────────────────────────────┐
+//  fx → pre-delay → verbIn → convolver A/B (crossfaded on decay change) → verbOut → verbG ─┤
+//                     ↑ shimmer: verbOut → hp → octave-up shifter → lp → soft clip → gain ┘ (loop)
+//  fx → delay ⟲ (lp + fb) → echo gain ─────────────────────────────────┤ (+ echoes into reverb)
+//  master → tilt EQ (low/high shelves) → compressor → analyser → out (+ recorder)
 import { P, SCALES } from './params.js';
+import { createRecorder } from '../../kit/recorder.js';
 
 const voiceIds = [1, 2, 3, 4];
 
-function impulse(ac, sec) {
-  const r = ac.sampleRate, n = (r * sec) | 0, b = ac.createBuffer(2, n, r);
-  for (let c = 0; c < 2; c++) {
-    const x = b.getChannelData(c);
-    for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
-  }
+function noiseBuffer(ac, sec, ch = 2) {
+  const b = ac.createBuffer(ch, (ac.sampleRate * sec) | 0, ac.sampleRate);
+  for (let c = 0; c < ch; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
   return b;
+}
+
+// Reverb impulse: decorrelated stereo noise, -60 dB at `decay`, highs fading faster
+// than lows (a lowpass that closes over time), short fade-in to avoid a hard click.
+async function renderImpulse(rate, decay) {
+  const len = Math.ceil(rate * Math.min(decay * 1.05, 22));
+  const oc = new OfflineAudioContext(2, len, rate);
+  const src = oc.createBufferSource();
+  src.buffer = noiseBuffer(oc, len / rate);
+  const lp = oc.createBiquadFilter();
+  lp.type = 'lowpass'; lp.Q.value = 0.2;
+  lp.frequency.setValueAtTime(15000, 0);
+  lp.frequency.exponentialRampToValueAtTime(2800, decay);
+  const g = oc.createGain();
+  g.gain.setValueAtTime(0, 0);
+  g.gain.linearRampToValueAtTime(1, 0.02);
+  g.gain.setTargetAtTime(0, 0.02, decay / 6.9);
+  src.connect(lp).connect(g).connect(oc.destination);
+  src.start();
+  return oc.startRendering();
+}
+
+// sine LFO with a phase offset (native oscillators all start at phase 0)
+function phasedSine(ac, hz, phase) {
+  const o = ac.createOscillator();
+  o.setPeriodicWave(ac.createPeriodicWave(new Float32Array([0, Math.sin(phase)]), new Float32Array([0, Math.cos(phase)]), { disableNormalization: true }));
+  o.frequency.value = hz;
+  o.start();
+  return o;
 }
 
 export class Engine {
@@ -27,34 +58,27 @@ export class Engine {
     this.gate = false;
   }
 
-  init() {
+  async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
+    await ac.audioWorklet.addModule(new URL('../../kit/worklets/shifter.js', import.meta.url));
     const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+    const biquad = (type, f, q = 0.7) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
 
+    // ---- output: master → tilt → compressor → analyser → speakers ----
     this.master = gain(0);
-    const comp = ac.createDynamicsCompressor();
+    this.tiltLo = biquad('lowshelf', 280);
+    this.tiltHi = biquad('highshelf', 3200);
+    const comp = ac.createDynamicsCompressor(); // defaults: the loudness v0 was tuned against
     this.analyser = ac.createAnalyser();
     this.analyser.fftSize = 2048;
-    this.master.connect(comp).connect(this.analyser).connect(ac.destination);
+    this.master.connect(this.tiltLo).connect(this.tiltHi).connect(comp).connect(this.analyser).connect(ac.destination);
+    this.out = comp;
 
+    // ---- sources → post ----
     this.bus = gain(1);
     this.filt = ac.createBiquadFilter();
-    this.filt.type = 'lowpass';
     this.post = gain(1);
     this.bus.connect(this.filt).connect(this.post);
-
-    this.dry = gain(1);
-    this.post.connect(this.dry).connect(this.master);
-    const conv = ac.createConvolver();
-    conv.buffer = impulse(ac, 4.5);
-    this.verbG = gain(0);
-    this.post.connect(conv).connect(this.verbG).connect(this.master);
-    this.delay = ac.createDelay(2);
-    const fb = gain(0.5), dlp = ac.createBiquadFilter();
-    dlp.frequency.value = 2200;
-    this.dlyG = gain(0);
-    this.post.connect(this.delay).connect(dlp).connect(fb).connect(this.delay);
-    dlp.connect(this.dlyG).connect(this.master);
 
     this.lfo = ac.createOscillator();
     this.lfoG = gain(0);
@@ -73,14 +97,10 @@ export class Engine {
       return { g, oscs, dr: [0, 0, 0, 0] };
     });
 
-    // lead: mono, vibrato from the ribbon's y axis
     this.lead = ac.createOscillator();
     this.leadEnv = gain(0);
     this.leadLvl = gain(0);
-    const leadLp = ac.createBiquadFilter();
-    leadLp.frequency.value = 3800;
-    leadLp.Q.value = 0.7;
-    this.lead.connect(this.leadEnv).connect(this.leadLvl).connect(leadLp).connect(this.post);
+    this.lead.connect(this.leadEnv).connect(this.leadLvl).connect(biquad('lowpass', 3800)).connect(this.post);
     this.vib = ac.createOscillator();
     this.vib.frequency.value = 5.2;
     this.vibG = gain(0);
@@ -88,13 +108,96 @@ export class Engine {
     this.lead.start();
     this.vib.start();
 
+    // air: filtered noise that swells slowly, like wind in an antenna
+    const noise = ac.createBufferSource();
+    noise.buffer = noiseBuffer(ac, 8);
+    noise.loop = true;
+    noise.start();
+    const swell = gain(0.65), swellLfo = ac.createOscillator(), swellD = gain(0.35);
+    swellLfo.frequency.value = 0.09;
+    swellLfo.connect(swellD).connect(swell.gain);
+    swellLfo.start();
+    this.airG = gain(0);
+    noise.connect(biquad('highpass', 3200)).connect(biquad('lowpass', 11000)).connect(swell).connect(this.airG).connect(this.post);
+
+    // ---- ensemble: three short delays swept by slow + fast LFOs, 120° apart ----
+    const fx = gain(1);
+    this.ensDry = gain(1);
+    this.ensWet = gain(0);
+    this.post.connect(this.ensDry).connect(fx);
+    [-0.75, 0, 0.75].forEach((panPos, k) => {
+      const d = ac.createDelay(0.05);
+      d.delayTime.value = 0.011;
+      const pan = ac.createStereoPanner();
+      pan.pan.value = panPos;
+      const ph = (k * 2 * Math.PI) / 3;
+      phasedSine(ac, 0.55, ph).connect(gain(0.0035)).connect(d.delayTime);
+      phasedSine(ac, 6.3, ph).connect(gain(0.00035)).connect(d.delayTime);
+      this.post.connect(d).connect(pan).connect(this.ensWet);
+    });
+    this.ensWet.connect(fx);
+
+    // ---- dry ----
+    this.dry = gain(1);
+    fx.connect(this.dry).connect(this.master);
+
+    // ---- reverb with shimmer loop ----
+    const pre = ac.createDelay(0.2);
+    pre.delayTime.value = 0.045;
+    this.verbIn = gain(1);
+    this.verbOut = gain(1);
+    fx.connect(pre).connect(this.verbIn);
+    this.convs = [0, 1].map(() => {
+      const c = ac.createConvolver(), g = gain(0);
+      this.verbIn.connect(c).connect(g).connect(this.verbOut);
+      return { c, g };
+    });
+    this.activeConv = 0;
+    this.verbG = gain(0);
+    this.verbOut.connect(this.verbG).connect(this.master);
+
+    this.shifter = new AudioWorkletNode(ac, 'hb-shifter', { outputChannelCount: [2] });
+    const clip = ac.createWaveShaper();
+    clip.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(((i / 1024) * 2 - 1) * 2) / Math.tanh(2));
+    this.shimG = gain(0);
+    const loopDelay = ac.createDelay(0.5); // Web Audio needs a delay in every feedback cycle
+    loopDelay.delayTime.value = 0.08;
+    this.verbOut.connect(biquad('highpass', 350)).connect(this.shifter).connect(biquad('lowpass', 7500))
+      .connect(clip).connect(this.shimG).connect(loopDelay).connect(this.verbIn);
+
+    // ---- echo ----
+    this.delay = ac.createDelay(2);
+    const fb = gain(0.5), dlp = biquad('lowpass', 2600);
+    this.dlyG = gain(0);
+    fx.connect(this.delay).connect(dlp).connect(fb).connect(this.delay);
+    dlp.connect(this.dlyG).connect(this.master);
+    this.dlyG.connect(gain(0.5)).connect(this.verbIn); // echoes bloom into the reverb
+
+    await this.setDecay(P.decay.value, true);
+    let decayTimer;
+    P.decay.on(() => { clearTimeout(decayTimer); decayTimer = setTimeout(() => this.setDecay(P.decay.value), 250); });
+
+    this.recorder = await createRecorder(ac, this.out);
+
     for (const p of Object.values(P)) p.on(() => this.apply());
     this.apply();
     setInterval(() => this.driftTick(), 120);
   }
 
+  // render a new impulse into the idle convolver, then crossfade to it (no clicks)
+  async setDecay(sec, instant = false) {
+    const buf = await renderImpulse(this.ac.sampleRate, sec);
+    const next = this.convs[1 - this.activeConv], cur = this.convs[this.activeConv];
+    next.c.buffer = buf;
+    const t = this.ac.currentTime, tc = instant ? 0.001 : 0.4;
+    next.g.gain.setTargetAtTime(1, t, tc);
+    cur.g.gain.setTargetAtTime(0, t, tc);
+    this.activeConv = 1 - this.activeConv;
+  }
+
   async start() {
-    if (!this.ac) this.init();
+    this._init ??= this.init(); // guard against double-clicks during async setup
+    await this._init;
     await this.ac.resume();
     this.running = true;
     this.apply();
@@ -103,7 +206,7 @@ export class Engine {
     this.running = false;
     this.allNotesOff();
     this.apply();
-    setTimeout(() => !this.running && this.ac.suspend(), 600);
+    setTimeout(() => !this.running && !this.recorder.recording && this.ac.suspend(), 600);
   }
 
   apply() {
@@ -121,15 +224,29 @@ export class Engine {
       });
       to(V.g.gain, on ? P[`v${n}.level`].value * 0.11 : 0, on ? 1.1 : 0.7);
     });
+    if (this.filt.type !== P.fmode.option) this.filt.type = P.fmode.option;
     to(this.filt.frequency, P.cutoff.value, 0.08);
-    to(this.filt.Q, P.res.value, 0.08);
+    // bandpass/highpass need gentler Q to stay musical
+    to(this.filt.Q, P.fmode.value ? 0.5 + P.res.value * 0.6 : P.res.value, 0.08);
     to(this.lfo.frequency, P.breath.value, 0.1);
     to(this.lfoG.gain, P.cutoff.value * P.depth.value * 0.85, 0.1);
-    to(this.verbG.gain, P.reverb.value * 1.5, 0.1);
-    to(this.dry.gain, 1 - P.reverb.value * 0.55, 0.1);
+
+    to(this.airG.gain, P.air.value ** 2 * 0.09, 0.15);
+    const e = P.ensemble.value;
+    to(this.ensWet.gain, e * 0.75, 0.1);
+    to(this.ensDry.gain, 1 - e * 0.4, 0.1);
+
+    const r = P.reverb.value;
+    to(this.verbG.gain, r * 1.4, 0.1);
+    to(this.dry.gain, 1 - r * 0.6, 0.1);
+    to(this.shimG.gain, P.shimmer.value * 0.62, 0.15);
     to(this.dlyG.gain, P.echo.value, 0.1);
     // slow time constant: moving the time knob bends the echoes like tape
     to(this.delay.delayTime, P.time.value, 0.25);
+
+    to(this.tiltLo.gain, -P.tone.value * 7, 0.1);
+    to(this.tiltHi.gain, P.tone.value * 9, 0.1);
+
     if (this.lead.type !== P['lead.wave'].option) this.lead.type = P['lead.wave'].option;
     to(this.leadLvl.gain, P['lead.level'].value * 0.14, 0.05);
     to(this.master.gain, this.running ? P.volume.value : 0, this.running ? 0.4 : 0.15);

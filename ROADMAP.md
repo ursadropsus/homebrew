@@ -59,9 +59,11 @@ The first prototype already sounds good; what's missing is the feel and the dept
 ### 2. Sound depth
 - [ ] Worklet oscillators (polyBLEP saw/square, sub-osc, PWM)
 - [ ] Per-voice filter + ladder filter option with drive
-- [ ] Better reverb (algorithmic/FDN, shimmer option), tape-style delay with wobble
-- [ ] Chorus/ensemble, soft saturation on the master
-- [ ] Noise source (wind/hiss layers)
+- [x] Lush pass: long rendered-impulse reverb with decay control and crossfade, shimmer
+      (octave-up AudioWorklet shifter in the reverb loop), ensemble chorus, air noise layer,
+      tilt EQ, filter modes (LP/BP/HP), Surprise moods (dark/warm/bright/space)
+- [ ] Algorithmic/FDN reverb with modulated tail; tape-style delay with wobble
+- [ ] Soft saturation on the master
 
 ### 3. Playability
 - [x] Computer keyboard playing for the lead voice (scale-mapped rows or piano layout)
@@ -74,10 +76,18 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [ ] Modulation sources (LFOs, random/sample-and-hold, envelope follower) patchable anywhere
 
 ### 5. Keeping the results
-- [ ] Record to WAV
+- [x] Record to WAV (24-bit stereo, `kit/recorder.js`)
 - [x] Memory slots (store + slot, localStorage)
 - [ ] Preset files: export/import JSON, factory preset bank
 - [ ] Installable/offline (PWA)
+
+## Next up (agreed 2026-12-17)
+1. Modulation: shared slow movers (sine/tri/smooth random/ramp, down to minutes per
+   cycle); hold a mover key + drag any knob to set its sweep; knob rings show range and
+   a live moving dot. Needs base vs modulated value in the param registry. Replaces the
+   hard-wired breath LFO.
+2. Voice editor: select a voice, a shared edit section shows deep params (wave morph,
+   harmonics/brightness, detune, octave/sub, swell time, per-voice filter, drive).
 
 ## Open questions
 - One deep instrument first, or start the rack idea early?
