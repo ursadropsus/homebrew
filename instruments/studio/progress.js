@@ -5,7 +5,9 @@
 // Unlocks follow from what's been discovered, so they persist with the catalogue.
 // Sandbox mode unlocks everything.
 
-const KEY = 'homebrew.studio.progress';
+// ?bench in the URL keeps test runs in their own storage, away from the player's
+export const storeKey = k => (new URLSearchParams(location.search).has('bench') ? 'bench.' : '') + k;
+const KEY = storeKey('homebrew.studio.progress');
 export const readProgress = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
 export const writeProgress = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 
@@ -42,7 +44,8 @@ export const SIDE_UNLOCKS = { 'three-become-one': ['ensemble'], 'whale-floor': [
 export const START = ['blip'];
 
 export function unlockedTypes(found, sandbox, allTypes) {
-  if (sandbox) return new Set(allTypes);
+  // sandbox, or a finished tutorial: everything is on the list
+  if (sandbox || GOALS.every(g => !g.phenomenon || found[g.phenomenon])) return new Set(allTypes);
   const u = new Set(START);
   for (const g of GOALS) if (g.phenomenon && found[g.phenomenon]) g.unlocks?.forEach(t => u.add(t));
   for (const [ph, ts] of Object.entries(SIDE_UNLOCKS)) if (found[ph]) ts.forEach(t => u.add(t));

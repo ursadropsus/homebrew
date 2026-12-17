@@ -246,3 +246,6 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .quest b .jp { font-size: 11px; margin-left: 4px; }
 .quest .next { margin-top: 12px; display: flex; margin-left: auto; padding: 6px 12px; font: 800 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .quest.folded .fold { width: auto; height: 30px; padding: 0 12px; border-radius: 15px; font: 800 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+
+/* the big way back to the start */
+.bar .restart { white-space: nowrap; background: linear-gradient(180deg, #ffe27a, #ffcc2e); color: #1a1a22; font-weight: 800; padding: 0 16px; box-shadow: 0 3px 0 #b08a12, 0 0 18px rgba(255, 210, 63, .35); }

@@ -124,8 +124,9 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
       numbers, "order", sealed ones counted as unclassified). The objective floats mid-right over the
       rack (foldable), a beacon rings what it's about, and the page reveals itself in stages
       (`REVEAL` in progress.js): first only the BLIP, the start key and the objective
-- [x] One window: discoveries play out inside the objective card (stay until "next"); after the
-      intro path the card offers leads (one unfound phenomenon by hint, with the sensor, skippable)
+- [x] One window: discoveries play out inside the objective card (stay until "next"). The tutorial
+      is linear: finishing it unlocks every specimen and says so once (no cryptic leads).
+      A big "restart tutorial" key resets rack + discoveries. `?bench` = separate test storage.
 - [ ] Slice 2: session Bits earned by discoveries, browser becomes a hardware shop (prices, UNKNOWN
       hardware, a small random starting machine), sandbox switch; catalogue + racks persist, economy resets
 - [ ] Slice 3: an inhabitant in every apparatus (name, home planet, spec line, likes/dislikes)

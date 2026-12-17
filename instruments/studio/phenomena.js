@@ -1,3 +1,4 @@
+import { storeKey } from './progress.js';
 // Phenomena: things the machine can notice you doing. Each is a pure check over the rack
 // (params + routing), never a judgement of taste. A phenomenon is discovered when its check
 // holds for `hold` seconds while the machine is running; discoveries persist across sessions.
@@ -123,7 +124,7 @@ export function snapshotRack(studio) {
 }
 
 // The watcher: checks every half second while running; calls onFind(phenomenon) once per id.
-const KEY = 'homebrew.discoveries';
+const KEY = storeKey('homebrew.discoveries');
 export const readFound = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 // live readings for the objective card: id → { near 0..1, held 0..1 (of the hold time) }
 export const sensing = {};

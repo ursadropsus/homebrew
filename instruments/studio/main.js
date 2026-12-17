@@ -7,7 +7,7 @@ import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
 import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing } from './phenomena.js';
-import { GOALS, unlockedTypes, isGoalDone, currentGoal, readProgress, writeProgress, revealed } from './progress.js';
+import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 
 const $ = id => document.getElementById(id);
@@ -235,16 +235,9 @@ let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
 //   goal   the current objective on the intro path
-//   lead   after the path: one undiscovered phenomenon, by its hint only (skippable)
+//   done   the tutorial is finished: says so once, then can be closed for good
 const questEl = $('quest'), questBody = $('questbody');
 const news = [];
-const unfound = () => PHENOMENA.filter(ph => !found[ph.id]);
-function currentLead() {
-  const open = unfound();
-  if (!open.length) return null;
-  return open.find(ph => ph.id === progress.lead) ?? open[0];
-}
-const sensor = `<div class="sense"><span class="word" id="senseword"></span><div class="bar"><i id="sensebar"></i><i id="sensehold"></i></div></div>`;
 function renderQuest() {
   const g = currentGoal(ctx()), item = news[0];
   questEl.hidden = progress.sandbox && !item;
@@ -266,22 +259,15 @@ function renderQuest() {
     const pips = GOALS.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
     questBody.innerHTML = `<span class="kicker">objective ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${g.phenomenon ? sensor : ''}${g.unlocks?.length ? `<span class="gets">reward: new specimen</span>` : ''}<div class="pips">${pips}</div>`;
   } else {
-    const lead = currentLead(), left = unfound().length;
-    questBody.innerHTML = lead
-      ? `<span class="kicker">open lead · ${PHENOMENA.length - left} of ${PHENOMENA.length} phenomena found</span><b>Unknown phenomenon No.${String(PHENOMENA.indexOf(lead) + 1).padStart(2, '0')}</b><p>Hint: ${lead.hint}.</p>${sensor}${left > 1 ? `<button class="key next" id="questskip">try another lead</button>` : ''}`
-      : `<span class="kicker">catalogue complete</span><b>Every phenomenon found</b><p>Nothing left to chase. The rack is yours.</p>`;
-    $('questskip')?.addEventListener('click', () => {
-      const open = unfound(), i = open.indexOf(lead);
-      progress.lead = open[(i + 1) % open.length].id;
-      saveProgress();
-      renderQuest();
-    });
+    questEl.hidden = progress.sandbox || progress.closed;
+    questBody.innerHTML = `<span class="kicker">tutorial complete</span><b>Every specimen is yours</b><p>All of them are on the list now. Combine them however you like: the machine will still tell you when you find something new.</p><button class="key next" id="questclose">close</button>`;
+    $('questclose').addEventListener('click', () => { progress.closed = true; saveProgress(); questEl.hidden = true; });
   }
   questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
   foldLabel();
   sense();
 }
-const watchedPhenomenon = () => news.length ? null : currentGoal(ctx())?.phenomenon ?? (currentGoal(ctx()) ? null : currentLead()?.id);
+const watchedPhenomenon = () => news.length ? null : currentGoal(ctx())?.phenomenon;
 // the sensor on the card: how close the rack is to the phenomenon, then a hold timer
 function sense() {
   const id = watchedPhenomenon(), word = $('senseword');
@@ -299,7 +285,7 @@ function sense() {
 setInterval(sense, 150);
 function foldLabel() {
   const folded = questEl.classList.contains('folded'), g = currentGoal(ctx());
-  $('questfold').textContent = !folded ? '–' : g ? `objective ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'lead';
+  $('questfold').textContent = !folded ? '–' : g ? `objective ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'tutorial';
 }
 $('questfold').addEventListener('click', () => {
   const folded = questEl.classList.toggle('folded');
@@ -485,7 +471,7 @@ addEventListener('blur', () => { for (const [c, l] of playing) l.dev?.noteOff(c)
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
 
 // ---------- saves ----------
-const CURRENT = 'homebrew.studio.current';
+const CURRENT = storeKey('homebrew.studio.current');
 let loading = false;
 function save() { if (!loading) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
 function load(doc) {
@@ -563,7 +549,7 @@ renderLog();
 
 // ---------- pacing: one goal at a time ----------
 const firstRun = !readProgress();
-const progress = readProgress() ?? { steps: {}, sandbox: false, lead: null };
+const progress = readProgress() ?? { steps: {}, sandbox: false };
 const ctx = () => ({ studio, found, steps: progress.steps });
 let shelf = unlocked(), lastGoal = null;
 const saveProgress = () => writeProgress(progress);
@@ -595,15 +581,23 @@ function setSandbox(on) {
   lastGoal = null;
   renderBrowser(); renderQuest(); stage();
 }
-$('newmachine').addEventListener('click', () => { newMachine(); say('new machine', 'one voice, fresh start'); });
-$('sandbox').addEventListener('click', () => setSandbox(!progress.sandbox));
-$('forget').addEventListener('click', () => {
-  if (!confirm('Forget every discovery and unlock? Your catalogue starts empty again.')) return;
+// the big reset: back to the very first step, nothing found, one sleeping BLIP
+$('restart').addEventListener('click', () => {
+  if (!confirm('Restart the tutorial?\n\nThis clears your rack and every discovery, and starts again from step 1.')) return;
+  if (studio.running) $('power').click();
   for (const k of Object.keys(found)) delete found[k];
-  localStorage.removeItem('homebrew.discoveries');
-  progress.steps = {}; progress.lead = null; saveProgress();
+  try { localStorage.removeItem(storeKey('homebrew.discoveries')); } catch {}
+  Object.assign(progress, { steps: {}, sandbox: false, closed: false });
+  saveProgress();
   news.length = 0;
-  shelf = unlocked(); renderLog(); newMachine(); layoutAll(); toggleLog(false);
+  freshTypes.clear();
+  shelf = unlocked();
+  newMachine();
+  setSandbox(false);
+  renderLog();
+  layoutAll();
+  questEl.classList.remove('folded');
+  say('tutorial', 'back to step 1');
 });
 setSandbox(progress.sandbox);
 try {
