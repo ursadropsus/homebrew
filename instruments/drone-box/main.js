@@ -59,6 +59,7 @@ async function setPower(on) {
     // keep recording through the fade-out, then finish the file
     if (engine.recorder?.recording) setTimeout(() => engine.recorder.recording && toggleRec(), 700);
   }
+  document.body.classList.toggle('powered', on); // the rack lights up
   $('power').setAttribute('aria-pressed', on);
   $('power').firstChild.nextSibling.textContent = on ? 'stop' : 'start';
 }

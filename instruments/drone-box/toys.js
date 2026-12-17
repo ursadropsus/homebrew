@@ -2,7 +2,7 @@
 // sound is doing. Read-only: they draw from params, the clock and engine analyser taps.
 import { pixelText, drawSprite, spriteCanvas } from '../../kit/kit.js';
 import { P, MACROS } from './params.js';
-import { PAL, ICONS, LEAD_SPRITES } from './sprites.js';
+import { PAL, ICONS, LEAD_SPRITES, CREATURES } from './sprites.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -253,7 +253,44 @@ function macroPainter() {
   };
 }
 
+// ---------- voice cards: a creature that sings with its voice, and an LED ladder ----------
+const VOICE_LOOK = [['cat', '#ff9a6b'], ['bunny', '#7fa2ff'], ['alien', '#5fe0a0'], ['star', '#ffd23f']];
+
+function creaturePainter(i, levels) {
+  const [kind, body] = VOICE_LOOK[i], spr = CREATURES[kind];
+  return (cx, w, h, u, now, c) => {
+    const on = P[`v${i + 1}.on`].value, lv = levels.voices[i], t = now / 1000;
+    const awake = on && lv > 0.05, hop = awake ? Math.round(Math.abs(Math.sin(t * (2 + P[`v${i + 1}.pitch`].norm * 6))) * lv * 3) : 0;
+    const x0 = Math.round((w - spr[0].length) / 2), y0 = h - spr.length - 1 - hop;
+    const pal = { ...PAL, B: body, e: awake ? '#1a1a22' : body, q: awake && lv > 0.35 ? '#ff4f7b' : '#1a1a22' };
+    cx.globalAlpha = on ? 1 : 0.45;
+    drawSprite(cx, spr, x0, y0, 1, pal);
+    if (!awake) {                                         // closed eyes: a line where the eyes were
+      spr.forEach((row, r) => [...row].forEach((ch, k) => { if (ch === 'e') { cx.fillStyle = '#1a1a22'; cx.fillRect(x0 + k - 1, y0 + r, 2, 1); } }));
+      pixelText(cx, 'z', w - 4 - Math.round((t % 2) * 1.5), 1 + Math.round(2 - (t % 2)), 1, c.dim);
+    } else if (lv > 0.5) {                                // little notes when it's really singing
+      pixelText(cx, '♪', x0 + spr[0].length + 1, Math.max(0, y0 - 2 - Math.round((t * 3) % 3)), 1, body);
+    }
+    cx.globalAlpha = 1;
+  };
+}
+function ladderPainter(i, levels) {
+  const col = VOICE_LOOK[i][1];
+  return (cx, w, h) => {
+    const segs = Math.floor(h / 2), lit = Math.round(levels.voices[i] * segs);
+    for (let s = 0; s < segs; s++) {
+      cx.fillStyle = s < lit ? (s > segs * 0.8 ? '#ffffff' : col) : '#24222c';
+      cx.fillRect(0, h - 1 - s * 2, w, 1);
+    }
+  };
+}
+
 export function mountToys(engine, levels) {
+  [0, 1, 2, 3].forEach(i => {
+    const s = document.getElementById(`creature${i + 1}`), l = document.getElementById(`ladder${i + 1}`);
+    if (s) s.paint = creaturePainter(i, levels);
+    if (l) l.paint = ladderPainter(i, levels);
+  });
   const $ = id => document.getElementById(id);
   [1, 2].forEach(n => { const s = $(`fxscreen${n}`); if (s) s.paint = fxPainter(n); });
   [1, 2, 3].forEach(n => { const s = $(`texscreen${n}`); if (s) s.paint = layerPainter(n, levels); });
@@ -266,5 +303,13 @@ export function mountToys(engine, levels) {
     if (ICONS[el.dataset.icon]) tag.append(spriteCanvas(ICONS[el.dataset.icon], PAL, 2));
     tag.append(el.dataset.model);
     el.append(tag);
+    const h3 = el.querySelector(':scope > h3');
+    if (el.dataset.jp && h3) { const jp = document.createElement('small'); jp.className = 'jp'; jp.textContent = el.dataset.jp; h3.append(jp); }
+    const sn = document.createElement('div');
+    sn.className = 'serial';
+    const code = [...el.dataset.model].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9000, 7);
+    sn.textContent = `SN ${el.dataset.model.replace(/[^A-Z]/g, '').slice(0, 4)}-${1000 + code} · 2045`;
+    el.append(sn);
+    if (el.dataset.deco) { const d = document.createElement('i'); d.className = 'deco ' + el.dataset.deco; el.append(d); }
   });
 }

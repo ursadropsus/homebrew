@@ -30,7 +30,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `toys.js` draws the 8-bit screens; `sprites.js` holds pixel art. Device look comes from
   `data-theme` (plate colour) + `data-model`/`data-icon` (sticker) on each section.
   Macros (`MACROS` in params.js) move targets relatively and ignore 'restore'/'reset' sources.
-  Look: cute robot / 8-bit toy over sci-fi spacecraft.
+  Look: 'Japanese boutique instrument from 2045': serious hardware, kawaii details, LED screens.
+  Each theme sets --plate and --glow; `body.powered` turns the light on. `<hb-screen px>` paints
+  into an LED cell grid (keep paint cheap: all screens ~3 ms/frame total).
   `window.db4` exposes engine + params for console debugging.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.

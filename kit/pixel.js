@@ -15,8 +15,11 @@ const FONT = {
 export const textWidth = (s, scale = 1) => (String(s).length * 4 - 1) * scale;
 
 // top-left anchored; align: 'left' | 'center' | 'right'
+// characters the font lacks, mapped to ones it has
+const ALIAS = { '−': '-', '–': '-', '—': '-', '¢': 'C', '↕': '|', '↔': '-', '→': '>', '←': '<', '&': '+', '"': "'", '|': '!', 'Ö': 'O', 'É': 'E' };
+
 export function pixelText(cx, s, x, y, scale = 1, color, align = 'left') {
-  s = String(s).toUpperCase();
+  s = [...String(s).toUpperCase()].map(ch => ALIAS[ch] ?? ch).join('');
   if (align !== 'left') x -= align === 'center' ? Math.floor(textWidth(s, scale) / 2) : textWidth(s, scale);
   if (color) cx.fillStyle = color;
   for (const ch of s) {

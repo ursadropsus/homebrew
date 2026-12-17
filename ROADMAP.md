@@ -58,6 +58,9 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] 8-bit screens (`kit/pixel.js`, `<hb-screen px>`): FX, texture and lead animations,
   robot mascot on the main display (mouth = scope)
 - [x] Macro device: four big relative knobs (bloom, shine, wobble, fuzz) steering groups
+- [x] Light pass: LED dot-matrix screens everywhere, glow when powered (device borders,
+  LED knob rings, LCD readouts, boot flicker), voice cards with a creature + LED ladder
+  reacting to their own amplitude, JP labels / serials / vents / warning stripes
 - [x] Module screens (`kit/screen.js`): chord ruler with ratios, filter curve over the live
   spectrum with breath band, space tail (reverb/echo/shimmer), stereo meter, layer activity
 - [x] Hover any control to read it on the display; colour-coded section tags; `?` help card

@@ -22,7 +22,10 @@
   .caption { font: 700 9px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
   kbd { font: 600 9px var(--mono); color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 4px; margin-left: 2px; }
 
-  .voice .head { display: flex; justify-content: center; margin-bottom: 4px; }
+  .voice .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .voice .creature { width: 69px; height: 36px; }
+  .voice .ladder { width: 10px; height: 92px; align-self: center; margin-right: -6px; }
+  .voice .row:first-of-type { align-items: center; }
   .voice .row + .row { margin-top: 2px; }
   /* a voice that is off sits back a little */
   .voice:has(.head [aria-pressed="false"]) hb-knob { opacity: .5; transition: opacity .3s; }
@@ -52,22 +55,23 @@
   .mega hb-knob { --d: 68px; }
   .top { grid-template-columns: 1fr 340px auto; padding: 18px 20px; }
   .space #tail { width: 190px; }
+  #meter { width: 30px; }
 
   /* ---------- device themes: each module is its own little machine ---------- */
-  [data-theme="brain"]  { --plate: #f6f1e7; }
-  [data-theme="blip1"]  { --plate: #ffd9c9; }
-  [data-theme="blip2"]  { --plate: #d6defe; }
-  [data-theme="blip3"]  { --plate: #cbefdc; }
-  [data-theme="blip4"]  { --plate: #fbeab3; }
-  [data-theme="puff"]   { --plate: #e6dcfb; --oled-acc: #ffb347; }
-  [data-theme="mega"]   { --plate: #fbfbf8; }
-  [data-theme="wobble"] { --plate: #cdeef0; }
-  [data-theme="zap"]    { --plate: #ffcadd; --oled-acc: #ff6fae; --oled-alt: #6fe3ff; }
-  [data-theme="sprout"] { --plate: #e2f1bf; --oled-acc: #3fd28b; }
-  [data-theme="melody"] { --plate: #cfe8fb; --oled-acc: #ffd23f; }
-  [data-theme="pip"]    { --plate: #c9cc9a; --oled-fg: #b6ffb0; --oled-acc: #3fff6a; }
+  [data-theme="brain"]  { --plate: #f6f1e7; --glow: #ff8fc7; }
+  [data-theme="blip1"]  { --plate: #ffd9c9; --glow: #ff7a3d; }
+  [data-theme="blip2"]  { --plate: #d6defe; --glow: #5b8cff; }
+  [data-theme="blip3"]  { --plate: #cbefdc; --glow: #2fd08a; }
+  [data-theme="blip4"]  { --plate: #fbeab3; --glow: #ffc21a; }
+  [data-theme="puff"]   { --plate: #e6dcfb; --glow: #b48cff; --oled-acc: #ffb347; }
+  [data-theme="mega"]   { --plate: #fbfbf8; --glow: #ff6fb8; }
+  [data-theme="wobble"] { --plate: #cdeef0; --glow: #2fd3e0; }
+  [data-theme="zap"]    { --plate: #ffcadd; --glow: #ff4f9a; --oled-acc: #ff6fae; --oled-alt: #6fe3ff; }
+  [data-theme="sprout"] { --plate: #e2f1bf; --glow: #7fdc2f; --oled-acc: #3fd28b; }
+  [data-theme="melody"] { --plate: #cfe8fb; --glow: #4fb3ff; --oled-acc: #ffd23f; }
+  [data-theme="pip"]    { --plate: #c9cc9a; --glow: #3fff6a; --oled-fg: #b6ffb0; --oled-acc: #3fff6a; }
   [data-theme="nebula"] {
-    --plate: #262a55; --ink: #f3f0ff; --muted: #aaa7dc; --rule: rgba(255, 255, 255, .2); --oled-acc: #ff8fc7;
+    --plate: #262a55; --glow: #8f8aff; --ink: #f3f0ff; --muted: #aaa7dc; --rule: rgba(255, 255, 255, .2); --oled-acc: #ff8fc7;
   }
   /* starry faceplate */
   [data-theme="nebula"]::before {
@@ -103,7 +107,7 @@
       <div class="id">
         <div class="brand"><b>DB-4</b><span>drone box · homebrew</span>
           <button class="key mini" id="helpkey" data-tip="help|all keys and tips">?</button></div>
-        <hb-screen id="chord" data-tip="chord|voices on a note ruler · ratios to voice 1"></hb-screen>
+        <hb-screen id="chord" px="2" data-tip="chord|voices on a note ruler · ratios to voice 1"></hb-screen>
       </div>
       <hb-display id="display" idle="DB-4 · press space"></hb-display>
       <div class="controls">
@@ -122,28 +126,32 @@
     </div>
 
     <div class="flex voices">
-      <div class="section voice" data-g="src" data-theme="blip1" data-model="BLIP-1" data-icon="robot"><h3><i>01</i>voice</h3>
-        <div class="head"><button class="key" data-toggle="v1.on"><span class="led"></span>on<kbd>1</kbd></button></div>
-        <div class="row"><hb-knob param="v1.pitch" size="l" color="orange"></hb-knob></div>
+      <div class="section voice" data-g="src" data-theme="blip1" data-model="BLIP-1" data-jp="ボイス" data-deco="vent" data-icon="robot"><h3><i>01</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v1.on"><span class="led"></span>on<kbd>1</kbd></button>
+          <hb-screen class="creature" id="creature1" px="3" data-tip="voice 1|sings along with its voice · asleep when off"></hb-screen></div>
+        <div class="row"><hb-screen class="ladder" id="ladder1" px="2" data-tip="voice 1|level"></hb-screen><hb-knob param="v1.pitch" size="l" color="orange"></hb-knob></div>
         <div class="row"><hb-knob param="v1.level" size="s"></hb-knob><hb-knob param="v1.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section voice" data-g="src" data-theme="blip2" data-model="BLIP-2" data-icon="robot"><h3><i>02</i>voice</h3>
-        <div class="head"><button class="key" data-toggle="v2.on"><span class="led"></span>on<kbd>2</kbd></button></div>
-        <div class="row"><hb-knob param="v2.pitch" size="l" color="blue"></hb-knob></div>
+      <div class="section voice" data-g="src" data-theme="blip2" data-model="BLIP-2" data-jp="ボイス" data-deco="vent" data-icon="robot"><h3><i>02</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v2.on"><span class="led"></span>on<kbd>2</kbd></button>
+          <hb-screen class="creature" id="creature2" px="3" data-tip="voice 2|sings along with its voice · asleep when off"></hb-screen></div>
+        <div class="row"><hb-screen class="ladder" id="ladder2" px="2" data-tip="voice 2|level"></hb-screen><hb-knob param="v2.pitch" size="l" color="blue"></hb-knob></div>
         <div class="row"><hb-knob param="v2.level" size="s"></hb-knob><hb-knob param="v2.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section voice" data-g="src" data-theme="blip3" data-model="BLIP-3" data-icon="robot"><h3><i>03</i>voice</h3>
-        <div class="head"><button class="key" data-toggle="v3.on"><span class="led"></span>on<kbd>3</kbd></button></div>
-        <div class="row"><hb-knob param="v3.pitch" size="l" color="green"></hb-knob></div>
+      <div class="section voice" data-g="src" data-theme="blip3" data-model="BLIP-3" data-jp="ボイス" data-deco="vent" data-icon="robot"><h3><i>03</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v3.on"><span class="led"></span>on<kbd>3</kbd></button>
+          <hb-screen class="creature" id="creature3" px="3" data-tip="voice 3|sings along with its voice · asleep when off"></hb-screen></div>
+        <div class="row"><hb-screen class="ladder" id="ladder3" px="2" data-tip="voice 3|level"></hb-screen><hb-knob param="v3.pitch" size="l" color="green"></hb-knob></div>
         <div class="row"><hb-knob param="v3.level" size="s"></hb-knob><hb-knob param="v3.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section voice" data-g="src" data-theme="blip4" data-model="BLIP-4" data-icon="robot"><h3><i>04</i>voice</h3>
-        <div class="head"><button class="key" data-toggle="v4.on"><span class="led"></span>on<kbd>4</kbd></button></div>
-        <div class="row"><hb-knob param="v4.pitch" size="l" color="yellow"></hb-knob></div>
+      <div class="section voice" data-g="src" data-theme="blip4" data-model="BLIP-4" data-jp="ボイス" data-deco="vent" data-icon="robot"><h3><i>04</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v4.on"><span class="led"></span>on<kbd>4</kbd></button>
+          <hb-screen class="creature" id="creature4" px="3" data-tip="voice 4|sings along with its voice · asleep when off"></hb-screen></div>
+        <div class="row"><hb-screen class="ladder" id="ladder4" px="2" data-tip="voice 4|level"></hb-screen><hb-knob param="v4.pitch" size="l" color="yellow"></hb-knob></div>
         <div class="row"><hb-knob param="v4.level" size="s"></hb-knob><hb-knob param="v4.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section filter" data-g="tone" data-theme="puff" data-model="PUFF-5" data-icon="cloud"><h3><i>05</i>filter · breath</h3>
-        <hb-screen id="filterscope" data-tip="filter|response curve over the live spectrum · band = breath sweep"></hb-screen>
+      <div class="section filter" data-g="tone" data-theme="puff" data-model="PUFF-5" data-jp="フィルター" data-deco="grille" data-icon="cloud"><h3><i>05</i>filter · breath</h3>
+        <hb-screen id="filterscope" px="2" data-tip="filter|response curve over the live spectrum · band = breath sweep"></hb-screen>
         <div class="row">
           <hb-knob param="cutoff" size="l"></hb-knob>
           <hb-knob param="res" color="purple"></hb-knob>
@@ -155,7 +163,7 @@
     </div>
 
     <div class="flex">
-      <div class="section mega" data-g="macro" data-theme="mega" data-model="MEGA-4" data-icon="bolt"><h3><i>06</i>macro</h3>
+      <div class="section mega" data-g="macro" data-theme="mega" data-model="MEGA-4" data-jp="マクロ" data-deco="grille" data-icon="bolt"><h3><i>06</i>macro</h3>
         <hb-screen id="macroscreen" px="2" data-tip="macros|each big knob steers a whole group · double-click recentres without changing the sound"></hb-screen>
         <div class="row">
           <hb-knob param="macro.bloom" color="pink"></hb-knob>
@@ -164,9 +172,9 @@
           <hb-knob param="macro.fuzz" color="purple"></hb-knob>
         </div>
       </div>
-      <div class="section space" data-g="space" data-theme="nebula" data-model="NEBULA" data-icon="star"><h3><i>07</i>space</h3>
+      <div class="section space" data-g="space" data-theme="nebula" data-model="NEBULA" data-jp="空間" data-deco="stripes" data-icon="star"><h3><i>07</i>space</h3>
         <div class="row">
-          <hb-screen id="tail" data-tip="space|dry hit · reverb tail (yellow) · echoes (orange) · shimmer sparks"></hb-screen>
+          <hb-screen id="tail" px="2" data-tip="space|dry hit · reverb tail (yellow) · echoes (orange) · shimmer sparks"></hb-screen>
           <hb-knob param="reverb"></hb-knob>
           <hb-knob param="decay" size="s"></hb-knob>
           <hb-knob param="shimmer" color="yellow"></hb-knob>
@@ -174,9 +182,9 @@
           <hb-knob param="time" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section out" data-g="out" data-theme="pip" data-model="PIP-OUT" data-icon="speaker"><h3><i>08</i>out</h3>
+      <div class="section out" data-g="out" data-theme="pip" data-model="PIP-OUT" data-jp="出力" data-deco="stripes" data-icon="speaker"><h3><i>08</i>out</h3>
         <div class="row">
-          <hb-screen id="meter" data-tip="output|stereo peak meter · top light = clipping"></hb-screen>
+          <hb-screen id="meter" px="2" data-tip="output|stereo peak meter · top light = clipping"></hb-screen>
           <hb-knob param="tone"></hb-knob>
           <hb-knob param="volume" color="dark"></hb-knob>
           <div class="side"><button class="key rec" id="rec" aria-pressed="false" data-tip="rec|record a 24-bit WAV · press again to save"><span class="led"></span>rec</button></div>
@@ -185,7 +193,7 @@
     </div>
 
     <div class="flex">
-      <div class="section" data-g="tone" data-theme="wobble" data-model="WOBBLE" data-icon="wave"><h3><i>09</i>shape · colour</h3>
+      <div class="section" data-g="tone" data-theme="wobble" data-model="WOBBLE" data-jp="シェイプ" data-deco="dots" data-icon="wave"><h3><i>09</i>shape · colour</h3>
         <div class="row">
           <hb-knob param="spread" size="s"></hb-knob>
           <hb-knob param="drift" size="s"></hb-knob>
@@ -194,7 +202,7 @@
           <hb-knob param="air" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section slot" data-g="fx" data-theme="zap" data-model="ZAP-A" data-icon="bow"><h3><i>10</i>fx</h3>
+      <div class="section slot" data-g="fx" data-theme="zap" data-model="ZAP-A" data-jp="エフェクト" data-deco="stripes" data-icon="bow"><h3><i>10</i>fx</h3>
         <div class="row">
           <div class="stack"><button class="key" data-toggle="FX1.on"><span class="led"></span>on<kbd>8</kbd></button>
             <hb-screen id="fxscreen1" px="2" data-tip="fx 1|what the effect is doing · right edge = mix"></hb-screen></div>
@@ -204,7 +212,7 @@
           <hb-knob param="FX1.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section slot" data-g="fx" data-theme="zap" data-model="ZAP-B" data-icon="bow"><h3><i>11</i>fx</h3>
+      <div class="section slot" data-g="fx" data-theme="zap" data-model="ZAP-B" data-jp="エフェクト" data-deco="stripes" data-icon="bow"><h3><i>11</i>fx</h3>
         <div class="row">
           <div class="stack"><button class="key" data-toggle="FX2.on"><span class="led"></span>on<kbd>9</kbd></button>
             <hb-screen id="fxscreen2" px="2" data-tip="fx 2|what the effect is doing · right edge = mix"></hb-screen></div>
@@ -217,7 +225,7 @@
     </div>
 
     <div class="flex">
-      <div class="section slot" data-g="tex" data-theme="sprout" data-model="SPROUT-1" data-icon="sprout"><h3><i>12</i>layer</h3>
+      <div class="section slot" data-g="tex" data-theme="sprout" data-model="SPROUT-1" data-jp="レイヤー" data-deco="cart" data-icon="sprout"><h3><i>12</i>layer</h3>
         <div class="row">
           <div class="stack"><button class="key" data-toggle="L1.on"><span class="led"></span>on<kbd>5</kbd></button>
             <hb-screen id="texscreen1" px="2" data-tip="layer 1|the texture, moving as loud as it plays"></hb-screen></div>
@@ -227,7 +235,7 @@
           <hb-knob param="L1.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section slot" data-g="tex" data-theme="sprout" data-model="SPROUT-2" data-icon="sprout"><h3><i>13</i>layer</h3>
+      <div class="section slot" data-g="tex" data-theme="sprout" data-model="SPROUT-2" data-jp="レイヤー" data-deco="cart" data-icon="sprout"><h3><i>13</i>layer</h3>
         <div class="row">
           <div class="stack"><button class="key" data-toggle="L2.on"><span class="led"></span>on<kbd>6</kbd></button>
             <hb-screen id="texscreen2" px="2" data-tip="layer 2|the texture, moving as loud as it plays"></hb-screen></div>
@@ -237,7 +245,7 @@
           <hb-knob param="L2.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section slot" data-g="tex" data-theme="sprout" data-model="SPROUT-3" data-icon="sprout"><h3><i>14</i>layer</h3>
+      <div class="section slot" data-g="tex" data-theme="sprout" data-model="SPROUT-3" data-jp="レイヤー" data-deco="cart" data-icon="sprout"><h3><i>14</i>layer</h3>
         <div class="row">
           <div class="stack"><button class="key" data-toggle="L3.on"><span class="led"></span>on<kbd>7</kbd></button>
             <hb-screen id="texscreen3" px="2" data-tip="layer 3|the texture, moving as loud as it plays"></hb-screen></div>
@@ -250,7 +258,7 @@
     </div>
 
     <div class="flex">
-      <div class="section lead" data-g="src" data-theme="melody" data-model="MELODY" data-icon="note"><h3><i>15</i>lead · ribbon</h3>
+      <div class="section lead" data-g="src" data-theme="melody" data-model="MELODY" data-jp="メロディ" data-deco="dots" data-icon="note"><h3><i>15</i>lead · ribbon</h3>
         <div class="body">
           <hb-ribbon data-tip="ribbon|drag ↔ for pitch, ↕ for vibrato" id="ribbon" label="lead ribbon: drag sideways for pitch, up for vibrato"></hb-ribbon>
           <div class="row">

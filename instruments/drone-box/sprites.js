@@ -33,3 +33,11 @@ export const LEAD_SPRITES = sprites({
   kalimba: ['....l...l...', '..l.l.l.l.l.', '..l.l.l.l.l.', 'kkkkkkkkkkkk', 'kttttttttttk', 'kttttkkttttk', 'kttttkkttttk', 'kttttttttttk', 'kkkkkkkkkkkk'],
   whale: ['........c.c.', '.........c..', '...bbbbb.c..', '..bbbbbbbb.b', '.bbkbbbbbbbb', '.bbbbbbbbbb.', '.bpwwwwwwbb.', '..bwwwwwbb..', '...bbbbbb...'],
 });
+
+// voice-card creatures. B = body (the voice's colour), e = eye, q = mouth, p = blush
+export const CREATURES = sprites({
+  cat: ['.k......k.', 'kBk....kBk', 'kBBkkkkBBk', 'kBBBBBBBBk', 'kBeBBBBeBk', 'kpBBqqBBpk', 'kBBBBBBBBk', '.kBBBBBBk.', '..kk..kk..'],
+  bunny: ['..kk..kk..', '.kBk..kBk.', '.kBk..kBk.', '.kBBkkBBk.', 'kBBBBBBBBk', 'kBeBBBBeBk', 'kpBBqqBBpk', '.kBBBBBBk.', '..kkkkkk..'],
+  alien: ['....w.....', '....k.....', '..kkkkkk..', '.kBBBBBBk.', 'kBBeBBeBBk', 'kBpBqqBpBk', 'kBBBBBBBBk', 'kBkkBBkkBk'],
+  star: ['....kk....', '...kBBk...', 'kkkBBBBkkk', 'kBBeBBeBBk', '.kBBqqBBk.', '..kpBBpk..', '.kBBkkBBk.', 'kBk....kBk', 'kk......kk'],
+});

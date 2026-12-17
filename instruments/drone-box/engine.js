@@ -105,7 +105,10 @@ export class Engine {
         o.start();
         return { o, pan };
       });
-      return { g, oscs, dr: [0, 0, 0, 0] };
+      const meter = ac.createAnalyser(); // for the voice card's creature and LED ladder
+      meter.fftSize = 512;
+      g.connect(meter);
+      return { g, oscs, dr: [0, 0, 0, 0], meter };
     });
 
     // lead: a swappable patch (leads.js) → level → post; vibrato from the ribbon's height

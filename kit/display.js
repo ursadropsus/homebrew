@@ -1,11 +1,16 @@
-// <hb-display idle="KN-1"> — the panel's black screen.
-// Shows the last touched parameter (name, value, position bar). After a moment of
-// no changes it falls back to idle: a scope if `analyser` is set, otherwise the idle text.
+// <hb-display idle="KN-1"> — the panel's main screen, drawn as an LED dot-matrix.
+// Shows the last touched parameter (name, value, position bar) or a hovered tip. When idle
+// it shows a little robot face (if `face` is set) whose mouth is a scope of `analyser`.
+// Everything is drawn into a low-res cell grid, then each cell is lit as a glowing LED.
 
 import { bus } from './params.js';
-import { pixelText } from './pixel.js';
+import { pixelText, textWidth } from './pixel.js';
+import { composeLeds, ledMask } from './screen.js';
 
 const HOLD_MS = 1600;
+const CELL = 3.4; // CSS px per LED
+
+const COL = { label: '#ff8fc7', value: '#fff3e0', bar: '#ffb347', barDim: '#3a2a1c', eye: '#d8fbff', blush: '#ff6fae', mouth: '#ffb347', dim: '#5a5a66', rec: '#ff3b30' };
 
 class Display extends HTMLElement {
   connectedCallback() {
@@ -13,6 +18,8 @@ class Display extends HTMLElement {
     this.innerHTML = `<canvas></canvas>`;
     this.cv = this.firstElementChild;
     this.cx = this.cv.getContext('2d');
+    this.lo = document.createElement('canvas');
+    this.lx = this.lo.getContext('2d');
     this.analyser = null;
     this.current = null;
     this.until = 0;
@@ -24,7 +31,7 @@ class Display extends HTMLElement {
     document.addEventListener('hb-hover', e => { this.hover = e.detail; });
     document.addEventListener('pointerover', e => {
       const el = e.target.closest?.('[data-tip]');
-      if (el) { const [label, text] = el.dataset.tip.split('|'); this.hover = { label, text, tip: true }; }
+      if (el) { const [label, text] = el.dataset.tip.split('|'); this.hover = { label, text, tip: true, since: performance.now() }; }
     });
     document.addEventListener('pointerout', e => {
       const el = e.target.closest?.('[data-tip]');
@@ -41,117 +48,100 @@ class Display extends HTMLElement {
   show(label, text, norm = null, ms = HOLD_MS) { this.hold({ label, text, norm }, ms); }
 
   size() {
-    const r = this.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-    this.cv.width = Math.max(1, Math.round(r.width * d));
-    this.cv.height = Math.max(1, Math.round(r.height * d));
-    const css = getComputedStyle(this);
-    this.fg = css.getPropertyValue('--oled-fg').trim() || '#f2f2ee';
-    this.acc = css.getPropertyValue('--oled-acc').trim() || '#ff5f1f';
-    this.dim = css.getPropertyValue('--oled-dim').trim() || '#555';
+    const w = this.offsetWidth, h = this.offsetHeight, d = Math.min(2, devicePixelRatio || 1);
+    this.lo.width = this.cols = Math.max(8, Math.floor(w / CELL));
+    this.lo.height = this.rows = Math.max(8, Math.floor(h / CELL));
+    this.k = Math.max(3, Math.round(CELL * d * 1.3));   // device px per LED; the canvas is stretched to fit
+    this.cv.width = this.cols * this.k;
+    this.cv.height = this.rows * this.k;
+    this.mask = ledMask(this.cx, this.k);
   }
 
-  // `badge` (e.g. '● REC 00:12') sits in the top-right corner over everything
   draw() {
-    this.drawMain();
-    if (!this.badge) return;
-    const { cv, cx } = this, u = cv.height / 100;
-    cx.font = `700 ${13 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-    cx.textAlign = 'right';
-    cx.fillStyle = performance.now() % 1000 < 600 ? '#ff3b30' : '#7a1d18';
-    cx.fillText(this.badge, cv.width - 8 * u, 18 * u);
-    cx.textAlign = 'left';
+    const { lx, cols, rows } = this, now = performance.now();
+    if (document.querySelector('hb-knob.active') && this.current?.format) this.until = now + HOLD_MS;
+    const showing = this.current && now < this.until ? this.current : this.hover;
+    // the face leaves a short phosphor trail; text clears fully
+    if (showing) lx.clearRect(0, 0, cols, rows);
+    else {
+      lx.globalCompositeOperation = 'destination-out';
+      lx.fillStyle = 'rgba(0,0,0,0.45)';
+      lx.fillRect(0, 0, cols, rows);
+      lx.globalCompositeOperation = 'source-over';
+    }
+    if (showing) this.drawText(showing, now);
+    else this.drawFace(now);
+    if (this.badge && now % 1000 < 600) pixelText(lx, this.badge.replace('●', '').trim(), cols - 2, 2, 1, COL.rec, 'right');
+    this.paintLeds();
   }
 
-  drawMain() {
-    const { cv, cx, fg, acc, dim } = this, w = cv.width, h = cv.height, u = h / 100;
-    const now = performance.now();
-    const dragging = document.querySelector('hb-knob.active');
-    if (dragging && this.current?.format) this.until = now + HOLD_MS;
-    // scope leaves a short phosphor trail; text screens clear fully
-    const scopeMode = this.analyser && !(this.current && now < this.until) && !this.hover;
-    if (scopeMode) { cx.fillStyle = 'rgba(10,10,10,0.38)'; cx.fillRect(0, 0, w, h); }
-    else cx.clearRect(0, 0, w, h);
-    cx.textBaseline = 'alphabetic';
+  paintLeds() { composeLeds(this.cx, this.lo, this.k, this.mask); }
 
-    const showing = this.current && now < this.until ? this.current : this.hover;
-    if (showing) {
-      const c = showing, pad = 10 * u, isParam = !!c.format;
-      const text = isParam ? (c.detail ? c.detail() : c.format()) : c.text;
-      cx.fillStyle = dim;
-      cx.font = `600 ${15 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-      cx.fillText(c.label.toUpperCase(), pad, 26 * u);
-      cx.fillStyle = fg;
-      let size = 34;
-      cx.font = `600 ${size * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-      while (size > 16 && cx.measureText(text).width > w - pad * 2) {
-        size -= 2;
-        cx.font = `600 ${size * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
+  drawText(c, now) {
+    const { lx, cols, rows } = this, isParam = !!c.format;
+    const text = String(isParam ? (c.detail ? c.detail() : c.format()) : c.text);
+    pixelText(lx, c.label, 2, 2, 1, COL.label);
+    // biggest scale that fits on one line; otherwise wrap small, paging if it's long
+    const scale = [3, 2].find(s => textWidth(text, s) <= cols - 4);
+    if (scale) pixelText(lx, text, 2, scale === 3 ? 10 : 11, scale, COL.value);
+    else {
+      const per = Math.floor((cols - 3) / 4), lines = [];
+      for (const word of text.split(' ')) {
+        const last = lines.at(-1);
+        if (last != null && (last + ' ' + word).length <= per) lines[lines.length - 1] = last + ' ' + word;
+        else lines.push(word);
       }
-      cx.fillText(text, pad, 64 * u);
-      if (c.norm == null) return;
-      // position bar: bipolar params fill from the centre
-      const y = 80 * u, bw = w - pad * 2, bh = 6 * u, n = c.norm;
-      cx.fillStyle = dim;
-      cx.fillRect(pad, y, bw, bh);
-      cx.fillStyle = acc;
-      if (c.bipolar) { const m = pad + bw / 2, x = pad + bw * n; cx.fillRect(Math.min(m, x), y, Math.abs(x - m) || 2 * u, bh); }
-      else cx.fillRect(pad, y, Math.max(2 * u, bw * n), bh);
-      return;
+      const fit = Math.max(1, Math.floor((rows - 14) / 6)), pages = Math.ceil(lines.length / fit);
+      const page = pages > 1 ? Math.floor((now - (c.since ?? 0)) / 2400) % pages : 0;
+      lines.slice(page * fit, page * fit + fit).forEach((l, i) => pixelText(lx, l, 2, 10 + i * 6, 1, COL.value));
     }
-
-    this.drawFace(cx, w, h, now);
+    if (c.norm == null) return;
+    const n = c.norm, y = rows - 4, bw = cols - 4;
+    lx.fillStyle = COL.barDim;
+    lx.fillRect(2, y, bw, 2);
+    lx.fillStyle = COL.bar;
+    if (c.bipolar) { const m = 2 + Math.round(bw / 2), x = 2 + Math.round(bw * n); lx.fillRect(Math.min(m, x), y, Math.max(1, Math.abs(x - m)), 2); }
+    else lx.fillRect(2, y, Math.max(1, Math.round(bw * n)), 2);
   }
 
   // Idle mascot: a little robot. Eyes blink and wander; the mouth is the oscilloscope.
   // `face()` (set by the instrument) returns { awake, happy, ouch }.
-  drawFace(cx, w, h, now) {
-    const st = this.face?.() ?? { awake: !!this.analyser }, g = Math.max(2, Math.round(h / 24));
-    const snap = v => Math.round(v / g) * g;
-    const eyeY = snap(h * 0.22), eyeH = 5 * g, eyeW = 3 * g;
+  drawFace(now) {
+    const { lx, cols, rows } = this, st = this.face?.() ?? { awake: !!this.analyser }, g = 2;
+    const eyeY = Math.round(rows * 0.16), eyeW = 3 * g, eyeH = 5 * g;
     const look = st.awake ? Math.round(Math.sin(now / 2900) * 1.4) * g : 0;
-    const eyes = [snap(w * 0.3) + look, snap(w * 0.7) - eyeW + look];
+    const eyes = [Math.round(cols * 0.3) + look, Math.round(cols * 0.7) - eyeW + look];
     this.nextBlink ??= now + 2500;
     if (now > this.nextBlink + 140) this.nextBlink = now + 2000 + Math.random() * 3500;
     const blink = now > this.nextBlink;
-    cx.fillStyle = this.fg;
+    const block = (x, y, w = g, h = g) => lx.fillRect(x, y, w, h);
+    lx.fillStyle = st.awake ? COL.eye : COL.dim;
     for (const [i, x] of eyes.entries()) {
-      if (!st.awake) cx.fillRect(x, eyeY + 3 * g, eyeW, g);                       // asleep: — —
-      else if (st.ouch) {                                                           // > <
-        for (let k = 0; k < 5; k++) cx.fillRect(x + (i ? (k < 3 ? 2 - k : k - 2) : (k < 3 ? k : 4 - k)) * g, eyeY + k * g, g, g);
-      } else if (st.happy) {                                                        // ^ ^
-        cx.fillRect(x + g, eyeY + g, g, g);
-        cx.fillRect(x, eyeY + 2 * g, g, g);
-        cx.fillRect(x + 2 * g, eyeY + 2 * g, g, g);
-      } else if (blink) cx.fillRect(x, eyeY + 3 * g, eyeW, g);
-      else {
-        cx.fillRect(x, eyeY, eyeW, eyeH);
-        cx.fillStyle = '#0a0a0a';
-        cx.fillRect(x + g, eyeY + g, g, g);                                         // shine
-        cx.fillStyle = this.fg;
-      }
+      if (!st.awake || (blink && !st.happy && !st.ouch)) block(x, eyeY + 3 * g, eyeW);
+      else if (st.ouch) for (let k = 0; k < 5; k++) block(x + (i ? Math.abs(2 - k) : 2 - Math.abs(2 - k)) * g, eyeY + k * g);
+      else if (st.happy) { block(x + g, eyeY + g); block(x, eyeY + 2 * g); block(x + 2 * g, eyeY + 2 * g); }
+      else { block(x, eyeY, eyeW, eyeH); lx.clearRect(x + g, eyeY + g, g, g); }
     }
-    // blush
-    cx.fillStyle = st.awake ? 'rgba(255,143,199,0.75)' : 'rgba(255,143,199,0.3)';
-    cx.fillRect(eyes[0] - 3 * g, eyeY + 6 * g, 3 * g, g);
-    cx.fillRect(eyes[1] + eyeW, eyeY + 6 * g, 3 * g, g);
+    lx.fillStyle = st.awake ? COL.blush : '#4a2a3a';
+    block(eyes[0] - 3 * g, eyeY + 6 * g, 3 * g, 1);
+    block(eyes[1] + eyeW, eyeY + 6 * g, 3 * g, 1);
 
-    const mx0 = snap(w * 0.38), mx1 = snap(w * 0.62), my = snap(h * 0.74);
+    const my = Math.round(rows * 0.76), mx0 = Math.round(cols * 0.36), mx1 = Math.round(cols * 0.64);
     if (!st.awake) {
-      cx.fillStyle = this.dim;
-      cx.fillRect(snap(w / 2) - g, my, 2 * g, g);
-      const z = (now / 1400) % 1;                                                    // floating z's
+      lx.fillStyle = COL.dim;
+      block(Math.round(cols / 2) - 2, my, 4, 1);
+      const z = (now / 1400) % 1;
       for (let k = 0; k < 3; k++) {
         const f = (z + k / 3) % 1;
-        cx.globalAlpha = 1 - f;
-        pixelText(cx, 'z', snap(w * 0.8 + f * g * 6), snap(h * 0.55 - f * h * 0.45), Math.max(1, g * 0.5 * (1 + k * 0.3)), this.dim);
+        lx.globalAlpha = 1 - f;
+        pixelText(lx, 'z', Math.round(cols * 0.8 + f * 6), Math.round(rows * 0.5 - f * rows * 0.4), 1, COL.dim);
       }
-      cx.globalAlpha = 1;
+      lx.globalAlpha = 1;
       const idle = this.getAttribute('idle');
-      if (idle) pixelText(cx, idle, Math.round(g * 1.5), h - Math.round(g * 4), Math.max(1, Math.round(g / 2)), this.dim);
+      if (idle) pixelText(lx, idle, 2, rows - 6, 1, COL.dim);
       return;
     }
-    // mouth = scope, quantized into chunky steps
-    let y = new Array(Math.round((mx1 - mx0) / g)).fill(0);
+    let ys = new Array(mx1 - mx0).fill(0);
     if (this.analyser) {
       const a = this.analyser;
       this.buf ??= new Float32Array(a.fftSize);
@@ -159,13 +149,12 @@ class Display extends HTMLElement {
       let s = 0;
       for (let i = 1; i < this.buf.length / 2; i++) if (this.buf[i - 1] < 0 && this.buf[i] >= 0) { s = i; break; }
       const n = this.buf.length / 2;
-      y = y.map((_, k) => this.buf[s + Math.floor(k / y.length * n)]);
+      ys = ys.map((_, k) => this.buf[s + Math.floor(k / ys.length * n)]);
     }
-    cx.fillStyle = this.acc;
-    const amp = h * 0.42;
-    y.forEach((v, k) => {
-      const dy = Math.max(-4 * g, Math.min(4 * g, snap(-v * amp)));
-      cx.fillRect(mx0 + k * g, my + Math.min(0, dy), g, Math.abs(dy) + g);
+    lx.fillStyle = COL.mouth;
+    ys.forEach((v, k) => {
+      const dy = Math.max(-5, Math.min(5, Math.round(-v * rows * 0.4)));
+      block(mx0 + k, my + Math.min(0, dy), 1, Math.abs(dy) + 1);
     });
   }
 }

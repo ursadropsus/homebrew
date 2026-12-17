@@ -246,7 +246,7 @@ hb-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
     0 3px 0 color-mix(in oklab, var(--plate), #000 40%), 0 8px 16px rgba(0, 0, 0, .5);
 }
 .rack .section > h3 { top: 10px; left: 20px; padding: 0; background: none; color: var(--ink); }
-.rack .section > *:not(h3, .model) { position: relative; } /* above faceplate decorations */
+.rack .section > *:not(h3, .model, .serial, .deco) { position: relative; } /* above faceplate decorations */
 .rack .key { color: #141413; }
 .rack .key kbd { color: #74746e; border-color: rgba(0, 0, 0, .16); }
 /* model sticker: pixel icon + name, like a badge on a real unit */
@@ -260,4 +260,68 @@ hb-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .section .model canvas { image-rendering: pixelated; display: block; }
 .rack .top.section { padding: 18px 22px; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* ---------- light: things glow when the rack is powered ---------- */
+/* screens sit in a recessed bezel; powered, they light up and cast colour onto the plate */
+hb-screen, hb-display {
+  outline: 3px solid rgba(0, 0, 0, .55); outline-offset: 0;
+  transition: box-shadow .6s, filter .6s;
+  filter: brightness(.55) saturate(.6);
+}
+.powered :is(hb-screen, hb-display) {
+  filter: none;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .9), 0 0 16px color-mix(in oklab, var(--glow, #ff8fc7), transparent 55%);
+  animation: hb-boot .5s steps(4) 1;
+}
+@keyframes hb-boot { 0% { filter: brightness(2.2); } 25% { filter: brightness(.3); } 50% { filter: brightness(1.6); } 100% { filter: none; } }
+
+/* knob value arcs are LED rings in the device's colour */
+.rack hb-knob { --acc: var(--glow, var(--orange)); }
+.rack hb-knob .fill { transition: filter .5s, opacity .5s; opacity: .55; }
+.powered .rack hb-knob .fill { opacity: 1; filter: drop-shadow(0 0 2.5px var(--acc)) drop-shadow(0 0 5px var(--acc)); }
+
+/* readouts: little LCD windows */
+.rack hb-knob .val {
+  background: #141318; color: color-mix(in oklab, var(--glow, #ffb347), #fff 30%); border-radius: 3px; padding: 1px 5px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .5);
+  font: 600 10px var(--mono); letter-spacing: .04em; opacity: .55; transition: opacity .5s, text-shadow .5s;
+}
+.powered .rack hb-knob .val { opacity: 1; text-shadow: 0 0 4px var(--glow, #ffb347); }
+.rack hb-knob:is(.active, .touched) .val, .rack hb-knob .knob:hover ~ .val { color: #fff; }
+
+/* illuminated device border: an LED strip just inside the edge, lit when powered and active */
+.rack .section::after {
+  content: ""; position: absolute; inset: 4px; border-radius: 9px; pointer-events: none;
+  border: 2px solid color-mix(in oklab, var(--glow, #fff), transparent 75%); transition: border-color .6s, box-shadow .6s;
+}
+.powered .rack .section:not(:has([data-toggle][aria-pressed="false"]))::after {
+  border-color: var(--glow, #fff);
+  box-shadow: 0 0 10px var(--glow, #fff), inset 0 0 10px color-mix(in oklab, var(--glow, #fff), transparent 60%);
+}
+.powered .rack .section:not(:has([data-toggle][aria-pressed="false"])) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(0, 0, 0, .12),
+    0 3px 0 color-mix(in oklab, var(--plate), #000 40%), 0 8px 16px rgba(0, 0, 0, .5),
+    0 0 34px color-mix(in oklab, var(--glow, #fff), transparent 72%);
+}
+.powered .led.on, .powered [aria-pressed="true"] .led { box-shadow: 0 0 6px var(--orange), 0 0 14px var(--orange), 0 0 2px #fff inset; }
+
+/* ---------- hardware details ---------- */
+.section > h3 .jp { font: 600 9px "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: .1em; margin-left: 8px; opacity: .6; text-transform: none; }
+.section .serial {
+  position: absolute; left: 22px; bottom: 4px; font: 600 7px var(--mono); letter-spacing: .12em; opacity: .45; pointer-events: none;
+}
+.section .deco { position: absolute; right: 22px; bottom: 5px; height: 6px; pointer-events: none; }
+.deco.stripes { width: 46px; background: repeating-linear-gradient(-45deg, #1a1a22 0 4px, #ffd23f 4px 8px); border-radius: 2px; }
+.deco.vent { width: 34px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .45) 0 3px, transparent 3px 6px); border-radius: 2px; }
+.deco.grille { width: 44px; height: 8px; bottom: 4px;
+  background: radial-gradient(circle, rgba(0, 0, 0, .5) 0 1.2px, transparent 1.6px) 0 0 / 4px 4px; }
+.deco.dots { width: 30px; background:
+  radial-gradient(circle at 3px 3px, #ff4f7b 0 2.5px, transparent 3px), radial-gradient(circle at 15px 3px, #ffd23f 0 2.5px, transparent 3px),
+  radial-gradient(circle at 27px 3px, #3fd28b 0 2.5px, transparent 3px); opacity: .5; transition: opacity .5s, filter .5s; }
+.powered .deco.dots { opacity: 1; filter: drop-shadow(0 0 3px #fff); animation: hb-twinkle 1.7s steps(2) infinite; }
+@keyframes hb-twinkle { 50% { filter: drop-shadow(0 0 1px #fff) brightness(.8); } }
+.deco.cart { width: 40px; height: 9px; bottom: 3px; border-radius: 3px 3px 0 0;
+  background: repeating-linear-gradient(90deg, #c9a227 0 3px, #8a6d12 3px 5px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); }
+.rack .section { padding-bottom: 18px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

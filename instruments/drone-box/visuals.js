@@ -1,10 +1,14 @@
-// DB-4 bespoke screens: each one draws what its module is doing, from params + engine taps.
-import { fmt, MONO } from '../../kit/kit.js';
+// DB-4 module screens, drawn as chunky LED panels (<hb-screen px="2">): each shows what its
+// module is doing, from params + engine analyser taps. Coordinates are in LED cells.
+import { fmt, pixelText, textWidth } from '../../kit/kit.js';
 import { P } from './params.js';
 
-const VOICE_COLORS = ['#ff5f1f', '#3d6bff', '#22b573', '#ffc21a'];
+const VOICE_COLORS = ['#ff7a3d', '#5b8cff', '#3fd28b', '#ffd23f'];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const noteOnly = hz => fmt.note(hz).split(' ')[0];
+const hash = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// LED ladder colour by height 0..1
+const ledColor = f => (f > 0.85 ? '#ff4f7b' : f > 0.6 ? '#ffd23f' : '#3fd28b');
 
 // small-integer ratio if the interval is close to one (just intonation), else null
 function ratioName(r) {
@@ -21,152 +25,121 @@ function ratioName(r) {
 }
 
 export function mountVisuals(engine) {
-  // ---- chord view: the four voices as lanes on a note ruler ----
+  // ---- chord: the four voices as LED blips on a note ruler ----
   const LO = 27.5, HI = 540;
   document.getElementById('chord').paint = (cx, w, h, u, now, c) => {
-    const pad = 6 * u, laneH = (h - 26 * u) / 4, X = f => pad + (Math.log2(f / LO) / Math.log2(HI / LO)) * (w - pad * 2);
-    cx.font = `600 ${11 * u}px ${MONO}`;
-    cx.textBaseline = 'middle';
-    // octave grid (C) and faint semitone ticks
-    for (let m = 21; m <= 72; m++) {
-      const f = 440 * 2 ** ((m - 69) / 12), x = X(f), isC = m % 12 === 0;
-      cx.fillStyle = isC ? '#2a2a27' : '#151514';
-      cx.fillRect(x, 0, isC ? 2 : 1, h - 18 * u);
-      if (isC) { cx.fillStyle = c.dim; cx.fillText('C' + (m / 12 - 1), x + 3 * u, h - 9 * u); }
+    const X = f => Math.round(2 + (Math.log2(f / LO) / Math.log2(HI / LO)) * (w - 4));
+    const laneTop = 1, laneH = Math.floor((h - 9) / 4);
+    for (let m = 21; m <= 72; m++) {                      // semitone ticks, C octaves brighter
+      const x = X(440 * 2 ** ((m - 69) / 12)), isC = m % 12 === 0;
+      cx.fillStyle = isC ? '#3a3550' : '#1d1b26';
+      cx.fillRect(x, isC ? 0 : h - 9, 1, isC ? h - 7 : 2);
+      if (isC) pixelText(cx, 'C' + (m / 12 - 1), x + 1, h - 6, 1, '#6c6790');
     }
     const f1 = P['v1.pitch'].value;
     for (let i = 0; i < 4; i++) {
       const n = i + 1, on = P[`v${n}.on`].value, f = P[`v${n}.pitch`].value;
-      const wob = engine.running && engine.voices ? engine.voices[i].dr[0] : 0; // analogue drift, in cents
-      const x = X(f * 2 ** (wob / 1200)), y = 4 * u + laneH * (i + 0.5), r = 6 * u;
-      cx.globalAlpha = on ? 1 : 0.35;
-      cx.strokeStyle = cx.fillStyle = VOICE_COLORS[i];
-      cx.lineWidth = Math.max(1, 1.5 * u);
-      cx.beginPath();
-      cx.arc(x, y, r, 0, Math.PI * 2);
-      on ? cx.fill() : cx.stroke();
+      const wob = engine.running && engine.voices ? engine.voices[i].dr[0] : 0;
+      const x = X(f * 2 ** (wob / 1200)), y = laneTop + laneH * i + Math.floor(laneH / 2), col = VOICE_COLORS[i];
+      cx.fillStyle = col;
+      cx.globalAlpha = on ? 1 : 0.3;
+      cx.fillRect(x - 1, y - 2, 3, 5); cx.fillRect(x - 2, y - 1, 5, 3);   // a fat LED blip
+      if (on) { cx.globalAlpha = 0.25; cx.fillRect(x - 3, y - 3, 7, 7); }
+      cx.globalAlpha = 1;
       let label = noteOnly(f);
       if (i > 0) { const rn = ratioName(f / f1); if (rn) label += ' ' + rn; }
-      cx.fillStyle = on ? c.fg : c.dim;
-      const tx = x + r + 4 * u, tw = cx.measureText(label).width;
-      cx.fillText(label, tx + tw > w ? x - r - 4 * u - tw : tx, y);
-      cx.globalAlpha = 1;
+      const tw = textWidth(label), right = x + 5 + tw < w;
+      pixelText(cx, label, right ? x + 5 : x - 5 - tw, y - 2, 1, on ? '#fff3e0' : '#55516e');
     }
   };
 
-  // ---- filter: response curve over the live spectrum, breathing sweep shown as a band ----
+  // ---- filter: LED spectrum analyser with the filter curve over it ----
   const ghost = new OfflineAudioContext(1, 1, 44100).createBiquadFilter();
-  const N = 160, freqs = new Float32Array(N), mag = new Float32Array(N), ph = new Float32Array(N);
-  for (let i = 0; i < N; i++) freqs[i] = 20 * 1000 ** (i / (N - 1));
-  let phase = 0, last = performance.now(), spec = null;
+  let freqs, mag, ph, phase = 0, last = performance.now(), spec = null;
   document.getElementById('filterscope').paint = (cx, w, h, u, now, c) => {
     const dt = (now - last) / 1000; last = now;
     if (engine.running) phase += dt * P.breath.value * Math.PI * 2;
-    const X = f => (Math.log10(f / 20) / 3) * w, Y = db => h * (0.12 + (24 - db) / 70 * 0.85);
-    const cut = P.cutoff.value, swing = cut * P.depth.value * 0.85;
-    const live = clamp(cut + swing * Math.sin(phase), 20, 20000);
-    // live spectrum of the whole output, dim, behind everything
+    const cut = P.cutoff.value, swing = cut * P.depth.value * 0.85, live = clamp(cut + swing * Math.sin(phase), 20, 20000);
+    const fAt = x => 20 * 1000 ** (x / w), X = f => Math.log10(f / 20) / 3 * w;
+    const top = 8, H = h - top - 1;
+    // sweep band
+    cx.fillStyle = '#2a1f3d';
+    const x0 = Math.round(X(clamp(cut - swing, 20, 20000))), x1 = Math.round(X(clamp(cut + swing, 20, 20000)));
+    cx.fillRect(x0, top, Math.max(1, x1 - x0), H);
+    // spectrum bars: 2 wide, 1 gap, segmented
     if (engine.running && engine.analyser) {
-      const a = engine.analyser;
+      const a = engine.analyser, bin = engine.ac.sampleRate / a.fftSize;
       spec ??= new Float32Array(a.frequencyBinCount);
       a.getFloatFrequencyData(spec);
-      cx.fillStyle = '#26261f';
-      cx.beginPath();
-      cx.moveTo(0, h);
-      const bin = engine.ac.sampleRate / a.fftSize;
-      for (let x = 0; x <= w; x += 2) {
-        const f = 20 * 1000 ** (x / w), db = spec[Math.min(spec.length - 1, Math.round(f / bin))];
-        cx.lineTo(x, clamp(h - (db + 100) / 80 * h, 0, h));
+      for (let x = 0; x < w - 1; x += 3) {
+        const db = spec[Math.min(spec.length - 1, Math.round(fAt(x + 1) / bin))];
+        const v = clamp((db + 95) / 70, 0, 1), segs = Math.round(v * H / 2);
+        for (let s = 0; s < segs; s++) { cx.fillStyle = ledColor(s * 2 / H); cx.fillRect(x, h - 1 - s * 2 - 1, 2, 1); }
       }
-      cx.lineTo(w, h);
-      cx.fill();
     }
-    // sweep range
-    cx.fillStyle = 'rgba(255,95,31,0.10)';
-    const x0 = X(clamp(cut - swing, 20, 20000)), x1 = X(clamp(cut + swing, 20, 20000));
-    cx.fillRect(x0, 0, x1 - x0, h);
-    // 0 dB line
-    cx.fillStyle = '#2a2a27';
-    cx.fillRect(0, Y(0), w, 1);
+    // response curve
+    if (!freqs || freqs.length !== w) { freqs = new Float32Array(w); mag = new Float32Array(w); ph = new Float32Array(w); for (let i = 0; i < w; i++) freqs[i] = fAt(i); }
     ghost.type = P.fmode.option;
     ghost.frequency.value = live;
     ghost.Q.value = P.fmode.value ? 0.5 + P.res.value * 0.6 : P.res.value;
     ghost.getFrequencyResponse(freqs, mag, ph);
-    cx.strokeStyle = c.acc;
-    cx.lineWidth = Math.max(1.5, 2 * u / 2);
-    cx.beginPath();
-    for (let i = 0; i < N; i++) {
-      const x = X(freqs[i]), y = clamp(Y(20 * Math.log10(mag[i] + 1e-9)), 0, h);
-      i ? cx.lineTo(x, y) : cx.moveTo(x, y);
+    cx.fillStyle = '#ffd23f';
+    let py = null;
+    for (let i = 0; i < w; i++) {
+      const y = Math.round(clamp(top + (24 - 20 * Math.log10(mag[i] + 1e-9)) / 70 * H * 0.9, top, h - 1));
+      if (py != null) for (let yy = Math.min(py, y); yy <= Math.max(py, y); yy++) cx.fillRect(i, yy, 1, 1);
+      py = y;
     }
-    cx.stroke();
-    cx.font = `600 ${12 * u}px ${MONO}`;
-    cx.textBaseline = 'top';
-    cx.fillStyle = c.fg;
-    cx.fillText(['LP', 'BP', 'HP'][P.fmode.value], 6 * u, 6 * u);
-    cx.fillStyle = c.dim;
-    const lbl = fmt.hz(live);
-    cx.fillText(lbl, w - cx.measureText(lbl).width - 6 * u, 6 * u);
+    pixelText(cx, ['LP', 'BP', 'HP'][P.fmode.value], 1, 1, 1, '#ff8fc7');
+    pixelText(cx, fmt.hz(live).replace(' ', ''), w - 1, 1, 1, '#fff3e0', 'right');
   };
 
-  // ---- space: dry hit, reverb tail, echo taps and shimmer over time ----
+  // ---- space: starfield (density follows the tail) + dry hit, reverb envelope, echoes, shimmer ----
   document.getElementById('tail').paint = (cx, w, h, u, now, c) => {
-    const decay = P.decay.value, T = Math.max(3, Math.min(22, decay * 1.1)), top = 14 * u, H = h - top - 14 * u;
-    const X = t => 4 * u + (t / T) * (w - 8 * u), Y = db => top + clamp(-db / 60, 0, 1) * H;
-    cx.font = `600 ${10 * u}px ${MONO}`;
-    cx.textBaseline = 'top';
-    for (let s = 0; s <= T; s += T > 10 ? 5 : 1) {
-      cx.fillStyle = '#1f1f1d';
-      cx.fillRect(X(s), top, 1, H);
-      cx.fillStyle = c.dim;
-      if (s && (T <= 10 || s % 5 === 0)) cx.fillText(s + 's', X(s) + 2 * u, h - 12 * u);
+    const decay = P.decay.value, r = P.reverb.value, sh = P.shimmer.value, t = now / 1000;
+    const T = Math.max(3, Math.min(22, decay * 1.1)), top = 2, H = h - top - 7;
+    const X = s => Math.round(1 + (s / T) * (w - 2)), Y = db => Math.round(top + clamp(-db / 60, 0, 1) * H);
+    const stars = Math.round(6 + r * decay * 4);
+    for (let i = 0; i < stars; i++) {
+      cx.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t * 1.3 + i * 1.7));
+      cx.fillStyle = i % 7 ? '#8f8ad8' : '#ffd23f';
+      cx.fillRect(Math.floor(hash(i) * w), Math.floor(hash(i, 1) * (h - 7)), 1, 1);
     }
-    const r = P.reverb.value;
-    // reverb envelope (dB falls linearly to -60 at `decay`), filled
-    if (r > 0.01) {
+    cx.globalAlpha = 1;
+    if (r > 0.01) {                                      // reverb envelope, dithered fill
       const db0 = 20 * Math.log10(r);
-      cx.fillStyle = 'rgba(255,194,26,0.22)';
-      cx.strokeStyle = '#ffc21a';
-      cx.lineWidth = Math.max(1, 1.5 * u);
-      cx.beginPath();
-      cx.moveTo(X(0.045), top + H);
-      for (let t = 0.045; t <= T; t += T / 80) cx.lineTo(X(t), Y(db0 - 60 * (t / decay)));
-      cx.lineTo(X(T), top + H);
-      cx.fill();
-      cx.beginPath();
-      for (let t = 0.045; t <= T; t += T / 80) { const y = Y(db0 - 60 * (t / decay)); t === 0.045 ? cx.moveTo(X(t), y) : cx.lineTo(X(t), y); }
-      cx.stroke();
+      for (let x = X(0.05); x < w - 1; x++) {
+        const s = (x - 1) / (w - 2) * T, y = Y(db0 - 60 * (s / decay));
+        if (y >= top + H) continue;
+        cx.fillStyle = '#ffd23f'; cx.fillRect(x, y, 1, 1);
+        cx.fillStyle = '#6b5414';
+        for (let yy = y + 1; yy < top + H; yy++) if ((x + yy) % 2 === 0) cx.fillRect(x, yy, 1, 1);
+      }
     }
-    // shimmer: sparks rising out of the tail
-    const sh = P.shimmer.value;
-    if (sh > 0.01 && r > 0.01) {
-      for (let i = 0; i < 24; i++) {
-        const t = ((i * 0.37) % 1) * Math.min(T, decay), y0 = Y(20 * Math.log10(r) - 60 * (t / decay));
-        const lift = ((now / 1000 * 0.25 + i * 0.13) % 1) * H * 0.6 * sh;
-        cx.globalAlpha = sh * (1 - lift / (H * 0.6 + 1)) * 0.9;
-        cx.fillStyle = c.fg;
-        cx.fillRect(X(t), y0 - lift, 2 * u, 2 * u);
+    if (sh > 0.01 && r > 0.01) {                         // shimmer sparks rising out of the tail
+      for (let i = 0; i < 18; i++) {
+        const s = ((i * 0.37) % 1) * Math.min(T, decay), y0 = Y(20 * Math.log10(r) - 60 * (s / decay));
+        const lift = ((t * 0.25 + i * 0.13) % 1) * H * 0.7 * sh;
+        cx.globalAlpha = sh * (1 - lift / (H * 0.7 + 1));
+        cx.fillStyle = '#ffffff'; cx.fillRect(X(s), Math.round(y0 - lift), 1, 1);
       }
       cx.globalAlpha = 1;
     }
-    // echo taps (feedback 0.5 each repeat)
-    const e = P.echo.value, tm = P.time.value;
-    cx.fillStyle = c.acc;
-    for (let k = 1, lvl = e; lvl > 0.001 && k * tm <= T; k++, lvl *= 0.5) cx.fillRect(X(k * tm), Y(20 * Math.log10(lvl)), Math.max(2, 2 * u), top + H - Y(20 * Math.log10(lvl)));
-    // dry hit
-    cx.fillStyle = c.fg;
-    cx.fillRect(X(0), Y(20 * Math.log10(1 - r * 0.6)), Math.max(2, 2.5 * u), top + H - Y(20 * Math.log10(1 - r * 0.6)));
-    const lbl = `${decay.toFixed(1)}s`;
-    cx.fillStyle = c.dim;
-    cx.fillText(lbl, w - cx.measureText(lbl).width - 4 * u, 2 * u);
+    const e = P.echo.value, tm = P.time.value;           // echo taps
+    cx.fillStyle = '#ff8fc7';
+    for (let k = 1, lvl = e; lvl > 0.001 && k * tm <= T; k++, lvl *= 0.5) { const y = Y(20 * Math.log10(lvl)); cx.fillRect(X(k * tm), y, 1, top + H - y); }
+    const dry = Y(20 * Math.log10(1 - r * 0.6));         // dry hit
+    cx.fillStyle = '#fff3e0'; cx.fillRect(X(0), dry, 2, top + H - dry);
+    cx.fillStyle = '#3a3550'; cx.fillRect(0, top + H, w, 1);
+    for (let s = 5; s < T; s += 5) pixelText(cx, s + 'S', X(s), h - 5, 1, '#6c6790', 'center');
+    pixelText(cx, decay.toFixed(1) + 'S', w - 1, 1, 1, '#fff3e0', 'right');
   };
 
-  // ---- output meter: stereo LED ladders with peak hold and clip light ----
+  // ---- output meter: two LED ladders with peak hold and a clip LED ----
   const meterBuf = new Float32Array(1024), held = [{ v: 0, t: 0 }, { v: 0, t: 0 }], show = [0, 0];
   let clipUntil = 0;
-  const SEG = 16;
-  document.getElementById('meter').paint = (cx, w, h, u, now, c) => {
-    const bw = w * 0.32, gap = w * 0.12, segH = (h - 22 * u) / SEG;
+  document.getElementById('meter').paint = (cx, w, h, u, now) => {
+    const segs = Math.floor((h - 6) / 2), bw = Math.floor((w - 3) / 2);
     for (let ch = 0; ch < 2; ch++) {
       let pk = 0;
       if (engine.running && engine.meters) {
@@ -175,38 +148,39 @@ export function mountVisuals(engine) {
       }
       if (pk > 0.98) clipUntil = now + 1500;
       const lvl = clamp((20 * Math.log10(pk + 1e-6) + 48) / 48, 0, 1);
-      show[ch] = Math.max(lvl, show[ch] - 0.02); // smooth fall
+      show[ch] = Math.max(lvl, show[ch] - 0.02);
       if (lvl >= held[ch].v || now > held[ch].t) held[ch] = { v: lvl, t: now + 1200 };
-      const x = gap + ch * (bw + gap);
-      for (let s = 0; s < SEG; s++) {
-        const y = h - 4 * u - (s + 1) * segH, lit = show[ch] * SEG > s, hold = Math.floor(held[ch].v * SEG) === s && held[ch].v > 0.02;
-        const col = s >= SEG - 2 ? '#ff3b30' : s >= SEG - 5 ? '#ffc21a' : '#22b573';
-        cx.fillStyle = lit || hold ? col : '#1b1b19';
-        cx.fillRect(x, y + 1, bw, segH - 2);
+      const x = 1 + ch * (bw + 1);
+      for (let s = 0; s < segs; s++) {
+        const lit = show[ch] * segs > s, hold = Math.floor(held[ch].v * segs) === s && held[ch].v > 0.02;
+        cx.fillStyle = lit || hold ? ledColor(s / segs) : '#1c2a1c';
+        cx.fillRect(x, h - 2 - s * 2, bw, 1);
       }
     }
     cx.fillStyle = now < clipUntil ? '#ff3b30' : '#3a1512';
-    cx.beginPath();
-    cx.arc(w / 2, 9 * u, 5 * u, 0, Math.PI * 2);
-    cx.fill();
+    cx.fillRect(Math.floor(w / 2) - 2, 1, 4, 2);
   };
 
-  // ---- layer activity levels (0..1), read by the texture screens ----
-  const levels = [0, 0, 0], layerBuf = new Float32Array(512);
+  // ---- activity levels (0..1): texture layers and the four voices ----
+  const levels = [0, 0, 0], voiceLevels = [0, 0, 0, 0], buf = new Float32Array(512);
+  const rmsLevel = an => {
+    an.getFloatTimeDomainData(buf);
+    let s = 0;
+    for (const x of buf) s += x * x;
+    return clamp((20 * Math.log10(Math.sqrt(s / buf.length) + 1e-6) + 60) / 45, 0, 1);
+  };
   const tick = () => {
     levels.forEach((prev, i) => {
       const L = engine.layers?.[i];
-      let v = 0;
-      if (engine.running && L?.tex) {
-        L.meter.getFloatTimeDomainData(layerBuf);
-        let s = 0;
-        for (const x of layerBuf) s += x * x;
-        v = clamp((20 * Math.log10(Math.sqrt(s / layerBuf.length) + 1e-6) + 60) / 45, 0, 1);
-      }
-      levels[i] = Math.max(v, prev - 0.03);
+      levels[i] = Math.max(engine.running && L?.tex ? rmsLevel(L.meter) : 0, prev - 0.03);
+    });
+    voiceLevels.forEach((prev, i) => {
+      const V = engine.voices?.[i];
+      voiceLevels[i] = Math.max(engine.running && V ? rmsLevel(V.meter) : 0, prev - 0.03);
     });
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  levels.voices = voiceLevels;
   return levels;
 }
