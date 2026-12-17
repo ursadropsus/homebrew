@@ -5,3 +5,7 @@ dist/
 Thumbs.db
 # recordings/renders made while testing
 renders/
+
+# project-local Python (dev server only)
+.venv/
+__pycache__/

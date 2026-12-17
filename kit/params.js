@@ -1,0 +1,71 @@
+// Parameter registry: every control is declared once here, and both the UI and the
+// audio engine subscribe to it. Knobs work in normalized 0..1 space; the param maps
+// that to real values through its curve (lin or log) and snaps stepped params.
+
+export const bus = new EventTarget(); // 'change' events, detail = param (for displays)
+const registry = new Map();
+const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+
+export const fmt = {
+  hz: v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : v.toFixed(v < 100 ? 1 : 0) + ' Hz'),
+  pct: v => Math.round(v * 100) + '%',
+  cents: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' ct',
+  num: d => v => v.toFixed(d),
+};
+
+export class Param {
+  constructor(spec) {
+    Object.assign(this, { curve: 'lin', unit: '', step: 0, bipolar: false }, spec);
+    if (this.options) Object.assign(this, { min: 0, max: this.options.length - 1, step: 1 });
+    this.default ??= this.bipolar ? (this.min + this.max) / 2 : this.min;
+    this._v = this.default;
+    this.subs = new Set();
+  }
+  get value() { return this._v; }
+  get option() { return this.options?.[this._v]; }
+  get steps() { return this.step ? Math.round((this.max - this.min) / this.step) + 1 : 0; }
+  get norm() { return this.toNorm(this._v); }
+
+  toNorm(v) {
+    return this.curve === 'log'
+      ? Math.log(v / this.min) / Math.log(this.max / this.min)
+      : (v - this.min) / (this.max - this.min);
+  }
+  fromNorm(n) {
+    n = clamp(n);
+    return this.curve === 'log' ? this.min * (this.max / this.min) ** n : this.min + n * (this.max - this.min);
+  }
+
+  set(v, source) {
+    v = clamp(v, this.min, this.max);
+    if (this.step) v = this.min + Math.round((v - this.min) / this.step) * this.step;
+    if (v === this._v) return;
+    this._v = v;
+    this.subs.forEach(fn => fn(v, this, source));
+    bus.dispatchEvent(new CustomEvent('change', { detail: this }));
+  }
+  setNorm(n, source) { this.set(this.fromNorm(n), source); }
+  reset() { this.set(this.default, 'reset'); }
+  // one wheel notch / arrow key; stepped params move a whole step
+  nudge(dir, fine = false) {
+    if (this.step) this.set(this._v + dir * this.step);
+    else this.setNorm(this.norm + dir * (fine ? 0.002 : 0.02));
+  }
+
+  format(v = this._v) {
+    if (this.fmt) return this.fmt(v, this);
+    if (this.options) return this.options[v];
+    return (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)) + (this.unit ? ' ' + this.unit : '');
+  }
+  on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
+}
+
+export function define(spec) {
+  const p = new Param(spec);
+  registry.set(p.id, p);
+  return p;
+}
+export const getParam = id => registry.get(id);
+export const allParams = () => [...registry.values()];
+export const snapshot = () => Object.fromEntries(allParams().map(p => [p.id, p.value]));
+export const restore = s => Object.entries(s).forEach(([id, v]) => registry.get(id)?.set(v, 'restore'));

@@ -7,12 +7,25 @@ Everything runs in the browser on the Web Audio API. No accounts, no build step 
 
 ## Running
 
-Open any `.html` file directly in a browser. Once the code is split into ES modules
-or uses AudioWorklets, those need to be served over http (browsers block them on `file://`);
-we'll add a one-command local server when we get there.
+ES modules and AudioWorklets need http (browsers block them on `file://`), so run the
+local server from the project folder:
+
+```powershell
+.venv\Scripts\python tools\serve.py
+```
+
+then open http://127.0.0.1:8420/. The server uses only Python's standard library and a
+venv inside this folder. First time only, create it with:
+
+```powershell
+C:\Users\ursad\miniconda3\python.exe -m venv .venv
+```
 
 ## Layout
 
+- `kit/` shared controls (knob, display), parameter registry, panel styling
+- `lab/` test benches, e.g. `lab/knobs.html`
+- `tools/serve.py` local dev server
 - `prototypes/` frozen sketches, kept for reference and comparison by ear
   - `drone-box-v0.html` the first single-file demo
 - `ROADMAP.md` design direction and phased feature plan

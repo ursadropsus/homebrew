@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KN-1 knob lab</title>
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+  .panel { width: 980px; }
+  .top { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: stretch; margin-bottom: 30px; }
+  .top .left { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  hb-display { height: 104px; }
+  .help { font: 500 11px/1.6 var(--mono); color: var(--muted); }
+  .help b { color: var(--ink); font-weight: 600; }
+  .sections { display: flex; gap: 18px; }
+  .sections .section { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="panel" id="panel">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+
+    <div class="top">
+      <div class="left">
+        <div class="brand"><b>KN-1</b><span>knob lab · homebrew</span></div>
+        <div class="help">
+          <b>drag ↕</b> turn · <b>shift</b> fine · <b>double-click</b> reset ·
+          <b>wheel</b> nudge · <b>arrows</b> when focused
+        </div>
+        <div><button class="key" id="power" aria-pressed="false"><span class="led"></span>sound</button></div>
+      </div>
+      <hb-display id="display" idle="KN-1"></hb-display>
+    </div>
+
+    <div class="sections">
+      <div class="section"><h3><i>01</i>osc</h3>
+        <div class="row">
+          <hb-knob param="pitch" size="l" color="orange"></hb-knob>
+          <hb-knob param="detune" color="blue"></hb-knob>
+          <hb-knob param="wave"></hb-knob>
+        </div>
+      </div>
+      <div class="section"><h3><i>02</i>filter</h3>
+        <div class="row">
+          <hb-knob param="cutoff" size="l"></hb-knob>
+          <hb-knob param="res" color="dark"></hb-knob>
+        </div>
+      </div>
+      <div class="section"><h3><i>03</i>motion · out</h3>
+        <div class="row">
+          <hb-knob param="rate" size="s" color="green"></hb-knob>
+          <hb-knob param="depth" size="s" color="green"></hb-knob>
+          <hb-knob param="level" color="dark"></hb-knob>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { define, fmt, mountKit, fitPanel } from '../kit/kit.js';
+
+const P = {
+  pitch:  define({ id: 'pitch',  label: 'pitch',  min: 30, max: 880, default: 55, curve: 'log', fmt: fmt.hz }),
+  detune: define({ id: 'detune', label: 'detune', min: -50, max: 50, bipolar: true, default: 7, fmt: fmt.cents }),
+  wave:   define({ id: 'wave',   label: 'wave',   options: ['sine', 'triangle', 'sawtooth', 'square'], default: 2,
+                   fmt: v => ['sine', 'tri', 'saw', 'square'][v] }),
+  cutoff: define({ id: 'cutoff', label: 'cutoff', min: 60, max: 12000, default: 700, curve: 'log', fmt: fmt.hz }),
+  res:    define({ id: 'res',    label: 'reso',   min: 0.5, max: 20, default: 4, fmt: fmt.num(1) }),
+  rate:   define({ id: 'rate',   label: 'rate',   min: 0.02, max: 8, default: 0.15, curve: 'log',
+                   fmt: v => v < 1 ? (1 / v).toFixed(1) + ' s' : v.toFixed(2) + ' Hz' }),
+  depth:  define({ id: 'depth',  label: 'depth',  min: 0, max: 1, default: 0.4, fmt: fmt.pct }),
+  level:  define({ id: 'level',  label: 'level',  min: 0, max: 1, default: 0.6, fmt: fmt.pct }),
+};
+mountKit();
+fitPanel(document.getElementById('panel'));
+
+// ---- tiny engine: two detuned oscillators → lowpass (LFO on cutoff) → level ----
+let ac, o1, o2, filt, lfo, lfoG, out, on = false;
+const glide = (param, v, tc = 0.03) => param.setTargetAtTime(v, ac.currentTime, tc);
+const sync = {
+  pitch:  () => { glide(o1.frequency, P.pitch.value); glide(o2.frequency, P.pitch.value); },
+  detune: () => { glide(o1.detune, -P.detune.value / 2); glide(o2.detune, P.detune.value / 2); },
+  wave:   () => { o1.type = o2.type = P.wave.option; },
+  cutoff: () => { glide(filt.frequency, P.cutoff.value); sync.depth(); },
+  res:    () => glide(filt.Q, P.res.value),
+  rate:   () => glide(lfo.frequency, P.rate.value, 0.1),
+  depth:  () => glide(lfoG.gain, P.cutoff.value * P.depth.value * 0.8, 0.1),
+  level:  () => on && glide(out.gain, P.level.value * 0.5, 0.05),
+};
+function init() {
+  ac = new AudioContext();
+  filt = ac.createBiquadFilter(); filt.type = 'lowpass';
+  out = ac.createGain(); out.gain.value = 0;
+  const an = ac.createAnalyser(); an.fftSize = 2048;
+  [o1, o2] = [0, 1].map(() => { const o = ac.createOscillator(); o.connect(filt); o.start(); return o; });
+  lfo = ac.createOscillator(); lfoG = ac.createGain(); lfo.connect(lfoG); lfoG.connect(filt.frequency); lfo.start();
+  filt.connect(out); out.connect(an); an.connect(ac.destination);
+  document.getElementById('display').analyser = an;
+  for (const [id, fn] of Object.entries(sync)) { P[id].on(fn); fn(); }
+}
+const power = document.getElementById('power');
+power.addEventListener('click', async () => {
+  if (!ac) init();
+  on = !on;
+  power.setAttribute('aria-pressed', on);
+  if (on) { await ac.resume(); glide(out.gain, P.level.value * 0.5, 0.15); }
+  else { glide(out.gain, 0, 0.08); setTimeout(() => !on && ac.suspend(), 400); }
+});
+</script>
+</body>
+</html>

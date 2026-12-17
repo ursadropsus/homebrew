@@ -1,0 +1,164 @@
+/* Homebrew kit: Teenage Engineering-style surfaces, Reason-style depth. */
+:root {
+  --desk: #1d1d1c;
+  --alu-hi: #ebebe7;
+  --alu: #dcdcd7;
+  --alu-lo: #c9c9c3;
+  --ink: #141413;
+  --muted: #74746e;
+  --rule: rgba(0, 0, 0, .16);
+
+  --orange: #ff5f1f;
+  --blue: #2f5cff;
+  --white: #f3f3ef;
+  --dark: #2e2e2c;
+  --green: #22b573;
+  --yellow: #ffc21a;
+
+  --oled: #0a0a0a;
+  --oled-fg: #f2f2ee;
+  --oled-dim: #4a4a47;
+  --oled-acc: var(--orange);
+
+  --sans: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% 30%, #2b2b29, var(--desk) 70%);
+  color: var(--ink);
+  font: 13px/1.3 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.hb-dragging, .hb-dragging * { cursor: none !important; user-select: none; }
+
+.stage { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+
+/* ---------- panel (the faceplate) ---------- */
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, var(--alu-hi), var(--alu) 18%, var(--alu) 82%, var(--alu-lo));
+  border-radius: 22px;
+  padding: 30px 38px 34px;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(0, 0, 0, .18),
+    0 3px 0 #a9a9a3,
+    0 4px 0 #7d7d78,
+    0 30px 60px rgba(0, 0, 0, .55),
+    0 10px 20px rgba(0, 0, 0, .35);
+  user-select: none;
+}
+.screw {
+  position: absolute; width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f4f4f1, #9c9c97 70%);
+  box-shadow: inset 0 -1px 1px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .7);
+}
+.screw::after {
+  content: ""; position: absolute; left: 2px; right: 2px; top: 5.5px; height: 2px;
+  background: #6a6a65; border-radius: 1px; transform: rotate(var(--r, 30deg));
+}
+.screw.tl { top: 12px; left: 12px; } .screw.tr { top: 12px; right: 12px; --r: -20deg; }
+.screw.bl { bottom: 12px; left: 12px; --r: 75deg; } .screw.br { bottom: 12px; right: 12px; --r: 5deg; }
+
+.brand { display: flex; align-items: baseline; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
+.brand b { font-size: 20px; }
+.brand span { font: 500 11px var(--mono); color: var(--muted); letter-spacing: .04em; }
+
+/* a boxed group on the panel, silkscreen style */
+.section { border: 1.5px solid var(--rule); border-radius: 14px; padding: 18px 16px 12px; position: relative; }
+.section > h3 {
+  position: absolute; top: -8px; left: 14px; margin: 0; padding: 0 6px;
+  background: var(--alu); font: 700 10px var(--sans); letter-spacing: .14em; text-transform: uppercase;
+}
+.section > h3 i { font-style: normal; color: var(--muted); font-weight: 500; margin-right: 6px; }
+.row { display: flex; gap: 14px; align-items: flex-end; justify-content: center; }
+
+/* ---------- display ---------- */
+hb-display {
+  display: block; position: relative; background: var(--oled); border-radius: 10px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, .9), 0 1px 0 #fff, 0 -1px 0 rgba(0, 0, 0, .25);
+  overflow: hidden;
+}
+hb-display canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- knob ---------- */
+hb-knob {
+  --d: 60px; --cap: var(--white); --ind: var(--ink); --acc: var(--orange);
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+  width: max(calc(var(--d) * 1.3), 68px);
+}
+hb-knob[size="s"] { --d: 42px; }
+hb-knob[size="l"] { --d: 92px; }
+hb-knob[color="orange"] { --cap: var(--orange); --ind: #fff; --acc: var(--ink); }
+hb-knob[color="blue"] { --cap: var(--blue); --ind: #fff; --acc: var(--blue); }
+hb-knob[color="dark"] { --cap: var(--dark); --ind: #fff; --acc: var(--ink); }
+hb-knob[color="green"] { --cap: var(--green); --ind: #fff; --acc: var(--green); }
+hb-knob[color="yellow"] { --cap: var(--yellow); --ind: var(--ink); --acc: var(--ink); }
+
+hb-knob .knob {
+  position: relative; width: var(--d); height: var(--d); margin: calc(var(--d) * .16) 0 calc(var(--d) * .2);
+  border-radius: 50%; cursor: ns-resize; outline: none;
+}
+hb-knob .ring { position: absolute; inset: -16%; width: 132%; height: 132%; overflow: visible; pointer-events: none; }
+hb-knob .tick { stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; opacity: .35; }
+hb-knob .tick.major { opacity: .7; }
+hb-knob .track { fill: none; stroke: rgba(0, 0, 0, .1); stroke-width: 3; stroke-linecap: round; }
+hb-knob .fill { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linecap: round; }
+
+/* The cap is lit from above and doesn't rotate (light doesn't spin with the knob);
+   only the indicator layer turns. The hard shadow below is the cylinder's side. */
+hb-knob .cap {
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--cap), #fff 30%), transparent 60%),
+    radial-gradient(circle at 50% 50%, var(--cap) 60%, color-mix(in oklab, var(--cap), #000 14%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -2px 2px rgba(0, 0, 0, .18),
+    0 calc(var(--d) * .07) 0 color-mix(in oklab, var(--cap), #000 38%),
+    0 calc(var(--d) * .07 + 1px) 0 rgba(0, 0, 0, .35),
+    0 calc(var(--d) * .14) calc(var(--d) * .16) rgba(0, 0, 0, .35);
+  transition: transform .07s ease-out, box-shadow .07s ease-out, filter .15s;
+}
+hb-knob .rot { position: absolute; inset: 0; }
+hb-knob .ind {
+  position: absolute; left: 50%; top: 7%; width: max(3px, calc(var(--d) * .07)); height: 30%;
+  transform: translateX(-50%); border-radius: 99px; background: var(--ind);
+}
+hb-knob .knob:hover .cap { filter: brightness(1.04); }
+/* pressed: the knob sinks a little into the panel */
+hb-knob.active .cap {
+  transform: translateY(calc(var(--d) * .035));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .5),
+    inset 0 -2px 2px rgba(0, 0, 0, .18),
+    0 calc(var(--d) * .035) 0 color-mix(in oklab, var(--cap), #000 38%),
+    0 calc(var(--d) * .035 + 1px) 0 rgba(0, 0, 0, .35),
+    0 calc(var(--d) * .06) calc(var(--d) * .08) rgba(0, 0, 0, .35);
+}
+hb-knob .knob:focus-visible::after {
+  content: ""; position: absolute; inset: -24%; border-radius: 50%; border: 2px dashed var(--ink); opacity: .5;
+}
+hb-knob .lbl { font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+hb-knob .val { font: 500 11px var(--mono); color: var(--muted); white-space: nowrap; transition: color .15s; }
+hb-knob:is(.active, .touched) .val, hb-knob .knob:hover ~ .val { color: var(--ink); }
+
+/* ---------- push key with LED (TE-style) ---------- */
+.key {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px;
+  border: 0; border-radius: 10px; cursor: pointer;
+  font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink);
+  background: linear-gradient(var(--white), #e2e2dd);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #a4a49e, 0 4px 6px rgba(0, 0, 0, .25);
+  transition: transform .05s, box-shadow .05s;
+}
+.key:active { transform: translateY(2px); box-shadow: inset 0 1px 0 #fff, 0 1px 0 #a4a49e, 0 2px 3px rgba(0, 0, 0, .25); }
+.key:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+.led { width: 8px; height: 8px; border-radius: 50%; background: #5a2a1a; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5); }
+.led.on, [aria-pressed="true"] .led { background: var(--orange); box-shadow: 0 0 6px var(--orange), 0 0 2px #fff inset; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

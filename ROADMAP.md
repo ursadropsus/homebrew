@@ -5,6 +5,15 @@ A drone/ambient instrument that *feels* like hardware: you reach for a knob, it
 responds with weight and precision, the panel tells you what's going on at a glance.
 The first prototype already sounds good; what's missing is the feel and the depth.
 
+## Decisions (2026-12-17)
+- **Platform:** desktop browser, mouse and keyboard. No touch, no MIDI hardware
+  (the user has none), so on-screen controls must carry all the tactility.
+- **Look:** Teenage Engineering aesthetic (flat aluminium grey, bold coloured knob
+  caps, small precise labels, black display) with Reason-style embodiment
+  (depth, shadows, pressed states, consistent knob physics, live readouts).
+- **Tooling:** no build step; ES modules served by `tools/serve.py` from a
+  project-local `.venv` (stdlib only), so nothing touches other Python envs.
+
 ## Design principles: what makes Reason feel tactile
 1. **Knobs, not web sliders.** Vertical drag with a consistent travel distance,
    Shift for fine control, double-click to reset to default, mouse wheel, arrow keys.
@@ -17,8 +26,8 @@ The first prototype already sounds good; what's missing is the feel and the dept
    Decide: photoreal (Reason) vs. flat-graphic (Teenage Engineering). They can mix:
    TE-style flat colour with Reason-style depth on the controls.
 5. **Smooth everything.** Every parameter change ramps; nothing clicks or zips.
-6. **Physical control.** Web MIDI so a real controller can drive it (MIDI learn).
-   This is the single biggest jump in tactility per line of code.
+6. ~~Physical control via Web MIDI.~~ Out of scope for now (no hardware).
+   Instead: precise mouse physics, wheel, keyboard, and a computer-keyboard "piano".
 
 ## Architecture decisions to make early
 - **Parameter registry.** Each parameter is declared once: id, label, range, curve
@@ -36,12 +45,14 @@ The first prototype already sounds good; what's missing is the feel and the dept
 
 ### 0. Foundation
 - [x] Git repo, prototype archived
-- [ ] Split into modules (engine, params, ui), local dev server
-- [ ] Parameter registry
+- [x] Local dev server (project-local venv)
+- [x] Parameter registry (`kit/params.js`)
+- [ ] Split the Drone box into modules (engine, params, ui)
 
 ### 1. Tactile control kit
-- [ ] Knob component (drag, fine, reset, wheel, keyboard, touch, readout)
-- [ ] Toggle switch, LED, push button, segment/LCD display
+- [x] Knob component (drag, fine, reset, wheel, keyboard, readout) — `lab/knobs.html`
+- [x] Display (last-touched parameter + scope)
+- [ ] Toggle switch, LED, push button, stepped selector
 - [ ] Faceplate styling: sections, labels, screws, materials
 - [ ] Rebuild Drone box on the kit as a fixed-size panel that scales to the window
 
@@ -53,9 +64,8 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [ ] Noise source (wind/hiss layers)
 
 ### 3. Playability
-- [ ] Web MIDI input + MIDI learn on every knob
 - [ ] Computer keyboard playing for the lead voice
-- [ ] Touch strip upgrades: glide amount, vibrato from vertical movement, latch
+- [ ] Ribbon (mouse-played strip) upgrades: glide amount, vibrato from vertical movement, latch
 - [ ] Simple step sequencer / arpeggiator for the lead
 
 ### 4. A rack of devices (the Reason idea)
@@ -69,7 +79,4 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [ ] Installable/offline (PWA)
 
 ## Open questions
-- Main target: desktop with mouse, tablet/touch, or both equally?
-- Visual direction: Reason-photoreal, TE-flat, or a blend?
-- Do you own a MIDI controller? (Changes how early phase 3 is worth doing.)
 - One deep instrument first, or start the rack idea early?
