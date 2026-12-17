@@ -232,36 +232,79 @@ studio.addEventListener('change', () => {
 // ---------- browser ----------
 const unlocked = () => unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES));
 let freshTypes = new Set();
-// ---------- the objective card (one thing to do, floating mid-right over the rack) ----------
+// ---------- the card: the one window. Shows, in order of priority:
+//   news   a discovery that just happened (stays until "next")
+//   goal   the current objective on the intro path
+//   lead   after the path: one undiscovered phenomenon, by its hint only (skippable)
 const questEl = $('quest'), questBody = $('questbody');
-function renderQuest() {
-  questEl.hidden = progress.sandbox;
-  const g = currentGoal(ctx());
-  const n = g ? GOALS.indexOf(g) : GOALS.length;
-  const pips = GOALS.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
-  questBody.innerHTML = g
-    ? `<span class="kicker">objective ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${g.phenomenon ? `<div class="sense"><span class="word" id="senseword"></span><div class="bar"><i id="sensebar"></i><i id="sensehold"></i></div></div>` : ''}${g.unlocks?.length ? `<span class="gets">reward: new specimen</span>` : ''}<div class="pips">${pips}</div>`
-    : `<span class="kicker">field work complete</span><b>Every specimen is catalogued</b><p>Order freely. The rest of the phenomena are still out there: the catalogue up top has hints.</p><div class="pips">${pips}</div>`;
-  questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
+const news = [];
+const unfound = () => PHENOMENA.filter(ph => !found[ph.id]);
+function currentLead() {
+  const open = unfound();
+  if (!open.length) return null;
+  return open.find(ph => ph.id === progress.lead) ?? open[0];
 }
-// the sensor on the card: how close the rack is to the objective's phenomenon, then a hold timer
+const sensor = `<div class="sense"><span class="word" id="senseword"></span><div class="bar"><i id="sensebar"></i><i id="sensehold"></i></div></div>`;
+function renderQuest() {
+  const g = currentGoal(ctx()), item = news[0];
+  questEl.hidden = progress.sandbox && !item;
+  questEl.classList.toggle('news', !!item);
+  questEl.classList.remove('hot');
+  if (item) {
+    // a discovery: name, lore, what it brought in; stays until read
+    const { ph, opened } = item;
+    questEl.style.setProperty('--c', ph.color);
+    questBody.innerHTML = `<span class="kicker">phenomenon discovered · No.${String(PHENOMENA.indexOf(ph) + 1).padStart(2, '0')}</span>
+      <b>${ph.name} <small class="jp">${ph.jp}</small></b><p>${ph.lore}</p>
+      ${opened.length ? `<span class="gets">new specimen: ${opened.map(t => FACES[t].model).join(' · ')} · now on your list</span>` : ''}
+      <button class="key next" id="questnext">${news.length > 1 ? `next (${news.length - 1} more)` : 'next'} →</button>`;
+    $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
+    $('questfold').textContent = '–';
+    questEl.classList.remove('folded');
+  } else if (g) {
+    const n = GOALS.indexOf(g);
+    const pips = GOALS.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
+    questBody.innerHTML = `<span class="kicker">objective ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${g.phenomenon ? sensor : ''}${g.unlocks?.length ? `<span class="gets">reward: new specimen</span>` : ''}<div class="pips">${pips}</div>`;
+  } else {
+    const lead = currentLead(), left = unfound().length;
+    questBody.innerHTML = lead
+      ? `<span class="kicker">open lead · ${PHENOMENA.length - left} of ${PHENOMENA.length} phenomena found</span><b>Unknown phenomenon No.${String(PHENOMENA.indexOf(lead) + 1).padStart(2, '0')}</b><p>Hint: ${lead.hint}.</p>${sensor}${left > 1 ? `<button class="key next" id="questskip">try another lead</button>` : ''}`
+      : `<span class="kicker">catalogue complete</span><b>Every phenomenon found</b><p>Nothing left to chase. The rack is yours.</p>`;
+    $('questskip')?.addEventListener('click', () => {
+      const open = unfound(), i = open.indexOf(lead);
+      progress.lead = open[(i + 1) % open.length].id;
+      saveProgress();
+      renderQuest();
+    });
+  }
+  questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
+  foldLabel();
+  sense();
+}
+const watchedPhenomenon = () => news.length ? null : currentGoal(ctx())?.phenomenon ?? (currentGoal(ctx()) ? null : currentLead()?.id);
+// the sensor on the card: how close the rack is to the phenomenon, then a hold timer
 function sense() {
-  const g = currentGoal(ctx()), word = $('senseword');
-  if (!g?.phenomenon || !word) return;
-  const s = sensing[g.phenomenon], ph = PHENOMENA.find(p => p.id === g.phenomenon);
-  const near = s?.near ?? 0, held = s?.held ?? 0;
+  const id = watchedPhenomenon(), word = $('senseword');
+  if (!id || !word) return;
+  const s = sensing[id], ph = PHENOMENA.find(p => p.id === id);
+  const near = s?.near ?? 0, held = s?.held ?? 0, reads = !!ph.near;
   $('sensebar').style.width = (near * 100).toFixed(1) + '%';
   $('sensehold').style.width = (held * 100).toFixed(1) + '%';
   questEl.classList.toggle('hot', near >= 1);
   word.textContent = !studio.running ? 'start the machine to listen'
     : near >= 1 ? `that's it: hold still… ${Math.max(0, Math.ceil(ph.hold * (1 - held)))}`
+    : !reads ? 'no reading on this one: trust the hint'
     : near > 0.85 ? 'very warm' : near > 0.55 ? 'warmer' : near > 0.2 ? 'cool' : 'cold';
 }
 setInterval(sense, 150);
+function foldLabel() {
+  const folded = questEl.classList.contains('folded'), g = currentGoal(ctx());
+  $('questfold').textContent = !folded ? '–' : g ? `objective ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'lead';
+}
 $('questfold').addEventListener('click', () => {
   const folded = questEl.classList.toggle('folded');
   $('questfold').setAttribute('aria-expanded', !folded);
-  $('questfold').textContent = folded ? '!' : '–';
+  foldLabel();
 });
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
@@ -484,7 +527,7 @@ $('preset-db4').addEventListener('click', () => { load(DB4); say('rack', 'DB-4 l
 
 // ---------- discoveries ----------
 let found = null, fresh = null;
-const logList = $('loglist'), logEl = $('log'), toast = $('toast');
+const logList = $('loglist'), logEl = $('log');
 const when = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 function renderLog() {
   const n = Object.keys(found).length;
@@ -498,39 +541,29 @@ const toggleLog = (show = logEl.hidden) => { logEl.hidden = !show; };
 $('logkey').addEventListener('click', () => toggleLog());
 logEl.addEventListener('click', e => { if (e.target === logEl) toggleLog(false); });
 addEventListener('keydown', e => { if (e.code === 'Escape' && !logEl.hidden) { toggleLog(false); e.stopImmediatePropagation(); } }, true);
-let toastTimer, queue = [];
-// one moment at a time: finds that land together wait their turn
+// a discovery: in-world feedback right away (sweep, cheering creatures, sticker, display),
+// and its story goes into the card, where it waits to be read
 function discover(ph) {
-  queue.push(ph);
-  if (queue.length === 1) moment(ph);
-}
-function moment(ph) {
   fresh = ph.id;
   celebrate();
   say('discovery!', ph.name, 4000);
-  const before = shelf, now = unlocked(), opened = [...now].filter(t => !before.has(t));
+  const now = unlocked(), opened = [...now].filter(t => !shelf.has(t));
   shelf = now;
   opened.forEach(t => freshTypes.add(t));
-  const news = opened.length ? `<span class="gets">new specimen catalogued: ${opened.map(t => FACES[t].model).join(' · ')} · order it from the list</span>` : '';
-  toast.innerHTML = `<span class="kicker">new phenomenon · ${PHENOMENA.indexOf(ph) + 1}/${PHENOMENA.length}</span><b>${ph.name}</b> <small class="jp">${ph.jp}</small><p>${ph.lore}</p>${news}`;
-  renderBrowser();
-  toast.style.setProperty('--c', ph.color);
-  toast.hidden = false;
-  toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
-  setTimeout(() => { queue.shift(); if (queue.length) moment(queue[0]); }, 4500);
+  news.push({ ph, opened });
   caseEl.classList.remove('eureka'); void caseEl.offsetWidth; caseEl.classList.add('eureka');
+  renderBrowser();
   renderLog();
   layoutAll();
   stage();
+  renderQuest();
 }
 found = watchPhenomena(studio, discover);
 renderLog();
 
 // ---------- pacing: one goal at a time ----------
 const firstRun = !readProgress();
-const progress = readProgress() ?? { steps: {}, sandbox: false };
+const progress = readProgress() ?? { steps: {}, sandbox: false, lead: null };
 const ctx = () => ({ studio, found, steps: progress.steps });
 let shelf = unlocked(), lastGoal = null;
 const saveProgress = () => writeProgress(progress);
@@ -551,8 +584,6 @@ setInterval(() => {
 }, 400);
 function newMachine() {
   load({ devices: [{ id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
-  progress.steps = {};
-  saveProgress();
   lastGoal = null;
 }
 function setSandbox(on) {
@@ -570,6 +601,8 @@ $('forget').addEventListener('click', () => {
   if (!confirm('Forget every discovery and unlock? Your catalogue starts empty again.')) return;
   for (const k of Object.keys(found)) delete found[k];
   localStorage.removeItem('homebrew.discoveries');
+  progress.steps = {}; progress.lead = null; saveProgress();
+  news.length = 0;
   shelf = unlocked(); renderLog(); newMachine(); layoutAll(); toggleLog(false);
 });
 setSandbox(progress.sandbox);

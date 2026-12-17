@@ -145,18 +145,6 @@ body.studio {
 }
 @keyframes hb-sweep { to { background-position: 200% 0; opacity: 0; } }
 .rackwrap { position: relative; }
-.toast {
-  position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 90; max-width: 520px;
-  padding: 12px 18px 12px 16px; border-radius: 12px; color: #1a1a22;
-  background: linear-gradient(180deg, #fffdf6, #f1ebdd); border-left: 8px solid var(--c, #ffd23f);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 40px color-mix(in oklab, var(--c, #ffd23f), transparent 50%);
-}
-.toast.show { animation: hb-toast .5s cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes hb-toast { from { transform: translate(-50%, 30px) scale(.9); opacity: 0; } }
-.toast .kicker { display: block; font: 700 9px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #8a8579; }
-.toast b { font: 800 18px var(--sans); }
-.toast .jp, .catalogue .jp { font: 600 11px "Yu Gothic UI", "Meiryo", sans-serif; opacity: .6; }
-.toast p { margin: 4px 0 0; font: 500 12px/1.45 var(--sans); }
 .catalogue { width: min(760px, 90vw); max-height: 80vh; overflow-y: auto; }
 .catalogue h2 small { font: 600 12px "Yu Gothic UI", "Meiryo", sans-serif; opacity: .5; margin-left: 8px; }
 .catalogue ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -178,7 +166,6 @@ body.studio {
 .browser .crate small { font: 500 10px var(--sans); }
 .browser .item.fresh { animation: hb-fresh 1.2s ease-in-out infinite alternate; }
 @keyframes hb-fresh { to { box-shadow: 0 2px 0 rgba(0, 0, 0, .4), 0 0 0 3px #ffd23f, 0 0 22px #ffd23f; } }
-.toast .gets { margin-top: 8px; }
 .catalogue .forget { margin: 16px 0 0; display: flex; gap: 10px; align-items: center; }
 
 [hidden] { display: none !important; }
@@ -195,6 +182,7 @@ body.studio {
 .quest .kicker { display: block; font: 700 9px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #8a8579; }
 .quest b { display: block; font: 800 19px/1.15 var(--sans); margin: 4px 0 6px; }
 .quest p { margin: 0; font: 500 12.5px/1.5 var(--sans); color: #3a3a37; }
+.gets { display: inline-block; padding: 3px 7px; border-radius: 5px; font: 800 9px var(--mono); letter-spacing: .1em; background: #1a1a22; color: #ffd23f; }
 .quest .gets { margin-top: 10px; }
 .quest .pips { display: flex; gap: 4px; margin-top: 12px; }
 .quest .pips i { flex: 1; height: 4px; border-radius: 2px; background: #ddd6c6; }
@@ -252,3 +240,9 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .quest .sense #sensehold { background: #3fd28b; }
 .quest.hot { border-left-color: #3fd28b; }
 .quest.hot .sense .word { color: #1f8a57; }
+
+/* the card in its discovery state */
+.quest.news { border-left-color: var(--c, #ffd23f); box-shadow: 0 14px 40px rgba(0, 0, 0, .6), 0 0 60px color-mix(in oklab, var(--c, #ffd23f), transparent 55%); }
+.quest b .jp { font-size: 11px; margin-left: 4px; }
+.quest .next { margin-top: 12px; display: flex; margin-left: auto; padding: 6px 12px; font: 800 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.quest.folded .fold { width: auto; height: 30px; padding: 0 12px; border-radius: 15px; font: 800 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }

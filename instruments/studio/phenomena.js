@@ -17,6 +17,15 @@ const upTo = (v, goal) => Math.min(1, Math.max(0, v / goal));
 const best = xs => xs.length ? Math.max(...xs) : 0;
 const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
 // does some set of three pitches form this triad (as pitch classes relative to one root)?
+// how much of a triad is there: the best fraction of its three notes present over any root
+function triadShare(hzs, steps) {
+  let most = 0;
+  for (const root of hzs) {
+    const pcs = hzs.map(h => ((cents(h / root) % 1200) + 1200) % 1200);
+    most = Math.max(most, steps.filter(s => pcs.some(p => Math.abs(p - s) < 14 || Math.abs(p - s - 1200) < 14)).length / steps.length);
+  }
+  return most;
+}
 function hasTriad(hzs, steps) {
   for (const root of hzs) {
     const pcs = hzs.map(h => ((cents(h / root) % 1200) + 1200) % 1200);
@@ -35,23 +44,28 @@ export const PHENOMENA = [
   { id: 'three-become-one', name: 'Three Become One', jp: 'ひとつに', tag: 'UNISON', color: '#fffdf6', hold: 3,
     lore: 'Three or more voices on the same note. The drift between them makes a slow, wide chorus.',
     hint: 'more than two voices that agree completely',
-    test: r => r.voices.some(v => r.voices.filter(w => Math.abs(cents(w.hz / v.hz)) < 15).length >= 3) },
+    test: r => r.voices.some(v => r.voices.filter(w => Math.abs(cents(w.hz / v.hz)) < 15).length >= 3),
+    near: r => upTo(best(r.voices.map(v => r.voices.filter(w => Math.abs(cents(w.hz / v.hz)) < 15).length)), 3) },
   { id: 'little-sunrise', name: 'Little Sunrise', jp: '小さな日の出', tag: '4:5:6', color: '#ff8a3d', hold: 3,
     lore: 'A major triad in the drone. Root, major third, fifth: everything brightens a little.',
     hint: 'three voices that sound like morning',
-    test: r => r.voices.length >= 3 && hasTriad(r.voices.map(v => v.hz), [0, 386, 702]) },
+    test: r => r.voices.length >= 3 && hasTriad(r.voices.map(v => v.hz), [0, 386, 702]),
+    near: r => triadShare(r.voices.map(v => v.hz), [0, 386, 702]) * upTo(r.voices.length, 3) },
   { id: 'rainy-window', name: 'Rainy Window', jp: '雨の窓', tag: '10:12:15', color: '#6fe3ff', hold: 3,
     lore: 'A minor triad in the drone. The same three notes, but the middle one leans down.',
     hint: 'three voices that sound like a wet afternoon',
-    test: r => r.voices.length >= 3 && hasTriad(r.voices.map(v => v.hz), [0, 316, 702]) },
+    test: r => r.voices.length >= 3 && hasTriad(r.voices.map(v => v.hz), [0, 316, 702]),
+    near: r => triadShare(r.voices.map(v => v.hz), [0, 316, 702]) * upTo(r.voices.length, 3) },
   { id: 'distant-cousins', name: 'Distant Cousins', jp: '遠い親戚', tag: '3 OCT', color: '#c48cff', hold: 3,
     lore: 'Two voices more than three octaves apart, one rumbling under the other\'s whistle.',
     hint: 'two voices that barely know each other',
-    test: r => pairs(r.voices).some(([a, b]) => Math.abs(cents(a.hz / b.hz)) > 3600) },
+    test: r => pairs(r.voices).some(([a, b]) => Math.abs(cents(a.hz / b.hz)) > 3600),
+    near: r => upTo(best(pairs(r.voices).map(([a, b]) => Math.abs(cents(a.hz / b.hz)))), 3600) },
   { id: 'whale-floor', name: 'Whale Floor', jp: '鯨の床', tag: '< 40 HZ', color: '#5b8cff', hold: 4,
     lore: 'A loud voice below 40 Hz. Felt more than heard: good headphones recommended.',
     hint: 'go deeper than seems sensible',
-    test: r => r.voices.some(v => v.hz < 40 && v.level > 0.5) },
+    test: r => r.voices.some(v => v.hz < 40 && v.level > 0.5),
+    near: r => best(r.voices.map(v => mean([1 - upTo(Math.max(0, cents(v.hz / 40)), 1200), upTo(v.level, 0.5)]))) },
   { id: 'agitated-puff', name: 'Agitated Puff', jp: '怒ったパフ', tag: 'RESO!', color: '#ff4f7b', hold: 3,
     lore: 'A filter with its resonance pushed near the top, breathing hard. It whistles as it sweeps.',
     hint: 'annoy a filter, then make it breathe',
@@ -65,7 +79,8 @@ export const PHENOMENA = [
   { id: 'daisy-chain', name: 'Daisy Chain', jp: '数珠つなぎ', tag: 'FX>FX>FX', color: '#ff8fc7', hold: 3,
     lore: 'Three effects in a row, each one changing what the next one hears.',
     hint: 'effects can hold hands, more than two at a time',
-    test: r => r.chains.some(c => c.length >= 3) },
+    test: r => r.chains.some(c => c.length >= 3),
+    near: r => upTo(best(r.chains.map(c => c.length)), 3) },
   { id: 'overgrown', name: 'Overgrown', jp: '草ぼうぼう', tag: '3 LAYERS', color: '#7fdc2f', hold: 4,
     lore: 'Three texture layers awake at once. The rack starts to sound like a garden.',
     hint: 'let a lot of things grow at the same time',
@@ -79,7 +94,8 @@ export const PHENOMENA = [
   { id: 'held-breath', name: 'Held Breath', jp: '息をひそめて', tag: '...', color: '#8f8aff', hold: 5,
     lore: 'Every channel muted while the machine runs. Only the reverb tails remember what was there.',
     hint: 'everyone, quiet for a moment',
-    test: r => r.channels.length >= 2 && r.channels.every(c => c.mute) },
+    test: r => r.channels.length >= 2 && r.channels.every(c => c.mute),
+    near: r => r.channels.length < 2 ? 0.1 : r.channels.filter(c => c.mute).length / r.channels.length },
 ];
 
 // what the detectors look at: a plain snapshot of the rack
