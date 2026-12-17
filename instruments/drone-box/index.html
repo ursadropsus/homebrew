@@ -37,6 +37,7 @@
   .layer .row { align-items: center; justify-content: flex-start; }
   .layer:has([data-toggle][aria-pressed="false"]) hb-knob { opacity: .5; }
   .layer hb-knob { transition: opacity .3s; }
+  hb-knob.inactive { opacity: .4; }
 </style>
 </head>
 <body>
@@ -48,8 +49,8 @@
       <div class="id">
         <div class="brand"><b>DB-4</b><span>drone box · homebrew</span></div>
         <div class="help">
-          <b>space</b> start/stop · <b>1–4</b> voices · <b>5–7</b> layers<br>
-          <b>A S D F…</b> play lead · <b>Q W E…</b> octave up · <b>Z X</b> octave −/+ · <b>`</b> hold<br>
+          <b>space</b> start/stop · <b>1–4</b> voices · <b>5–7</b> layers · <b>8–9</b> fx<br>
+          <b>A S D F…</b> play lead · <b>Q W E…</b> octave up · <b>Z X</b> octave −/+ · <b>[ ]</b> lead sound · <b>`</b> hold<br>
           knobs: <b>drag ↕</b> · <b>shift</b> fine · <b>double-click</b> reset · <b>wheel</b>
         </div>
       </div>
@@ -123,7 +124,28 @@
           <hb-knob param="time" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section out"><h3><i>09</i>out</h3>
+    </div>
+
+    <div class="flex">
+      <div class="section layer"><h3><i>09</i>fx</h3>
+        <div class="row">
+          <button class="key" data-toggle="FX1.on"><span class="led"></span>on<kbd>8</kbd></button>
+          <hb-knob param="FX1.type" color="dark"></hb-knob>
+          <hb-knob param="FX1.mix" size="s"></hb-knob>
+          <hb-knob param="FX1.motion" size="s" color="green"></hb-knob>
+          <hb-knob param="FX1.tone" size="s"></hb-knob>
+        </div>
+      </div>
+      <div class="section layer"><h3><i>10</i>fx</h3>
+        <div class="row">
+          <button class="key" data-toggle="FX2.on"><span class="led"></span>on<kbd>9</kbd></button>
+          <hb-knob param="FX2.type" color="dark"></hb-knob>
+          <hb-knob param="FX2.mix" size="s"></hb-knob>
+          <hb-knob param="FX2.motion" size="s" color="green"></hb-knob>
+          <hb-knob param="FX2.tone" size="s"></hb-knob>
+        </div>
+      </div>
+      <div class="section out"><h3><i>11</i>out</h3>
         <div class="row">
           <hb-knob param="tone"></hb-knob>
           <hb-knob param="volume" color="dark"></hb-knob>
@@ -133,7 +155,7 @@
     </div>
 
     <div class="flex">
-      <div class="section layer"><h3><i>10</i>layer</h3>
+      <div class="section layer"><h3><i>12</i>layer</h3>
         <div class="row">
           <button class="key" data-toggle="L1.on"><span class="led"></span>on<kbd>5</kbd></button>
           <hb-knob param="L1.tex" color="dark"></hb-knob>
@@ -142,7 +164,7 @@
           <hb-knob param="L1.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section layer"><h3><i>11</i>layer</h3>
+      <div class="section layer"><h3><i>13</i>layer</h3>
         <div class="row">
           <button class="key" data-toggle="L2.on"><span class="led"></span>on<kbd>6</kbd></button>
           <hb-knob param="L2.tex" color="dark"></hb-knob>
@@ -151,7 +173,7 @@
           <hb-knob param="L2.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section layer"><h3><i>12</i>layer</h3>
+      <div class="section layer"><h3><i>14</i>layer</h3>
         <div class="row">
           <button class="key" data-toggle="L3.on"><span class="led"></span>on<kbd>7</kbd></button>
           <hb-knob param="L3.tex" color="dark"></hb-knob>
@@ -163,11 +185,13 @@
     </div>
 
     <div class="flex">
-      <div class="section lead"><h3><i>13</i>lead · ribbon</h3>
+      <div class="section lead"><h3><i>15</i>lead · ribbon</h3>
         <div class="body">
           <hb-ribbon id="ribbon" label="lead ribbon: drag sideways for pitch, up for vibrato"></hb-ribbon>
           <div class="row">
-            <hb-knob param="lead.scale" color="orange"></hb-knob>
+            <hb-knob param="lead.patch" color="orange"></hb-knob>
+            <hb-knob param="lead.colour" size="s"></hb-knob>
+            <hb-knob param="lead.scale" color="dark"></hb-knob>
             <hb-knob param="lead.oct" size="s"></hb-knob>
             <hb-knob param="lead.glide" size="s"></hb-knob>
             <hb-knob param="lead.attack" size="s"></hb-knob>

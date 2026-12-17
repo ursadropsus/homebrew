@@ -13,6 +13,8 @@
 import { P, SCALES } from './params.js';
 import { createRecorder } from '../../kit/recorder.js';
 import { Layer } from './textures.js';
+import { LEADS } from './leads.js';
+import { FxSlot } from './fx.js';
 
 const voiceIds = [1, 2, 3, 4];
 
@@ -61,7 +63,7 @@ export class Engine {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await ac.audioWorklet.addModule(new URL('../../kit/worklets/shifter.js', import.meta.url));
+    await Promise.all(['shifter', 'crusher'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
     const biquad = (type, f, q = 0.7) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
 
@@ -72,7 +74,11 @@ export class Engine {
     const comp = ac.createDynamicsCompressor(); // defaults: the loudness v0 was tuned against
     this.analyser = ac.createAnalyser();
     this.analyser.fftSize = 2048;
-    this.master.connect(this.tiltLo).connect(this.tiltHi).connect(comp).connect(this.analyser).connect(ac.destination);
+    // two global FX slots sit between the master mix and the tone tilt
+    const fxA = gain(1), fxB = gain(1);
+    this.master.connect(fxA);
+    this.fxSlots = [new FxSlot(this, fxA, fxB), new FxSlot(this, fxB, this.tiltLo)];
+    this.tiltLo.connect(this.tiltHi).connect(comp).connect(this.analyser).connect(ac.destination);
     this.out = comp;
 
     // ---- sources → post ----
@@ -98,16 +104,16 @@ export class Engine {
       return { g, oscs, dr: [0, 0, 0, 0] };
     });
 
-    this.lead = ac.createOscillator();
-    this.leadEnv = gain(0);
+    // lead: a swappable patch (leads.js) → level → post; vibrato from the ribbon's height
     this.leadLvl = gain(0);
-    this.lead.connect(this.leadEnv).connect(this.leadLvl).connect(biquad('lowpass', 3800)).connect(this.post);
+    this.leadLvl.connect(this.post);
     this.vib = ac.createOscillator();
     this.vib.frequency.value = 5.2;
     this.vibG = gain(0);
-    this.vib.connect(this.vibG).connect(this.lead.detune);
-    this.lead.start();
+    this.vib.connect(this.vibG);
     this.vib.start();
+    this.patch = null;
+    this.patchName = null;
 
     // air: filtered noise that swells slowly, like wind in an antenna
     const noise = ac.createBufferSource();
@@ -187,7 +193,11 @@ export class Engine {
     this.apply();
     setInterval(() => this.driftTick(), 120);
     // event scheduler for layers: look 150 ms ahead; pauses with the context
-    setInterval(() => { const now = this.ac.currentTime; this.layers.forEach(l => l.tick(now, now + 0.15)); }, 50);
+    setInterval(() => {
+      const now = this.ac.currentTime;
+      this.layers.forEach(l => l.tick(now, now + 0.15));
+      this.fxSlots.forEach(f => f.control(now));
+    }, 50);
   }
 
   // render a new impulse into the idle convolver, then crossfade to it (no clicks)
@@ -258,8 +268,13 @@ export class Engine {
       L.update(P[`L${n}.on`].value, P[`L${n}.tex`].option, P[`L${n}.level`].value, P[`L${n}.motion`].value, P[`L${n}.tone`].value);
     });
 
-    if (this.lead.type !== P['lead.wave'].option) this.lead.type = P['lead.wave'].option;
-    to(this.leadLvl.gain, P['lead.level'].value * 0.14, 0.05);
+    this.fxSlots.forEach((F, i) => {
+      const n = i + 1;
+      F.update(P[`FX${n}.on`].value, P[`FX${n}.type`].option, P[`FX${n}.mix`].value, P[`FX${n}.motion`].value, P[`FX${n}.tone`].value);
+    });
+    if (P['lead.patch'].option !== this.patchName) this.switchPatch(P['lead.patch'].option);
+    this.patch.update({ wave: P['lead.wave'].option, colour: P['lead.colour'].value });
+    to(this.leadLvl.gain, P['lead.level'].value * 0.14 * LEADS[this.patchName][2], 0.05);
     to(this.master.gain, this.running ? P.volume.value : 0, this.running ? 0.4 : 0.15);
     if (!P['lead.hold'].value && !this.held.length && this.gate) this.release();
   }
@@ -319,23 +334,28 @@ export class Engine {
   allNotesOff() { this.held = []; this.release(); }
 
   sound(hz, legato) {
-    const t = this.ac.currentTime, f = this.lead.frequency, env = this.leadEnv.gain;
-    if (legato) f.setTargetAtTime(hz, t, Math.max(0.004, P['lead.glide'].value / 3));
-    else { f.cancelScheduledValues(t); f.setValueAtTime(hz, t); }
-    if (!this.gate) {
-      env.cancelScheduledValues(t);
-      env.setValueAtTime(env.value, t);
-      env.setTargetAtTime(1, t, P['lead.attack'].value / 3);
-      this.gate = true;
-    }
+    this.patch.play(hz, legato, { glide: P['lead.glide'].value, attack: P['lead.attack'].value });
+    this.gate = true;
   }
   release() {
-    if (!this.ac) return;
-    const t = this.ac.currentTime, env = this.leadEnv.gain;
-    env.cancelScheduledValues(t);
-    env.setValueAtTime(env.value, t);
-    env.setTargetAtTime(0, t, P['lead.release'].value / 3);
+    if (!this.ac || !this.patch) return;
+    this.patch.release({ release: P['lead.release'].value });
     this.gate = false;
+  }
+  // swap lead patch: fade the old one out (its tail keeps ringing), carry a held note over
+  switchPatch(name) {
+    const old = this.patch, t = this.ac.currentTime;
+    if (old) {
+      old.out.gain.setTargetAtTime(0, t, 0.15);
+      setTimeout(() => { old.dispose(); setTimeout(() => old.out.disconnect(), 6000); }, 1200);
+    }
+    const out = this.ac.createGain();
+    out.connect(this.leadLvl);
+    this.patch = new LEADS[name][0](this, out);
+    this.patchName = name;
+    this.patch.update({ wave: P['lead.wave'].option, colour: P['lead.colour'].value });
+    const top = this.held.at(-1);
+    if (this.gate && top) this.patch.play(top.hz, false, { glide: 0, attack: P['lead.attack'].value });
   }
   vibrato(amount) {
     if (this.ac) this.vibG.gain.setTargetAtTime(amount * 40, this.ac.currentTime, 0.12);

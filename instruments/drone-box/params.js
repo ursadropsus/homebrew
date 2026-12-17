@@ -1,6 +1,8 @@
 // Drone box parameters. Every control on the panel is declared here, once.
 import { define, fmt } from '../../kit/params.js';
 import { LIBRARY, TEXTURE_NAMES } from './textures.js';
+import { LEADS, LEAD_NAMES } from './leads.js';
+import { FX, FX_NAMES } from './fx.js';
 
 const WAVES = ['sine', 'triangle', 'sawtooth', 'square'];
 const WAVE_LABELS = ['sine', 'tri', 'saw', 'sqr'];
@@ -66,6 +68,9 @@ add({ id: 'volume', label: 'volume', min: 0, max: 1, default: 0.75, fmt: fmt.pct
 // what kind of sound Surprise reaches for
 add({ id: 'mood', label: 'mood', options: ['dark', 'warm', 'bright', 'space'], default: 2 });
 // lead
+add({ id: 'lead.patch', label: 'sound', options: LEAD_NAMES, default: 0,
+      detail() { return `${this.option} · ${LEADS[this.option][1]}`; } });
+add({ id: 'lead.colour', label: 'colour', min: 0, max: 1, default: 0.5, fmt: fmt.pct });
 add({ id: 'lead.scale', label: 'scale', options: Object.keys(SCALES), default: 1 });
 add({ id: 'lead.oct', label: 'octave', min: -2, max: 2, step: 1, bipolar: true, default: 0,
       fmt: v => (v > 0 ? '+' : '') + v });
@@ -85,6 +90,17 @@ add({ id: 'lead.hold', label: 'hold', options: ['off', 'on'], default: 0 });
   add({ id: `L${n}.level`, label: `level`, min: 0, max: 1, default: 0.6, fmt: fmt.pct });
   add({ id: `L${n}.motion`, label: `motion`, min: 0, max: 1, default: motion, fmt: fmt.pct });
   add({ id: `L${n}.tone`, label: `tone`, min: 0, max: 1, default: 0.5, fmt: fmt.pct });
+});
+
+// global FX: two slots in series on the master output
+[['phaser', 0.4], ['tape', 0.5]].forEach(([type, mix], i) => {
+  const n = i + 1;
+  add({ id: `FX${n}.on`, label: `fx ${n}`, options: ['off', 'on'], default: 0 });
+  add({ id: `FX${n}.type`, label: `effect ${n}`, options: FX_NAMES, default: FX_NAMES.indexOf(type),
+        detail() { return `${this.option} · ${FX[this.option][1]}`; } });
+  add({ id: `FX${n}.mix`, label: 'mix', min: 0, max: 1, default: mix, fmt: fmt.pct });
+  add({ id: `FX${n}.motion`, label: 'motion', min: 0, max: 1, default: 0.3, fmt: fmt.pct });
+  add({ id: `FX${n}.tone`, label: 'tone', min: 0, max: 1, default: 0.5, fmt: fmt.pct });
 });
 
 // not saved in memory slots (performance state, not sound)

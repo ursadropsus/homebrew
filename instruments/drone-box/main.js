@@ -4,7 +4,7 @@ import { P, SCALES, VOLATILE } from './params.js';
 import { Engine } from './engine.js';
 
 mountKit();
-fitPanel(document.getElementById('panel'));
+fitPanel(document.getElementById('panel'), { minScale: 0.8 });
 
 const $ = id => document.getElementById(id);
 const display = $('display');
@@ -53,13 +53,18 @@ addEventListener('keydown', e => {
     if (!e.repeat) setPower(!engine.running);
     return;
   }
-  if (/^Digit[1-7]$/.test(c)) {
+  if (/^Digit[1-9]$/.test(c)) {
     if (e.repeat) return;
-    const d = +c.slice(5), p = P[d <= 4 ? `v${d}.on` : `L${d - 4}.on`];
+    const d = +c.slice(5), p = P[d <= 4 ? `v${d}.on` : d <= 7 ? `L${d - 4}.on` : `FX${d - 7}.on`];
     p.set(p.value ? 0 : 1);
     return;
   }
   if (c === 'KeyZ' || c === 'KeyX') { P['lead.oct'].nudge(c === 'KeyX' ? 1 : -1); return; }
+  if (c === 'BracketLeft' || c === 'BracketRight') { // cycle lead sounds, wrapping around
+    const p = P['lead.patch'], n = p.options.length;
+    p.set((p.value + (c === 'BracketRight' ? 1 : -1) + n) % n);
+    return;
+  }
   if (c === 'Backquote') { if (!e.repeat) P['lead.hold'].set(P['lead.hold'].value ? 0 : 1); return; }
   if (c === 'Escape') { disarm(); engine.allNotesOff(); P['lead.hold'].set(0); return; }
   const hz = keyHz(c);
@@ -216,6 +221,12 @@ async function toggleRec() {
   display.show('saved', name, null, 3000);
 }
 rec.addEventListener('click', toggleRec);
+
+// the wave knob only shapes the classic lead
+const waveKnob = document.querySelector('hb-knob[param="lead.wave"]');
+const syncWave = () => waveKnob.classList.toggle('inactive', P['lead.patch'].option !== 'classic');
+P['lead.patch'].on(syncWave);
+syncWave();
 
 // handle for poking at it from the devtools console
 window.db4 = { engine, P };

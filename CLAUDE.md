@@ -20,7 +20,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
 - `instruments/<name>/` real instruments: `params.js` (declarations), `engine.js`
   (audio, no DOM), `main.js` (wiring: keyboard, memory), `index.html` (panel).
-  DB-4 also has `textures.js`: the layer texture library (add a class + a LIBRARY entry).
+  DB-4 libraries, each = a class + one entry in an export map (with a measured level trim):
+  `textures.js` (layer textures), `leads.js` (lead patches), `fx.js` (master FX).
+  New entries go at the END of a map: params store the option index, so inserting
+  mid-list would change what users' saved slots load.
   `window.db4` exposes engine + params for console debugging.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.

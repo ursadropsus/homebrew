@@ -22,12 +22,14 @@ export function bindToggle(button, p) {
 }
 
 // Scale a fixed-size panel to fit the window, like a hardware faceplate:
-// layout never reflows, it just gets bigger or smaller.
-export function fitPanel(panel, { margin = 48, maxScale = 1.6 } = {}) {
+// layout never reflows, it just gets bigger or smaller. It always fits the width; it
+// shrinks to fit the height only down to minScale, then the page scrolls (like a rack).
+export function fitPanel(panel, { margin = 48, maxScale = 1.6, minScale = 0.5 } = {}) {
   const w = panel.offsetWidth, h = panel.offsetHeight;
   const fit = () => {
-    const s = Math.min(maxScale, (innerWidth - margin) / w, (innerHeight - margin) / h);
-    panel.style.zoom = Math.max(0.5, s).toFixed(3);
+    const byW = (innerWidth - margin) / w, byH = (innerHeight - margin) / h;
+    const s = Math.min(maxScale, byW, Math.max(byH, Math.min(minScale, byW)));
+    panel.style.zoom = Math.max(0.4, s).toFixed(3);
   };
   addEventListener('resize', fit);
   fit();
