@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone box</title>
+<meta name="claude:search" content="A browser drone synthesizer inspired by ambient drone machines like the Elta Solar. Four voices of slightly detuned oscillators drift against each other, through a slowly breathing filter, a long reverb and a delay, with a touch strip for playing a melody over the top. Maize-yellow hardware-style panel with a live oscilloscope and three memory slots.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2c230,#15130e);--ink:light-dark(#17150f,#f3ead2);--panel:light-dark(#f7d553,#211e16);--line:light-dark(rgba(0,0,0,.22),rgba(255,255,255,.16));--acc:light-dark(#c8231b,#ff5a3c);--scope:#17150f;--glow:#f7d553}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 48px}
+h1{font-size:clamp(34px,8vw,52px);line-height:1.05;font-weight:800;margin:0 0 6px}
+h2{font-size:15px;font-weight:800;margin:0 0 10px}
+p{margin:0}
+section{margin-top:22px}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.lede{max-width:62ch;font-size:16px}
+</style>
+<header>
+<h1>Drone box</h1>
+<p class="lede">Four voices of detuned oscillators drifting against each other, a filter that breathes and a long reverb. Tap start, then turn voices on and slowly move the pitch sliders until the chord starts to shimmer.</p>
+</header>
+
+<style>
+.stage{margin-top:16px;background:var(--scope);border-radius:14px;padding:12px;position:relative}
+#scope{display:block;width:100%;height:clamp(170px,32vh,300px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.big{background:var(--acc);color:#fff;border:0;border-radius:999px;min-height:52px;padding:0 28px;font-weight:800;font-size:18px;cursor:pointer}
+.ghost{background:transparent;border:2px solid var(--glow);color:var(--glow);border-radius:999px;min-height:44px;padding:0 18px;font-weight:600;cursor:pointer}
+.hint{color:var(--glow);font-size:13px;opacity:.85}
+</style>
+<div class="stage">
+<canvas id="scope" aria-label="Oscilloscope showing the sound"></canvas>
+<div class="bar">
+<button class="big" id="go">Start</button>
+<button class="ghost" id="rnd">Surprise me</button>
+<span class="hint" id="hint">Headphones or a speaker help: phone speakers lose the low end.</span>
+</div>
+</div>
+
+<style>
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:800;cursor:pointer}
+.tog i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.tog[aria-pressed=true] i{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.note{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin-top:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin:0;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);margin-top:-10px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid var(--panel)}
+select{width:100%;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+</style>
+<section>
+<h2>Drone voices</h2>
+<div class="voices" id="voices"></div>
+</section>
+
+<style>
+.strip{position:relative;height:110px;border-radius:14px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;background:repeating-linear-gradient(90deg,var(--panel) 0 calc(100%/12 - 2px),var(--ink) calc(100%/12 - 2px) calc(100%/12));border:2px solid var(--ink)}
+.dot{position:absolute;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:var(--acc);box-shadow:0 0 18px var(--acc);opacity:0;transition:opacity .3s;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section>
+<div class="row">
+<h2 style="margin:0">Touch strip</h2>
+<button class="chip" id="quant" aria-pressed="true">Snap to scale</button>
+</div>
+<div class="strip" id="strip" aria-label="Touch strip: drag to play a melody"><div class="dot" id="dot"></div></div>
+<p style="font-size:13px;margin-top:6px">Drag along it to play a melody over the drone. Turn off "Snap to scale" to slide freely between notes, like the Solar's touch plate.</p>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:4px 18px}
+.val{float:right;font-variant-numeric:tabular-nums;font-weight:400}
+</style>
+<section class="card">
+<h2>Shape and space</h2>
+<div class="grid" id="globals"></div>
+</section>
+
+<style>
+.mem{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mem div{display:flex;gap:6px}
+#memmsg{font-size:13px;width:100%}
+</style>
+<section>
+<h2>Memory</h2>
+<div class="mem" id="mem"></div>
+<p style="font-size:13px;margin-top:8px">Unlike the real thing, this one can save a sound. Slots are kept in this browser only.</p>
+</section>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={voices:[{on:1,hz:55,vol:.7,wave:'sawtooth'},{on:1,hz:82.5,vol:.55,wave:'triangle'},{on:0,hz:110.4,vol:.45,wave:'sine'},{on:0,hz:164.6,vol:.35,wave:'triangle'}],spread:9,drift:.5,cut:900,res:5,lfo:.07,depth:.55,verb:.6,dly:.25,vol:.75,quant:1};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=clone(DEF);
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const WAVES=[['sine','Sine (pure)'],['triangle','Triangle (soft)'],['sawtooth','Saw (buzzy)'],['square','Square (hollow)']];
+// log slider helpers: v 0..1000
+const toLog=(v,lo,oct)=>lo*2**(v/1000*oct);
+const fromLog=(x,lo,oct)=>Math.round(Math.log2(x/lo)/oct*1000);
+const GL=[
+ {k:'spread',l:'Detune spread',min:0,max:40,st:.5,f:v=>v.toFixed(1)+' cents'},
+ {k:'drift',l:'Analogue drift',min:0,max:1,st:.01,f:v=>Math.round(v*100)+'%'},
+ {k:'cut',l:'Filter brightness',log:[80,7],f:v=>Math.round(v)+' Hz'},
+ {k:'res',l:'Filter resonance',min:.5,max:18,st:.1,f:v=>v.toFixed(1)},
+ {k:'lfo',l:'Breathing speed',log:[.01,7],f:v=>v<1?(1/v).toFixed(1)+' s per breath':v.toFixed(2)+' Hz'},
+ {k:'depth',l:'Breathing depth',min:0,max:1,st:.01,f:v=>Math.round(v*100)+'%'},
+ {k:'verb',l:'Reverb',min:0,max:1,st:.01,f:v=>Math.round(v*100)+'%'},
+ {k:'dly',l:'Echo',min:0,max:.8,st:.01,f:v=>Math.round(v*100)+'%'},
+ {k:'vol',l:'Master volume',min:0,max:1,st:.01,f:v=>Math.round(v*100)+'%'}
+];
+function noteName(hz){const m=69+12*Math.log2(hz/440),r=Math.round(m),c=Math.round((m-r)*100);return NAMES[(r%12+12)%12]+(Math.floor(r/12)-1)+(c?(c>0?' +':' ')+c+'¢':'')}
+
+// ---------- UI ----------
+function renderVoices(){
+ $('voices').innerHTML=S.voices.map((v,i)=>`<div class="card">
+ <div class="top"><button class="tog" data-v="${i}" data-k="on" aria-pressed="${!!v.on}"><i></i>Voice ${i+1}</button><span class="note" id="n${i}"></span></div>
+ <label for="hz${i}">Pitch</label><input type="range" id="hz${i}" data-v="${i}" data-k="hz" min="0" max="1000" step="1" value="${fromLog(v.hz,30,4)}">
+ <label for="vol${i}">Level</label><input type="range" id="vol${i}" data-v="${i}" data-k="vol" min="0" max="1" step="0.01" value="${v.vol}">
+ <label for="w${i}">Wave</label><select id="w${i}" data-v="${i}" data-k="wave">${WAVES.map(([w,n])=>`<option value="${w}"${w===v.wave?' selected':''}>${n}</option>`).join('')}</select>
+ </div>`).join('');
+ S.voices.forEach((v,i)=>$('n'+i).textContent=Math.round(v.hz*10)/10+' Hz · '+noteName(v.hz));
+}
+function renderGlobals(){
+ $('globals').innerHTML=GL.map(g=>`<div><label for="g_${g.k}">${g.l}<span class="val" id="gv_${g.k}"></span></label><input type="range" id="g_${g.k}" data-g="${g.k}" ${g.log?`min="0" max="1000" step="1" value="${fromLog(S[g.k],g.log[0],g.log[1])}"`:`min="${g.min}" max="${g.max}" step="${g.st}" value="${S[g.k]}"`}></div>`).join('');
+ GL.forEach(g=>$('gv_'+g.k).textContent=g.f(S[g.k]));
+ $('quant').setAttribute('aria-pressed',!!S.quant);
+}
+function renderAll(){renderVoices();renderGlobals()}
+
+$('voices').addEventListener('input',e=>{const t=e.target,i=+t.dataset.v,k=t.dataset.k;if(isNaN(i))return;
+ if(k==='hz'){S.voices[i].hz=toLog(+t.value,30,4);const v=S.voices[i];$('n'+i).textContent=Math.round(v.hz*10)/10+' Hz · '+noteName(v.hz)}
+ else if(k==='vol')S.voices[i].vol=+t.value;
+ apply()});
+$('voices').addEventListener('change',e=>{const t=e.target;if(t.dataset.k==='wave'){S.voices[+t.dataset.v].wave=t.value;apply()}});
+$('voices').addEventListener('click',e=>{const b=e.target.closest('.tog');if(!b)return;const i=+b.dataset.v;S.voices[i].on=S.voices[i].on?0:1;b.setAttribute('aria-pressed',!!S.voices[i].on);apply()});
+$('globals').addEventListener('input',e=>{const t=e.target,k=t.dataset.g;if(!k)return;const g=GL.find(x=>x.k===k);S[k]=g.log?toLog(+t.value,g.log[0],g.log[1]):+t.value;$('gv_'+k).textContent=g.f(S[k]);apply()});
+$('quant').addEventListener('click',()=>{S.quant=S.quant?0:1;$('quant').setAttribute('aria-pressed',!!S.quant)});
+
+// ---------- Audio ----------
+let ac=null,master,bus,filt,dry,verbG,dlyG,lfo,lfoG,an,lead,leadG,running=false;
+const voices=[];
+function impulse(sec){const r=ac.sampleRate,n=r*sec|0,b=ac.createBuffer(2,n,r);for(let c=0;c<2;c++){const x=b.getChannelData(c);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**3}return b}
+function init(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ ac=new AC();
+ master=ac.createGain();master.gain.value=0;
+ const comp=ac.createDynamicsCompressor();
+ an=ac.createAnalyser();an.fftSize=1024;
+ master.connect(comp);comp.connect(an);an.connect(ac.destination);
+ bus=ac.createGain();
+ filt=ac.createBiquadFilter();filt.type='lowpass';
+ bus.connect(filt);
+ dry=ac.createGain();filt.connect(dry);dry.connect(master);
+ const conv=ac.createConvolver();conv.buffer=impulse(4.5);
+ verbG=ac.createGain();filt.connect(conv);conv.connect(verbG);verbG.connect(master);
+ const d=ac.createDelay(2);d.delayTime.value=.62;
+ const fb=ac.createGain();fb.gain.value=.5;
+ const dlp=ac.createBiquadFilter();dlp.frequency.value=2200;
+ dlyG=ac.createGain();
+ filt.connect(d);d.connect(dlp);dlp.connect(fb);fb.connect(d);dlp.connect(dlyG);dlyG.connect(master);
+ lfo=ac.createOscillator();lfoG=ac.createGain();lfo.connect(lfoG);lfoG.connect(filt.frequency);lfo.start();
+ for(let i=0;i<4;i++){
+  const g=ac.createGain();g.gain.value=0;g.connect(bus);
+  const oscs=[0,1,2,3].map(()=>{const o=ac.createOscillator();o.connect(g);o.start();return o});
+  voices.push({g,oscs,dr:[0,0,0,0]});
+ }
+ lead=ac.createOscillator();lead.type='triangle';leadG=ac.createGain();leadG.gain.value=0;lead.connect(leadG);leadG.connect(bus);lead.start();
+ setInterval(driftTick,120);
+}
+function apply(){
+ if(!ac)return;const t=ac.currentTime;
+ S.voices.forEach((v,i)=>{const V=voices[i];V.oscs.forEach(o=>{if(o.type!==v.wave)o.type=v.wave;o.frequency.setTargetAtTime(v.hz,t,.04)});
+  V.g.gain.setTargetAtTime(v.on?v.vol*.11:0,t,v.on?1.1:.7)});
+ filt.frequency.setTargetAtTime(S.cut,t,.08);filt.Q.setTargetAtTime(S.res,t,.08);
+ lfo.frequency.setTargetAtTime(S.lfo,t,.1);lfoG.gain.setTargetAtTime(S.cut*S.depth*.85,t,.1);
+ verbG.gain.setTargetAtTime(S.verb*1.5,t,.1);dry.gain.setTargetAtTime(1-S.verb*.55,t,.1);
+ dlyG.gain.setTargetAtTime(S.dly,t,.1);
+ master.gain.setTargetAtTime(running?S.vol:0,t,running?.4:.15);
+}
+// each oscillator wanders slowly, like warm analogue circuits
+function driftTick(){
+ if(!running)return;const t=ac.currentTime,lim=4+S.drift*30;
+ voices.forEach(V=>V.oscs.forEach((o,k)=>{
+  V.dr[k]+=(Math.random()-.5)*S.drift*5;V.dr[k]*=.985;V.dr[k]=Math.max(-lim,Math.min(lim,V.dr[k]));
+  const off=[0,S.spread,-S.spread,1200+S.spread/2][k];
+  o.detune.setTargetAtTime(off+V.dr[k],t,.35);
+ }));
+}
+
+$('go').addEventListener('click',async()=>{
+ try{
+  if(!ac)init();
+  if(running){running=false;apply();$('go').textContent='Start';setTimeout(()=>{if(!running)ac.suspend()},600);return}
+  await ac.resume();running=true;apply();$('go').textContent='Stop';$('hint').textContent='Playing. Move things slowly: drones reward patience.';
+ }catch(err){$('hint').textContent='This browser blocked audio. Try tapping Start again.'}
+});
+$('rnd').addEventListener('click',()=>{
+ const root=40+Math.random()*40,ratios=[[1,1.5,2,3],[1,1.25,1.5,2],[1,1.2,1.5,1.8],[1,1.33,2,2.67],[1,1.125,1.5,2.25]][Math.random()*5|0];
+ S.voices.forEach((v,i)=>{v.hz=root*ratios[i]*(1+(Math.random()-.5)*.01);v.on=i<2||Math.random()>.35?1:0;v.vol=.35+Math.random()*.4;v.wave=WAVES[Math.random()*3|0][0]});
+ Object.assign(S,{spread:2+Math.random()*20,drift:.2+Math.random()*.7,cut:300+Math.random()*2500,res:1+Math.random()*10,lfo:.02+Math.random()*.2,depth:.2+Math.random()*.7,verb:.35+Math.random()*.6,dly:Math.random()*.5});
+ renderAll();apply();
+});
+
+// ---------- Touch strip ----------
+const strip=$('strip'),dot=$('dot'),PENTA=[0,3,5,7,10];
+function leadHz(x){
+ let root=S.voices[0].hz;while(root<180)root*=2;
+ let s=x*24;
+ if(S.quant){const oct=Math.floor(s/12),r=s-oct*12;let best=0;[...PENTA,12].forEach(p=>{if(Math.abs(p-r)<Math.abs(best-r))best=p});s=oct*12+best}
+ return root*2**(s/12);
+}
+function play(e){
+ const r=strip.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+ dot.style.left=x*100+'%';
+ if(ac&&running)lead.frequency.setTargetAtTime(leadHz(x),ac.currentTime,S.quant?.03:.08);
+}
+strip.addEventListener('pointerdown',e=>{
+ strip.setPointerCapture(e.pointerId);dot.style.opacity=1;
+ if(!running){$('hint').textContent='Tap Start first, then play the strip.';return}
+ play(e);leadG.gain.cancelScheduledValues(ac.currentTime);leadG.gain.setTargetAtTime(.09,ac.currentTime,.05);
+});
+strip.addEventListener('pointermove',e=>{if(dot.style.opacity==='1')play(e)});
+const release=()=>{dot.style.opacity=0;if(ac)leadG.gain.setTargetAtTime(0,ac.currentTime,.6)};
+strip.addEventListener('pointerup',release);strip.addEventListener('pointercancel',release);
+
+// ---------- Scope ----------
+const cv=$('scope'),cx=cv.getContext('2d');let buf=null;
+function size(){const d=Math.min(2,window.devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d}
+const ro=new ResizeObserver(size);ro.observe(cv);
+function draw(){
+ const w=cv.width,h=cv.height;cx.fillStyle='rgba(23,21,15,.35)';cx.fillRect(0,0,w,h);
+ cx.lineWidth=Math.max(2,w/400);cx.strokeStyle='#f7d553';cx.shadowColor='#f7d553';cx.shadowBlur=12;cx.beginPath();
+ if(an&&running){if(!buf)buf=new Uint8Array(an.fftSize);an.getByteTimeDomainData(buf);
+  for(let i=0;i<buf.length;i++){const x=i/(buf.length-1)*w,y=(buf[i]/255)*h;i?cx.lineTo(x,y):cx.moveTo(x,y)}}
+ else{cx.moveTo(0,h/2);cx.lineTo(w,h/2)}
+ cx.stroke();cx.shadowBlur=0;requestAnimationFrame(draw);
+}
+
+// ---------- Memory ----------
+const KEY='dronebox.slots';
+function slots(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function renderMem(){const s=slots();$('mem').innerHTML=[1,2,3].map(n=>`<div><button class="chip" data-save="${n}">Save ${n}</button><button class="chip" data-load="${n}"${s[n]?'':' disabled style="opacity:.4"'}>Load ${n}</button></div>`).join('')+'<p id="memmsg"></p>'}
+$('mem').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=slots();
+ if(b.dataset.save){s[b.dataset.save]=clone(S);try{localStorage.setItem(KEY,JSON.stringify(s));renderMem();$('memmsg').textContent='Saved to slot '+b.dataset.save+'.'}catch(err){$('memmsg').textContent='This browser won\u2019t let the page save. Take a screenshot instead, Solar-style.'}}
+ if(b.dataset.load&&s[b.dataset.load]){S=Object.assign(clone(DEF),s[b.dataset.load]);renderAll();apply();$('memmsg').textContent='Loaded slot '+b.dataset.load+'.'}});
+
+// ---------- Boot ----------
+function start(d){if(d&&Array.isArray(d.voices))S=Object.assign(clone(DEF),d);renderAll();renderMem();size();draw()}
+window.claude?.hot?.snapshot?.(()=>S);
+const h=window.claude?.hot;
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
+</body>
+</html>
