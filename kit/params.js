@@ -11,11 +11,20 @@ export const fmt = {
   pct: v => Math.round(v * 100) + '%',
   cents: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' ct',
   num: d => v => v.toFixed(d),
+  sec: v => (v < 1 ? Math.round(v * 1000) + ' ms' : v.toFixed(2) + ' s'),
+  // 55 → "A1", 56.2 → "A1 +37¢"
+  note(hz) {
+    const m = 69 + 12 * Math.log2(hz / 440), r = Math.round(m), c = Math.round((m - r) * 100);
+    const name = NOTE_NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1);
+    return c ? `${name} ${c > 0 ? '+' : '−'}${Math.abs(c)}¢` : name;
+  },
 };
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 export class Param {
   constructor(spec) {
-    Object.assign(this, { curve: 'lin', unit: '', step: 0, bipolar: false }, spec);
+    // coarse/fine: normalized amount per wheel notch or arrow key (fine = with Shift)
+    Object.assign(this, { curve: 'lin', unit: '', step: 0, bipolar: false, coarse: 0.02, fine: 0.002 }, spec);
     if (this.options) Object.assign(this, { min: 0, max: this.options.length - 1, step: 1 });
     this.default ??= this.bipolar ? (this.min + this.max) / 2 : this.min;
     this._v = this.default;
@@ -49,7 +58,7 @@ export class Param {
   // one wheel notch / arrow key; stepped params move a whole step
   nudge(dir, fine = false) {
     if (this.step) this.set(this._v + dir * this.step);
-    else this.setNorm(this.norm + dir * (fine ? 0.002 : 0.02));
+    else this.setNorm(this.norm + dir * (fine ? this.fine : this.coarse));
   }
 
   format(v = this._v) {

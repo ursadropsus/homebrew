@@ -15,47 +15,58 @@ class Display extends HTMLElement {
     this.analyser = null;
     this.current = null;
     this.until = 0;
-    const show = p => { this.current = p; this.until = performance.now() + HOLD_MS; };
-    bus.addEventListener('change', e => show(e.detail));
-    document.addEventListener('hb-touch', e => show(e.detail));
+    const fromParam = p => { if (!p.quiet) this.hold(p); };
+    bus.addEventListener('change', e => fromParam(e.detail));
+    document.addEventListener('hb-touch', e => fromParam(e.detail));
     new ResizeObserver(() => this.size()).observe(this);
     this.size();
     const loop = () => { this.draw(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 
+  hold(item, ms = HOLD_MS) { this.current = item; this.until = performance.now() + ms; }
+  // show an arbitrary message: show('LEAD', 'A3'), optional norm 0..1 draws the bar
+  show(label, text, norm = null, ms = HOLD_MS) { this.hold({ label, text, norm }, ms); }
+
   size() {
     const r = this.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
     this.cv.width = Math.max(1, Math.round(r.width * d));
     this.cv.height = Math.max(1, Math.round(r.height * d));
+    const css = getComputedStyle(this);
+    this.fg = css.getPropertyValue('--oled-fg').trim() || '#f2f2ee';
+    this.acc = css.getPropertyValue('--oled-acc').trim() || '#ff5f1f';
+    this.dim = css.getPropertyValue('--oled-dim').trim() || '#555';
   }
 
   draw() {
-    const { cv, cx } = this, w = cv.width, h = cv.height, u = h / 100;
-    const css = getComputedStyle(this);
-    const fg = css.getPropertyValue('--oled-fg').trim() || '#f2f2ee';
-    const acc = css.getPropertyValue('--oled-acc').trim() || '#ff5f1f';
-    const dim = css.getPropertyValue('--oled-dim').trim() || '#555';
+    const { cv, cx, fg, acc, dim } = this, w = cv.width, h = cv.height, u = h / 100;
     const now = performance.now();
     const dragging = document.querySelector('hb-knob.active');
-    if (dragging) this.until = now + HOLD_MS;
+    if (dragging && this.current?.format) this.until = now + HOLD_MS;
     cx.clearRect(0, 0, w, h);
     cx.textBaseline = 'alphabetic';
 
     if (this.current && now < this.until) {
-      const p = this.current, pad = 10 * u;
+      const c = this.current, pad = 10 * u, isParam = !!c.format;
+      const text = isParam ? (c.detail ? c.detail() : c.format()) : c.text;
       cx.fillStyle = dim;
       cx.font = `600 ${15 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-      cx.fillText(p.label.toUpperCase(), pad, 26 * u);
+      cx.fillText(c.label.toUpperCase(), pad, 26 * u);
       cx.fillStyle = fg;
-      cx.font = `600 ${34 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-      cx.fillText(p.format(), pad, 64 * u);
+      let size = 34;
+      cx.font = `600 ${size * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
+      while (size > 16 && cx.measureText(text).width > w - pad * 2) {
+        size -= 2;
+        cx.font = `600 ${size * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
+      }
+      cx.fillText(text, pad, 64 * u);
+      if (c.norm == null) return;
       // position bar: bipolar params fill from the centre
-      const y = 80 * u, bw = w - pad * 2, bh = 6 * u, n = p.norm;
+      const y = 80 * u, bw = w - pad * 2, bh = 6 * u, n = c.norm;
       cx.fillStyle = dim;
       cx.fillRect(pad, y, bw, bh);
       cx.fillStyle = acc;
-      if (p.bipolar) { const c = pad + bw / 2, x = pad + bw * n; cx.fillRect(Math.min(c, x), y, Math.abs(x - c) || 2 * u, bh); }
+      if (c.bipolar) { const m = pad + bw / 2, x = pad + bw * n; cx.fillRect(Math.min(m, x), y, Math.abs(x - m) || 2 * u, bh); }
       else cx.fillRect(pad, y, Math.max(2 * u, bw * n), bh);
       return;
     }

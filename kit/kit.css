@@ -161,4 +161,25 @@ hb-knob:is(.active, .touched) .val, hb-knob .knob:hover ~ .val { color: var(--in
 .led { width: 8px; height: 8px; border-radius: 50%; background: #5a2a1a; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5); }
 .led.on, [aria-pressed="true"] .led { background: var(--orange); box-shadow: 0 0 6px var(--orange), 0 0 2px #fff inset; }
 
+.key[aria-pressed="true"] { background: linear-gradient(#e9e9e4, #d6d6d0); }
+.key.armed .led { animation: hb-blink .5s steps(1) infinite; background: var(--orange); }
+@keyframes hb-blink { 50% { background: #5a2a1a; box-shadow: none; } }
+
+/* ---------- ribbon ---------- */
+hb-ribbon {
+  display: block; position: relative; height: 84px; border-radius: 12px; cursor: crosshair;
+  background: linear-gradient(#121211, #0a0a0a);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, .9), 0 1px 0 #fff, 0 -1px 0 rgba(0, 0, 0, .25);
+  touch-action: none; overflow: hidden;
+}
+hb-ribbon .marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+hb-ribbon .marks line { stroke: #2c2c2a; stroke-width: 1; }
+hb-ribbon .marks line.major { stroke: #4d4d49; stroke-width: 2; }
+hb-ribbon .puck {
+  position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  background: var(--orange); box-shadow: 0 0 16px var(--orange), 0 0 4px #fff inset;
+  opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+hb-ribbon.active .puck { opacity: 1; transition: none; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DB-4 drone box</title>
+<link rel="stylesheet" href="../../kit/kit.css">
+<style>
+  .panel { width: 1180px; display: flex; flex-direction: column; gap: 26px; }
+  .flex { display: flex; gap: 18px; }
+  .flex > .section { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; }
+
+  .top { display: grid; grid-template-columns: 1fr 340px auto; gap: 24px; align-items: stretch; }
+  .top .id { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+  hb-display { height: 112px; }
+  .help { font: 500 11px/1.7 var(--mono); color: var(--muted); max-width: 46ch; }
+  .help b { color: var(--ink); font-weight: 600; }
+  .controls { display: grid; grid-template-columns: auto auto; gap: 10px 10px; align-content: space-between; }
+  .controls .key { justify-content: flex-start; }
+  .mem { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+  .mem .key { padding: 0 12px; }
+  .caption { font: 700 9px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  kbd { font: 600 9px var(--mono); color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 4px; margin-left: 2px; }
+
+  .voice .head { display: flex; justify-content: center; margin-bottom: 4px; }
+  .voice .row + .row { margin-top: 2px; }
+  /* a voice that is off sits back a little */
+  .voice:has(.head [aria-pressed="false"]) hb-knob { opacity: .5; transition: opacity .3s; }
+  .voice hb-knob { transition: opacity .3s; }
+
+  .lead .body { display: flex; gap: 18px; align-items: center; }
+  .lead hb-ribbon { flex: 1 1 auto; height: 110px; }
+  .lead .side { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="panel" id="panel">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+
+    <div class="top">
+      <div class="id">
+        <div class="brand"><b>DB-4</b><span>drone box · homebrew</span></div>
+        <div class="help">
+          <b>space</b> start/stop · <b>1–4</b> voices on/off<br>
+          <b>A S D F…</b> play lead · <b>Q W E…</b> octave up · <b>Z X</b> octave −/+ · <b>`</b> hold<br>
+          knobs: <b>drag ↕</b> · <b>shift</b> fine · <b>double-click</b> reset · <b>wheel</b>
+        </div>
+      </div>
+      <hb-display id="display" idle="DB-4"></hb-display>
+      <div class="controls">
+        <button class="key" id="power" aria-pressed="false"><span class="led"></span>start<kbd>space</kbd></button>
+        <button class="key" id="surprise"><span class="led"></span>surprise</button>
+        <div class="mem">
+          <span class="caption">memory</span>
+          <button class="key" id="store"><span class="led"></span>store</button>
+          <button class="key" data-slot="1"><span class="led"></span>1</button>
+          <button class="key" data-slot="2"><span class="led"></span>2</button>
+          <button class="key" data-slot="3"><span class="led"></span>3</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex voices">
+      <div class="section voice"><h3><i>01</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v1.on"><span class="led"></span>on<kbd>1</kbd></button></div>
+        <div class="row"><hb-knob param="v1.pitch" size="l" color="orange"></hb-knob></div>
+        <div class="row"><hb-knob param="v1.level" size="s"></hb-knob><hb-knob param="v1.wave" size="s" color="dark"></hb-knob></div>
+      </div>
+      <div class="section voice"><h3><i>02</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v2.on"><span class="led"></span>on<kbd>2</kbd></button></div>
+        <div class="row"><hb-knob param="v2.pitch" size="l" color="blue"></hb-knob></div>
+        <div class="row"><hb-knob param="v2.level" size="s"></hb-knob><hb-knob param="v2.wave" size="s" color="dark"></hb-knob></div>
+      </div>
+      <div class="section voice"><h3><i>03</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v3.on"><span class="led"></span>on<kbd>3</kbd></button></div>
+        <div class="row"><hb-knob param="v3.pitch" size="l" color="green"></hb-knob></div>
+        <div class="row"><hb-knob param="v3.level" size="s"></hb-knob><hb-knob param="v3.wave" size="s" color="dark"></hb-knob></div>
+      </div>
+      <div class="section voice"><h3><i>04</i>voice</h3>
+        <div class="head"><button class="key" data-toggle="v4.on"><span class="led"></span>on<kbd>4</kbd></button></div>
+        <div class="row"><hb-knob param="v4.pitch" size="l" color="yellow"></hb-knob></div>
+        <div class="row"><hb-knob param="v4.level" size="s"></hb-knob><hb-knob param="v4.wave" size="s" color="dark"></hb-knob></div>
+      </div>
+    </div>
+
+    <div class="flex">
+      <div class="section"><h3><i>05</i>filter · breath</h3>
+        <div class="row">
+          <hb-knob param="cutoff" size="l"></hb-knob>
+          <hb-knob param="res" color="dark"></hb-knob>
+          <hb-knob param="breath" size="s"></hb-knob>
+          <hb-knob param="depth" size="s"></hb-knob>
+        </div>
+      </div>
+      <div class="section"><h3><i>06</i>shape</h3>
+        <div class="row">
+          <hb-knob param="spread" size="s"></hb-knob>
+          <hb-knob param="drift" size="s"></hb-knob>
+          <hb-knob param="width" size="s"></hb-knob>
+        </div>
+      </div>
+      <div class="section"><h3><i>07</i>space · out</h3>
+        <div class="row">
+          <hb-knob param="reverb"></hb-knob>
+          <hb-knob param="echo" size="s"></hb-knob>
+          <hb-knob param="time" size="s"></hb-knob>
+          <hb-knob param="volume" color="dark"></hb-knob>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex">
+      <div class="section lead"><h3><i>08</i>lead · ribbon</h3>
+        <div class="body">
+          <hb-ribbon id="ribbon" label="lead ribbon: drag sideways for pitch, up for vibrato"></hb-ribbon>
+          <div class="row">
+            <hb-knob param="lead.scale" color="orange"></hb-knob>
+            <hb-knob param="lead.oct" size="s"></hb-knob>
+            <hb-knob param="lead.glide" size="s"></hb-knob>
+            <hb-knob param="lead.attack" size="s"></hb-knob>
+            <hb-knob param="lead.release" size="s"></hb-knob>
+            <hb-knob param="lead.wave" size="s" color="dark"></hb-knob>
+            <hb-knob param="lead.level" size="s"></hb-knob>
+          </div>
+          <div class="side"><button class="key" data-toggle="lead.hold"><span class="led"></span>hold<kbd>`</kbd></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

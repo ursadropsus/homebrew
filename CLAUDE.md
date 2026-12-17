@@ -15,7 +15,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
 
 ## Layout
 - `kit/` shared building blocks: `params.js` (parameter registry), `knob.js`,
-  `display.js`, `kit.css` (design tokens + panel styling), `kit.js` (mount + fit).
+  `display.js`, `kit.css` (design tokens + panel styling), `kit.js` (mount + fit),
+  `ribbon.js` (mouse-played strip).
+- `instruments/<name>/` real instruments: `params.js` (declarations), `engine.js`
+  (audio, no DOM), `main.js` (wiring: keyboard, memory), `index.html` (panel).
+  `window.db4` exposes engine + params for console debugging.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
 

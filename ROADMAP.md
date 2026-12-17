@@ -47,14 +47,14 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] Git repo, prototype archived
 - [x] Local dev server (project-local venv)
 - [x] Parameter registry (`kit/params.js`)
-- [ ] Split the Drone box into modules (engine, params, ui)
+- [x] Split the Drone box into modules (engine, params, ui) — `instruments/drone-box/`
 
 ### 1. Tactile control kit
 - [x] Knob component (drag, fine, reset, wheel, keyboard, readout) — `lab/knobs.html`
 - [x] Display (last-touched parameter + scope)
-- [ ] Toggle switch, LED, push button, stepped selector
+- [x] Push key with LED, toggle binding, stepped knobs, ribbon (`kit/ribbon.js`)
 - [ ] Faceplate styling: sections, labels, screws, materials
-- [ ] Rebuild Drone box on the kit as a fixed-size panel that scales to the window
+- [x] Rebuild Drone box on the kit as a fixed-size panel that scales to the window (DB-4)
 
 ### 2. Sound depth
 - [ ] Worklet oscillators (polyBLEP saw/square, sub-osc, PWM)
@@ -64,8 +64,8 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [ ] Noise source (wind/hiss layers)
 
 ### 3. Playability
-- [ ] Computer keyboard playing for the lead voice
-- [ ] Ribbon (mouse-played strip) upgrades: glide amount, vibrato from vertical movement, latch
+- [x] Computer keyboard playing for the lead voice (scale-mapped rows or piano layout)
+- [x] Ribbon: scale zones or free slide, vibrato from vertical position, glide, hold
 - [ ] Simple step sequencer / arpeggiator for the lead
 
 ### 4. A rack of devices (the Reason idea)
@@ -75,6 +75,7 @@ The first prototype already sounds good; what's missing is the feel and the dept
 
 ### 5. Keeping the results
 - [ ] Record to WAV
+- [x] Memory slots (store + slot, localStorage)
 - [ ] Preset files: export/import JSON, factory preset bank
 - [ ] Installable/offline (PWA)
 

@@ -1,0 +1,66 @@
+// Drone box parameters. Every control on the panel is declared here, once.
+import { define, fmt } from '../../kit/params.js';
+
+const WAVES = ['sine', 'triangle', 'sawtooth', 'square'];
+const WAVE_LABELS = ['sine', 'tri', 'saw', 'sqr'];
+const waveFmt = v => WAVE_LABELS[v];
+const pitchFmt = hz => fmt.note(hz);
+
+export const SCALES = {
+  'free': null,
+  'minor pent': [0, 3, 5, 7, 10],
+  'major pent': [0, 2, 4, 7, 9],
+  'dorian': [0, 2, 3, 5, 7, 9, 10],
+  'minor': [0, 2, 3, 5, 7, 8, 10],
+  'major': [0, 2, 4, 5, 7, 9, 11],
+};
+
+const VOICE_DEFAULTS = [
+  { on: 1, hz: 55, level: 0.7, wave: 2 },
+  { on: 1, hz: 82.5, level: 0.55, wave: 1 },
+  { on: 0, hz: 110.4, level: 0.45, wave: 0 },
+  { on: 0, hz: 164.6, level: 0.35, wave: 1 },
+];
+
+export const P = {};
+const add = spec => (P[spec.id] = define(spec));
+
+VOICE_DEFAULTS.forEach((d, i) => {
+  const n = i + 1;
+  add({ id: `v${n}.on`, label: `voice ${n}`, options: ['off', 'on'], default: d.on });
+  // 4 octaves: one arrow/wheel step = 1 semitone, Shift = 1 cent
+  add({ id: `v${n}.pitch`, label: `pitch ${n}`, min: 30, max: 480, curve: 'log', default: d.hz,
+        coarse: 1 / 48, fine: 1 / 4800, fmt: pitchFmt,
+        detail() { return `${fmt.note(this.value)} · ${fmt.hz(this.value)}`; } });
+  add({ id: `v${n}.level`, label: `level ${n}`, min: 0, max: 1, default: d.level, fmt: fmt.pct });
+  add({ id: `v${n}.wave`, label: `wave ${n}`, options: WAVES, default: d.wave, fmt: waveFmt });
+});
+
+// shape
+add({ id: 'spread', label: 'spread', min: 0, max: 40, default: 9, fmt: v => v.toFixed(1) + ' ct' });
+add({ id: 'drift', label: 'drift', min: 0, max: 1, default: 0.5, fmt: fmt.pct });
+add({ id: 'width', label: 'width', min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+// filter + breathing LFO
+add({ id: 'cutoff', label: 'cutoff', min: 80, max: 10240, curve: 'log', default: 900, fmt: fmt.hz });
+add({ id: 'res', label: 'reso', min: 0.5, max: 18, default: 5, fmt: fmt.num(1) });
+add({ id: 'breath', label: 'breath', min: 0.01, max: 1.28, curve: 'log', default: 0.07,
+      fmt: v => (v < 1 ? (1 / v).toFixed(1) + ' s' : v.toFixed(2) + ' Hz') });
+add({ id: 'depth', label: 'depth', min: 0, max: 1, default: 0.55, fmt: fmt.pct });
+// space
+add({ id: 'reverb', label: 'reverb', min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+add({ id: 'echo', label: 'echo', min: 0, max: 0.8, default: 0.25, fmt: fmt.pct });
+add({ id: 'time', label: 'time', min: 0.08, max: 1.6, curve: 'log', default: 0.62, fmt: fmt.sec });
+add({ id: 'volume', label: 'volume', min: 0, max: 1, default: 0.75, fmt: fmt.pct });
+// lead
+add({ id: 'lead.scale', label: 'scale', options: Object.keys(SCALES), default: 1 });
+add({ id: 'lead.oct', label: 'octave', min: -2, max: 2, step: 1, bipolar: true, default: 0,
+      fmt: v => (v > 0 ? '+' : '') + v });
+add({ id: 'lead.glide', label: 'glide', min: 0, max: 1, default: 0.08, fmt: fmt.sec });
+add({ id: 'lead.attack', label: 'attack', min: 0.003, max: 3, curve: 'log', default: 0.04, fmt: fmt.sec });
+add({ id: 'lead.release', label: 'release', min: 0.03, max: 6, curve: 'log', default: 0.8, fmt: fmt.sec });
+add({ id: 'lead.wave', label: 'wave', options: WAVES, default: 1, fmt: waveFmt });
+add({ id: 'lead.level', label: 'level', min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+add({ id: 'lead.hold', label: 'hold', options: ['off', 'on'], default: 0 });
+
+// not saved in memory slots (performance state, not sound)
+export const VOLATILE = ['lead.hold'];

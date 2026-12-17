@@ -2,11 +2,23 @@
 // elements find their params when they upgrade.
 import { defineKnob } from './knob.js';
 import { defineDisplay } from './display.js';
+import { defineRibbon } from './ribbon.js';
+import { getParam } from './params.js';
 export * from './params.js';
 
 export function mountKit() {
   defineKnob();
   defineDisplay();
+  defineRibbon();
+  // <button class="key" data-toggle="paramId"> flips a 0/1 param; its LED follows
+  document.querySelectorAll('[data-toggle]').forEach(b => bindToggle(b, getParam(b.dataset.toggle)));
+}
+
+export function bindToggle(button, p) {
+  const render = () => button.setAttribute('aria-pressed', p.value ? 'true' : 'false');
+  button.addEventListener('click', () => p.set(p.value ? 0 : 1, 'ui'));
+  p.on(render);
+  render();
 }
 
 // Scale a fixed-size panel to fit the window, like a hardware faceplate:

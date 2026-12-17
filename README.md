@@ -23,6 +23,7 @@ C:\Users\ursad\miniconda3\python.exe -m venv .venv
 
 ## Layout
 
+- `instruments/drone-box/` DB-4, the drone box rebuilt on the kit
 - `kit/` shared controls (knob, display), parameter registry, panel styling
 - `lab/` test benches, e.g. `lab/knobs.html`
 - `tools/serve.py` local dev server
