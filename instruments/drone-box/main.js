@@ -1,6 +1,6 @@
 // DB-4 drone box: wires the panel, computer keyboard, ribbon and memory to the engine.
 import { mountKit, fitPanel, fmt, snapshot, restore, allParams, createHistory } from '../../kit/kit.js';
-import { P, SCALES, VOLATILE, MACROS } from './params.js';
+import { P, SCALES, VOLATILE, MACROS, saveDoc, toSnapshot, legacyToDoc } from './params.js';
 import { Engine } from './engine.js';
 import { mountVisuals } from './visuals.js';
 import { mountToys } from './toys.js';
@@ -17,11 +17,11 @@ const engine = new Engine();
 const CURRENT = 'homebrew.dronebox.current';
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));
-  if (saved) { restore(saved); display.show('DB-4', 'session restored', null, 1500); }
+  if (saved) { restore(toSnapshot(saved)); display.show('DB-4', 'session restored', null, 1500); }
 } catch {}
 const history = createHistory({
   exclude: VOLATILE,
-  onSettle: s => { try { localStorage.setItem(CURRENT, JSON.stringify(s)); } catch {} },
+  onSettle: () => { try { localStorage.setItem(CURRENT, JSON.stringify(saveDoc())); } catch {} },
 });
 const resetAll = () => allParams().forEach(p => !VOLATILE.includes(p.id) && p.reset());
 
@@ -192,6 +192,16 @@ ribbon.addEventListener('hb-ribbon', e => {
 // ---------- memory: STORE then a slot saves; a slot alone loads ----------
 const KEY = 'homebrew.dronebox.slots';
 const readSlots = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+// slots from before save format v2 are flat maps: convert them once, keeping a backup
+(function migrateSlots() {
+  const s = readSlots(), old = Object.keys(s).filter(n => s[n] && s[n].format !== 'homebrew-rack');
+  if (!old.length) return;
+  try {
+    if (!localStorage.getItem(KEY + '.v1-backup')) localStorage.setItem(KEY + '.v1-backup', JSON.stringify(s));
+    for (const n of old) s[n] = legacyToDoc(s[n]);
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {}
+})();
 const store = $('store');
 let armed = false;
 function disarm() { armed = false; store.classList.remove('armed'); }
@@ -208,9 +218,7 @@ store.addEventListener('click', () => {
 document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
   const n = b.dataset.slot, s = readSlots();
   if (armed) {
-    const snap = snapshot();
-    VOLATILE.forEach(id => delete snap[id]);
-    s[n] = snap;
+    s[n] = saveDoc();
     try { localStorage.setItem(KEY, JSON.stringify(s)); display.show('stored', `slot ${n}`); }
     catch { display.show('store failed', 'browser blocked it'); }
     disarm();
@@ -218,7 +226,7 @@ document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click'
   } else if (s[n]) {
     // slots saved before newer params existed: those fall back to their defaults
     resetAll();
-    restore(s[n]);
+    restore(toSnapshot(s[n]));
     display.show('loaded', `slot ${n}`);
   } else display.show(`slot ${n}`, 'empty');
 }));

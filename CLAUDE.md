@@ -18,14 +18,23 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `display.js`, `kit.css` (design tokens + panel styling), `kit.js` (mount + fit),
   `ribbon.js` (mouse-played strip), `screen.js` (small OLED canvas for module visuals),
   `history.js` (undo/redo + settle callback used for autosave), `pixel.js` (3×5 font, sprites),
-  `recorder.js` (WAV capture),
+  `recorder.js` (WAV capture), `device.js` (Device base, `declare` params under a prefix,
+  `Graph` of cables with click-free fades and normalled inputs, rack save format v2),
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
-- `instruments/<name>/` real instruments: `params.js` (declarations), `engine.js`
-  (audio, no DOM), `main.js` (wiring: keyboard, memory), `index.html` (panel).
-  DB-4 libraries, each = a class + one entry in an export map (with a measured level trim):
-  `textures.js` (layer textures), `leads.js` (lead patches), `fx.js` (master FX).
+- `devices/` reusable audio devices (no DOM), one class per file: BLIP voice (+ VoiceShape),
+  PUFF filter, AIR, ENSEMBLE, NEBULA space, PIP-OUT output, MELODY lead, SPROUT layer, ZAP fx.
+  A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
+  exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
+  Params are declared at page load; audio nodes only exist after the first start.
+  Libraries, each = a class + one entry in an export map (with a measured level trim):
+  `textures.js` (layer textures), `leads.js` (lead patches), `fx.js` (effects).
   New entries go at the END of a map: params store the option index, so inserting
   mid-list would change what users' saved slots load.
+- `instruments/<name>/` real instruments: `params.js` (the RACK of devices + CABLES, macros),
+  `engine.js` (hosts the devices: context, running, key services), `main.js` (wiring:
+  keyboard, memory), `index.html` (panel). DB-4 uses bare/legacy prefixes (`cutoff`,
+  `v1.pitch`, `lead.*`) so ids never changed. Saves are v2 rack docs (`saveDoc`); old flat
+  slots convert on load (backup kept in `homebrew.dronebox.slots.v1-backup`).
   `visuals.js` draws the module screens (read-only: params + engine analyser taps).
   `toys.js` draws the 8-bit screens; `sprites.js` holds pixel art. Device look comes from
   `data-theme` (plate colour) + `data-model`/`data-icon` (sticker) on each section.

@@ -82,7 +82,7 @@ The first prototype already sounds good; what's missing is the feel and the dept
       tilt EQ, filter modes (LP/BP/HP), Surprise moods (dark/warm/bright/space)
 - [x] Texture layers: three slots loading generative textures (glass, stars, choir, bowl,
       overtones, waves, radio, crackle, data), each with level/motion/tone, kept in key
-      by the drone's home note and the lead scale (`instruments/drone-box/textures.js`)
+      by the drone's home note and the lead scale (`devices/textures.js`)
 - [x] Lead sound library: classic, theremin, flute, strings, vox, synth, glass, kalimba,
       whale, with a per-patch colour macro; [ ] cycles (`leads.js`)
 - [x] Global FX: two master-chain slots (phaser, flanger, tape, resonator, ring, crush,
@@ -98,7 +98,8 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [ ] Simple step sequencer / arpeggiator for the lead
 
 ### 4. A rack of devices (the Reason idea, but chaotic) — see "Modular rack plan" below
-- [ ] Devices as self-contained, multi-instance modules sharing the control kit
+- [x] Devices as self-contained, multi-instance modules sharing the control kit
+      (`devices/`, `kit/device.js`; DB-4 is now a fixed rack of them, save format v2)
 - [ ] Studio page: device browser, chaotic rack, mixer + master; DB-4 becomes a rack preset
 - [ ] Flip to the back panel and patch cables between devices
 - [ ] Modulation sources (LFOs, random/sample-and-hold, envelope follower) patchable anywhere
@@ -151,8 +152,8 @@ and screw holes underneath, blank plates, modules not quite lining up.
   splitter/merger, attenuator, scope, tuner.
 
 **Phases.**
-1. Fix knob-drag lag (cheap glow layers), then split DB-4 into device classes + ports +
-   save v2. DB-4 must look and sound identical afterwards.
+1. ✓ Fix knob-drag lag (cheap glow layers), then split DB-4 into device classes + ports +
+   save v2. DB-4 must look and sound identical afterwards. (Done 2026-12-17.)
 2. Studio page (DB-4 stays frozen and playable): chaotic rack layout, browser, add/remove/
    drag, auto-routing, mixer + master, rack save/load; DB-4 as a rack preset.
 3. Back panel + cables; first modulators (LFO, envelope, random) — absorbs "Modulation".
