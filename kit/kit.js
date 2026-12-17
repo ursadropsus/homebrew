@@ -5,6 +5,7 @@ import { defineDisplay } from './display.js';
 import { defineRibbon } from './ribbon.js';
 import { defineScreen } from './screen.js';
 export { MONO } from './screen.js';
+export { pixelText, drawSprite, spriteCanvas, textWidth } from './pixel.js';
 export { createHistory } from './history.js';
 import { getParam } from './params.js';
 export * from './params.js';

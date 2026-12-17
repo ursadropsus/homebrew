@@ -17,7 +17,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `kit/` shared building blocks: `params.js` (parameter registry), `knob.js`,
   `display.js`, `kit.css` (design tokens + panel styling), `kit.js` (mount + fit),
   `ribbon.js` (mouse-played strip), `screen.js` (small OLED canvas for module visuals),
-  `history.js` (undo/redo + settle callback used for autosave), `recorder.js` (WAV capture),
+  `history.js` (undo/redo + settle callback used for autosave), `pixel.js` (3×5 font, sprites),
+  `recorder.js` (WAV capture),
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
 - `instruments/<name>/` real instruments: `params.js` (declarations), `engine.js`
   (audio, no DOM), `main.js` (wiring: keyboard, memory), `index.html` (panel).
@@ -26,6 +27,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   New entries go at the END of a map: params store the option index, so inserting
   mid-list would change what users' saved slots load.
   `visuals.js` draws the module screens (read-only: params + engine analyser taps).
+  `toys.js` draws the 8-bit screens; `sprites.js` holds pixel art. Device look comes from
+  `data-theme` (plate colour) + `data-model`/`data-icon` (sticker) on each section.
+  Macros (`MACROS` in params.js) move targets relatively and ignore 'restore'/'reset' sources.
+  Look: cute robot / 8-bit toy over sci-fi spacecraft.
   `window.db4` exposes engine + params for console debugging.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.

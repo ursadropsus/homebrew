@@ -53,7 +53,11 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] Knob component (drag, fine, reset, wheel, keyboard, readout) — `lab/knobs.html`
 - [x] Display (last-touched parameter + scope)
 - [x] Push key with LED, toggle binding, stepped knobs, ribbon (`kit/ribbon.js`)
-- [ ] Faceplate styling: sections, labels, screws, materials
+- [x] Faceplate styling: a dark rack case of themed devices (own plate colour, model
+  sticker with pixel icon, screws); look = cute-robot 8-bit toy, physical hardware
+- [x] 8-bit screens (`kit/pixel.js`, `<hb-screen px>`): FX, texture and lead animations,
+  robot mascot on the main display (mouth = scope)
+- [x] Macro device: four big relative knobs (bloom, shine, wobble, fuzz) steering groups
 - [x] Module screens (`kit/screen.js`): chord ruler with ratios, filter curve over the live
   spectrum with breath band, space tail (reverb/echo/shimmer), stereo meter, layer activity
 - [x] Hover any control to read it on the display; colour-coded section tags; `?` help card

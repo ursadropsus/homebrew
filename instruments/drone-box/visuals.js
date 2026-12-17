@@ -191,10 +191,10 @@ export function mountVisuals(engine) {
     cx.fill();
   };
 
-  // ---- layer activity lights (DOM, driven from the layer analysers) ----
-  const acts = [...document.querySelectorAll('.act')], layerBuf = new Float32Array(512);
+  // ---- layer activity levels (0..1), read by the texture screens ----
+  const levels = [0, 0, 0], layerBuf = new Float32Array(512);
   const tick = () => {
-    acts.forEach((el, i) => {
+    levels.forEach((prev, i) => {
       const L = engine.layers?.[i];
       let v = 0;
       if (engine.running && L?.tex) {
@@ -203,10 +203,10 @@ export function mountVisuals(engine) {
         for (const x of layerBuf) s += x * x;
         v = clamp((20 * Math.log10(Math.sqrt(s / layerBuf.length) + 1e-6) + 60) / 45, 0, 1);
       }
-      const prev = +el.style.getPropertyValue('--lvl') || 0;
-      el.style.setProperty('--lvl', Math.max(v, prev - 0.03).toFixed(3));
+      levels[i] = Math.max(v, prev - 0.03);
     });
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  return levels;
 }

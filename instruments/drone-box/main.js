@@ -1,8 +1,9 @@
 // DB-4 drone box: wires the panel, computer keyboard, ribbon and memory to the engine.
 import { mountKit, fitPanel, fmt, snapshot, restore, allParams, createHistory } from '../../kit/kit.js';
-import { P, SCALES, VOLATILE } from './params.js';
+import { P, SCALES, VOLATILE, MACROS } from './params.js';
 import { Engine } from './engine.js';
 import { mountVisuals } from './visuals.js';
+import { mountToys } from './toys.js';
 
 mountKit();
 fitPanel(document.getElementById('panel'), { minScale: 0.8 });
@@ -24,7 +25,29 @@ const history = createHistory({
 });
 const resetAll = () => allParams().forEach(p => !VOLATILE.includes(p.id) && p.reset());
 
-mountVisuals(engine);
+// macros steer their targets only when a person turns them; restores, resets (double-click)
+// and undo move the macro knob alone, so the sound never jumps twice
+Object.entries(MACROS).forEach(([id, m]) => {
+  let prev = P[id].value;
+  P[id].on((v, p, source) => {
+    const d = (v - prev) / 2;
+    prev = v;
+    if (source === 'restore' || source === 'reset') return;
+    for (const [t, w] of Object.entries(m.targets)) P[t].setNorm(P[t].norm + d * w);
+  });
+});
+
+mountToys(engine, mountVisuals(engine));
+// the robot on the display: asleep when off, happy while the lead plays, wincing on clips
+let clipUntil = 0;
+display.face = () => {
+  if (engine.running && engine.meters) {
+    const b = display._clipBuf ??= new Float32Array(256);
+    engine.meters[0].getFloatTimeDomainData(b);
+    if (b.some(x => Math.abs(x) > 0.98)) clipUntil = performance.now() + 900;
+  }
+  return { awake: engine.running, happy: engine.running && (engine.held?.length > 0 || P['lead.hold'].value), ouch: performance.now() < clipUntil };
+};
 
 // ---------- power ----------
 async function setPower(on) {

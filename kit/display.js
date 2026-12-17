@@ -3,6 +3,7 @@
 // no changes it falls back to idle: a scope if `analyser` is set, otherwise the idle text.
 
 import { bus } from './params.js';
+import { pixelText } from './pixel.js';
 
 const HOLD_MS = 1600;
 
@@ -98,30 +99,74 @@ class Display extends HTMLElement {
       return;
     }
 
+    this.drawFace(cx, w, h, now);
+  }
+
+  // Idle mascot: a little robot. Eyes blink and wander; the mouth is the oscilloscope.
+  // `face()` (set by the instrument) returns { awake, happy, ouch }.
+  drawFace(cx, w, h, now) {
+    const st = this.face?.() ?? { awake: !!this.analyser }, g = Math.max(2, Math.round(h / 24));
+    const snap = v => Math.round(v / g) * g;
+    const eyeY = snap(h * 0.22), eyeH = 5 * g, eyeW = 3 * g;
+    const look = st.awake ? Math.round(Math.sin(now / 2900) * 1.4) * g : 0;
+    const eyes = [snap(w * 0.3) + look, snap(w * 0.7) - eyeW + look];
+    this.nextBlink ??= now + 2500;
+    if (now > this.nextBlink + 140) this.nextBlink = now + 2000 + Math.random() * 3500;
+    const blink = now > this.nextBlink;
+    cx.fillStyle = this.fg;
+    for (const [i, x] of eyes.entries()) {
+      if (!st.awake) cx.fillRect(x, eyeY + 3 * g, eyeW, g);                       // asleep: — —
+      else if (st.ouch) {                                                           // > <
+        for (let k = 0; k < 5; k++) cx.fillRect(x + (i ? (k < 3 ? 2 - k : k - 2) : (k < 3 ? k : 4 - k)) * g, eyeY + k * g, g, g);
+      } else if (st.happy) {                                                        // ^ ^
+        cx.fillRect(x + g, eyeY + g, g, g);
+        cx.fillRect(x, eyeY + 2 * g, g, g);
+        cx.fillRect(x + 2 * g, eyeY + 2 * g, g, g);
+      } else if (blink) cx.fillRect(x, eyeY + 3 * g, eyeW, g);
+      else {
+        cx.fillRect(x, eyeY, eyeW, eyeH);
+        cx.fillStyle = '#0a0a0a';
+        cx.fillRect(x + g, eyeY + g, g, g);                                         // shine
+        cx.fillStyle = this.fg;
+      }
+    }
+    // blush
+    cx.fillStyle = st.awake ? 'rgba(255,143,199,0.75)' : 'rgba(255,143,199,0.3)';
+    cx.fillRect(eyes[0] - 3 * g, eyeY + 6 * g, 3 * g, g);
+    cx.fillRect(eyes[1] + eyeW, eyeY + 6 * g, 3 * g, g);
+
+    const mx0 = snap(w * 0.38), mx1 = snap(w * 0.62), my = snap(h * 0.74);
+    if (!st.awake) {
+      cx.fillStyle = this.dim;
+      cx.fillRect(snap(w / 2) - g, my, 2 * g, g);
+      const z = (now / 1400) % 1;                                                    // floating z's
+      for (let k = 0; k < 3; k++) {
+        const f = (z + k / 3) % 1;
+        cx.globalAlpha = 1 - f;
+        pixelText(cx, 'z', snap(w * 0.8 + f * g * 6), snap(h * 0.55 - f * h * 0.45), Math.max(1, g * 0.5 * (1 + k * 0.3)), this.dim);
+      }
+      cx.globalAlpha = 1;
+      const idle = this.getAttribute('idle');
+      if (idle) pixelText(cx, idle, Math.round(g * 1.5), h - Math.round(g * 4), Math.max(1, Math.round(g / 2)), this.dim);
+      return;
+    }
+    // mouth = scope, quantized into chunky steps
+    let y = new Array(Math.round((mx1 - mx0) / g)).fill(0);
     if (this.analyser) {
       const a = this.analyser;
       this.buf ??= new Float32Array(a.fftSize);
       a.getFloatTimeDomainData(this.buf);
-      // crude trigger: start at an upward zero crossing so the wave stands still
       let s = 0;
       for (let i = 1; i < this.buf.length / 2; i++) if (this.buf[i - 1] < 0 && this.buf[i] >= 0) { s = i; break; }
       const n = this.buf.length / 2;
-      cx.strokeStyle = acc;
-      cx.lineWidth = Math.max(1.5, 2.5 * u / 2);
-      cx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const x = (i / (n - 1)) * w, y = h / 2 - this.buf[s + i] * h * 0.42;
-        i ? cx.lineTo(x, y) : cx.moveTo(x, y);
-      }
-      cx.stroke();
-      return;
+      y = y.map((_, k) => this.buf[s + Math.floor(k / y.length * n)]);
     }
-
-    cx.fillStyle = dim;
-    cx.font = `600 ${22 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-    cx.textAlign = 'center';
-    cx.fillText(this.getAttribute('idle') || '', w / 2, h / 2 + 8 * u);
-    cx.textAlign = 'left';
+    cx.fillStyle = this.acc;
+    const amp = h * 0.42;
+    y.forEach((v, k) => {
+      const dy = Math.max(-4 * g, Math.min(4 * g, snap(-v * amp)));
+      cx.fillRect(mx0 + k * g, my + Math.min(0, dy), g, Math.abs(dy) + g);
+    });
   }
 }
 
