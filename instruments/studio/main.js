@@ -252,22 +252,23 @@ function renderQuest() {
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
   const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
+  const pad = n => String(n).padStart(2, '0');
+  const leader = (a, b) => `<div class="rc-line"><span>${a}</span><i></i><span>${b}</span></div>`;
   if (item) {
     // outside the tutorial: a find gets the card until read
     const { ph, opened } = item;
     questEl.style.setProperty('--c', ph.color);
-    questBody.innerHTML = `<span class="kicker">new find</span><b>${ph.name}</b><p>${firstLine(ph.lore)} A sticker for it is now on your rack.</p>
-      ${opened.length ? `<span class="gets">added to your list: ${opened.map(t => FACES[t].model).join(' · ')}</span>` : ''}
-      <button class="key next" id="questnext">${news.length > 1 ? `ok (${news.length - 1} more)` : 'ok'}</button>`;
+    questBody.innerHTML = `${leader('NEW FIND', 'No.' + pad(PHENOMENA.indexOf(ph) + 1))}<b>${ph.name}</b><p>${firstLine(ph.lore)} A sticker for it is now on your rack.</p>
+      ${opened.length ? leader('ADDED', opened.map(t => FACES[t].model).join(' · ')) : ''}
+      <button class="tear" id="questnext">✂ ${news.length > 1 ? `tear off (${news.length - 1} more)` : 'tear off'}</button>`;
     $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
     questEl.classList.remove('folded');
   } else if (g) {
     const n = GOALS.indexOf(g);
-    const pips = GOALS.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
-    questBody.innerHTML = `${note}<span class="kicker">step ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? `<span class="gets">unlocks: ${g.unlocks.map(t => FACES[t].model).join(' · ')}</span>` : ''}<div class="pips">${pips}</div>`;
+    questBody.innerHTML = `${note}${leader('STEP', pad(n + 1) + '/' + pad(GOALS.length))}<b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? leader('UNLOCKS', g.unlocks.map(t => FACES[t].model).join(' · ')) : ''}`;
   } else {
     questEl.hidden = progress.sandbox || progress.closed;
-    questBody.innerHTML = `${note}<span class="kicker">tutorial complete</span><b>Everything is unlocked</b><p>Every device is in the list on the left now. Add, combine and tweak whatever you like. If you hit on something new, a note pops up here.</p><button class="key next" id="questclose">close</button>`;
+    questBody.innerHTML = `${note}${leader('TUTORIAL', 'COMPLETE')}<b>Everything is unlocked</b><p>Every device is in the list on the left now. Add, combine and tweak whatever you like. If you hit on something new, a note pops up here.</p><button class="tear" id="questclose">✂ tear off</button>`;
     $('questclose').addEventListener('click', () => { progress.closed = true; saveProgress(); questEl.hidden = true; });
   }
   questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
@@ -286,8 +287,8 @@ function sense() {
   questEl.classList.toggle('hot', hit && studio.running);
   const held = sensing[g.phenomenon]?.held ?? 0;
   hold.innerHTML = !ph ? ''
-    : !studio.running ? `<span>press Space to start the sound</span>`
-    : hit ? `<span>✓ all set: leave it for ${Math.max(1, Math.ceil(ph.hold * (1 - held)))} s…</span><div class="bar"><i style="width:${(held * 100).toFixed(0)}%"></i></div>` : '';
+    : !studio.running ? `<span>PRESS SPACE TO START THE SOUND</span>`
+    : hit ? `<span>ALL SET · HOLD ${'■'.repeat(Math.round(held * 8)).padEnd(8, '□')} ${Math.max(1, Math.ceil(ph.hold * (1 - held)))}s</span>` : '';
 }
 setInterval(sense, 150);
 function foldLabel() {
@@ -328,7 +329,7 @@ function stage() {
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
-  b.innerHTML = `<header class="specimens"><b>Specimens</b><small class="jp">標本</small><span>click one to add it to your rack</span></header>`;
+  b.innerHTML = `<header class="specimens"><b>Specimens</b><small class="jp">標本</small></header>`;
   for (const [fam, title] of FAMILIES) {
     const types = Object.keys(FACES).filter(t => FACES[t].family === fam && TYPES[t]);
     sealed += types.filter(t => !open.has(t)).length;
@@ -344,7 +345,8 @@ function renderBrowser() {
       it.dataset.theme = face.theme(1);
       it.append(spriteCanvas(ICONS[face.icon], PAL, 2));
       const no = String(Object.keys(FACES).indexOf(type) + 1).padStart(3, '0');
-      it.insertAdjacentHTML('beforeend', `<b>${face.model} <span class="no">No.${no}</span></b><small>${face.blurb}</small><span class="order">order</span>`);
+      it.title = `${face.model}: ${face.blurb} (click to add)`;
+      it.insertAdjacentHTML('beforeend', `<b>${face.model}</b><span class="no">${no}</span><span class="order">+ add</span>`);
       it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
       b.append(it);
     }
@@ -370,16 +372,21 @@ function barPainter(level, col = '#3fd28b') {
 }
 function renderMixer() {
   mixerEl.innerHTML = '';
+  // one console with a row per channel, not a stack of cards
+  const desk = document.createElement('div');
+  desk.className = 'section console';
+  desk.dataset.theme = 'mega';
+  desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span>level</span><span>pan</span><span>space</span><span></span></div>`;
+  mixerEl.append(desk);
   for (const ch of studio.channels) {
     const el = document.createElement('div');
-    el.className = 'section strip';
-    el.dataset.theme = 'mega';
-    el.innerHTML = `<h3><i>${ch.id}</i>channel</h3>
+    el.className = 'strip';
+    el.innerHTML = `<span class="num">${ch.id.replace(/\D/g, '')}</span>
       <div class="name">${ch.sources.map(s => chip(s)).join('')}${ch.fx.map(f => '→ ' + chip(f, true)).join(' ')}</div>
       <div class="ctl"><hb-knob param="${ch.p.level.id}" size="s"></hb-knob><hb-knob param="${ch.p.pan.id}" size="s" color="dark"></hb-knob><hb-knob param="${ch.p.send.id}" size="s" color="purple"></hb-knob>
       <button class="key" data-mute><span class="led"></span>mute</button></div>
       <hb-screen class="bar" px="2"></hb-screen>`;
-    mixerEl.append(el);
+    desk.append(el);
     const mute = el.querySelector('[data-mute]');
     bindToggle(mute, ch.p.mute);
     el.querySelector('.bar').paint = barPainter(stripLevel(ch));
@@ -612,6 +619,7 @@ $('restart').addEventListener('click', () => {
   questEl.classList.remove('folded');
   say('tutorial', 'back to step 1');
 });
+$('sandbox').addEventListener('click', () => setSandbox(!progress.sandbox));
 setSandbox(progress.sandbox);
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));

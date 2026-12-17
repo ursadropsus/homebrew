@@ -127,6 +127,11 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
 - [x] One window: discoveries play out inside the objective card (stay until "next"). The tutorial
       is linear: finishing it unlocks every specimen and says so once (no cryptic leads).
       A big "restart tutorial" key resets rack + discoveries. `?bench` = separate test storage.
+- [x] Devices, not UI (studio): DIN silkscreen type (Bahnschrift) + receipt mono instead of
+      Arial; knob readouts wake on touch; one name per device; light in LEDs/screens, not halos;
+      parts drawer instead of blurb cards; mixer is one console; the helper is a printed receipt
+- [ ] Next on that road: same treatment for DB-4; tutorial steps printed as they happen (a roll
+      that scrolls), device-specific readouts on their own screens instead of shared LCD pills
 - [ ] Slice 2: session Bits earned by discoveries, browser becomes a hardware shop (prices, UNKNOWN
       hardware, a small random starting machine), sandbox switch; catalogue + racks persist, economy resets
 - [ ] Slice 3: an inhabitant in every apparatus (name, home planet, spec line, likes/dislikes)
