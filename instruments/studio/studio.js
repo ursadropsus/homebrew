@@ -71,7 +71,9 @@ export class Studio extends EventTarget {
     if (params) for (const [k, v] of Object.entries(params)) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
     if (isSource(type)) {
-      const ch = where?.channel && this.channels.find(c => c.id === where.channel);
+      // new voices join a voice bank (a channel of BLIPs, up to four) so one filter covers them
+      const bank = type === 'blip' && !where && this.channels.find(c => c.sources.length < 4 && c.sources.every(s => this.inst.get(s)?.type === 'blip'));
+      const ch = (where?.channel && this.channels.find(c => c.id === where.channel)) || bank;
       if (ch) ch.sources.push(id);
       else this.addChannel([id]);
     } else if (where?.bus === 'space') this.spaceFx.push(id);

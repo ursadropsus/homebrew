@@ -7,6 +7,7 @@ import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
 import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena } from './phenomena.js';
+import { GOALS, unlockedTypes, unlockedBy, isGoalDone, currentGoal, readProgress, writeProgress } from './progress.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 
 const $ = id => document.getElementById(id);
@@ -23,7 +24,9 @@ let selected = null;            // { kind: 'dev' | 'bus', id }
 const seed = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; return ((Math.imul(h, 1274126177) ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // ---------- placement: a coarse grid with gravity; sizes come from each family ----------
-const sizeOf = inst => FACES[inst.type].size;
+// a family's form factor, grown by whole cells if this browser's fonts need more room
+const fitted = {};
+const sizeOf = inst => fitted[inst.type] ?? FACES[inst.type].size;
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const boxOf = inst => ({ x: inst.x, y: inst.y, w: sizeOf(inst)[0], h: sizeOf(inst)[1] });
 function fits(box, skip) {
@@ -62,6 +65,12 @@ function renderDevice(inst) {
   inst.on = () => studio.running && !!inst.dev;
   inst.meter = () => studio.channelOf(inst.id)?.dev?.meter ?? null;
   face.mount(el, inst, studio);
+  if (!fitted[inst.type]) {   // measure the panel's natural size once per type
+    const [c, r] = face.size;
+    Object.assign(el.style, { width: c * G - 6 + 'px', height: 'auto', left: '0', top: '0' });
+    const needH = el.offsetHeight, needW = el.scrollWidth;
+    fitted[inst.type] = [Math.max(c, Math.ceil((needW + 6) / G)), Math.max(r, Math.ceil((needH + 8) / G))];
+  }
   // a little crooked, the same way every time
   el.style.setProperty('--rot', ((seed(inst.id, 1) - 0.5) * 1.1).toFixed(2) + 'deg');
   el.style.setProperty('--dx', Math.round((seed(inst.id, 2) - 0.5) * 5) + 'px');
@@ -86,7 +95,7 @@ function layoutAll() {
   for (const inst of studio.inst.values()) { if (inst.x == null) autoPlace(inst); if (els.has(inst.id)) position(inst); }
   const bottom = Math.max(0, ...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1]));
   caseEl.style.height = Math.max((bottom + 5) * G, caseEl.parentElement.clientHeight - 46) + 'px';
-  junk(bottom + 5);
+  junk(bottom + 2);
 }
 
 // stray hardware in the gaps: screws, cable ties, stickers, blanking plates
@@ -113,9 +122,11 @@ function junk(rows) {
       break;
     }
   }
+  // a sparse machine has little junk: it accumulates as the rack fills up
   let n = 0;
+  const cap = Math.min(16, Math.round(studio.inst.size * 1.2));
   for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
-    if (!free(x, y) || n > 18) continue;
+    if (!free(x, y) || n >= cap) continue;
     const r = seed(`${x},${y}`, 11), el = document.createElement('i');
     if (r < 0.035 && free(x, y, 3, 3)) { el.className = 'junk blank'; Object.assign(el.style, { left: x * G + 3 + 'px', top: y * G + 3 + 'px', width: 3 * G - 6 + 'px', height: 3 * G - 6 + 'px', transform: `rotate(${(r - 0.017) * 60}deg)` }); used.push({ x, y, w: 3, h: 3 }); }
     else if (r < 0.07) { el.className = 'junk screw'; el.style.setProperty('--r', Math.round(r * 5000) + 'deg'); Object.assign(el.style, { left: x * G + 9 + 'px', top: y * G + 9 + 'px' }); }
@@ -216,19 +227,39 @@ studio.addEventListener('change', () => {
 });
 
 // ---------- browser ----------
+const unlocked = () => unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES));
+let freshTypes = new Set();
+function goalCard() {
+  if (progress.sandbox) return `<div class="goal sandbox"><span class="kicker">sandbox</span><b>everything is open</b><p>No goals here. Switch sandbox off to go back to your journey.</p></div>`;
+  const g = currentGoal(ctx());
+  if (!g) return `<div class="goal done"><span class="kicker">free play</span><b>the shelf is full</b><p>Every device is unlocked. Hunt down the rest of the phenomena in the catalogue.</p></div>`;
+  const n = GOALS.indexOf(g) + 1, gets = g.unlocks?.length ? `<span class="gets">unlocks ${g.unlocks.map(t => FACES[t].model).join(' · ')}</span>` : '';
+  return `<div class="goal"><span class="kicker">next · ${n}/${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${gets}</div>`;
+}
 function renderBrowser() {
-  const b = $('browser');
-  b.innerHTML = '';
+  const b = $('browser'), open = unlocked();
+  b.innerHTML = goalCard();
   for (const [fam, title] of FAMILIES) {
+    const types = Object.keys(FACES).filter(t => FACES[t].family === fam && TYPES[t]);
+    if (!types.some(t => open.has(t)) && !progress.sandbox) {   // a whole shelf still sealed
+      b.insertAdjacentHTML('beforeend', `<h4>${title}</h4><div class="crate"><b>sealed</b><small>${types.length} crate${types.length > 1 ? 's' : ''} · keep exploring</small></div>`);
+      continue;
+    }
     b.insertAdjacentHTML('beforeend', `<h4>${title}</h4>`);
-    for (const [type, face] of Object.entries(FACES)) {
-      if (face.family !== fam || !TYPES[type]) continue;
+    for (const type of types) {
+      const face = FACES[type];
+      if (!open.has(type)) {
+        const by = unlockedBy(type), how = by?.goal ? `opens at: ${by.goal.title.toLowerCase()}` : 'opens with a side discovery';
+        b.insertAdjacentHTML('beforeend', `<div class="crate"><b>??? crate</b><small>${how}</small></div>`);
+        continue;
+      }
       const it = document.createElement('button');
-      it.className = 'item';
+      if (freshTypes.has(type)) it.classList.add('fresh');
+      it.classList.add('item');
       it.dataset.theme = face.theme(1);
       it.append(spriteCanvas(ICONS[face.icon], PAL, 2));
       it.insertAdjacentHTML('beforeend', `<b>${face.model}</b><small>${face.blurb}</small>`);
-      it.addEventListener('click', () => addDevice(type));
+      it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
       b.append(it);
     }
   }
@@ -397,7 +428,6 @@ const DB4 = {
   spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
 };
 $('preset-db4').addEventListener('click', () => { load(DB4); say('rack', 'DB-4 loaded'); });
-$('preset-empty').addEventListener('click', () => { load({ devices: [], channels: [] }); say('rack', 'empty'); });
 
 // ---------- discoveries ----------
 let found = null, fresh = null;
@@ -425,7 +455,12 @@ function moment(ph) {
   fresh = ph.id;
   celebrate();
   say('discovery!', ph.name, 4000);
-  toast.innerHTML = `<span class="kicker">new phenomenon · ${PHENOMENA.indexOf(ph) + 1}/${PHENOMENA.length}</span><b>${ph.name}</b> <small class="jp">${ph.jp}</small><p>${ph.lore}</p>`;
+  const before = shelf, now = unlocked(), opened = [...now].filter(t => !before.has(t));
+  shelf = now;
+  opened.forEach(t => freshTypes.add(t));
+  const news = opened.length ? `<span class="gets">unlocked: ${opened.map(t => FACES[t].model).join(' · ')} — on the shelf</span>` : '';
+  toast.innerHTML = `<span class="kicker">new phenomenon · ${PHENOMENA.indexOf(ph) + 1}/${PHENOMENA.length}</span><b>${ph.name}</b> <small class="jp">${ph.jp}</small><p>${ph.lore}</p>${news}`;
+  renderBrowser();
   toast.style.setProperty('--c', ph.color);
   toast.hidden = false;
   toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
@@ -439,9 +474,52 @@ function moment(ph) {
 found = watchPhenomena(studio, discover);
 renderLog();
 
-renderBrowser();
+// ---------- pacing: one goal at a time ----------
+const firstRun = !readProgress();
+const progress = readProgress() ?? { steps: {}, sandbox: false };
+const ctx = () => ({ studio, found, steps: progress.steps });
+let shelf = unlocked(), lastGoal = null;
+const saveProgress = () => writeProgress(progress);
+// steps (not phenomena) are checked here; a finished goal moves the card on
+setInterval(() => {
+  if (progress.sandbox) return;
+  const g = currentGoal(ctx());
+  if (g && !g.phenomenon && g.done(ctx())) {
+    progress.steps[g.id] = Date.now();
+    saveProgress();
+    celebrate(1600);
+    const next = currentGoal(ctx());
+    say('✓ ' + g.title.toLowerCase(), next ? 'next: ' + next.title.toLowerCase() : 'well done', 2600);
+  }
+  const id = currentGoal(ctx())?.id ?? 'none';
+  if (id !== lastGoal) { lastGoal = id; renderBrowser(); $('browser').querySelector('.goal')?.classList.add('show'); }
+}, 400);
+function newMachine() {
+  load({ devices: [{ id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
+  progress.steps = {};
+  saveProgress();
+  renderBrowser();
+}
+function setSandbox(on) {
+  progress.sandbox = on;
+  saveProgress();
+  $('sandbox').setAttribute('aria-pressed', on);
+  $('preset-db4').hidden = !on;
+  shelf = unlocked();
+  lastGoal = null;
+  renderBrowser();
+}
+$('newmachine').addEventListener('click', () => { newMachine(); say('new machine', 'one voice, fresh start'); });
+$('sandbox').addEventListener('click', () => setSandbox(!progress.sandbox));
+$('forget').addEventListener('click', () => {
+  if (!confirm('Forget every discovery and unlock? Your catalogue starts empty again.')) return;
+  for (const k of Object.keys(found)) delete found[k];
+  localStorage.removeItem('homebrew.discoveries');
+  shelf = unlocked(); renderLog(); newMachine(); layoutAll(); toggleLog(false);
+});
+setSandbox(progress.sandbox);
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));
-  if (saved?.devices) { load(saved); say('studio', 'rack restored'); } else load(DB4);
-} catch { load(DB4); }
+  if (!firstRun && saved?.devices) { load(saved); say('studio', 'rack restored'); } else newMachine();
+} catch { newMachine(); }
 window.studio = { studio, select, load, DB4, discover };

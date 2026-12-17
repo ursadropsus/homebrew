@@ -115,6 +115,11 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
 - [x] Slice 1: discovery engine (`instruments/studio/phenomena.js`): 12 phenomena checked over params
       + routing, held a few seconds while running; a find = display + toast + light sweep + creatures
       cheer + a souvenir sticker in the rack; catalogue overlay (found lore / unknown hints), persistent
+- [x] Pacing (`instruments/studio/progress.js`): a new machine boots with one BLIP and one goal;
+      first steps (wake, tune, add a voice), then phenomena on a main path, each unlocking one device
+      type (fifth → PUFF → NEBULA → SPROUT → MELODY → ZAP; side finds: unison → WOBBLE, sub → HUSH).
+      Goal card on the shelf, sealed crates show what's still locked, junk grows with the rack.
+      New machine keeps discoveries; sandbox opens everything (and the DB-4 rack preset)
 - [ ] Slice 2: session Bits earned by discoveries, browser becomes a hardware shop (prices, UNKNOWN
       hardware, a small random starting machine), sandbox switch; catalogue + racks persist, economy resets
 - [ ] Slice 3: an inhabitant in every apparatus (name, home planet, spec line, likes/dislikes)

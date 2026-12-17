@@ -168,3 +168,30 @@ body.studio {
 .catalogue li.unknown { background: #e9e5db; color: #8a8579; }
 .catalogue li.unknown .tag { background: #d6d1c4; }
 .catalogue li.unknown p { color: #8a8579; font-style: italic; }
+
+/* ---------- pacing: the goal card and sealed crates ---------- */
+.browser .goal {
+  margin: 2px 0 12px; padding: 12px 13px; border-radius: 11px; color: #1a1a22;
+  background: linear-gradient(180deg, #fffdf6, #f3ecd9); border-top: 5px solid #ffd23f;
+  box-shadow: 0 3px 0 #a9a398, 0 0 24px rgba(255, 210, 63, .25);
+}
+.browser .goal.show { animation: hb-toast-in .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes hb-toast-in { from { transform: translateY(-10px) scale(.96); opacity: 0; } }
+.browser .goal .kicker { display: block; font: 700 9px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #8a8579; }
+.browser .goal b { display: block; font: 800 15px var(--sans); margin: 2px 0 4px; }
+.browser .goal p { margin: 0; font: 500 11.5px/1.45 var(--sans); color: #3a3a37; }
+.gets { display: inline-block; margin-top: 8px; padding: 3px 7px; border-radius: 5px; font: 800 9px var(--mono); letter-spacing: .1em; background: #1a1a22; color: #ffd23f; }
+.browser .goal.sandbox { border-top-color: #6fe3ff; }
+.browser .goal.done { border-top-color: #3fd28b; }
+.browser .crate {
+  margin: 0 0 6px; padding: 7px 10px; border-radius: 8px; border: 1.5px dashed #4a4858; color: #77748a;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .02) 0 6px, transparent 6px 12px);
+}
+.browser .crate b { display: block; font: 800 10px var(--mono); letter-spacing: .12em; }
+.browser .crate small { font: 500 10px var(--sans); }
+.browser .item.fresh { animation: hb-fresh 1.2s ease-in-out infinite alternate; }
+@keyframes hb-fresh { to { box-shadow: 0 2px 0 rgba(0, 0, 0, .4), 0 0 0 3px #ffd23f, 0 0 22px #ffd23f; } }
+.toast .gets { margin-top: 8px; }
+.catalogue .forget { margin: 16px 0 0; display: flex; gap: 10px; align-items: center; }
+
+[hidden] { display: none !important; }

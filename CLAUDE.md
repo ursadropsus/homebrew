@@ -50,6 +50,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `devices/devices.css`, nameplates from `devices/dress.js`. Removing a device unplugs it (cables
   fade), disposes it after the fade and `undefine`s its params. Phenomena (`phenomena.js`) are pure
   checks over a rack snapshot; found ones persist in `homebrew.discoveries`. Never score taste.
+  Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
+  `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
 

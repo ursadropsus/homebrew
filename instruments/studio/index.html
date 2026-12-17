@@ -15,9 +15,9 @@
   <hb-display id="display"></hb-display>
   <button class="key log" id="logkey" title="phenomena you have discovered"><span class="led"></span><span>phenomena</span><b id="logcount">0/0</b></button>
   <div class="presets">
-    <span class="caption">rack</span>
-    <button class="key" id="preset-db4">DB-4</button>
-    <button class="key" id="preset-empty">empty</button>
+    <button class="key" id="newmachine" title="start over with one voice (discoveries are kept)">new machine</button>
+    <button class="key" id="sandbox" title="everything unlocked, no goals"><span class="led"></span>sandbox</button>
+    <button class="key" id="preset-db4" hidden>DB-4 rack</button>
   </div>
 </header>
 
@@ -33,6 +33,7 @@
     <h2>Phenomena <small>現象カタログ</small></h2>
     <div class="caption">things the machine has noticed you doing · esc to close</div>
     <ol id="loglist"></ol>
+    <p class="forget"><button class="key" id="forget">forget all discoveries</button> <span class="caption">starts the journey over · can’t be undone</span></p>
   </div>
 </div>
 
