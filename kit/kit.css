@@ -393,4 +393,37 @@ hb-knob .glow { fill: none; stroke: var(--acc); stroke-width: 9; stroke-linecap:
   opacity: calc(.55 + var(--pulse, 0) * .45); transition: opacity .12s linear, border-color .6s;
 }
 
+/* =====================================================================================
+   .hw: devices, not UI. Pages opt in with <body class="hw">.
+   - DIN-style silkscreen (Bahnschrift ships with Windows) and a receipt mono, not Arial
+   - knob readouts wake on touch like a hardware LCD, instead of every value always lit
+   - light lives in LEDs and screens, not halos around whole panels
+   - overlays are printed reference cards, not floating app dialogs
+   ===================================================================================== */
+body.hw {
+  --sans: Bahnschrift, "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-stretch: 87.5%;
+}
+.hw .rack hb-knob .val { opacity: 0 !important; transition: opacity .25s; }
+.hw .rack hb-knob:is(.active, :hover, :focus-within) .val { opacity: 1 !important; }
+.hw .rack hb-knob .lbl { font: 600 9.5px var(--sans); letter-spacing: .14em; }
+.hw .section > h3 { font: 600 10px var(--sans); letter-spacing: .2em; }
+.hw .section > h3 i { border-radius: 2px; font: 700 9px var(--mono); letter-spacing: .04em; }
+.hw.powered .rack .section:not(:has([data-toggle][aria-pressed="false"]))::after {
+  box-shadow: none; border-width: 1px; opacity: calc(.35 + var(--pulse, 0) * .5);
+}
+.hw.powered .rack :is(hb-screen, hb-display) { box-shadow: var(--bezel), 0 0 8px 1px color-mix(in oklab, var(--glow, #ff8fc7), transparent 70%); }
+.hw .key { font-family: var(--sans); letter-spacing: .16em; }
+/* the reference card: printed paper, square corners, a little askew */
+.hw .overlay { backdrop-filter: none; background: rgba(8, 8, 10, .7); }
+.hw .overlay .card {
+  border-radius: 2px; transform: rotate(-.4deg); color: #23211d;
+  background: #f6f3ea linear-gradient(rgba(0, 0, 0, .03) 1px, transparent 1px) 0 0 / 100% 22px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, .6); font: 500 12px/1.5 var(--mono);
+}
+.hw .overlay .card h2 { font: 700 20px var(--sans); letter-spacing: .12em; text-transform: uppercase; border-bottom: 2px solid #23211d; padding-bottom: 6px; }
+.hw .overlay .card h4 { font: 700 10px var(--sans); letter-spacing: .24em; text-transform: uppercase; }
+.hw .overlay .card .caption { font: 500 11px var(--mono); letter-spacing: 0; text-transform: none; color: #6b665b; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

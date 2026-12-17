@@ -265,7 +265,7 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .quest .hold .bar i { display: block; height: 100%; background: #3fd28b; transition: width .2s linear; }
 
 /* =====================================================================================
-   Devices, not UI. Studio-only layer over the kit:
+   Devices, not UI: studio parts (the shared layer is `.hw` in kit/kit.css):
    - type: DIN-style silkscreen (Bahnschrift, ships with Windows) and a receipt mono,
      instead of Helvetica-falling-back-to-Arial
    - knob readouts wake on touch like a hardware LCD, instead of 40 permanent value pills
@@ -273,25 +273,10 @@ hb-knob.beacon { border-radius: 50% / 40%; }
    - light lives in LEDs and screens, not halos around whole panels
    - the helper is a printed receipt from a little printer, not an onboarding card
    ===================================================================================== */
-body.studio {
-  --sans: Bahnschrift, "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
-  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
-  font-stretch: 87.5%;
-}
-
-/* readouts: dark until you touch the knob */
-.studio .rack hb-knob .val { opacity: 0 !important; transition: opacity .25s; }
-.studio .rack hb-knob:is(.active, :hover, :focus-within) .val { opacity: 1 !important; }
-.studio .rack hb-knob .lbl { font: 600 9.5px var(--sans); letter-spacing: .14em; font-stretch: 87.5%; }
 
 /* one name per device */
 .studio .case .dev > h3 { display: none; }
 
-/* light belongs to LEDs and screens */
-.studio.powered .rack .section:not(:has([data-toggle][aria-pressed="false"]))::after {
-  box-shadow: none; border-width: 1px; opacity: calc(.35 + var(--pulse, 0) * .5);
-}
-.studio.powered .rack :is(hb-screen, hb-display) { box-shadow: var(--bezel), 0 0 8px 1px color-mix(in oklab, var(--glow, #ff8fc7), transparent 70%); }
 .studio .bar .restart { box-shadow: 0 3px 0 #b08a12; }
 
 /* the parts drawer: small labelled boxes, details on hover */
