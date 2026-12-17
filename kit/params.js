@@ -20,8 +20,8 @@ export const fmt = {
   },
 };
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-// a soft detent for pitch params: within `zone` cents of an equal-tempered semitone, sit on it
-export const semitoneDetent = (hz, zone = 30) => {
+// pitch params snap to equal-tempered semitones (within `zone` cents: by default always)
+export const semitoneDetent = (hz, zone = 51) => {
   const m = 12 * Math.log2(hz / 440), r = Math.round(m);
   return Math.abs(m - r) * 100 < zone ? 440 * 2 ** (r / 12) : hz;
 };

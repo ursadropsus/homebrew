@@ -6,7 +6,7 @@ import { FACES, FAMILIES } from '../../devices/faces.js';
 import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
 import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
-import { PHENOMENA, watchPhenomena, sensing } from './phenomena.js';
+import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 
@@ -202,8 +202,14 @@ function addDevice(type) {
     else if (type === 'nebula') where = { bus: 'space' };
   }
   const inst = studio.add(type, { where });
+  // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
+  // something you do rather than something that's already true
+  if (type === 'blip' && currentGoal(ctx())?.id === 'company') {
+    const first = studio.inst.get('blip1');
+    if (first) inst.p.pitch.set(first.p.pitch.value * 2 ** (3 / 12));
+  }
   const face = FACES[type];
-  say(`${face.model}-${inst.n} delivered`, isSource(type) ? `on ${studio.channelOf(inst.id)?.id}` : where?.bus ? `on the ${where.bus} bus` : `on ${studio.channelOf(inst.id)?.id ?? 'master'}`, 1800);
+  say(`${face.model}-${inst.n} added`, isSource(type) ? `on ${studio.channelOf(inst.id)?.id}` : where?.bus ? `on the ${where.bus} bus` : `on ${studio.channelOf(inst.id)?.id ?? 'master'}`, 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -238,54 +244,55 @@ let freshTypes = new Set();
 //   done   the tutorial is finished: says so once, then can be closed for good
 const questEl = $('quest'), questBody = $('questbody');
 const news = [];
+let doneNote = '';                     // one line: what was just completed (tutorial only)
+const firstLine = s => s.split(/(?<=\.)\s/)[0];
 function renderQuest() {
   const g = currentGoal(ctx()), item = news[0];
   questEl.hidden = progress.sandbox && !item;
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
+  const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
   if (item) {
-    // a discovery: name, lore, what it brought in; stays until read
+    // outside the tutorial: a find gets the card until read
     const { ph, opened } = item;
     questEl.style.setProperty('--c', ph.color);
-    questBody.innerHTML = `<span class="kicker">phenomenon discovered · No.${String(PHENOMENA.indexOf(ph) + 1).padStart(2, '0')}</span>
-      <b>${ph.name} <small class="jp">${ph.jp}</small></b><p>${ph.lore}</p>
-      ${opened.length ? `<span class="gets">new specimen: ${opened.map(t => FACES[t].model).join(' · ')} · now on your list</span>` : ''}
-      <button class="key next" id="questnext">${news.length > 1 ? `next (${news.length - 1} more)` : 'next'} →</button>`;
+    questBody.innerHTML = `<span class="kicker">new find</span><b>${ph.name}</b><p>${firstLine(ph.lore)} A sticker for it is now on your rack.</p>
+      ${opened.length ? `<span class="gets">added to your list: ${opened.map(t => FACES[t].model).join(' · ')}</span>` : ''}
+      <button class="key next" id="questnext">${news.length > 1 ? `ok (${news.length - 1} more)` : 'ok'}</button>`;
     $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
-    $('questfold').textContent = '–';
     questEl.classList.remove('folded');
   } else if (g) {
     const n = GOALS.indexOf(g);
     const pips = GOALS.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
-    questBody.innerHTML = `<span class="kicker">objective ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${g.phenomenon ? sensor : ''}${g.unlocks?.length ? `<span class="gets">reward: new specimen</span>` : ''}<div class="pips">${pips}</div>`;
+    questBody.innerHTML = `${note}<span class="kicker">step ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? `<span class="gets">unlocks: ${g.unlocks.map(t => FACES[t].model).join(' · ')}</span>` : ''}<div class="pips">${pips}</div>`;
   } else {
     questEl.hidden = progress.sandbox || progress.closed;
-    questBody.innerHTML = `<span class="kicker">tutorial complete</span><b>Every specimen is yours</b><p>All of them are on the list now. Combine them however you like: the machine will still tell you when you find something new.</p><button class="key next" id="questclose">close</button>`;
+    questBody.innerHTML = `${note}<span class="kicker">tutorial complete</span><b>Everything is unlocked</b><p>Every device is in the list on the left now. Add, combine and tweak whatever you like. If you hit on something new, a note pops up here.</p><button class="key next" id="questclose">close</button>`;
     $('questclose').addEventListener('click', () => { progress.closed = true; saveProgress(); questEl.hidden = true; });
   }
   questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
   foldLabel();
   sense();
 }
-const watchedPhenomenon = () => news.length ? null : currentGoal(ctx())?.phenomenon;
-// the sensor on the card: how close the rack is to the phenomenon, then a hold timer
+// live part of the card: the checklist with current values, then a hold countdown
 function sense() {
-  const id = watchedPhenomenon(), word = $('senseword');
-  if (!id || !word) return;
-  const s = sensing[id], ph = PHENOMENA.find(p => p.id === id);
-  const near = s?.near ?? 0, held = s?.held ?? 0, reads = !!ph.near;
-  $('sensebar').style.width = (near * 100).toFixed(1) + '%';
-  $('sensehold').style.width = (held * 100).toFixed(1) + '%';
-  questEl.classList.toggle('hot', near >= 1);
-  word.textContent = !studio.running ? 'start the machine to listen'
-    : near >= 1 ? `that's it: hold still… ${Math.max(0, Math.ceil(ph.hold * (1 - held)))}`
-    : !reads ? 'no reading on this one: trust the hint'
-    : near > 0.85 ? 'very warm' : near > 0.55 ? 'warmer' : near > 0.2 ? 'cool' : 'cold';
+  const g = news.length ? null : currentGoal(ctx()), list = $('questchecks'), hold = $('questhold');
+  if (!g || !list) return;
+  const rack = snapshotRack(studio), ph = g.phenomenon && PHENOMENA.find(p => p.id === g.phenomenon);
+  const hit = !!ph && ph.test(rack);
+  const checks = g.checks?.({ ...ctx(), hit, sounding: rack.sounding }) ?? [];
+  const html = checks.map(c => `<li class="${c.ok === true ? 'ok' : c.ok === false ? 'todo' : 'info'}">${c.label}</li>`).join('');
+  if (list.innerHTML !== html) list.innerHTML = html;
+  questEl.classList.toggle('hot', hit && studio.running);
+  const held = sensing[g.phenomenon]?.held ?? 0;
+  hold.innerHTML = !ph ? ''
+    : !studio.running ? `<span>press Space to start the sound</span>`
+    : hit ? `<span>✓ all set: leave it for ${Math.max(1, Math.ceil(ph.hold * (1 - held)))} s…</span><div class="bar"><i style="width:${(held * 100).toFixed(0)}%"></i></div>` : '';
 }
 setInterval(sense, 150);
 function foldLabel() {
   const folded = questEl.classList.contains('folded'), g = currentGoal(ctx());
-  $('questfold').textContent = !folded ? '–' : g ? `objective ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'tutorial';
+  $('questfold').textContent = !folded ? '–' : g ? `step ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'tutorial';
 }
 $('questfold').addEventListener('click', () => {
   const folded = questEl.classList.toggle('folded');
@@ -321,7 +328,7 @@ function stage() {
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
-  b.innerHTML = `<header class="specimens"><b>Specimens</b><small class="jp">標本</small><span>click one to have it delivered to your rack</span></header>`;
+  b.innerHTML = `<header class="specimens"><b>Specimens</b><small class="jp">標本</small><span>click one to add it to your rack</span></header>`;
   for (const [fam, title] of FAMILIES) {
     const types = Object.keys(FACES).filter(t => FACES[t].family === fam && TYPES[t]);
     sealed += types.filter(t => !open.has(t)).length;
@@ -342,7 +349,7 @@ function renderBrowser() {
       b.append(it);
     }
   }
-  if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} unclassified specimen${sealed > 1 ? 's' : ''}</b><small>discoveries bring new ones in</small></div>`);
+  if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
   b.insertAdjacentHTML('beforeend', `<p class="hint">drag a specimen by its plate · click selects · del sends it back<br>effects land on the selected channel or bus</p>`);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
@@ -536,7 +543,11 @@ function discover(ph) {
   const now = unlocked(), opened = [...now].filter(t => !shelf.has(t));
   shelf = now;
   opened.forEach(t => freshTypes.add(t));
-  news.push({ ph, opened });
+  const step = GOALS.find(g => g.phenomenon === ph.id);
+  if (!progress.sandbox && (step || currentGoal(ctx()))) {
+    const added = opened.length ? ` ${opened.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1')} added to your list.` : '';
+    doneNote = step ? `✓ ${step.title}: done.${added}` : `✓ Bonus find: ${firstLine(ph.lore).replace(/\.$/, '')}.${added}`;
+  } else news.push({ ph, opened });
   caseEl.classList.remove('eureka'); void caseEl.offsetWidth; caseEl.classList.add('eureka');
   renderBrowser();
   renderLog();
@@ -561,6 +572,7 @@ setInterval(() => {
     progress.steps[g.id] = Date.now();
     saveProgress();
     celebrate(1600);
+    doneNote = `✓ ${g.title}: done.`;
     const next = currentGoal(ctx());
     say('✓ ' + g.title.toLowerCase(), next ? 'next: ' + next.title.toLowerCase() : 'well done', 2600);
   }
@@ -590,6 +602,7 @@ $('restart').addEventListener('click', () => {
   Object.assign(progress, { steps: {}, sandbox: false, closed: false });
   saveProgress();
   news.length = 0;
+  doneNote = '';
   freshTypes.clear();
   shelf = unlocked();
   newMachine();

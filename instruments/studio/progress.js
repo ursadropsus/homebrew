@@ -1,3 +1,5 @@
+import { fmt } from '../../kit/params.js';
+
 // Pacing: a new machine starts with one voice and one goal. Each goal is either a first
 // step (power, a knob, a second voice) or a phenomenon; reaching it may unlock a new kind of
 // specimen for ordering. Only one goal shows at a time, so there's always exactly one thing to try.
@@ -13,23 +15,53 @@ export const writeProgress = s => { try { localStorage.setItem(KEY, JSON.stringi
 
 // the main path, in order. `done(ctx)` for steps; `phenomenon` for discoveries.
 // ctx: { studio, found, steps }
+// Each goal: a plain title, one sentence of what to do, and (for the longer ones) `checks(ctx)`:
+// a live checklist [{ label, ok }] with the real numbers to aim for.
+const blips = c => [...c.studio.inst.values()].filter(i => i.type === 'blip');
+const lastOf = (c, type) => [...c.studio.inst.values()].filter(i => i.type === type).at(-1);
+const semis = (hz, n) => hz * 2 ** (n / 12);
+const above = (p, goal, show) => ({ label: `${p.label.replace(/ \d+$/, '').toUpperCase()} above ${show(goal)} (now ${show(p.value)})`, ok: p.value > goal });
+const pct = v => Math.round(v * 100) + '%';
 export const GOALS = [
-  { id: 'wake', title: 'Wake the specimen', aim: ['power'], text: 'BLIP-1 arrived asleep. Press space, or the start key up top.',
+  { id: 'wake', title: 'Start the sound', aim: ['power'],
+    text: 'Press Space, or the START key at the top left. BLIP-1 starts to hum.',
     done: c => c.studio.running },
-  { id: 'tune', title: 'Move its pitch', aim: ['knob', 'blip', 'pitch', 'first'], text: 'Drag the big orange knob up or down. Anywhere is fine; nothing here is graded.',
+  { id: 'tune', title: 'Change the pitch', aim: ['knob', 'blip', 'pitch', 'first'],
+    text: 'Drag the big orange PITCH knob up or down. The note under it changes in semitone steps.',
     done: c => { const b = c.studio.inst.get('blip1'); return !!b && Math.abs(b.p.pitch.value - b.p.pitch.default) > 3; } },
-  { id: 'company', title: 'Order a second specimen', aim: ['order', 'blip'], text: 'Click BLIP on the specimen list (left) to have another one delivered.',
-    done: c => [...c.studio.inst.values()].filter(i => i.type === 'blip').length >= 2, unlocks: [] },
-  { id: 'two-moons', phenomenon: 'two-moons', title: 'Make them agree', aim: ['knob', 'blip', 'pitch', 'last'],
-    text: 'Tune the newcomer a very friendly distance from the first, and hold it there. Listen for the beating to stop.', unlocks: ['puff'] },
-  { id: 'agitated-puff', phenomenon: 'agitated-puff', title: 'Annoy the filter', aim: ['knob', 'puff', 'res', 'last'],
-    text: 'Order a PUFF: it lands on your voices. Push its reso way up, then let it breathe deeply (depth).', unlocks: ['nebula'] },
-  { id: 'cathedral', phenomenon: 'cathedral', title: 'Build a cathedral', aim: ['knob', 'nebula', 'shimmer', 'last'],
-    text: 'Order a NEBULA: it lives on the space bus. Give it a very long decay and turn the shimmer almost all the way up.', unlocks: ['sprout'] },
-  { id: 'overgrown', phenomenon: 'overgrown', title: 'Let it grow', aim: ['order', 'sprout'],
-    text: 'Order SPROUT specimens and switch three of them on at the same time.', unlocks: ['melody'] },
-  { id: 'busy', phenomenon: 'busy-habitat', title: 'Throw a party', aim: ['order', 'melody'],
-    text: 'Get six specimens sounding at once. A MELODY counts while you play it (keys A to L).', unlocks: ['zap'] },
+  { id: 'company', title: 'Add a second voice', aim: ['order', 'blip'],
+    text: 'Click BLIP in the list on the left. BLIP-2 appears next to BLIP-1.',
+    done: c => blips(c).length >= 2, unlocks: [] },
+  { id: 'two-moons', phenomenon: 'two-moons', title: 'Tune a fifth', aim: ['knob', 'blip', 'pitch', 'last'],
+    text: 'Two notes a fifth apart blend into one. Set BLIP-2\'s PITCH to one of the notes below and leave it there.',
+    checks: c => {
+      const [a, b] = blips(c);
+      if (!b) return [{ label: 'BLIP-2 on the rack', ok: false }];
+      const hz = a.p.pitch.value, opts = [7, 5, -5, -7].map(n => fmt.note(semis(hz, n)).split(' ')[0]);
+      return [{ label: `BLIP-1 is on ${fmt.note(hz)}: set BLIP-2 to ${opts.slice(0, 2).join(' or ')} (or ${opts.slice(2).join(' / ')} below)`, ok: null },
+              { label: `BLIP-2 is on ${fmt.note(b.p.pitch.value)}`, ok: c.hit }];
+    }, unlocks: ['puff'] },
+  { id: 'agitated-puff', phenomenon: 'agitated-puff', title: 'Push a filter hard', aim: ['knob', 'puff', 'res', 'last'],
+    text: 'PUFF is a filter. Add one; it goes on your voices. Then turn these two knobs up:',
+    checks: c => {
+      const f = lastOf(c, 'puff');
+      return f ? [above(f.p.res, 14, v => v.toFixed(1)), above(f.p.depth, 0.6, pct)] : [{ label: 'click PUFF in the list on the left', ok: false }];
+    }, unlocks: ['nebula'] },
+  { id: 'cathedral', phenomenon: 'cathedral', title: 'Make a huge reverb', aim: ['knob', 'nebula', 'shimmer', 'last'],
+    text: 'NEBULA is a reverb. Add one; it goes on the space bus. Then turn these up:',
+    checks: c => {
+      const n = lastOf(c, 'nebula');
+      return n ? [above(n.p.decay, 12, v => v.toFixed(1) + ' s'), above(n.p.shimmer, 0.85, pct), above(n.p.reverb, 0.5, pct)] : [{ label: 'click NEBULA in the list on the left', ok: false }];
+    }, unlocks: ['sprout'] },
+  { id: 'overgrown', phenomenon: 'overgrown', title: 'Three texture layers', aim: ['order', 'sprout'],
+    text: 'SPROUT is a texture layer. Add three and press ON on each one.',
+    checks: c => {
+      const all = [...c.studio.inst.values()].filter(i => i.type === 'sprout'), on = all.filter(i => i.p.on.value).length;
+      return [{ label: `SPROUTs on the rack: ${all.length} of 3`, ok: all.length >= 3 }, { label: `switched ON: ${on} of 3`, ok: on >= 3 }];
+    }, unlocks: ['melody'] },
+  { id: 'busy', phenomenon: 'busy-habitat', title: 'Six sounds at once', aim: ['order', 'melody'],
+    text: 'Get six sound sources playing together. BLIPs and SPROUTs count when ON; a MELODY counts while you hold a key (A to L).',
+    checks: c => [{ label: `playing now: ${c.sounding} of 6`, ok: c.sounding >= 6 }], unlocks: ['zap'] },
 ];
 // how much of the page shows at each point on the path: less is more at the start
 export const REVEAL = {
