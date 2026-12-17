@@ -17,6 +17,10 @@ export const writeProgress = s => { try { localStorage.setItem(KEY, JSON.stringi
 // ctx: { studio, found, steps }
 // Each goal: a plain title, one sentence of what to do, and (for the longer ones) `checks(ctx)`:
 // a live checklist [{ label, ok }] with the real numbers to aim for.
+// `settle(ctx)` → { note, moves: [[param, value]] }: once a step is done, the machine turns these
+// knobs itself (visibly, like motorised knobs) to ease the patch from the extreme the step asked
+// for into a musical place. Values come from a patch that sounded good at this point in the path.
+const allOf = (c, type) => [...c.studio.inst.values()].filter(i => i.type === type);
 const blips = c => [...c.studio.inst.values()].filter(i => i.type === 'blip');
 const lastOf = (c, type) => [...c.studio.inst.values()].filter(i => i.type === type).at(-1);
 const semis = (hz, n) => hz * 2 ** (n / 12);
@@ -40,25 +44,33 @@ export const GOALS = [
       const hz = a.p.pitch.value, opts = [7, 5, -5, -7].map(n => fmt.note(semis(hz, n)).split(' ')[0]);
       return [{ label: `BLIP-1 is on ${fmt.note(hz)}: set BLIP-2 to ${opts.slice(0, 2).join(' or ')} (or ${opts.slice(2).join(' / ')} below)`, ok: null },
               { label: `BLIP-2 is on ${fmt.note(b.p.pitch.value)}`, ok: c.hit }];
-    }, unlocks: ['puff'] },
+    },
+    settle: c => { const [a, b] = blips(c); return { note: 'balancing the two voices', moves: [[a?.p.level, 0.62], [b?.p.level, 0.42]] }; },
+    unlocks: ['puff'] },
   { id: 'agitated-puff', phenomenon: 'agitated-puff', title: 'Push a filter hard', aim: ['knob', 'puff', 'res', 'last'],
     text: 'PUFF is a filter. Add one; it goes on your voices. Then turn these two knobs up:',
     checks: c => {
       const f = lastOf(c, 'puff');
       return f ? [above(f.p.res, 14, v => v.toFixed(1)), above(f.p.depth, 0.6, pct)] : [{ label: 'click PUFF in the list on the left', ok: false }];
-    }, unlocks: ['nebula'] },
+    },
+    settle: c => { const f = lastOf(c, 'puff'); return { note: 'easing the filter into a slow, singing sweep', moves: [[f?.p.res, 12.5], [f?.p.depth, 0.6], [f?.p.cutoff, 900], [f?.p.breath, 0.07]] }; },
+    unlocks: ['nebula'] },
   { id: 'cathedral', phenomenon: 'cathedral', title: 'Make a huge reverb', aim: ['knob', 'nebula', 'shimmer', 'last'],
     text: 'NEBULA is a reverb. Add one; it goes on the space bus. Then turn these up:',
     checks: c => {
       const n = lastOf(c, 'nebula');
       return n ? [above(n.p.decay, 12, v => v.toFixed(1) + ' s'), above(n.p.shimmer, 0.85, pct), above(n.p.reverb, 0.5, pct)] : [{ label: 'click NEBULA in the list on the left', ok: false }];
-    }, unlocks: ['sprout'] },
+    },
+    settle: c => { const n = lastOf(c, 'nebula'); return { note: 'bringing the reverb back to a warm room with echoes', moves: [[n?.p.decay, 6], [n?.p.shimmer, 0.6], [n?.p.reverb, 0.55], [n?.p.echo, 0.45], [n?.p.time, 0.36]] }; },
+    unlocks: ['sprout'] },
   { id: 'overgrown', phenomenon: 'overgrown', title: 'Three texture layers', aim: ['order', 'sprout'],
     text: 'SPROUT is a texture layer. Add three and press ON on each one.',
     checks: c => {
       const all = [...c.studio.inst.values()].filter(i => i.type === 'sprout'), on = all.filter(i => i.p.on.value).length;
       return [{ label: `SPROUTs on the rack: ${all.length} of 3`, ok: all.length >= 3 }, { label: `switched ON: ${on} of 3`, ok: on >= 3 }];
-    }, unlocks: ['melody'] },
+    },
+    settle: c => ({ note: 'mixing the three layers in under the voices', moves: allOf(c, 'sprout').slice(-3).flatMap((s, i) => [[s.p.level, [0.38, 0.3, 0.26][i]], [s.p.motion, 0.5]]) }),
+    unlocks: ['melody'] },
   { id: 'busy', phenomenon: 'busy-habitat', title: 'Six sounds at once', aim: ['order', 'melody'],
     text: 'Get six sound sources playing together. BLIPs and SPROUTs count when ON; a MELODY counts while you hold a key (A to L).',
     checks: c => [{ label: `playing now: ${c.sounding} of 6`, ok: c.sounding >= 6 }], unlocks: ['zap'] },

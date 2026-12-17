@@ -294,3 +294,12 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .quest.folded .fold { top: 12px; left: 24px; right: auto; width: auto; height: 24px; padding: 0 10px; background: #f6f3ea; color: #23211d; border-radius: 0 0 4px 4px; font: 700 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 4px 8px rgba(0, 0, 0, .4); }
 .quest.folded { margin-bottom: 30px; }
 @media (prefers-reduced-motion: reduce) { .quest.show .body { animation: none; } }
+
+/* a knob the machine is turning: readout lit, a small motor LED */
+.rack hb-knob.motor .val { opacity: 1 !important; }
+.rack hb-knob.motor { position: relative; }
+.rack hb-knob.motor::after {
+  content: ""; position: absolute; top: 0; right: 2px; width: 6px; height: 6px; border-radius: 50%;
+  background: #ffd23f; box-shadow: 0 0 6px #ffd23f; animation: hb-motor .5s steps(2) infinite;
+}
+@keyframes hb-motor { 50% { opacity: .25; } }

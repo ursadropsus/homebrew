@@ -244,6 +244,35 @@ let freshTypes = new Set();
 //   done   the tutorial is finished: says so once, then can be closed for good
 const questEl = $('quest'), questBody = $('questbody');
 const news = [];
+// ---------- motor: the machine turns knobs itself, visibly; touching one takes it back ----------
+const motors = new Map();     // param → stop()
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function glide(moves, ms = 2800) {
+  moves = moves.filter(([p, v]) => p && v != null);
+  for (const [p, to] of moves) {
+    motors.get(p)?.();
+    const knob = document.querySelector(`hb-knob[param="${p.id}"]`);
+    const from = p.norm, target = p.toNorm(to), t0 = performance.now();
+    let live = true;
+    const off = p.on((v, _, src) => { if (src !== 'motor') stop(); });   // a hand on the knob wins
+    function stop() { live = false; off(); motors.delete(p); knob?.classList.remove('motor'); }
+    motors.set(p, stop);
+    if (reduced) { p.setNorm(target, 'motor'); stop(); continue; }
+    knob?.classList.add('motor');
+    const step = now => {
+      if (!live) return;
+      const k = Math.min(1, (now - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      p.setNorm(from + (target - from) * e, 'motor');
+      if (k < 1) requestAnimationFrame(step); else stop();
+    };
+    requestAnimationFrame(step);
+  }
+  return moves.length;
+}
+function settle(g) {
+  const s = g.settle?.(ctx());
+  if (s && glide(s.moves)) doneNote += `<br>▶ the machine takes the controls: ${s.note}. Grab any knob to take them back.`;
+}
 let doneNote = '';                     // one line: what was just completed (tutorial only)
 const firstLine = s => s.split(/(?<=\.)\s/)[0];
 function renderQuest() {
@@ -554,6 +583,7 @@ function discover(ph) {
   if (!progress.sandbox && (step || currentGoal(ctx()))) {
     const added = opened.length ? ` ${opened.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1')} added to your list.` : '';
     doneNote = step ? `✓ ${step.title}: done.${added}` : `✓ Bonus find: ${firstLine(ph.lore).replace(/\.$/, '')}.${added}`;
+    if (step) settle(step);
   } else news.push({ ph, opened });
   caseEl.classList.remove('eureka'); void caseEl.offsetWidth; caseEl.classList.add('eureka');
   renderBrowser();
