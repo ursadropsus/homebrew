@@ -20,6 +20,11 @@ export const fmt = {
   },
 };
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+// a soft detent for pitch params: within `zone` cents of an equal-tempered semitone, sit on it
+export const semitoneDetent = (hz, zone = 30) => {
+  const m = 12 * Math.log2(hz / 440), r = Math.round(m);
+  return Math.abs(m - r) * 100 < zone ? 440 * 2 ** (r / 12) : hz;
+};
 
 export class Param {
   constructor(spec) {
@@ -58,6 +63,7 @@ export class Param {
   // one wheel notch / arrow key; stepped params move a whole step
   nudge(dir, fine = false) {
     if (this.step) this.set(this._v + dir * this.step);
+    else if (this.detent && !fine) this.set(this.detent(this.fromNorm(this.norm + dir * this.coarse), Infinity));
     else this.setNorm(this.norm + dir * (fine ? this.fine : this.coarse));
   }
 

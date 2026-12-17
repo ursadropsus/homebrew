@@ -13,6 +13,9 @@ const folded = (a, b) => Math.abs(cents(a / b)) % 1200;
 // near(c, 702) also accepts the inversion (498: a fourth is a fifth upside down)
 const near = (c, target, tol = 12) => Math.abs(c - target) < tol || Math.abs(c - (1200 - target)) < tol;
 const pairs = xs => xs.flatMap((a, i) => xs.slice(i + 1).map(b => [a, b]));
+const upTo = (v, goal) => Math.min(1, Math.max(0, v / goal));
+const best = xs => xs.length ? Math.max(...xs) : 0;
+const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
 // does some set of three pitches form this triad (as pitch classes relative to one root)?
 function hasTriad(hzs, steps) {
   for (const root of hzs) {
@@ -26,7 +29,9 @@ export const PHENOMENA = [
   { id: 'two-moons', name: 'Two Moons Agree', jp: 'ふたつの月', tag: '3:2', color: '#ffd23f', hold: 3,
     lore: 'Two voices a pure fifth apart. Their beating stops and they hum as one bigger thing.',
     hint: 'two voices, a very friendly distance apart',
-    test: r => pairs(r.voices).some(([a, b]) => near(folded(a.hz, b.hz), 702)) },
+    test: r => pairs(r.voices).some(([a, b]) => near(folded(a.hz, b.hz), 702)),
+    // warm within about a whole tone of a fifth or a fourth
+    near: r => best(pairs(r.voices).map(([a, b]) => { const c = folded(a.hz, b.hz); return 1 - upTo(Math.min(Math.abs(c - 702), Math.abs(c - 498)), 200); })) },
   { id: 'three-become-one', name: 'Three Become One', jp: 'ひとつに', tag: 'UNISON', color: '#fffdf6', hold: 3,
     lore: 'Three or more voices on the same note. The drift between them makes a slow, wide chorus.',
     hint: 'more than two voices that agree completely',
@@ -50,11 +55,13 @@ export const PHENOMENA = [
   { id: 'agitated-puff', name: 'Agitated Puff', jp: '怒ったパフ', tag: 'RESO!', color: '#ff4f7b', hold: 3,
     lore: 'A filter with its resonance pushed near the top, breathing hard. It whistles as it sweeps.',
     hint: 'annoy a filter, then make it breathe',
-    test: r => r.puffs.some(p => p.res > 14 && p.depth > 0.6 && p.fed) },
+    test: r => r.puffs.some(p => p.res > 14 && p.depth > 0.6 && p.fed),
+    near: r => best(r.puffs.filter(p => p.fed).map(p => mean([upTo(p.res, 14), upTo(p.depth, 0.6)]))) },
   { id: 'cathedral', name: 'Cathedral of Light', jp: '光の聖堂', tag: 'HALO', color: '#ffffff', hold: 4,
     lore: 'Long reverb with the shimmer almost all the way up: the tail keeps climbing in octaves.',
     hint: 'a very long space that keeps getting brighter',
-    test: r => r.nebulas.some(n => n.shimmer > 0.85 && n.decay > 12 && n.wet > 0.5 && n.fed) },
+    test: r => r.nebulas.some(n => n.shimmer > 0.85 && n.decay > 12 && n.wet > 0.5 && n.fed),
+    near: r => best(r.nebulas.filter(n => n.fed).map(n => mean([upTo(n.shimmer, 0.85), upTo(n.decay, 12), upTo(n.wet, 0.5)]))) },
   { id: 'daisy-chain', name: 'Daisy Chain', jp: '数珠つなぎ', tag: 'FX>FX>FX', color: '#ff8fc7', hold: 3,
     lore: 'Three effects in a row, each one changing what the next one hears.',
     hint: 'effects can hold hands, more than two at a time',
@@ -62,11 +69,13 @@ export const PHENOMENA = [
   { id: 'overgrown', name: 'Overgrown', jp: '草ぼうぼう', tag: '3 LAYERS', color: '#7fdc2f', hold: 4,
     lore: 'Three texture layers awake at once. The rack starts to sound like a garden.',
     hint: 'let a lot of things grow at the same time',
-    test: r => r.sprouts.filter(s => s.on).length >= 3 },
+    test: r => r.sprouts.filter(s => s.on).length >= 3,
+    near: r => upTo(r.sprouts.filter(s => s.on).length, 3) },
   { id: 'busy-habitat', name: 'Busy Habitat', jp: 'にぎやか', tag: 'CROWD', color: '#3fd28b', hold: 4,
     lore: 'Six or more sound sources playing together. Somebody should start a mixer union.',
     hint: 'invite more guests than seems wise',
-    test: r => r.sounding >= 6 },
+    test: r => r.sounding >= 6,
+    near: r => upTo(r.sounding, 6) },
   { id: 'held-breath', name: 'Held Breath', jp: '息をひそめて', tag: '...', color: '#8f8aff', hold: 5,
     lore: 'Every channel muted while the machine runs. Only the reverb tails remember what was there.',
     hint: 'everyone, quiet for a moment',
@@ -100,14 +109,18 @@ export function snapshotRack(studio) {
 // The watcher: checks every half second while running; calls onFind(phenomenon) once per id.
 const KEY = 'homebrew.discoveries';
 export const readFound = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+// live readings for the objective card: id → { near 0..1, held 0..1 (of the hold time) }
+export const sensing = {};
 export function watchPhenomena(studio, onFind) {
   const found = readFound(), since = {};
   setInterval(() => {
-    if (!studio.running || document.hidden) { for (const k in since) delete since[k]; return; }
+    if (!studio.running || document.hidden) { for (const k in since) delete since[k]; for (const k in sensing) delete sensing[k]; return; }
     const rack = snapshotRack(studio), now = performance.now();
     for (const ph of PHENOMENA) {
       if (found[ph.id]) continue;
-      if (!ph.test(rack)) { delete since[ph.id]; continue; }
+      const hit = ph.test(rack);
+      sensing[ph.id] = { near: hit ? 1 : ph.near?.(rack) ?? 0, held: hit && since[ph.id] ? Math.min(1, (now - since[ph.id]) / (ph.hold * 1000)) : 0 };
+      if (!hit) { delete since[ph.id]; continue; }
       since[ph.id] ??= now;
       if (now - since[ph.id] >= ph.hold * 1000) {
         found[ph.id] = { at: Date.now() };
@@ -115,6 +128,6 @@ export function watchPhenomena(studio, onFind) {
         onFind(ph);
       }
     }
-  }, 500);
+  }, 250);
   return found;
 }

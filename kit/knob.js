@@ -98,7 +98,9 @@ class Knob extends HTMLElement {
       drag.y = e.clientY;
       if (!drag.moved) { drag.moved = true; document.documentElement.classList.add('hb-dragging'); }
       drag.n = Math.min(1, Math.max(0, drag.n - dy / (e.shiftKey ? TRAVEL * FINE : TRAVEL)));
-      p.setNorm(drag.n, 'ui');
+      // params with a detent (pitches) settle on it while dragging; Shift drags freely
+      if (p.detent && !e.shiftKey) p.set(p.detent(p.fromNorm(drag.n)), 'ui');
+      else p.setNorm(drag.n, 'ui');
     });
     // hovering shows the knob on the panel display (name, full value)
     el.addEventListener('pointerenter', () => this.dispatchEvent(new CustomEvent('hb-hover', { bubbles: true, detail: p })));

@@ -6,7 +6,7 @@ import { FACES, FAMILIES } from '../../devices/faces.js';
 import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
 import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
-import { PHENOMENA, watchPhenomena } from './phenomena.js';
+import { PHENOMENA, watchPhenomena, sensing } from './phenomena.js';
 import { GOALS, unlockedTypes, isGoalDone, currentGoal, readProgress, writeProgress, revealed } from './progress.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 
@@ -240,10 +240,24 @@ function renderQuest() {
   const n = g ? GOALS.indexOf(g) : GOALS.length;
   const pips = GOALS.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('');
   questBody.innerHTML = g
-    ? `<span class="kicker">objective ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${g.unlocks?.length ? `<span class="gets">reward: new specimen</span>` : ''}<div class="pips">${pips}</div>`
+    ? `<span class="kicker">objective ${n + 1} of ${GOALS.length}</span><b>${g.title}</b><p>${g.text}</p>${g.phenomenon ? `<div class="sense"><span class="word" id="senseword"></span><div class="bar"><i id="sensebar"></i><i id="sensehold"></i></div></div>` : ''}${g.unlocks?.length ? `<span class="gets">reward: new specimen</span>` : ''}<div class="pips">${pips}</div>`
     : `<span class="kicker">field work complete</span><b>Every specimen is catalogued</b><p>Order freely. The rest of the phenomena are still out there: the catalogue up top has hints.</p><div class="pips">${pips}</div>`;
   questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
 }
+// the sensor on the card: how close the rack is to the objective's phenomenon, then a hold timer
+function sense() {
+  const g = currentGoal(ctx()), word = $('senseword');
+  if (!g?.phenomenon || !word) return;
+  const s = sensing[g.phenomenon], ph = PHENOMENA.find(p => p.id === g.phenomenon);
+  const near = s?.near ?? 0, held = s?.held ?? 0;
+  $('sensebar').style.width = (near * 100).toFixed(1) + '%';
+  $('sensehold').style.width = (held * 100).toFixed(1) + '%';
+  questEl.classList.toggle('hot', near >= 1);
+  word.textContent = !studio.running ? 'start the machine to listen'
+    : near >= 1 ? `that's it: hold still… ${Math.max(0, Math.ceil(ph.hold * (1 - held)))}`
+    : near > 0.85 ? 'very warm' : near > 0.55 ? 'warmer' : near > 0.2 ? 'cool' : 'cold';
+}
+setInterval(sense, 150);
 $('questfold').addEventListener('click', () => {
   const folded = questEl.classList.toggle('folded');
   $('questfold').setAttribute('aria-expanded', !folded);
