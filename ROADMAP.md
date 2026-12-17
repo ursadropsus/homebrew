@@ -120,6 +120,10 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
       type (fifth → PUFF → NEBULA → SPROUT → MELODY → ZAP; side finds: unison → WOBBLE, sub → HUSH).
       Goal card on the shelf, sealed crates show what's still locked, junk grows with the rack.
       New machine keeps discoveries; sandbox opens everything (and the DB-4 rack preset)
+- [x] Specimens: modules are specimens you order in; the shelf is a specimen list (catalogue
+      numbers, "order", sealed ones counted as unclassified). The objective floats mid-right over the
+      rack (foldable), a beacon rings what it's about, and the page reveals itself in stages
+      (`REVEAL` in progress.js): first only the BLIP, the start key and the objective
 - [ ] Slice 2: session Bits earned by discoveries, browser becomes a hardware shop (prices, UNKNOWN
       hardware, a small random starting machine), sandbox switch; catalogue + racks persist, economy resets
 - [ ] Slice 3: an inhabitant in every apparatus (name, home planet, spec line, likes/dislikes)

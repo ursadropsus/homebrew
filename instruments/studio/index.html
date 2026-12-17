@@ -11,22 +11,27 @@
 <header class="bar section" data-theme="brain">
   <div class="brand"><b>HOMEBREW</b><span>studio · rack</span></div>
   <button class="key" id="power" aria-pressed="false"><span class="led"></span><span>start</span><kbd>space</kbd></button>
-  <hb-knob param="key" size="s" color="orange"></hb-knob>
+  <hb-knob param="key" size="s" color="orange" class="tool" title="the key everything is tuned to"></hb-knob>
   <hb-display id="display"></hb-display>
   <button class="key log" id="logkey" title="phenomena you have discovered"><span class="led"></span><span>phenomena</span><b id="logcount">0/0</b></button>
   <div class="presets">
-    <button class="key" id="newmachine" title="start over with one voice (discoveries are kept)">new machine</button>
+    <button class="key tool" id="newmachine" title="start over with one voice (discoveries are kept)">new machine</button>
     <button class="key" id="sandbox" title="everything unlocked, no goals"><span class="led"></span>sandbox</button>
     <button class="key" id="preset-db4" hidden>DB-4 rack</button>
   </div>
 </header>
 
-<aside class="browser" id="browser" aria-label="devices"></aside>
+<aside class="browser" id="browser" aria-label="specimens"></aside>
 
 <main class="rackwrap" id="rackwrap">
   <div class="case rack" id="case"></div>
   <div class="toast" id="toast" hidden></div>
 </main>
+
+<section class="quest" id="quest" aria-live="polite" hidden>
+  <button class="fold" id="questfold" title="fold the objective away (click again to unfold)" aria-expanded="true">–</button>
+  <div class="body" id="questbody"></div>
+</section>
 
 <div class="overlay" id="log" hidden>
   <div class="card catalogue" role="dialog" aria-label="phenomena catalogue">
