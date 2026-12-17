@@ -61,6 +61,14 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] Light pass: LED dot-matrix screens everywhere, glow when powered (device borders,
   LED knob rings, LCD readouts, boot flicker), voice cards with a creature + LED ladder
   reacting to their own amplitude, JP labels / serials / vents / warning stripes
+- [x] Physical pass: integrated full-width LED windows (bezel, lip, glass glare, vignette),
+  LED types per family (round / VFD mesh / CRT scanlines / square) with tinted backing,
+  surface materials (powder coat, brushed, crinkle, gloss, ribbed cartridge), chunky plate
+  bevels, knurled knobs on machined skirts, studio light, glow that pulses with each module
+- [ ] Ideas for later look passes: patch cables draped between modules (or a flip-around
+  back panel), analogue VU needles on PIP-OUT, a vinyl mascot figurine sitting on the rack,
+  per-family knob caps (chicken-head on FX, rubber on voices), tiny UI click sounds on knob
+  detents and key presses, a pixel 'boot sequence' on power-on, WebGL bloom for real glow
 - [x] Module screens (`kit/screen.js`): chord ruler with ratios, filter curve over the live
   spectrum with breath band, space tail (reverb/echo/shimmer), stereo meter, layer activity
 - [x] Hover any control to read it on the display; colour-coded section tags; `?` help card

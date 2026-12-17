@@ -1,6 +1,6 @@
 // DB-4 8-bit screens: little animated pictures of what each effect, texture layer and lead
 // sound is doing. Read-only: they draw from params, the clock and engine analyser taps.
-import { pixelText, drawSprite, spriteCanvas } from '../../kit/kit.js';
+import { pixelText, drawSprite, spriteCanvas, fmt } from '../../kit/kit.js';
 import { P, MACROS } from './params.js';
 import { PAL, ICONS, LEAD_SPRITES, CREATURES } from './sprites.js';
 
@@ -261,15 +261,19 @@ function creaturePainter(i, levels) {
   return (cx, w, h, u, now, c) => {
     const on = P[`v${i + 1}.on`].value, lv = levels.voices[i], t = now / 1000;
     const awake = on && lv > 0.05, hop = awake ? Math.round(Math.abs(Math.sin(t * (2 + P[`v${i + 1}.pitch`].norm * 6))) * lv * 3) : 0;
-    const x0 = Math.round((w - spr[0].length) / 2), y0 = h - spr.length - 1 - hop;
+    // as big as the window allows, on the left; the voice's note on the right
+    const s = Math.max(1, Math.min(Math.floor((h - 3) / spr.length), Math.floor(w * 0.45 / spr[0].length)));
+    const x0 = 3, y0 = h - spr.length * s - 1 - hop * s;
+    const note = fmt.note(P[`v${i + 1}.pitch`].value).split(' ')[0];
+    pixelText(cx, note, w - 2, 3, h >= 20 ? 2 : 1, on ? '#fff3e0' : c.dim, 'right');
     const pal = { ...PAL, B: body, e: awake ? '#1a1a22' : body, q: awake && lv > 0.35 ? '#ff4f7b' : '#1a1a22' };
     cx.globalAlpha = on ? 1 : 0.45;
-    drawSprite(cx, spr, x0, y0, 1, pal);
+    drawSprite(cx, spr, x0, y0, s, pal);
     if (!awake) {                                         // closed eyes: a line where the eyes were
-      spr.forEach((row, r) => [...row].forEach((ch, k) => { if (ch === 'e') { cx.fillStyle = '#1a1a22'; cx.fillRect(x0 + k - 1, y0 + r, 2, 1); } }));
-      pixelText(cx, 'z', w - 4 - Math.round((t % 2) * 1.5), 1 + Math.round(2 - (t % 2)), 1, c.dim);
+      spr.forEach((row, r) => [...row].forEach((ch, k) => { if (ch === 'e') { cx.fillStyle = '#1a1a22'; cx.fillRect(x0 + (k - 1) * s, y0 + r * s + Math.floor(s / 2), 2 * s, Math.max(1, s / 2)); } }));
+      pixelText(cx, 'z', x0 + spr[0].length * s + 2 + Math.round((t % 2) * 2), Math.max(0, y0 - Math.round((t % 2) * 3)), 1, c.dim);
     } else if (lv > 0.5) {                                // little notes when it's really singing
-      pixelText(cx, '♪', x0 + spr[0].length + 1, Math.max(0, y0 - 2 - Math.round((t * 3) % 3)), 1, body);
+      pixelText(cx, '♪', x0 + spr[0].length * s + 2, Math.max(0, y0 + 2 - Math.round((t * 3) % 3) * 2), 1, body);
     }
     cx.globalAlpha = 1;
   };
@@ -286,6 +290,27 @@ function ladderPainter(i, levels) {
 }
 
 export function mountToys(engine, levels) {
+  // sound-reactive light: each module's glow follows its own level (voices, layers) or the output
+  const sections = [...document.querySelectorAll('.rack .section')], outBuf = new Float32Array(256);
+  const last = new Map();
+  let outLvl = 0;
+  const pulse = () => {
+    if (engine.running && engine.meters) {
+      engine.meters[0].getFloatTimeDomainData(outBuf);
+      let s = 0;
+      for (const x of outBuf) s += x * x;
+      outLvl = Math.max(clamp((20 * Math.log10(Math.sqrt(s / outBuf.length) + 1e-6) + 50) / 40, 0, 1), outLvl - 0.03);
+    } else outLvl = 0;
+    for (const el of sections) {
+      const th = el.dataset.theme || '', m = th.match(/^blip(\d)/);
+      const tex = el.querySelector('[id^="texscreen"]');
+      const v = m ? levels.voices[m[1] - 1] : tex ? levels[tex.id.slice(-1) - 1] : outLvl * 0.7;
+      const q = Math.round(v * 20) / 20;
+      if (last.get(el) !== q) { last.set(el, q); el.style.setProperty('--pulse', q); }
+    }
+    requestAnimationFrame(pulse);
+  };
+  requestAnimationFrame(pulse);
   [0, 1, 2, 3].forEach(i => {
     const s = document.getElementById(`creature${i + 1}`), l = document.getElementById(`ladder${i + 1}`);
     if (s) s.paint = creaturePainter(i, levels);

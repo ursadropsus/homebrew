@@ -37,7 +37,12 @@ class Screen extends HTMLElement {
       this.lx = this.lo.getContext('2d');
       this.cv.width = this.cols * this.k;
       this.cv.height = this.rows * this.k;
-      this.mask = ledMask(this.cx, this.k);
+      const css = getComputedStyle(this), shape = this.getAttribute('led') || 'square';
+      this.look = {
+        back: css.getPropertyValue('--led-back').trim() || '#17161c',
+        halo: LOOKS[shape] ?? 0.6,
+        mask: ledMask(this.cx, this.k, shape, css.getPropertyValue('--led-gap').trim() || '#08080a'),
+      };
     } else {
       this.lo = this.lx = null;
       this.cv.width = Math.max(1, Math.round(w * dpr));
@@ -64,33 +69,46 @@ class Screen extends HTMLElement {
     lx.imageSmoothingEnabled = false;
     lx.clearRect(0, 0, cols, rows);
     this.paint(lx, cols, rows, rows / 100, now, this.colors);
-    composeLeds(cx, lo, this.k, this.mask);
+    composeLeds(cx, lo, this.k, this.look);
   }
 }
 
-// draw a low-res LED grid `lo` onto canvas `cx` (cells of k device px): unlit, halo, LEDs, gaps
-export function composeLeds(cx, lo, k, mask) {
+// draw a low-res LED grid `lo` onto canvas `cx` (cells of k device px): unlit, halo, LEDs, gaps.
+// look = { back: unlit cell colour, halo: 0..1, mask: pattern from ledMask() }
+export function composeLeds(cx, lo, k, look) {
   const w = lo.width * k, h = lo.height * k;
-  cx.fillStyle = '#17161c';
+  cx.fillStyle = look.back;
   cx.fillRect(0, 0, w, h);
   cx.imageSmoothingEnabled = true;
-  cx.globalAlpha = 0.6;
-  cx.drawImage(lo, -k * 0.8, -k * 0.8, w + k * 1.6, h + k * 1.6);
+  cx.globalAlpha = look.halo;
+  cx.drawImage(lo, -k * 0.9, -k * 0.9, w + k * 1.8, h + k * 1.8);
   cx.globalAlpha = 1;
   cx.imageSmoothingEnabled = false;
   cx.drawImage(lo, 0, 0, w, h);
-  cx.fillStyle = mask;
+  cx.fillStyle = look.mask;
   cx.fillRect(0, 0, w, h);
 }
-export function ledMask(cx, k) {
+// one LED cell as a repeating tile. shape: square | round | vfd (fine mesh) | crt (scanlines)
+export function ledMask(cx, k, shape = 'square', gapColor = '#08080a') {
   const t = document.createElement('canvas');
   t.width = t.height = k;
   const g = t.getContext('2d'), gap = Math.max(1, Math.round(k * 0.22));
-  g.fillStyle = '#08080a';
-  g.fillRect(0, 0, k, k);
-  g.clearRect(0, 0, k - gap, k - gap);
+  g.fillStyle = gapColor;
+  if (shape === 'round') {
+    g.fillRect(0, 0, k, k);
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.arc(k / 2, k / 2, k * 0.42, 0, Math.PI * 2); g.fill();
+  } else if (shape === 'crt') {
+    g.globalAlpha = 0.75; g.fillRect(0, k - gap, k, gap);              // scanline gap only
+  } else if (shape === 'vfd') {
+    g.globalAlpha = 0.55; g.fillRect(0, k - 1, k, 1); g.fillRect(k - 1, 0, 1, k);   // thin grid wire
+  } else {
+    g.fillRect(0, 0, k, k);
+    g.clearRect(0, 0, k - gap, k - gap);
+  }
   return cx.createPattern(t, 'repeat');
 }
+const LOOKS = { square: 0.6, round: 0.7, vfd: 0.95, crt: 0.85 };
 
 export const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 export const defineScreen = () => customElements.get('hb-screen') || customElements.define('hb-screen', Screen);

@@ -54,7 +54,7 @@ class Display extends HTMLElement {
     this.k = Math.max(3, Math.round(CELL * d * 1.3));   // device px per LED; the canvas is stretched to fit
     this.cv.width = this.cols * this.k;
     this.cv.height = this.rows * this.k;
-    this.mask = ledMask(this.cx, this.k);
+    this.look = { back: '#17161c', halo: 0.65, mask: ledMask(this.cx, this.k, 'square') };
   }
 
   draw() {
@@ -75,7 +75,7 @@ class Display extends HTMLElement {
     this.paintLeds();
   }
 
-  paintLeds() { composeLeds(this.cx, this.lo, this.k, this.mask); }
+  paintLeds() { composeLeds(this.cx, this.lo, this.k, this.look); }
 
   drawText(c, now) {
     const { lx, cols, rows } = this, isParam = !!c.format;
