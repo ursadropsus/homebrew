@@ -53,7 +53,12 @@ addEventListener('keydown', e => {
     if (!e.repeat) setPower(!engine.running);
     return;
   }
-  if (/^Digit[1-4]$/.test(c)) { if (!e.repeat) P[`v${c.slice(5)}.on`].set(P[`v${c.slice(5)}.on`].value ? 0 : 1); return; }
+  if (/^Digit[1-7]$/.test(c)) {
+    if (e.repeat) return;
+    const d = +c.slice(5), p = P[d <= 4 ? `v${d}.on` : `L${d - 4}.on`];
+    p.set(p.value ? 0 : 1);
+    return;
+  }
   if (c === 'KeyZ' || c === 'KeyX') { P['lead.oct'].nudge(c === 'KeyX' ? 1 : -1); return; }
   if (c === 'Backquote') { if (!e.repeat) P['lead.hold'].set(P['lead.hold'].value ? 0 : 1); return; }
   if (c === 'Escape') { disarm(); engine.allNotesOff(); P['lead.hold'].set(0); return; }

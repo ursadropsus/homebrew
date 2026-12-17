@@ -62,6 +62,11 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] Lush pass: long rendered-impulse reverb with decay control and crossfade, shimmer
       (octave-up AudioWorklet shifter in the reverb loop), ensemble chorus, air noise layer,
       tilt EQ, filter modes (LP/BP/HP), Surprise moods (dark/warm/bright/space)
+- [x] Texture layers: three slots loading generative textures (glass, stars, choir, bowl,
+      overtones, waves, radio, crackle, data), each with level/motion/tone, kept in key
+      by the drone's home note and the lead scale (`instruments/drone-box/textures.js`)
+- [ ] More textures (ideas: whale song, rain on glass, pulsar ticks, distant engine hum,
+      formant 'radio voice', field-recording style birds), maybe per-layer filter/send
 - [ ] Algorithmic/FDN reverb with modulated tail; tape-style delay with wobble
 - [ ] Soft saturation on the master
 

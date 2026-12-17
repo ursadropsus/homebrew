@@ -20,6 +20,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
 - `instruments/<name>/` real instruments: `params.js` (declarations), `engine.js`
   (audio, no DOM), `main.js` (wiring: keyboard, memory), `index.html` (panel).
+  DB-4 also has `textures.js`: the layer texture library (add a class + a LIBRARY entry).
   `window.db4` exposes engine + params for console debugging.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
@@ -39,6 +40,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - Keep the audio engine separate from UI code; the UI reads/writes parameters,
   it doesn't own audio nodes.
 - Every parameter is declared once in the registry; UI and engine subscribe to it.
+- Never rename or remove a param id: users' memory slots store values by id. New params
+  get their defaults when an older slot loads.
 - Respect `prefers-reduced-motion`; controls must work with mouse and keyboard.
 - No external requests (fonts, CDNs): everything works offline.
 - Feedback loops (shimmer) need a DelayNode in the cycle and a soft clipper; after

@@ -12,6 +12,7 @@
 //  master → tilt EQ (low/high shelves) → compressor → analyser → out (+ recorder)
 import { P, SCALES } from './params.js';
 import { createRecorder } from '../../kit/recorder.js';
+import { Layer } from './textures.js';
 
 const voiceIds = [1, 2, 3, 4];
 
@@ -120,6 +121,9 @@ export class Engine {
     this.airG = gain(0);
     noise.connect(biquad('highpass', 3200)).connect(biquad('lowpass', 11000)).connect(swell).connect(this.airG).connect(this.post);
 
+    // texture layers join after the main filter, so the drone's filter never muffles them
+    this.layers = [1, 2, 3].map(() => new Layer(this, this.post));
+
     // ---- ensemble: three short delays swept by slow + fast LFOs, 120° apart ----
     const fx = gain(1);
     this.ensDry = gain(1);
@@ -182,6 +186,8 @@ export class Engine {
     for (const p of Object.values(P)) p.on(() => this.apply());
     this.apply();
     setInterval(() => this.driftTick(), 120);
+    // event scheduler for layers: look 150 ms ahead; pauses with the context
+    setInterval(() => { const now = this.ac.currentTime; this.layers.forEach(l => l.tick(now, now + 0.15)); }, 50);
   }
 
   // render a new impulse into the idle convolver, then crossfade to it (no clicks)
@@ -247,6 +253,11 @@ export class Engine {
     to(this.tiltLo.gain, -P.tone.value * 7, 0.1);
     to(this.tiltHi.gain, P.tone.value * 9, 0.1);
 
+    this.layers.forEach((L, i) => {
+      const n = i + 1;
+      L.update(P[`L${n}.on`].value, P[`L${n}.tex`].option, P[`L${n}.level`].value, P[`L${n}.motion`].value, P[`L${n}.tone`].value);
+    });
+
     if (this.lead.type !== P['lead.wave'].option) this.lead.type = P['lead.wave'].option;
     to(this.leadLvl.gain, P['lead.level'].value * 0.14, 0.05);
     to(this.master.gain, this.running ? P.volume.value : 0, this.running ? 0.4 : 0.15);
@@ -272,6 +283,18 @@ export class Engine {
     return r * 2 ** P['lead.oct'].value;
   }
   scale() { return SCALES[P['lead.scale'].option]; }
+  // textures stay in key: voice 1 folded to 130–260 Hz (ignores the lead octave), lead's scale
+  home() {
+    let r = P['v1.pitch'].value;
+    while (r < 130) r *= 2;
+    while (r >= 260) r /= 2;
+    return r;
+  }
+  textureScale() { return this.scale() || SCALES['minor pent']; }
+  textureHz(d, oct = 0) {
+    const s = this.textureScale(), n = s.length, o = Math.floor(d / n);
+    return this.home() * 2 ** (oct + (s[((d % n) + n) % n] + 12 * o) / 12);
+  }
   degreeHz(d) {
     const s = this.scale(), n = s.length, o = Math.floor(d / n);
     return this.root() * 2 ** ((s[((d % n) + n) % n] + 12 * o) / 12);

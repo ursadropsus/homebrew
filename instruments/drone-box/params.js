@@ -1,5 +1,6 @@
 // Drone box parameters. Every control on the panel is declared here, once.
 import { define, fmt } from '../../kit/params.js';
+import { LIBRARY, TEXTURE_NAMES } from './textures.js';
 
 const WAVES = ['sine', 'triangle', 'sawtooth', 'square'];
 const WAVE_LABELS = ['sine', 'tri', 'saw', 'sqr'];
@@ -74,6 +75,17 @@ add({ id: 'lead.release', label: 'release', min: 0.03, max: 6, curve: 'log', def
 add({ id: 'lead.wave', label: 'wave', options: WAVES, default: 1, fmt: waveFmt });
 add({ id: 'lead.level', label: 'level', min: 0, max: 1, default: 0.6, fmt: fmt.pct });
 add({ id: 'lead.hold', label: 'hold', options: ['off', 'on'], default: 0 });
+
+// texture layers: three slots, each loads one texture from the library
+[['glass', 0.35], ['waves', 0.3], ['choir', 0.3]].forEach(([tex, motion], i) => {
+  const n = i + 1;
+  add({ id: `L${n}.on`, label: `layer ${n}`, options: ['off', 'on'], default: 0 });
+  add({ id: `L${n}.tex`, label: `texture ${n}`, options: TEXTURE_NAMES, default: TEXTURE_NAMES.indexOf(tex),
+        detail() { return `${this.option} · ${LIBRARY[this.option][1]}`; } });
+  add({ id: `L${n}.level`, label: `level`, min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+  add({ id: `L${n}.motion`, label: `motion`, min: 0, max: 1, default: motion, fmt: fmt.pct });
+  add({ id: `L${n}.tone`, label: `tone`, min: 0, max: 1, default: 0.5, fmt: fmt.pct });
+});
 
 // not saved in memory slots (performance state, not sound)
 export const VOLATILE = ['lead.hold', 'mood'];
