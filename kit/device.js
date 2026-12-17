@@ -52,8 +52,14 @@ export class Device {
   }
   // smooth parameter move (never a hard jump)
   to(ap, v, tc = 0.06) { ap.setTargetAtTime(v, this.ac.currentTime, tc); }
+  // remember nodes to stop/disconnect on dispose (oscillators, sources, worklets)
+  track(...nodes) { (this.tracked ??= []).push(...nodes); return nodes[0]; }
   apply() {}
-  dispose() { this.unsubs.forEach(u => u()); }
+  dispose() {
+    this.unsubs.forEach(u => u());
+    for (const n of this.tracked ?? []) { try { n.stop?.(); } catch {} n.disconnect(); }
+    for (const o of Object.values(this.outs)) if (o.node instanceof AudioNode) o.node.disconnect();
+  }
 }
 
 // ---------- cables ----------

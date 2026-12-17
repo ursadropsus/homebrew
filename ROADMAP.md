@@ -100,7 +100,15 @@ The first prototype already sounds good; what's missing is the feel and the dept
 ### 4. A rack of devices (the Reason idea, but chaotic) — see "Modular rack plan" below
 - [x] Devices as self-contained, multi-instance modules sharing the control kit
       (`devices/`, `kit/device.js`; DB-4 is now a fixed rack of them, save format v2)
-- [ ] Studio page: device browser, chaotic rack, mixer + master; DB-4 becomes a rack preset
+- [~] Studio page (`instruments/studio/`): device browser, chaotic rack, mixer + master; DB-4 as a rack preset
+  - [x] Rack: family-sized devices on a 30 px grid, gravity placement with some gaps, seeded tilt,
+        steel rails + junk (screws, ties, stickers, blanking plates) in dead space, drag to move
+        (overlapped devices get pushed down), click selects, del removes, autosave
+  - [x] Mixer: a channel per source (level, pan, mute, send to the space bus), effects insert on
+        the selected channel or bus, space bus (wet-only NEBULA), master with inserts + meter
+  - [ ] Device browser design (waiting on the gamification ideas: unlocks, collecting, naming?)
+  - [ ] Structural undo (add/remove/move), named rack saves, recording, help card
+  - [ ] Drag devices from the browser into a spot; reorder effects in a chain
 - [ ] Flip to the back panel and patch cables between devices
 - [ ] Modulation sources (LFOs, random/sample-and-hold, envelope follower) patchable anywhere
 

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Homebrew studio</title>
+<link rel="stylesheet" href="../../kit/kit.css">
+<link rel="stylesheet" href="../../devices/devices.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body class="studio">
+<header class="bar section" data-theme="brain">
+  <div class="brand"><b>HOMEBREW</b><span>studio · rack</span></div>
+  <button class="key" id="power" aria-pressed="false"><span class="led"></span><span>start</span><kbd>space</kbd></button>
+  <hb-knob param="key" size="s" color="orange"></hb-knob>
+  <hb-display id="display"></hb-display>
+  <div class="presets">
+    <span class="caption">rack</span>
+    <button class="key" id="preset-db4">DB-4</button>
+    <button class="key" id="preset-empty">empty</button>
+  </div>
+</header>
+
+<aside class="browser" id="browser" aria-label="devices"></aside>
+
+<main class="rackwrap" id="rackwrap">
+  <div class="case rack" id="case"></div>
+</main>
+
+<aside class="mixer rack" id="mixer" aria-label="mixer"></aside>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

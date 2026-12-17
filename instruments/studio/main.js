@@ -1,0 +1,389 @@
+// Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
+// remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
+import { mountKit, bindToggle, fmt, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
+import { Studio, TYPES, isSource } from './studio.js';
+import { FACES, FAMILIES } from '../../devices/faces.js';
+import { dress } from '../../devices/dress.js';
+import { PAL, ICONS } from '../../devices/sprites.js';
+import { meterPainter, trackLevel, ledColor } from '../../devices/painters.js';
+import { SCALES, keyOf } from '../../devices/melody.js';
+
+const $ = id => document.getElementById(id);
+const studio = new Studio();
+mountKit();
+const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
+const say = (a, b, ms = 1400) => display.show(a, b, null, ms);
+studio.say = say;
+const COLS = 36, G = 30;
+const els = new Map();          // inst id → section element
+let selected = null;            // { kind: 'dev' | 'bus', id }
+
+// stable pseudo-random per id
+const seed = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; return ((Math.imul(h, 1274126177) ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// ---------- placement: a coarse grid with gravity; sizes come from each family ----------
+const sizeOf = inst => FACES[inst.type].size;
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const boxOf = inst => ({ x: inst.x, y: inst.y, w: sizeOf(inst)[0], h: sizeOf(inst)[1] });
+function fits(box, skip) {
+  if (box.x < 0 || box.x + box.w > COLS || box.y < 0) return false;
+  for (const o of studio.inst.values()) if (o !== skip && o.x != null && overlaps(box, boxOf(o))) return false;
+  return true;
+}
+// first spot scanning top-down, left-right; some devices keep a cell of air beside them
+function autoPlace(inst) {
+  const [w, h] = sizeOf(inst), shy = seed(inst.id, 7) < 0.4 ? 1 : 0;
+  for (let y = 0; ; y++) for (let x = 0; x + w <= COLS; x++) {
+    if (fits({ x, y, w: Math.min(COLS - x, w + shy), h }, inst) || fits({ x, y, w, h }, inst) && x + w === COLS) { inst.x = x; inst.y = y; return; }
+  }
+}
+// after a drop: anything the moved device now covers gets pushed down, cascading
+function resolve(moved) {
+  const order = [...studio.inst.values()].filter(o => o !== moved).sort((a, b) => a.y - b.y || a.x - b.x);
+  const placed = [moved];
+  for (const o of order) {
+    while (placed.some(p => overlaps(boxOf(o), boxOf(p)))) o.y++;
+    placed.push(o);
+  }
+}
+
+// ---------- devices on the rack ----------
+function renderDevice(inst) {
+  const face = FACES[inst.type], el = document.createElement('div');
+  const q = local => inst.p[local].id;
+  el.className = 'section dev';
+  Object.assign(el.dataset, { id: inst.id, type: inst.type, family: face.family, theme: face.theme(inst.n), model: `${face.model}-${inst.n}`,
+    icon: face.icon, jp: face.jp, deco: face.deco, serial: inst.id });
+  el.innerHTML = `<h3><i>${String(inst.n).padStart(2, '0')}</i>${face.label}</h3><button class="x" title="remove (del)" aria-label="remove">✕</button>${face.html(q, inst.n)}`;
+  caseEl.append(el);
+  dress(el);
+  el.querySelectorAll('[data-toggle]').forEach(b => bindToggle(b, inst.p[b.dataset.toggle.slice(inst.prefix.length + 1)]));
+  inst.on = () => studio.running && !!inst.dev;
+  inst.meter = () => studio.channelOf(inst.id)?.dev?.meter ?? null;
+  face.mount(el, inst, studio);
+  // a little crooked, the same way every time
+  el.style.setProperty('--rot', ((seed(inst.id, 1) - 0.5) * 1.1).toFixed(2) + 'deg');
+  el.style.setProperty('--dx', Math.round((seed(inst.id, 2) - 0.5) * 5) + 'px');
+  el.style.setProperty('--dy', Math.round((seed(inst.id, 3) - 0.5) * 4) + 'px');
+  el.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); removeDevice(inst.id); });
+  bindDrag(el, inst);
+  els.set(inst.id, el);
+  position(inst);
+}
+function position(inst) {
+  const el = els.get(inst.id), [w, h] = sizeOf(inst);
+  Object.assign(el.style, { left: inst.x * G + 'px', top: inst.y * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' });
+}
+function layoutAll() {
+  // saved spots first (pushed down if anything overlaps), then new devices fall into gaps
+  const placed = [];
+  for (const inst of [...studio.inst.values()].filter(i => i.x != null).sort((a, b) => a.y - b.y || a.x - b.x)) {
+    inst.x = Math.min(inst.x, COLS - sizeOf(inst)[0]);
+    while (placed.some(p => overlaps(boxOf(inst), boxOf(p)))) inst.y++;
+    placed.push(inst);
+  }
+  for (const inst of studio.inst.values()) { if (inst.x == null) autoPlace(inst); if (els.has(inst.id)) position(inst); }
+  const bottom = Math.max(0, ...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1]));
+  caseEl.style.height = Math.max((bottom + 5) * G, caseEl.parentElement.clientHeight - 46) + 'px';
+  junk(bottom + 5);
+}
+
+// stray hardware in the gaps: screws, cable ties, stickers, blanking plates
+const STICKERS = [['WARRANTY VOID', '#ffd23f'], ['♥ 2045', '#ff8fc7'], ['DO NOT OPEN', '#ff4f7b'], ['QC PASSED', '#3fd28b'], ['TOKYO', '#6fe3ff'], ['v0.2', '#fffdf6'], ['ハッピー', '#c48cff']];
+function junk(rows) {
+  caseEl.querySelectorAll('.junk').forEach(j => j.remove());
+  const used = [];
+  for (const o of studio.inst.values()) used.push(boxOf(o));
+  const free = (x, y, w = 1, h = 1) => x + w <= COLS && !used.some(b => overlaps({ x, y, w, h }, b));
+  let n = 0;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
+    if (!free(x, y) || n > 18) continue;
+    const r = seed(`${x},${y}`, 11), el = document.createElement('i');
+    if (r < 0.035 && free(x, y, 3, 3)) { el.className = 'junk blank'; Object.assign(el.style, { left: x * G + 3 + 'px', top: y * G + 3 + 'px', width: 3 * G - 6 + 'px', height: 3 * G - 6 + 'px', transform: `rotate(${(r - 0.017) * 60}deg)` }); used.push({ x, y, w: 3, h: 3 }); }
+    else if (r < 0.07) { el.className = 'junk screw'; el.style.setProperty('--r', Math.round(r * 5000) + 'deg'); Object.assign(el.style, { left: x * G + 9 + 'px', top: y * G + 9 + 'px' }); }
+    else if (r < 0.085 && free(x, y, 2, 1)) { el.className = 'junk tie'; Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 12 + 'px', transform: `rotate(${(r - 0.07) * 1800 - 12}deg)` }); }
+    else if (r < 0.1 && free(x, y, 3, 1)) {
+      const [txt, c] = STICKERS[Math.floor(seed(`${x}${y}`, 3) * STICKERS.length)];
+      el.className = 'junk sticker'; el.textContent = txt; el.style.setProperty('--c', c);
+      Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 8 + 'px', transform: `rotate(${(r - 0.092) * 900}deg)` });
+    } else continue;
+    n++;
+    caseEl.append(el);
+  }
+  caseEl.querySelector('.empty')?.remove();
+  if (!studio.inst.size) caseEl.insertAdjacentHTML('beforeend', '<div class="empty">an empty rack.<br>pick a device on the left, or load the DB-4 rack.</div>');
+}
+
+// drag a device by its plate (not by its controls); a click without moving selects it
+function bindDrag(el, inst) {
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, .x')) return;
+    e.preventDefault();
+    const start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y };
+    let moved = false, ghost = null;
+    el.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved) { moved = true; el.classList.add('dragging'); ghost = document.createElement('div'); ghost.className = 'ghost'; caseEl.append(ghost); }
+      const [w, h] = sizeOf(inst);
+      el.style.left = start.ix * G + dx + 'px'; el.style.top = start.iy * G + dy + 'px';
+      inst.dropX = Math.max(0, Math.min(COLS - w, Math.round(start.ix + dx / G)));
+      inst.dropY = Math.max(0, Math.round(start.iy + dy / G));
+      Object.assign(ghost.style, { left: inst.dropX * G + 'px', top: inst.dropY * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' });
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      if (!moved) { select({ kind: 'dev', id: inst.id }); return; }
+      el.classList.remove('dragging');
+      ghost.remove();
+      inst.x = inst.dropX; inst.y = inst.dropY;
+      resolve(inst);
+      layoutAll();
+      save();
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  });
+}
+
+function select(s) {
+  if (s?.kind === 'dev' && !studio.inst.has(s.id)) s = null;
+  selected = s;
+  document.querySelectorAll('.selected, .selected-target').forEach(e => e.classList.remove('selected', 'selected-target'));
+  if (s?.kind === 'dev') {
+    els.get(s.id)?.classList.add('selected');
+    mixerEl.querySelector(`.chip[data-id="${s.id}"]`)?.classList.add('selected');
+    const inst = studio.inst.get(s.id), face = FACES[inst.type];
+    say(`${face.model}-${inst.n}`, isSource(inst.type) ? 'selected · new effects go on its channel' : 'selected · del removes it', 1800);
+  } else if (s?.kind === 'bus') {
+    mixerEl.querySelector(`[data-bus="${s.id}"]`)?.classList.add('selected-target');
+    say(`${s.id} bus`, 'selected · new effects go here', 1800);
+  }
+}
+
+function addDevice(type) {
+  let where;
+  if (!isSource(type)) {
+    if (selected?.kind === 'bus') where = { bus: selected.id };
+    else if (selected?.kind === 'dev') where = { channel: studio.channelOf(selected.id)?.id };
+    else if (type === 'nebula') where = { bus: 'space' };
+  }
+  const inst = studio.add(type, { where });
+  const face = FACES[type];
+  say(`+ ${face.model}-${inst.n}`, isSource(type) ? 'new channel on the mixer' : where?.bus ? `on the ${where.bus} bus` : `on ${studio.channelOf(inst.id)?.id ?? 'master'}`, 1800);
+  els.get(inst.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+let armedDelete = null;
+function removeDevice(id) {
+  const inst = studio.inst.get(id);
+  if (!inst) return;
+  const ch = studio.channelOf(id), alsoFx = ch && isSource(inst.type) && ch.sources.length === 1 ? ch.fx.length : 0;
+  if (alsoFx && armedDelete !== id) { armedDelete = id; say('remove again', `its channel's ${alsoFx} effect${alsoFx > 1 ? 's go' : ' goes'} too`, 2500); return; }
+  armedDelete = null;
+  if (selected?.id === id) selected = null;
+  studio.remove(id);
+}
+
+// keep the DOM in step with the studio's devices and channels
+studio.addEventListener('change', () => {
+  for (const [id, el] of els) if (!studio.inst.has(id)) { el.remove(); els.delete(id); }
+  for (const inst of studio.inst.values()) if (!els.has(inst.id)) renderDevice(inst);
+  layoutAll();
+  renderMixer();
+  save();
+});
+
+// ---------- browser ----------
+function renderBrowser() {
+  const b = $('browser');
+  b.innerHTML = '';
+  for (const [fam, title] of FAMILIES) {
+    b.insertAdjacentHTML('beforeend', `<h4>${title}</h4>`);
+    for (const [type, face] of Object.entries(FACES)) {
+      if (face.family !== fam || !TYPES[type]) continue;
+      const it = document.createElement('button');
+      it.className = 'item';
+      it.dataset.theme = face.theme(1);
+      it.append(spriteCanvas(ICONS[face.icon], PAL, 2));
+      it.insertAdjacentHTML('beforeend', `<b>${face.model}</b><small>${face.blurb}</small>`);
+      it.addEventListener('click', () => addDevice(type));
+      b.append(it);
+    }
+  }
+  b.insertAdjacentHTML('beforeend', `<p class="hint">click to add · drag a device by its plate · click selects · del removes<br>effects land on the selected channel or bus</p>`);
+}
+
+// ---------- mixer ----------
+const chipColor = inst => getComputedStyle(els.get(inst.id) ?? document.body).getPropertyValue('--glow').trim() || '#ccc';
+function chip(id, fx) {
+  const inst = studio.inst.get(id), face = FACES[inst.type];
+  return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" style="--c:${fx ? '' : chipColor(inst)}">${face.model}-${inst.n}</button>`;
+}
+function stripLevel(ch) { return ch.level ??= trackLevel(() => (studio.running ? ch.dev?.meter : null)); }
+function barPainter(level, col = '#3fd28b') {
+  return (cx, w, h) => {
+    const n = Math.floor(w / 2), lit = Math.round(level() * n);
+    for (let i = 0; i < n; i++) { cx.fillStyle = i < lit ? ledColor(i / n) : '#1c2a1c'; cx.fillRect(i * 2, 0, 1, h); }
+  };
+}
+function renderMixer() {
+  mixerEl.innerHTML = '';
+  for (const ch of studio.channels) {
+    const el = document.createElement('div');
+    el.className = 'section strip';
+    el.dataset.theme = 'mega';
+    el.innerHTML = `<h3><i>${ch.id}</i>channel</h3>
+      <div class="name">${ch.sources.map(s => chip(s)).join('')}${ch.fx.map(f => '→ ' + chip(f, true)).join(' ')}</div>
+      <div class="ctl"><hb-knob param="${ch.p.level.id}" size="s"></hb-knob><hb-knob param="${ch.p.pan.id}" size="s" color="dark"></hb-knob><hb-knob param="${ch.p.send.id}" size="s" color="purple"></hb-knob>
+      <button class="key" data-mute><span class="led"></span>mute</button></div>
+      <hb-screen class="bar" px="2"></hb-screen>`;
+    mixerEl.append(el);
+    const mute = el.querySelector('[data-mute]');
+    bindToggle(mute, ch.p.mute);
+    el.querySelector('.bar').paint = barPainter(stripLevel(ch));
+  }
+  const busses = document.createElement('div');
+  busses.className = 'busses';
+  busses.innerHTML = `
+    <div class="section strip" data-theme="nebula" data-bus="space"><h3><i>aux</i>space bus</h3>
+      <div class="name">${studio.spaceFx.map(f => chip(f, true)).join(' → ') || '<span class="caption">click here, then add an effect</span>'}</div></div>
+    <div class="section strip master" data-theme="pip" data-bus="master"><h3><i>out</i>master</h3>
+      <div class="name">${studio.masterFx.map(f => chip(f, true)).join(' → ') || '<span class="caption">master inserts</span>'}</div>
+      <div class="ctl"><hb-knob param="master.tone"></hb-knob><hb-knob param="master.volume" color="dark"></hb-knob><hb-screen class="meter" px="2"></hb-screen></div></div>`;
+  mixerEl.append(busses);
+  busses.querySelector('.meter').paint = meterPainter(() => ({ running: studio.running, meters: studio.meters }));
+  mixerEl.querySelectorAll('[data-bus]').forEach(b => b.addEventListener('click', e => { if (!e.target.closest('hb-knob, .chip')) select({ kind: 'bus', id: b.dataset.bus }); }));
+  mixerEl.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { select({ kind: 'dev', id: c.dataset.id }); els.get(c.dataset.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }));
+  if (selected) select(selected);
+}
+
+// ---------- sound-reactive glow (as in DB-4): sources by their level, effects by their channel ----------
+let outLvl = 0, lastPulse = 0;
+const outBuf = new Float32Array(256), lastQ = new Map();
+function pulse(now) {
+  requestAnimationFrame(pulse);
+  if (now - lastPulse < 50) return;
+  lastPulse = now;
+  if (studio.running && studio.meters) {
+    studio.meters[0].getFloatTimeDomainData(outBuf);
+    let s = 0;
+    for (const x of outBuf) s += x * x;
+    outLvl = Math.max(Math.min(1, Math.max(0, (20 * Math.log10(Math.sqrt(s / outBuf.length) + 1e-6) + 50) / 40)), outLvl - 0.03);
+  } else outLvl = 0;
+  for (const [id, el] of els) {
+    const inst = studio.inst.get(id), ch = studio.channelOf(id);
+    const v = inst.level ? inst.level() : ch ? stripLevel(ch)() : outLvl * 0.7;
+    const q = Math.round(v * 20) / 20;
+    if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
+  }
+}
+requestAnimationFrame(pulse);
+
+// ---------- power ----------
+async function setPower(on) {
+  if (on) { await studio.start(); display.analyser = studio.analyser; }
+  else studio.stop();
+  document.body.classList.toggle('powered', on);
+  $('power').setAttribute('aria-pressed', on);
+  $('power').children[1].textContent = on ? 'stop' : 'start';
+}
+$('power').addEventListener('click', () => setPower(!studio.running));
+display.face = () => ({ awake: studio.running, happy: studio.running && [...studio.inst.values()].some(i => i.dev?.held?.length), ouch: false });
+
+// ---------- keyboard: notes go to the selected lead, else the first one ----------
+const HOME = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
+const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
+const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
+const leadTarget = () => {
+  const s = selected?.kind === 'dev' && studio.inst.get(selected.id);
+  return s?.type === 'melody' ? s : [...studio.inst.values()].find(i => i.type === 'melody');
+};
+function keyHz(code, lead) {
+  const K = keyOf(studio.home(), lead.p), s = SCALES[lead.p.scale.option];
+  if (!s) return code in PIANO ? K.semiHz(PIANO[code]) : null;
+  let i = HOME.indexOf(code);
+  if (i >= 0) return K.degreeHz(i);
+  i = UPPER.indexOf(code);
+  return i >= 0 ? K.degreeHz(s.length + i) : null;
+}
+const history = createHistory({ onSettle: () => save() });
+const playing = new Map();
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+    e.preventDefault();
+    const redo = e.code === 'KeyY' || e.shiftKey, ok = redo ? history.redo() : history.undo();
+    say(redo ? 'redo' : 'undo', ok ? '✓ knobs' : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code;
+  if (c === 'Space') { if (e.target.closest?.('button')) return; e.preventDefault(); if (!e.repeat) setPower(!studio.running); return; }
+  if (c === 'Delete' || c === 'Backspace') { if (selected?.kind === 'dev') { e.preventDefault(); removeDevice(selected.id); } return; }
+  if (c === 'Escape') { select(null); for (const i of studio.inst.values()) i.dev?.allNotesOff?.(); return; }
+  const lead = leadTarget();
+  if (!lead) return;
+  const hz = keyHz(c, lead);
+  if (hz == null) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (!studio.running || !lead.dev) { say('press space', 'to start'); return; }
+  lead.dev.noteOn(c, hz);
+  playing.set(c, lead);
+  say(`${FACES.melody.model}-${lead.n}`, fmt.note(hz), 900);
+});
+addEventListener('keyup', e => { const l = playing.get(e.code); if (l) { l.dev?.noteOff(e.code); playing.delete(e.code); } });
+addEventListener('blur', () => { for (const [c, l] of playing) l.dev?.noteOff(c); playing.clear(); });
+caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
+
+// ---------- saves ----------
+const CURRENT = 'homebrew.studio.current';
+let loading = false;
+function save() { if (!loading) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
+function load(doc) {
+  loading = true;
+  els.forEach(el => el.remove()); els.clear();
+  studio.load(doc);
+  loading = false;
+  layoutAll();
+  save();
+}
+
+// DB-4 as a rack: its devices, routed the studio way (voices share a channel through the filter + chorus)
+const DB4 = {
+  format: 'homebrew-rack', version: 2, instrument: 'studio',
+  devices: [
+    ...[[55, 0.7, 2, 1], [82.5, 0.55, 1, 1], [110.4, 0.45, 0, 0], [164.6, 0.35, 1, 0]].map(([hz, level, wave, on], i) =>
+      ({ id: `blip${i + 1}`, type: 'blip', n: i + 1, opts: { ownShape: true, hz, level, wave, on } })),
+    { id: 'puff1', type: 'puff', n: 1 },
+    { id: 'ensemble1', type: 'ensemble', n: 1 },
+    { id: 'air1', type: 'air', n: 1 },
+    { id: 'nebula1', type: 'nebula', n: 1, opts: { wetOnly: true }, params: { reverb: 1 } },
+    { id: 'zap1', type: 'zap', n: 1 },
+    { id: 'zap2', type: 'zap', n: 2, params: { type: 2, mix: 0.5 } },
+    { id: 'melody1', type: 'melody', n: 1 },
+    // textures by library index: glass, waves, choir
+    ...[0, 5, 2].map((tex, i) => ({ id: `sprout${i + 1}`, type: 'sprout', n: i + 1, params: { tex } })),
+  ],
+  channels: [
+    { id: 'ch1', sources: ['blip1', 'blip2', 'blip3', 'blip4'], fx: ['puff1', 'ensemble1'], params: { send: 0.6 } },
+    { id: 'ch2', sources: ['melody1'], fx: [], params: { send: 0.5 } },
+    { id: 'ch3', sources: ['air1'], fx: [], params: { send: 0.6 } },
+    { id: 'ch4', sources: ['sprout1'], fx: [], params: { send: 0.5 } },
+    { id: 'ch5', sources: ['sprout2'], fx: [], params: { send: 0.5 } },
+    { id: 'ch6', sources: ['sprout3'], fx: [], params: { send: 0.5 } },
+  ],
+  spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
+};
+$('preset-db4').addEventListener('click', () => { load(DB4); say('rack', 'DB-4 loaded'); });
+$('preset-empty').addEventListener('click', () => { load({ devices: [], channels: [] }); say('rack', 'empty'); });
+
+renderBrowser();
+try {
+  const saved = JSON.parse(localStorage.getItem(CURRENT));
+  if (saved?.devices) { load(saved); say('studio', 'rack restored'); } else load(DB4);
+} catch { load(DB4); }
+window.studio = { studio, select, load, DB4 };

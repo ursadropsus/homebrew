@@ -43,6 +43,12 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Each theme sets --plate and --glow; `body.powered` turns the light on. `<hb-screen px>` paints
   into an LED cell grid (keep paint cheap: all screens ~3 ms/frame total).
   `window.db4` exposes engine + params for console debugging.
+- `instruments/studio/` the modular rack: `studio.js` (host: instances, channels, space bus, master;
+  cables derived from the layout by diffing), `main.js` (page: placement, drag, mixer, keys,
+  autosave in `homebrew.studio.current`). Device panels come from `devices/faces.js` (size in
+  30 px cells per family + markup + screen wiring); screens from `devices/painters.js`, looks from
+  `devices/devices.css`, nameplates from `devices/dress.js`. Removing a device unplugs it (cables
+  fade), disposes it after the fade and `undefine`s its params.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
 

@@ -1,8 +1,8 @@
 // DB-4 8-bit screens and device dressing: the macro screen, the sound-reactive glow and the
 // nameplates. Device screens (fx, textures, lead, creatures) come from devices/painters.js.
-import { pixelText, spriteCanvas } from '../../kit/kit.js';
+import { pixelText } from '../../kit/kit.js';
 import { P, MACROS, RACK } from './params.js';
-import { PAL, ICONS } from '../../devices/sprites.js';
+import { dress } from '../../devices/dress.js';
 import { clamp, px, fxPainter, layerPainter, leadPainter, creaturePainter, ladderPainter, VOICE_LOOK } from '../../devices/painters.js';
 
 const dev = id => RACK.find(d => d.id === id).p;
@@ -61,19 +61,5 @@ export function mountToys(engine, levels) {
   if ($('leadscreen')) $('leadscreen').paint = leadPainter(dev('melody'), () => engine.running && (engine.held?.length > 0 || !!P['lead.hold'].value));
   if ($('macroscreen')) $('macroscreen').paint = macroPainter();
   // nameplates: <section data-model="PUFF-05" data-icon="cloud">
-  document.querySelectorAll('[data-model]').forEach(el => {
-    const tag = document.createElement('div');
-    tag.className = 'model';
-    if (ICONS[el.dataset.icon]) tag.append(spriteCanvas(ICONS[el.dataset.icon], PAL, 2));
-    tag.append(el.dataset.model);
-    el.append(tag);
-    const h3 = el.querySelector(':scope > h3');
-    if (el.dataset.jp && h3) { const jp = document.createElement('small'); jp.className = 'jp'; jp.textContent = el.dataset.jp; h3.append(jp); }
-    const sn = document.createElement('div');
-    sn.className = 'serial';
-    const code = [...el.dataset.model].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9000, 7);
-    sn.textContent = `SN ${el.dataset.model.replace(/[^A-Z]/g, '').slice(0, 4)}-${1000 + code} · 2045`;
-    el.append(sn);
-    if (el.dataset.deco) { const d = document.createElement('i'); d.className = 'deco ' + el.dataset.deco; el.append(d); }
-  });
+  document.querySelectorAll('[data-model]').forEach(dress);
 }

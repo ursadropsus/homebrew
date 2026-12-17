@@ -74,6 +74,8 @@ export function define(spec) {
   registry.set(p.id, p);
   return p;
 }
+// a removed device's params leave the registry (their ids may be reused later)
+export const undefine = id => registry.delete(id);
 export const getParam = id => registry.get(id);
 export const allParams = () => [...registry.values()];
 export const snapshot = () => Object.fromEntries(allParams().map(p => [p.id, p.value]));

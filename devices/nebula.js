@@ -66,7 +66,7 @@ export class Nebula extends Device {
     this.verbG = gain(0);
     this.verbOut.connect(this.verbG).connect(out);
 
-    this.shifter = new AudioWorkletNode(ac, 'hb-shifter', { outputChannelCount: [2] });
+    this.shifter = this.track(new AudioWorkletNode(ac, 'hb-shifter', { outputChannelCount: [2] }));
     const clip = ac.createWaveShaper();
     clip.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(((i / 1024) * 2 - 1) * 2) / Math.tanh(2));
     this.shimG = gain(0);
@@ -82,6 +82,8 @@ export class Nebula extends Device {
     dlp.connect(this.dlyG).connect(out);
     this.dlyG.connect(gain(0.5)).connect(this.verbIn); // echoes bloom into the reverb
 
+    // aux use (on a send bus): wet only, no dry through
+    this.wetOnly = !!opts.wetOnly;
     let decayTimer;
     this.unsubs.push(p.decay.on(() => { clearTimeout(decayTimer); decayTimer = setTimeout(() => this.setDecay(p.decay.value), 250); }));
     this.watch([p.reverb, p.shimmer, p.echo, p.time]);
@@ -102,7 +104,7 @@ export class Nebula extends Device {
   apply() {
     const { p } = this, r = p.reverb.value;
     this.to(this.verbG.gain, r * 1.4, 0.1);
-    this.to(this.dry.gain, 1 - r * 0.6, 0.1);
+    this.to(this.dry.gain, this.wetOnly ? 0 : 1 - r * 0.6, 0.1);
     this.to(this.shimG.gain, p.shimmer.value * 0.62, 0.15);
     this.to(this.dlyG.gain, p.echo.value, 0.1);
     // slow time constant: moving the time knob bends the echoes like tape

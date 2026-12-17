@@ -25,6 +25,10 @@ export class Puff extends Device {
     this.lfoG = this.gain(0);
     this.lfo.connect(this.lfoG).connect(this.filt.frequency);
     this.lfo.start();
+    this.track(this.lfo);
+    this.analyser = this.ac.createAnalyser(); // for its screen (in a rack of many)
+    this.analyser.fftSize = 2048;
+    this.filt.connect(this.analyser);
     this.ins.in = { kind: 'audio', node: this.bus };
     this.outs.out = { kind: 'audio', node: this.filt };
     this.ins.cutoff = { kind: 'cv', node: this.filt.frequency };

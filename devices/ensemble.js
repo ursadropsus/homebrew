@@ -31,8 +31,8 @@ export class Ensemble extends Device {
       const pan = ac.createStereoPanner();
       pan.pan.value = panPos;
       const ph = (k * 2 * Math.PI) / 3;
-      phasedSine(ac, 0.55, ph).connect(this.gain(0.0035)).connect(d.delayTime);
-      phasedSine(ac, 6.3, ph).connect(this.gain(0.00035)).connect(d.delayTime);
+      this.track(phasedSine(ac, 0.55, ph)).connect(this.gain(0.0035)).connect(d.delayTime);
+      this.track(phasedSine(ac, 6.3, ph)).connect(this.gain(0.00035)).connect(d.delayTime);
       this.post.connect(d).connect(pan).connect(this.ensWet);
     });
     this.ensWet.connect(out);

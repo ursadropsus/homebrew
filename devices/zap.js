@@ -29,5 +29,6 @@ export class Zap extends Device {
     const { p } = this;
     this.slot.update(p.on.value, p.type.option, p.mix.value, p.motion.value, p.tone.value);
   }
+  dispose() { super.dispose(); this.slot.update(0, null, 0, 0, 0); }
   tick(now) { this.slot.control(now); }
 }

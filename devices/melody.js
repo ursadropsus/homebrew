@@ -16,6 +16,20 @@ export const SCALES = {
   'major': [0, 2, 4, 5, 7, 9, 11],
 };
 
+// the lead's key, from the host's key centre (home, Hz) and the lead's params: works
+// before any audio exists (panels label their ribbons at load)
+export function keyOf(home, p) {
+  const root = home * 2 ** p.oct.value, scale = SCALES[p.scale.option];
+  return {
+    root, scale,
+    degreeHz(d) {
+      const s = scale || SCALES['minor pent'], n = s.length, o = Math.floor(d / n);
+      return root * 2 ** ((s[((d % n) + n) % n] + 12 * o) / 12);
+    },
+    semiHz: semi => root * 2 ** (semi / 12),
+  };
+}
+
 export class Melody extends Device {
   static type = 'melody';
   static family = 'instrument';
@@ -46,6 +60,7 @@ export class Melody extends Device {
     this.vibG = this.gain(0); // patches wire this into their oscillators' detune
     this.vib.connect(this.vibG);
     this.vib.start();
+    this.track(this.vib);
     this.patch = null;
     this.patchName = null;
     this.outs.out = { kind: 'audio', node: this.leadLvl };
@@ -62,13 +77,10 @@ export class Melody extends Device {
 
   // ---- key ----
   // root follows the host's key centre (130–260 Hz), shifted by the octave knob
-  root() { return this.host.home() * 2 ** this.p.oct.value; }
+  root() { return keyOf(this.host.home(), this.p).root; }
   scale() { return SCALES[this.p.scale.option]; }
-  degreeHz(d) {
-    const s = this.scale(), n = s.length, o = Math.floor(d / n);
-    return this.root() * 2 ** ((s[((d % n) + n) % n] + 12 * o) / 12);
-  }
-  semiHz(semi) { return this.root() * 2 ** (semi / 12); }
+  degreeHz(d) { return keyOf(this.host.home(), this.p).degreeHz(d); }
+  semiHz(semi) { return keyOf(this.host.home(), this.p).semiHz(semi); }
 
   // ---- notes ----
   noteOn(id, hz) {
@@ -111,5 +123,6 @@ export class Melody extends Device {
     const top = this.held.at(-1);
     if (this.gate && top) this.patch.play(top.hz, false, { glide: 0, attack: p.attack.value });
   }
+  dispose() { this.allNotesOff(); super.dispose(); const old = this.patch; setTimeout(() => old?.dispose(), 3000); }
   vibrato(amount) { this.vibG.gain.setTargetAtTime(amount * 40, this.ac.currentTime, 0.12); }
 }

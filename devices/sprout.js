@@ -29,5 +29,6 @@ export class Sprout extends Device {
     const { p } = this;
     this.layer.update(p.on.value, p.tex.option, p.level.value, p.motion.value, p.tone.value);
   }
+  dispose() { super.dispose(); this.layer.update(0, null, 0, 0, 0); }
   tick(now, horizon) { this.layer.tick(now, horizon); }
 }

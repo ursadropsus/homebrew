@@ -24,8 +24,11 @@ export class VoiceShape extends Device {
 export class Blip extends Device {
   static type = 'blip';
   static family = 'voice';
-  static params({ n = 1, on = 1, hz = 55, level = 0.7, wave = 2 } = {}) {
+  // ownShape: this voice carries its own spread/drift/width (a lone voice in a rack);
+  // otherwise opts.shape hands in a VoiceShape shared by a bank
+  static params({ n = 1, on = 1, hz = 55, level = 0.7, wave = 2, ownShape = false } = {}) {
     return [
+      ...(ownShape ? VoiceShape.params() : []),
       { id: 'on', label: `voice ${n}`, options: ['off', 'on'], default: on },
       // 4 octaves: one arrow/wheel step = 1 semitone, Shift = 1 cent
       { id: 'pitch', label: `pitch ${n}`, min: 30, max: 480, curve: 'log', default: hz,
@@ -41,12 +44,13 @@ export class Blip extends Device {
     super(host, p, opts);
     const ac = this.ac;
     this.index = opts.index ?? 0;
-    this.shape = opts.shape;
+    this.shape = opts.shape ?? p;
     this.g = this.gain(0);
     this.oscs = [0, 1, 2, 3].map(() => {
       const o = ac.createOscillator(), pan = ac.createStereoPanner();
       o.connect(pan).connect(this.g);
       o.start();
+      this.track(o);
       return { o, pan };
     });
     this.meter = ac.createAnalyser(); // for the voice card's creature and LED ladder
@@ -54,7 +58,7 @@ export class Blip extends Device {
     this.g.connect(this.meter);
     this.dr = [0, 0, 0, 0];
     this.outs.out = { kind: 'audio', node: this.g };
-    this.watch([...Object.values(p), this.shape.width]);
+    this.watch([...new Set([...Object.values(p), this.shape.width])]);
     this.driftTimer = setInterval(() => this.driftTick(), 120);
   }
 

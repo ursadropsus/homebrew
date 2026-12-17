@@ -1,0 +1,244 @@
+// Studio host: a rack of device instances you can add and remove, mixed on channel strips.
+// No DOM. Params are declared as soon as a device is added (its panel needs them);
+// audio nodes are built on the first start, and for later additions straight away.
+//
+//  routing (automatic, Reason-style):
+//    channel: sources → fx … → strip ─┬→ master
+//                                     └ send → space bus → space fx … → master
+//    master (PIP-OUT): volume → send → master fx … → return → tilt → comp → speakers
+import { define, undefine } from '../../kit/params.js';
+import { declare, fullId, Graph, RACK_FORMAT } from '../../kit/device.js';
+import { createRecorder } from '../../kit/recorder.js';
+import { Blip } from '../../devices/blip.js';
+import { Puff } from '../../devices/puff.js';
+import { Air } from '../../devices/air.js';
+import { Ensemble } from '../../devices/ensemble.js';
+import { Nebula } from '../../devices/nebula.js';
+import { PipOut } from '../../devices/pipout.js';
+import { Melody, SCALES } from '../../devices/melody.js';
+import { Sprout } from '../../devices/sprout.js';
+import { Zap } from '../../devices/zap.js';
+import { Channel, Bus } from '../../devices/mixer.js';
+
+export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap };
+const SOURCE_FAMILIES = ['voice', 'instrument'];
+export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
+// new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
+const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
+const DEFAULT_OPTS = {
+  blip: n => { const [hz, level, wave] = VOICE_START[(n - 1) % 4]; return { ownShape: true, on: 1, hz, level, wave }; },
+};
+
+export class Studio extends EventTarget {
+  constructor() {
+    super();
+    this.ac = null;
+    this.running = false;
+    this.inst = new Map();      // id → { id, type, prefix, n, opts, p, dev, x, y }
+    this.channels = [];         // [{ id, sources: [ids], fx: [ids], p, dev }]
+    this.spaceFx = [];          // ids on the space (send) bus
+    this.masterFx = [];         // ids in the master insert
+    this.counts = {};
+    this.keyHz = define({ id: 'key', label: 'key', min: 30, max: 480, curve: 'log', default: 55, coarse: 1 / 48, fine: 1 / 4800,
+      fmt: hz => fmt0(hz), detail() { return fmt0(this.value); } });
+    this.master = { id: 'master', p: declare(PipOut, 'master') };
+    this.keyHz.on(() => this.dispatchEvent(new Event('key')));
+  }
+
+  // ---------- key (host service) ----------
+  home() { let r = this.keyHz.value; while (r < 130) r *= 2; while (r >= 260) r /= 2; return r; }
+  textureScale() {
+    const lead = [...this.inst.values()].find(i => i.type === 'melody');
+    return (lead && SCALES[lead.p.scale.option]) || SCALES['minor pent'];
+  }
+  textureHz(d, oct = 0) {
+    const s = this.textureScale(), n = s.length, o = Math.floor(d / n);
+    return this.home() * 2 ** (oct + (s[((d % n) + n) % n] + 12 * o) / 12);
+  }
+  onKey(fn) { this.addEventListener('key', fn); return () => this.removeEventListener('key', fn); }
+
+  // ---------- devices ----------
+  nextN(type) { return (this.counts[type] = (this.counts[type] || 0) + 1); }
+  // add a device. where: { channel } puts an effect on that channel; { bus: 'space' | 'master' }
+  add(type, { id, n, opts, params, where, x, y } = {}) {
+    const cls = TYPES[type];
+    n ??= this.nextN(type);
+    if (n > (this.counts[type] || 0)) this.counts[type] = n;
+    id ??= `${type}${n}`;
+    while (this.inst.has(id)) id = `${type}${(n = this.nextN(type))}`;
+    opts = { ...DEFAULT_OPTS[type]?.(n), ...(type === 'nebula' && where?.bus === 'space' ? { wetOnly: true } : {}), ...opts, n, index: n - 1 };
+    const inst = { id, type, prefix: id, n, opts, p: declare(cls, id, opts), dev: null, x, y, unsubs: [] };
+    if (params) for (const [k, v] of Object.entries(params)) inst.p[k]?.set(v, 'restore');
+    this.inst.set(id, inst);
+    if (isSource(type)) {
+      const ch = where?.channel && this.channels.find(c => c.id === where.channel);
+      if (ch) ch.sources.push(id);
+      else this.addChannel([id]);
+    } else if (where?.bus === 'space') this.spaceFx.push(id);
+    else if (where?.bus === 'master') this.masterFx.push(id);
+    else {
+      const ch = this.channels.find(c => c.id === where?.channel) ?? this.channels.at(-1);
+      if (ch) ch.fx.push(id); else this.masterFx.push(id);
+    }
+    if (this.ac) this.build(inst);
+    this.rewire();
+    this.changed();
+    return inst;
+  }
+  addChannel(sources, { id, params } = {}) {
+    id ??= `ch${this.nextN('ch')}`;
+    const ch = { id, sources, fx: [], p: declare(Channel, id), dev: null };
+    if (params) for (const [k, v] of Object.entries(params)) ch.p[k]?.set(v, 'restore');
+    this.channels.push(ch);
+    if (this.ac) ch.dev = this.make(Channel, ch);
+    return ch;
+  }
+  remove(id) {
+    const inst = this.inst.get(id);
+    if (!inst) return;
+    this.inst.delete(id);
+    for (const list of [this.spaceFx, this.masterFx, ...this.channels.flatMap(c => [c.sources, c.fx])]) {
+      const i = list.indexOf(id);
+      if (i >= 0) list.splice(i, 1);
+    }
+    // a channel with no sources left goes too, with its effects
+    for (const ch of this.channels.filter(c => !c.sources.length)) {
+      this.channels.splice(this.channels.indexOf(ch), 1);
+      ch.fx.forEach(f => this.remove(f));
+      this.retire(ch);
+    }
+    this.rewire();
+    this.retire(inst);
+    this.changed();
+  }
+  // unplug first (cables fade out), then free the nodes and the params
+  retire(obj) {
+    obj.unsubs?.forEach(u => u());
+    obj.level?.stop?.();
+    const dev = obj.dev;
+    setTimeout(() => dev?.dispose(), 120);
+    Object.values(obj.p).forEach(p => undefine(p.id));
+  }
+  // move an effect to another place: { channel, index } or { bus, index }
+  moveFx(id, where) {
+    for (const list of [this.spaceFx, this.masterFx, ...this.channels.map(c => c.fx)]) {
+      const i = list.indexOf(id);
+      if (i >= 0) list.splice(i, 1);
+    }
+    const list = where.bus === 'space' ? this.spaceFx : where.bus === 'master' ? this.masterFx : this.channels.find(c => c.id === where.channel).fx;
+    list.splice(where.index ?? list.length, 0, id);
+    this.rewire();
+    this.changed();
+  }
+  channelOf(id) { return this.channels.find(c => c.sources.includes(id) || c.fx.includes(id)); }
+
+  // ---------- audio ----------
+  make(cls, obj) {
+    const dev = new cls(this, obj.p, obj.opts || {});
+    Object.assign(dev, { id: obj.id });
+    return dev;
+  }
+  build(inst) { inst.dev = this.make(TYPES[inst.type], inst); if (inst.dev.ready) inst.dev.ready(); }
+
+  async init() {
+    const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
+    await Promise.all(['shifter', 'crusher'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    this.graph = new Graph(ac);
+    this.master.dev = this.make(PipOut, this.master);
+    this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
+    for (const ch of this.channels) ch.dev = this.make(Channel, ch);
+    for (const inst of this.inst.values()) this.build(inst);
+    this.analyser = this.master.dev.analyser;
+    this.meters = this.master.dev.meters;
+    this.recorder = await createRecorder(ac, this.master.dev.comp);
+    this.rewire();
+    setInterval(() => {
+      const now = this.ac.currentTime;
+      for (const i of this.inst.values()) i.dev?.tick?.(now, now + 0.15);
+    }, 50);
+  }
+  async start() {
+    this._init ??= this.init();
+    await this._init;
+    await this.ac.resume();
+    this.running = true;
+    this.master.dev.apply();
+  }
+  stop() {
+    this.running = false;
+    for (const i of this.inst.values()) i.dev?.allNotesOff?.();
+    this.master.dev?.apply();
+    setTimeout(() => !this.running && !this.recorder?.recording && this.ac.suspend(), 600);
+  }
+
+  // the cables the current layout needs: [fromObj, out, toObj, in]
+  wanted() {
+    const D = id => this.inst.get(id)?.dev, out = [], chain = (from, ids, to, inName = 'in') => {
+      let prev = from;
+      for (const id of ids) { const d = D(id); if (!d) continue; out.push([prev[0], prev[1], d, 'in']); prev = [d, 'out']; }
+      out.push([prev[0], prev[1], to, inName]);
+    };
+    const M = this.master.dev, S = this.space.dev;
+    for (const ch of this.channels) {
+      if (!ch.dev) continue;
+      const fx = ch.fx.map(D).filter(Boolean), head = fx[0] ?? ch.dev;
+      for (const s of ch.sources) if (D(s)) out.push([D(s), 'out', head, 'in']);
+      for (let i = 0; i < fx.length; i++) out.push([fx[i], 'out', fx[i + 1] ?? ch.dev, 'in']);
+      out.push([ch.dev, 'out', M, 'in']);
+      out.push([ch.dev, 'send', S, 'in']);
+    }
+    chain([S, 'out'], this.spaceFx, M);
+    if (this.masterFx.some(D)) chain([M, 'send'], this.masterFx, M, 'return');
+    return out;
+  }
+  rewire() {
+    if (!this.graph) return;
+    const key = c => `${c[0].id}.${c[1]}>${c[2].id}.${c[3]}`;
+    const want = new Map(this.wanted().map(c => [key(c), c]));
+    for (const c of [...this.graph.cables]) {
+      const k = `${c.from.id}.${c.outName}>${c.to.id}.${c.inName}`;
+      if (!want.has(k)) this.graph.disconnect(c); else want.delete(k);
+    }
+    for (const [a, o, b, i] of want.values()) this.graph.connect(a, o, b, i);
+  }
+
+  // ---------- saves (rack doc v2) ----------
+  changed() { this.dispatchEvent(new Event('change')); }
+  doc() {
+    const vals = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.value]));
+    return {
+      format: RACK_FORMAT, version: 2, instrument: 'studio',
+      devices: [...this.inst.values()].map(i => ({ id: i.id, type: i.type, prefix: i.prefix, n: i.n, opts: plain(i.opts), params: vals(i.p), x: i.x, y: i.y })),
+      channels: this.channels.map(c => ({ id: c.id, sources: c.sources, fx: c.fx, params: vals(c.p) })),
+      spaceFx: this.spaceFx, masterFx: this.masterFx,
+      master: vals(this.master.p),
+      panel: { key: this.keyHz.value },
+    };
+  }
+  clear() {
+    for (const id of [...this.inst.keys()]) this.remove(id);
+    this.counts = {};
+  }
+  load(doc) {
+    this.clear();
+    const chans = new Map(), placed = new Set();
+    for (const c of doc.channels || []) chans.set(c.id, this.addChannel([], { id: c.id, params: c.params }));
+    for (const [id, c] of chans) {
+      const src = doc.channels.find(x => x.id === id);
+      for (const s of src.sources) { const d = doc.devices.find(x => x.id === s); if (d) { this.add(d.type, { ...d, where: { channel: id } }); placed.add(s); } }
+      for (const f of src.fx) { const d = doc.devices.find(x => x.id === f); if (d) { this.add(d.type, { ...d, where: { channel: id } }); placed.add(f); } }
+    }
+    for (const [bus, ids] of [['space', doc.spaceFx || []], ['master', doc.masterFx || []]])
+      for (const f of ids) { const d = doc.devices.find(x => x.id === f); if (d) { this.add(d.type, { ...d, where: { bus } }); placed.add(f); } }
+    for (const d of doc.devices) if (!placed.has(d.id)) this.add(d.type, d);
+    for (const [k, v] of Object.entries(doc.master || {})) this.master.p[k]?.set(v, 'restore');
+    if (doc.panel?.key) this.keyHz.set(doc.panel.key, 'restore');
+    for (const c of doc.channels || []) { const n = +c.id.slice(2); if (n > (this.counts.ch || 0)) this.counts.ch = n; }
+    this.changed();
+  }
+}
+
+const plain = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'shape' ? undefined : v)));
+const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const fmt0 = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NOTE[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
+export { fullId };

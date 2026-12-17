@@ -14,7 +14,7 @@ function loop(now) {
 
 class Screen extends HTMLElement {
   connectedCallback() {
-    if (this.cv) return;
+    if (this.cv) { screens.add(this); return; }
     this.innerHTML = '<canvas></canvas>';
     this.cv = this.firstElementChild;
     this.cx = this.cv.getContext('2d');
@@ -27,6 +27,7 @@ class Screen extends HTMLElement {
     screens.add(this);
     if (!running) { running = true; requestAnimationFrame(loop); }
   }
+  disconnectedCallback() { screens.delete(this); }
   size() {
     const w = this.offsetWidth, h = this.offsetHeight, px = +this.getAttribute('px') || 0;
     const dpr = Math.min(2, devicePixelRatio || 1);

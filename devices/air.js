@@ -20,10 +20,12 @@ export class Air extends Device {
     noise.buffer = noiseBuffer(ac, 8);
     noise.loop = true;
     noise.start();
+    this.track(noise);
     const swell = this.gain(0.65), swellLfo = ac.createOscillator(), swellD = this.gain(0.35);
     swellLfo.frequency.value = 0.09;
     swellLfo.connect(swellD).connect(swell.gain);
     swellLfo.start();
+    this.track(swellLfo);
     this.airG = this.gain(0);
     noise.connect(this.biquad('highpass', 3200)).connect(this.biquad('lowpass', 11000)).connect(swell).connect(this.airG);
     this.outs.out = { kind: 'audio', node: this.airG };
