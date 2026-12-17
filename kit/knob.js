@@ -42,13 +42,14 @@ class Knob extends HTMLElement {
     this.innerHTML = `
       <div class="knob" tabindex="0" role="slider" aria-label="${p.label}">
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-          ${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/><path class="fill"/>
+          ${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/><path class="glow"/><path class="fill"/>
         </svg>
         <div class="cap"><div class="rot"><span class="ind"></span></div></div>
       </div>
       <div class="lbl">${p.label}</div><div class="val"></div>`;
     this.el = this.firstElementChild;
     this.fill = this.querySelector('.fill');
+    this.glow = this.querySelector('.glow');
     this.rot = this.querySelector('.rot');
     this.valEl = this.querySelector('.val');
     this.el.setAttribute('aria-valuemin', p.min);
@@ -61,7 +62,9 @@ class Knob extends HTMLElement {
   render() {
     const p = this.p, a = A0 + SWEEP * p.norm;
     this.rot.style.transform = `rotate(${a}deg)`;
-    this.fill.setAttribute('d', p.bipolar ? arc(0, a, R_ARC) : arc(A0, a, R_ARC));
+    const d = p.bipolar ? arc(0, a, R_ARC) : arc(A0, a, R_ARC);
+    this.fill.setAttribute('d', d);
+    this.glow.setAttribute('d', d);
     this.valEl.textContent = p.format();
     this.el.setAttribute('aria-valuenow', p.value);
     this.el.setAttribute('aria-valuetext', p.format());

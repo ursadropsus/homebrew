@@ -294,7 +294,11 @@ export function mountToys(engine, levels) {
   const sections = [...document.querySelectorAll('.rack .section')], outBuf = new Float32Array(256);
   const last = new Map();
   let outLvl = 0;
-  const pulse = () => {
+  let lastPulse = 0;
+  const pulse = now => {
+    requestAnimationFrame(pulse);
+    if (now - lastPulse < 50) return;
+    lastPulse = now;
     if (engine.running && engine.meters) {
       engine.meters[0].getFloatTimeDomainData(outBuf);
       let s = 0;
@@ -308,7 +312,6 @@ export function mountToys(engine, levels) {
       const q = Math.round(v * 20) / 20;
       if (last.get(el) !== q) { last.set(el, q); el.style.setProperty('--pulse', q); }
     }
-    requestAnimationFrame(pulse);
   };
   requestAnimationFrame(pulse);
   [0, 1, 2, 3].forEach(i => {

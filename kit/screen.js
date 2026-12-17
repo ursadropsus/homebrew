@@ -21,6 +21,9 @@ class Screen extends HTMLElement {
     this.paint = this.paint || null;
     new ResizeObserver(() => this.size()).observe(this);
     this.size();
+    // don't draw while scrolled out of view
+    this.onScreen = true;
+    new IntersectionObserver(([e]) => { this.onScreen = e.isIntersecting; }).observe(this);
     screens.add(this);
     if (!running) { running = true; requestAnimationFrame(loop); }
   }
@@ -58,7 +61,7 @@ class Screen extends HTMLElement {
     };
   }
   frame(now) {
-    if (!this.paint || !this.isConnected) return;
+    if (!this.paint || !this.isConnected || !this.onScreen) return;
     const { cv, cx } = this;
     if (!this.lo) {
       cx.clearRect(0, 0, cv.width, cv.height);

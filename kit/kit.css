@@ -296,15 +296,17 @@ hb-screen[led="crt"]::after { background:
     radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0, 0, 0, .6) 100%); border-radius: 14px; }
 .powered :is(hb-screen, hb-display) {
   filter: none;
-  box-shadow: var(--bezel), 0 0 calc(18px + var(--pulse, 0) * 22px) 6px color-mix(in oklab, var(--glow, #ff8fc7), transparent calc(62% - var(--pulse, 0) * 25%));
+  box-shadow: var(--bezel), 0 0 22px 6px color-mix(in oklab, var(--glow, #ff8fc7), transparent 60%);
   animation: hb-boot .5s steps(4) 1;
 }
 @keyframes hb-boot { 0% { filter: brightness(2.2); } 25% { filter: brightness(.3); } 50% { filter: brightness(1.6); } 100% { filter: none; } }
 
 /* knob value arcs are LED rings in the device's colour */
 .rack hb-knob { --acc: var(--glow, var(--orange)); }
-.rack hb-knob .fill { transition: filter .5s, opacity .5s; opacity: .55; }
-.powered .rack hb-knob .fill { opacity: 1; filter: drop-shadow(0 0 2.5px var(--acc)) drop-shadow(0 0 5px var(--acc)); }
+.rack hb-knob .fill { transition: opacity .5s; opacity: .55; }
+.powered .rack hb-knob .fill { opacity: 1; }
+hb-knob .glow { fill: none; stroke: var(--acc); stroke-width: 9; stroke-linecap: round; opacity: 0; transition: opacity .5s; }
+.powered .rack hb-knob .glow { opacity: .28; }
 
 /* readouts: little LCD windows */
 .rack hb-knob .val {
@@ -357,6 +359,7 @@ hb-screen[led="crt"]::after { background:
   background: conic-gradient(from 20deg, #f4f4f0, #9c9c98, #ecece8, #85857f, #f4f4f0, #a4a49f, #e6e6e1, #8a8a85, #f4f4f0);
   box-shadow: 0 2px 3px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(0, 0, 0, .22), inset 0 1px 1px rgba(255, 255, 255, .8);
 }
+.rack hb-knob .rot { will-change: transform; }
 .rack hb-knob .rot::before {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
   background: repeating-conic-gradient(rgba(0, 0, 0, .17) 0 3deg, rgba(255, 255, 255, .1) 3deg 4deg, transparent 4deg 8deg);
@@ -374,20 +377,20 @@ hb-screen[led="crt"]::after { background:
 .panel.rack::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5;
   background:
-    radial-gradient(ellipse 70% 45% at 22% -5%, rgba(255, 255, 255, .16), transparent 70%),
-    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0, 0, 0, .28) 100%);
-  mix-blend-mode: soft-light;
+    radial-gradient(ellipse 70% 45% at 22% -5%, rgba(255, 255, 255, .07), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0, 0, 0, .16) 100%);
 }
 .powered .panel.rack::before {
   background:
-    radial-gradient(ellipse 70% 45% at 22% -5%, rgba(255, 255, 255, .16), transparent 70%),
-    radial-gradient(ellipse at 50% 50%, transparent 65%, rgba(0, 0, 0, .2) 100%);
+    radial-gradient(ellipse 70% 45% at 22% -5%, rgba(255, 255, 255, .07), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 65%, rgba(0, 0, 0, .12) 100%);
 }
 
-/* sound-reactive light: --pulse (0..1) is set per module from its own level */
+/* sound-reactive light: --pulse (0..1) per module drives only the opacity of a fixed glow */
+.rack .section::after { will-change: opacity; }
 .powered .rack .section:not(:has([data-toggle][aria-pressed="false"]))::after {
-  box-shadow: 0 0 calc(8px + var(--pulse, 0) * 20px) var(--glow, #fff),
-              inset 0 0 calc(8px + var(--pulse, 0) * 14px) color-mix(in oklab, var(--glow, #fff), transparent 55%);
+  box-shadow: 0 0 22px var(--glow, #fff), inset 0 0 16px color-mix(in oklab, var(--glow, #fff), transparent 55%);
+  opacity: calc(.55 + var(--pulse, 0) * .45); transition: opacity .12s linear, border-color .6s;
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
