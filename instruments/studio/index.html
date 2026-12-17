@@ -27,10 +27,7 @@
   <div class="case rack" id="case"></div>
 </main>
 
-<section class="quest" id="quest" aria-live="polite" hidden>
-  <button class="fold" id="questfold" title="fold the card away (click again to unfold)" aria-expanded="true">–</button>
-  <div class="body" id="questbody"></div>
-</section>
+
 
 <div class="overlay" id="log" hidden>
   <div class="card catalogue" role="dialog" aria-label="phenomena catalogue">
@@ -40,7 +37,13 @@
   </div>
 </div>
 
+<div class="side">
+<section class="quest" id="quest" aria-live="polite" hidden>
+  <button class="fold" id="questfold" title="fold the card away (click again to unfold)" aria-expanded="true">–</button>
+  <div class="body" id="questbody"></div>
+</section>
 <aside class="mixer rack" id="mixer" aria-label="mixer"></aside>
+</div>
 
 <script type="module" src="main.js"></script>
 </body>

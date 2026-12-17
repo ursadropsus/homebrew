@@ -170,32 +170,6 @@ body.studio {
 
 [hidden] { display: none !important; }
 
-/* ---------- the objective card: floating mid-right over the rack ---------- */
-.quest {
-  position: fixed; right: 500px; top: 50%; transform: translateY(-50%); z-index: 70; width: 290px;
-  padding: 16px 18px 14px; border-radius: 14px; color: #1a1a22;
-  background: linear-gradient(180deg, #fffdf6, #f1ebdd); border-left: 8px solid #ffd23f;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .5) inset, 0 0 50px rgba(255, 210, 63, .18);
-}
-.quest.show { animation: hb-quest .55s cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes hb-quest { from { transform: translate(30px, -50%); opacity: 0; } }
-.quest .kicker { display: block; font: 700 9px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #8a8579; }
-.quest b { display: block; font: 800 19px/1.15 var(--sans); margin: 4px 0 6px; }
-.quest p { margin: 0; font: 500 12.5px/1.5 var(--sans); color: #3a3a37; }
-.gets { display: inline-block; padding: 3px 7px; border-radius: 5px; font: 800 9px var(--mono); letter-spacing: .1em; background: #1a1a22; color: #ffd23f; }
-.quest .gets { margin-top: 10px; }
-.quest .pips { display: flex; gap: 4px; margin-top: 12px; }
-.quest .pips i { flex: 1; height: 4px; border-radius: 2px; background: #ddd6c6; }
-.quest .pips i.done { background: #3fd28b; }
-.quest .pips i.now { background: #ffd23f; }
-.quest .fold {
-  position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border: 0; border-radius: 6px;
-  background: #e9e3d4; color: #6a6559; font: 800 13px var(--mono); cursor: pointer;
-}
-.quest.folded { width: auto; padding: 0; background: none; border: 0; box-shadow: none; }
-.quest.folded .body { display: none; }
-.quest.folded .fold { position: static; width: 34px; height: 34px; border-radius: 50%; background: #ffd23f; color: #1a1a22; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
-
 /* the beacon: a ring on whatever the objective is about */
 .beacon { outline: 3px solid #ffd23f; outline-offset: 5px; border-radius: 14px; animation: hb-beacon 1.1s ease-in-out infinite alternate; position: relative; z-index: 5; }
 hb-knob.beacon { border-radius: 50% / 40%; }
@@ -228,41 +202,11 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 
 @media (prefers-reduced-motion: reduce) {
   .beacon { animation: none; outline-color: #ffd23f; }
-  .quest.show, .dev.arriving { animation: none; }
+  .dev.arriving { animation: none; }
 }
-
-/* the sensor: warmer/colder, then a hold timer */
-.quest .sense { margin-top: 10px; }
-.quest .sense .word { display: block; font: 700 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #6a6559; margin-bottom: 4px; }
-.quest .sense .bar { position: relative; height: 8px; border-radius: 4px; background: #e3dccb; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .15); }
-.quest .sense .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; transition: width .2s linear; }
-.quest .sense #sensebar { background: linear-gradient(90deg, #6fb7ff, #ffd23f 60%, #ff7a3d); }
-.quest .sense #sensehold { background: #3fd28b; }
-.quest.hot { border-left-color: #3fd28b; }
-.quest.hot .sense .word { color: #1f8a57; }
-
-/* the card in its discovery state */
-.quest.news { border-left-color: var(--c, #ffd23f); box-shadow: 0 14px 40px rgba(0, 0, 0, .6), 0 0 60px color-mix(in oklab, var(--c, #ffd23f), transparent 55%); }
-.quest b .jp { font-size: 11px; margin-left: 4px; }
-.quest .next { margin-top: 12px; display: flex; margin-left: auto; padding: 6px 12px; font: 800 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-.quest.folded .fold { width: auto; height: 30px; padding: 0 12px; border-radius: 15px; font: 800 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 
 /* the big way back to the start */
 .bar .restart { white-space: nowrap; background: linear-gradient(180deg, #ffe27a, #ffcc2e); color: #1a1a22; font-weight: 800; padding: 0 16px; box-shadow: 0 3px 0 #b08a12, 0 0 18px rgba(255, 210, 63, .35); }
-
-/* the helper: what was just done, a live checklist, a hold countdown */
-.quest .donenote { margin: -2px 0 10px; padding: 6px 9px; border-radius: 7px; background: #dff5e8; color: #1f6b45; font: 700 11.5px/1.35 var(--sans); }
-.quest .checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; }
-.quest .checks li { position: relative; padding-left: 20px; font: 600 12px/1.4 var(--sans); color: #3a3a37; }
-.quest .checks li::before { position: absolute; left: 0; top: 0; width: 15px; text-align: center; font-weight: 900; }
-.quest .checks li.todo::before { content: "○"; color: #b0a990; }
-.quest .checks li.ok { color: #1f8a57; }
-.quest .checks li.ok::before { content: "✓"; color: #1f8a57; }
-.quest .checks li.info::before { content: "→"; color: #c99a00; }
-.quest .hold { margin-top: 8px; font: 700 11px var(--mono); letter-spacing: .04em; color: #6a6559; }
-.quest.hot .hold { color: #1f8a57; }
-.quest .hold .bar { margin-top: 4px; height: 6px; border-radius: 3px; background: #e3dccb; overflow: hidden; }
-.quest .hold .bar i { display: block; height: 100%; background: #3fd28b; transition: width .2s linear; }
 
 /* =====================================================================================
    Devices, not UI: studio parts (the shared layer is `.hw` in kit/kit.css):
@@ -292,52 +236,6 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .studio .browser .crate b { font: 600 10px var(--sans); letter-spacing: .16em; text-transform: uppercase; }
 .studio .browser .hint { font: 500 10px/1.5 var(--sans); letter-spacing: .06em; }
 
-/* ---------- the helper: a receipt fed from a little printer ---------- */
-.studio .quest {
-  width: 300px; padding: 0; background: none; border: 0; box-shadow: none; color: #23211d;
-  transform: translateY(-50%) rotate(-.6deg);
-}
-/* the printer: a dark slot the paper hangs out of */
-.studio .quest::before {
-  content: ""; display: block; height: 18px; margin: 0 -10px; border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(#3a3944, #24232b); box-shadow: 0 4px 10px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .12);
-  position: relative; z-index: 2;
-}
-.studio .quest .body {
-  position: relative; margin-top: -6px; padding: 16px 18px 22px;
-  background: #f6f3ea linear-gradient(rgba(0, 0, 0, .035) 1px, transparent 1px) 0 0 / 100% 22px;
-  font: 500 12px/1.5 var(--mono); box-shadow: 0 12px 24px rgba(0, 0, 0, .45);
-  /* torn bottom edge */
-  --tooth: 7px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tooth)), 95% 100%, 90% calc(100% - var(--tooth)), 85% 100%, 80% calc(100% - var(--tooth)), 75% 100%, 70% calc(100% - var(--tooth)), 65% 100%, 60% calc(100% - var(--tooth)), 55% 100%, 50% calc(100% - var(--tooth)), 45% 100%, 40% calc(100% - var(--tooth)), 35% 100%, 30% calc(100% - var(--tooth)), 25% 100%, 20% calc(100% - var(--tooth)), 15% 100%, 10% calc(100% - var(--tooth)), 5% 100%, 0 calc(100% - var(--tooth)));
-}
-.studio .quest.show .body { animation: hb-feed .6s steps(12) both; }
-@keyframes hb-feed { from { clip-path: inset(0 0 100% 0); } }
-.studio .quest b { font: 700 17px/1.2 var(--sans); letter-spacing: .02em; text-transform: uppercase; margin: 6px 0 6px; }
-.studio .quest p { font: 500 12px/1.5 var(--mono); color: #3b3832; }
-.studio .quest .rc-line { display: flex; align-items: baseline; gap: 6px; font: 700 10.5px var(--mono); letter-spacing: .08em; color: #6b665b; margin: 2px 0; }
-.studio .quest .rc-line i { flex: 1; border-bottom: 2px dotted #b9b3a3; transform: translateY(-3px); }
-.studio .quest .rc-line span:last-child { color: #23211d; }
-.studio .quest .donenote { background: none; padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px dashed #b9b3a3; color: #2f7a52; font: 600 11px/1.4 var(--mono); border-radius: 0; }
-.studio .quest .checks li { font: 500 12px/1.45 var(--mono); padding-left: 30px; }
-.studio .quest .checks li::before { width: 26px; text-align: left; font-weight: 700; }
-.studio .quest .checks li.todo::before { content: "[ ]"; color: #8a8579; }
-.studio .quest .checks li.ok::before { content: "[x]"; }
-.studio .quest .checks li.info::before { content: " >"; color: #23211d; }
-.studio .quest .hold { font: 700 11px var(--mono); letter-spacing: .04em; margin: 10px 0 4px; }
-.studio .quest .tear {
-  display: block; margin: 14px 0 0 auto; padding: 4px 0; border: 0; background: none; cursor: pointer;
-  font: 700 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #6b665b; border-bottom: 1px dashed currentColor;
-}
-.studio .quest .tear:hover { color: #23211d; }
-.studio .quest .fold { top: 26px; right: 10px; background: transparent; color: #8a8579; z-index: 3; }
-.studio .quest.hot .body { background-color: #eef7ee; }
-.studio .quest.news .body { box-shadow: 0 12px 24px rgba(0, 0, 0, .45), inset 6px 0 0 var(--c, #ffd23f); }
-.studio .quest.folded { transform: translateY(-50%); }
-.studio .quest.folded::before { width: 120px; margin: 0; }
-.studio .quest.folded .fold { position: absolute; top: 18px; left: 12px; right: auto; height: 24px; background: #f6f3ea; color: #23211d; border-radius: 0 0 4px 4px; font: 700 9px var(--mono); box-shadow: 0 4px 8px rgba(0, 0, 0, .4); }
-@media (prefers-reduced-motion: reduce) { .studio .quest.show .body { animation: none; } }
-
 /* the mixer: one console, a row per channel */
 .studio .mixer .console.section { padding: 40px 14px 10px !important; }
 .studio .mixer .console > h3 { display: block; position: absolute; top: 12px; left: 18px; font: 700 12px var(--sans); letter-spacing: .24em; text-transform: uppercase; }
@@ -351,3 +249,48 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .studio .mixer .console .strip .ctl hb-knob .lbl { display: none; }
 .studio .mixer .console .strip hb-screen.bar { grid-column: 2; }
 .studio .mixer .strip .chip { border-radius: 2px; box-shadow: none; }
+
+/* ---------- the helper: a little printer with its own slot, top of the right-hand column ---------- */
+.side { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.side > .mixer.rack { flex: 1 1 auto; min-height: 0; }
+.quest { flex: 0 0 auto; margin: 4px 14px 14px 8px; color: #23211d; position: relative; z-index: 3; }
+.quest::before {     /* the printer: a dark slot the paper comes out of */
+  content: ""; display: block; height: 18px; border-radius: 6px 6px 3px 3px; position: relative; z-index: 2;
+  background: linear-gradient(#3a3944, #24232b); box-shadow: 0 4px 10px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.quest .body {
+  position: relative; margin: -6px 12px 0; padding: 16px 18px 22px; max-height: 46vh; overflow-y: auto;
+  background: #f6f3ea linear-gradient(rgba(0, 0, 0, .035) 1px, transparent 1px) 0 0 / 100% 22px;
+  font: 500 12px/1.5 var(--mono); box-shadow: 0 12px 24px rgba(0, 0, 0, .45);
+  --tooth: 7px;      /* torn bottom edge */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tooth)), 95% 100%, 90% calc(100% - var(--tooth)), 85% 100%, 80% calc(100% - var(--tooth)), 75% 100%, 70% calc(100% - var(--tooth)), 65% 100%, 60% calc(100% - var(--tooth)), 55% 100%, 50% calc(100% - var(--tooth)), 45% 100%, 40% calc(100% - var(--tooth)), 35% 100%, 30% calc(100% - var(--tooth)), 25% 100%, 20% calc(100% - var(--tooth)), 15% 100%, 10% calc(100% - var(--tooth)), 5% 100%, 0 calc(100% - var(--tooth)));
+}
+.quest.show .body { animation: hb-feed .6s steps(12) both; }
+@keyframes hb-feed { from { clip-path: inset(0 0 100% 0); } }
+.quest b { display: block; font: 700 17px/1.2 var(--sans); letter-spacing: .02em; text-transform: uppercase; margin: 6px 0; }
+.quest p { margin: 0; font: 500 12px/1.5 var(--mono); color: #3b3832; }
+.quest .rc-line { display: flex; align-items: baseline; gap: 6px; font: 700 10.5px var(--mono); letter-spacing: .08em; color: #6b665b; margin: 2px 0; }
+.quest .rc-line i { flex: 1; border-bottom: 2px dotted #b9b3a3; transform: translateY(-3px); }
+.quest .rc-line span:last-child { color: #23211d; }
+.quest .donenote { padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px dashed #b9b3a3; color: #2f7a52; font: 600 11px/1.4 var(--mono); }
+.quest .checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; }
+.quest .checks li { position: relative; padding-left: 30px; font: 500 12px/1.45 var(--mono); color: #3b3832; }
+.quest .checks li::before { position: absolute; left: 0; top: 0; width: 26px; font-weight: 700; }
+.quest .checks li.todo::before { content: "[ ]"; color: #8a8579; }
+.quest .checks li.ok { color: #1f8a57; }
+.quest .checks li.ok::before { content: "[x]"; }
+.quest .checks li.info::before { content: " >"; color: #23211d; }
+.quest .hold { font: 700 11px var(--mono); letter-spacing: .04em; margin: 10px 0 4px; color: #6b665b; }
+.quest.hot .hold { color: #1f8a57; }
+.quest.hot .body { background-color: #eef7ee; }
+.quest.news .body { box-shadow: 0 12px 24px rgba(0, 0, 0, .45), inset 6px 0 0 var(--c, #ffd23f); }
+.quest .tear {
+  display: block; margin: 14px 0 0 auto; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  font: 700 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #6b665b; border-bottom: 1px dashed currentColor;
+}
+.quest .tear:hover { color: #23211d; }
+.quest .fold { position: absolute; top: 22px; right: 18px; z-index: 3; width: 22px; height: 22px; border: 0; border-radius: 4px; background: transparent; color: #8a8579; font: 800 13px var(--mono); cursor: pointer; }
+.quest.folded .body { display: none; }
+.quest.folded .fold { top: 12px; left: 24px; right: auto; width: auto; height: 24px; padding: 0 10px; background: #f6f3ea; color: #23211d; border-radius: 0 0 4px 4px; font: 700 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 4px 8px rgba(0, 0, 0, .4); }
+.quest.folded { margin-bottom: 30px; }
+@media (prefers-reduced-motion: reduce) { .quest.show .body { animation: none; } }

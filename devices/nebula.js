@@ -64,7 +64,9 @@ export class Nebula extends Device {
     });
     this.activeConv = 0;
     this.verbG = gain(0);
-    this.verbOut.connect(this.verbG).connect(out);
+    // ear care: the more shimmer, the more the wet tail is tamed in the highs (see apply)
+    this.verbShelf = biquad('highshelf', 3200);
+    this.verbOut.connect(this.verbShelf).connect(this.verbG).connect(out);
 
     this.shifter = this.track(new AudioWorkletNode(ac, 'hb-shifter', { outputChannelCount: [2] }));
     const clip = ac.createWaveShaper();
@@ -72,7 +74,8 @@ export class Nebula extends Device {
     this.shimG = gain(0);
     const loopDelay = ac.createDelay(0.5); // Web Audio needs a delay in every feedback cycle
     loopDelay.delayTime.value = 0.08;
-    this.verbOut.connect(biquad('highpass', 350)).connect(this.shifter).connect(biquad('lowpass', 7500))
+    this.shimLp = biquad('lowpass', 7500);
+    this.verbOut.connect(biquad('highpass', 350)).connect(this.shifter).connect(this.shimLp)
       .connect(clip).connect(this.shimG).connect(loopDelay).connect(this.verbIn);
 
     this.delay = ac.createDelay(2);
@@ -86,7 +89,7 @@ export class Nebula extends Device {
     this.wetOnly = !!opts.wetOnly;
     let decayTimer;
     this.unsubs.push(p.decay.on(() => { clearTimeout(decayTimer); decayTimer = setTimeout(() => this.setDecay(p.decay.value), 250); }));
-    this.watch([p.reverb, p.shimmer, p.echo, p.time]);
+    this.watch([p.reverb, p.shimmer, p.echo, p.time, p.decay]);
   }
   // call once after construction: renders the first impulse
   ready() { return this.setDecay(this.p.decay.value, true); }
@@ -102,10 +105,15 @@ export class Nebula extends Device {
     this.activeConv = 1 - this.activeConv;
   }
   apply() {
-    const { p } = this, r = p.reverb.value;
-    this.to(this.verbG.gain, r * 1.4, 0.1);
+    const { p } = this, r = p.reverb.value, sh = p.shimmer.value;
+    const long = (p.decay.value - 1.5) / 18.5;   // 0..1
+    // ear care: shimmer stacks octaves, so a high, long halo gets darker and a little quieter
+    // instead of piercing (measured: cathedral settings went +6.6 dB, 81% of energy above 3 kHz)
+    this.to(this.verbG.gain, r * 1.4 * (1 - 0.5 * sh * (0.6 + 0.4 * long)), 0.15);
+    this.to(this.verbShelf.gain, -6 * sh * sh, 0.15);
+    this.to(this.shimLp.frequency, 7500 - 2800 * sh, 0.15);
     this.to(this.dry.gain, this.wetOnly ? 0 : 1 - r * 0.6, 0.1);
-    this.to(this.shimG.gain, p.shimmer.value * 0.62, 0.15);
+    this.to(this.shimG.gain, sh * 0.56, 0.15);
     this.to(this.dlyG.gain, p.echo.value, 0.1);
     // slow time constant: moving the time knob bends the echoes like tape
     this.to(this.delay.delayTime, p.time.value, 0.25);
