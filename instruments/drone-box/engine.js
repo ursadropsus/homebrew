@@ -80,6 +80,10 @@ export class Engine {
     this.fxSlots = [new FxSlot(this, fxA, fxB), new FxSlot(this, fxB, this.tiltLo)];
     this.tiltLo.connect(this.tiltHi).connect(comp).connect(this.analyser).connect(ac.destination);
     this.out = comp;
+    // stereo meter taps (read by the panel's output meter)
+    const split = ac.createChannelSplitter(2);
+    comp.connect(split);
+    this.meters = [0, 1].map(ch => { const a = ac.createAnalyser(); a.fftSize = 1024; split.connect(a, ch); return a; });
 
     // ---- sources → post ----
     this.bus = gain(1);

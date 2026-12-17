@@ -1,7 +1,8 @@
 // DB-4 drone box: wires the panel, computer keyboard, ribbon and memory to the engine.
-import { mountKit, fitPanel, fmt, snapshot, restore, allParams } from '../../kit/kit.js';
+import { mountKit, fitPanel, fmt, snapshot, restore, allParams, createHistory } from '../../kit/kit.js';
 import { P, SCALES, VOLATILE } from './params.js';
 import { Engine } from './engine.js';
+import { mountVisuals } from './visuals.js';
 
 mountKit();
 fitPanel(document.getElementById('panel'), { minScale: 0.8 });
@@ -9,6 +10,21 @@ fitPanel(document.getElementById('panel'), { minScale: 0.8 });
 const $ = id => document.getElementById(id);
 const display = $('display');
 const engine = new Engine();
+
+// ---------- autosave + undo ----------
+// the current sound is saved whenever it settles, and restored on load
+const CURRENT = 'homebrew.dronebox.current';
+try {
+  const saved = JSON.parse(localStorage.getItem(CURRENT));
+  if (saved) { restore(saved); display.show('DB-4', 'session restored', null, 1500); }
+} catch {}
+const history = createHistory({
+  exclude: VOLATILE,
+  onSettle: s => { try { localStorage.setItem(CURRENT, JSON.stringify(s)); } catch {} },
+});
+const resetAll = () => allParams().forEach(p => !VOLATILE.includes(p.id) && p.reset());
+
+mountVisuals(engine);
 
 // ---------- power ----------
 async function setPower(on) {
@@ -44,8 +60,22 @@ function keyHz(code) {
   return i >= 0 ? engine.degreeHz(s.length + i) : null;
 }
 
+const help = $('help');
+const toggleHelp = (show = help.hidden) => { help.hidden = !show; };
+$('helpkey').addEventListener('click', () => toggleHelp());
+help.addEventListener('click', e => { if (e.target === help) toggleHelp(false); });
+
 addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+    e.preventDefault();
+    const redo = e.code === 'KeyY' || e.shiftKey;
+    const ok = redo ? history.redo() : history.undo();
+    display.show(redo ? 'redo' : 'undo', ok ? '✓' : 'nothing to ' + (redo ? 'redo' : 'undo'), null, 900);
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '?') { toggleHelp(); return; }
+  if (!help.hidden) { if (e.code === 'Escape') toggleHelp(false); return; }
   const c = e.code, onButton = e.target.closest?.('button');
   if (c === 'Space') {
     if (onButton) return; // let the focused key do its own thing
@@ -74,29 +104,54 @@ addEventListener('keydown', e => {
   if (!engine.running) return needPower();
   engine.noteOn(c, hz);
   display.show('lead', fmt.note(hz));
+  heldX.set(c, keyX(c));
+  glow();
 });
-addEventListener('keyup', e => engine.running && engine.noteOff(e.code));
-addEventListener('blur', () => engine.ac && engine.held.length && engine.allNotesOff()); // no stuck notes
+addEventListener('keyup', e => {
+  if (engine.running) engine.noteOff(e.code);
+  if (heldX.delete(e.code)) glow();
+});
+addEventListener('blur', () => { // no stuck notes
+  if (engine.ac && engine.held.length) engine.allNotesOff();
+  heldX.clear();
+  glow();
+});
 
 // ---------- ribbon ----------
 const ribbon = $('ribbon');
 const RIBBON_SEMIS = 24;
+// where a computer-keyboard note sits on the ribbon, so held keys glow there
+const heldX = new Map();
+function keyX(code) {
+  const s = SCALES[P['lead.scale'].option];
+  if (!s) return code in PIANO && PIANO[code] <= RIBBON_SEMIS ? PIANO[code] / RIBBON_SEMIS : null;
+  const zones = s.length * 2 + 1;
+  let d = HOME.indexOf(code);
+  if (d < 0) d = UPPER.indexOf(code) + s.length;
+  return d >= 0 && d < zones ? (d + 0.5) / zones : null;
+}
+const glow = () => ribbon.setGlow([...heldX.values()].filter(x => x != null));
 function ribbonHz(x) {
   const s = engine.scale();
   if (!s) return engine.semiHz(x * RIBBON_SEMIS);
   const zones = s.length * 2 + 1; // two octaves of scale degrees + top root, equal-width zones
   return engine.degreeHz(Math.min(zones - 1, Math.floor(x * zones)));
 }
+// guide lines with note names (they follow voice 1, the scale and the octave knob)
+const noteName = hz => fmt.note(hz).split(' ')[0].replace(/-?\d+$/, '');
 function drawMarks() {
   const s = SCALES[P['lead.scale'].option], marks = [];
-  if (!s) for (let i = 0; i <= RIBBON_SEMIS; i++) marks.push({ x: i / RIBBON_SEMIS, major: i % 12 === 0 });
-  else {
+  if (!s) for (let i = 0; i <= RIBBON_SEMIS; i++) {
+    const label = i % 12 === 0 || i % 12 === 7 ? noteName(engine.semiHz(i)) : '';
+    marks.push({ x: i / RIBBON_SEMIS, major: i % 12 === 0, label });
+  } else {
     const zones = s.length * 2 + 1;
-    for (let d = 0; d < zones; d++) marks.push({ x: (d + 0.5) / zones, major: d % s.length === 0 });
+    for (let d = 0; d < zones; d++) marks.push({ x: (d + 0.5) / zones, major: d % s.length === 0, label: noteName(engine.degreeHz(d)) });
   }
   ribbon.setMarks(marks);
+  glow();
 }
-P['lead.scale'].on(drawMarks);
+['lead.scale', 'lead.oct', 'v1.pitch'].forEach(id => P[id].on(drawMarks));
 drawMarks();
 let lastRibbonNote = '';
 ribbon.addEventListener('hb-ribbon', e => {
@@ -120,6 +175,7 @@ function renderSlots() {
   const s = readSlots();
   document.querySelectorAll('[data-slot]').forEach(b => b.querySelector('.led').classList.toggle('on', !!s[b.dataset.slot]));
 }
+$('init').addEventListener('click', () => { resetAll(); display.show('init', 'all knobs reset · ctrl+z to undo', null, 2200); });
 store.addEventListener('click', () => {
   armed = !armed;
   store.classList.toggle('armed', armed);
@@ -137,7 +193,7 @@ document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click'
     renderSlots();
   } else if (s[n]) {
     // slots saved before newer params existed: those fall back to their defaults
-    allParams().forEach(p => !VOLATILE.includes(p.id) && p.reset());
+    resetAll();
     restore(s[n]);
     display.show('loaded', `slot ${n}`);
   } else display.show(`slot ${n}`, 'empty');
@@ -229,4 +285,4 @@ P['lead.patch'].on(syncWave);
 syncWave();
 
 // handle for poking at it from the devtools console
-window.db4 = { engine, P };
+window.db4 = { engine, P, history };

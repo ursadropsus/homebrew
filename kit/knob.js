@@ -97,6 +97,9 @@ class Knob extends HTMLElement {
       drag.n = Math.min(1, Math.max(0, drag.n - dy / (e.shiftKey ? TRAVEL * FINE : TRAVEL)));
       p.setNorm(drag.n, 'ui');
     });
+    // hovering shows the knob on the panel display (name, full value)
+    el.addEventListener('pointerenter', () => this.dispatchEvent(new CustomEvent('hb-hover', { bubbles: true, detail: p })));
+    el.addEventListener('pointerleave', () => this.dispatchEvent(new CustomEvent('hb-hover', { bubbles: true, detail: null })));
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);

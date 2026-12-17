@@ -3,6 +3,9 @@
 import { defineKnob } from './knob.js';
 import { defineDisplay } from './display.js';
 import { defineRibbon } from './ribbon.js';
+import { defineScreen } from './screen.js';
+export { MONO } from './screen.js';
+export { createHistory } from './history.js';
 import { getParam } from './params.js';
 export * from './params.js';
 
@@ -10,6 +13,7 @@ export function mountKit() {
   defineKnob();
   defineDisplay();
   defineRibbon();
+  defineScreen();
   // <button class="key" data-toggle="paramId"> flips a 0/1 param; its LED follows
   document.querySelectorAll('[data-toggle]').forEach(b => bindToggle(b, getParam(b.dataset.toggle)));
 }

@@ -18,6 +18,17 @@ class Display extends HTMLElement {
     const fromParam = p => { if (!p.quiet) this.hold(p); };
     bus.addEventListener('change', e => fromParam(e.detail));
     document.addEventListener('hb-touch', e => fromParam(e.detail));
+    // hover: knobs announce themselves; any element with data-tip="label|text" does too
+    this.hover = null;
+    document.addEventListener('hb-hover', e => { this.hover = e.detail; });
+    document.addEventListener('pointerover', e => {
+      const el = e.target.closest?.('[data-tip]');
+      if (el) { const [label, text] = el.dataset.tip.split('|'); this.hover = { label, text, tip: true }; }
+    });
+    document.addEventListener('pointerout', e => {
+      const el = e.target.closest?.('[data-tip]');
+      if (el && !el.contains(e.relatedTarget) && this.hover?.tip) this.hover = null;
+    });
     new ResizeObserver(() => this.size()).observe(this);
     this.size();
     const loop = () => { this.draw(); requestAnimationFrame(loop); };
@@ -55,11 +66,15 @@ class Display extends HTMLElement {
     const now = performance.now();
     const dragging = document.querySelector('hb-knob.active');
     if (dragging && this.current?.format) this.until = now + HOLD_MS;
-    cx.clearRect(0, 0, w, h);
+    // scope leaves a short phosphor trail; text screens clear fully
+    const scopeMode = this.analyser && !(this.current && now < this.until) && !this.hover;
+    if (scopeMode) { cx.fillStyle = 'rgba(10,10,10,0.38)'; cx.fillRect(0, 0, w, h); }
+    else cx.clearRect(0, 0, w, h);
     cx.textBaseline = 'alphabetic';
 
-    if (this.current && now < this.until) {
-      const c = this.current, pad = 10 * u, isParam = !!c.format;
+    const showing = this.current && now < this.until ? this.current : this.hover;
+    if (showing) {
+      const c = showing, pad = 10 * u, isParam = !!c.format;
       const text = isParam ? (c.detail ? c.detail() : c.format()) : c.text;
       cx.fillStyle = dim;
       cx.font = `600 ${15 * u}px ui-monospace, "Cascadia Mono", Consolas, monospace`;

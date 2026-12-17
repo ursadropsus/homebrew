@@ -345,6 +345,9 @@ export class Layer {
     this.bus = e.ac.createGain();
     this.bus.gain.value = 0;
     this.bus.connect(dest);
+    this.meter = e.ac.createAnalyser(); // activity light on the panel
+    this.meter.fftSize = 512;
+    this.bus.connect(this.meter);
     this.name = null;
     this.tex = null;
   }

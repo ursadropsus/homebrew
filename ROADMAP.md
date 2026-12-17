@@ -54,6 +54,9 @@ The first prototype already sounds good; what's missing is the feel and the dept
 - [x] Display (last-touched parameter + scope)
 - [x] Push key with LED, toggle binding, stepped knobs, ribbon (`kit/ribbon.js`)
 - [ ] Faceplate styling: sections, labels, screws, materials
+- [x] Module screens (`kit/screen.js`): chord ruler with ratios, filter curve over the live
+  spectrum with breath band, space tail (reverb/echo/shimmer), stereo meter, layer activity
+- [x] Hover any control to read it on the display; colour-coded section tags; `?` help card
 - [x] Rebuild Drone box on the kit as a fixed-size panel that scales to the window (DB-4)
 
 ### 2. Sound depth
@@ -87,6 +90,7 @@ The first prototype already sounds good; what's missing is the feel and the dept
 ### 5. Keeping the results
 - [x] Record to WAV (24-bit stereo, `kit/recorder.js`)
 - [x] Memory slots (store + slot, localStorage)
+- [x] Undo/redo of any change (`kit/history.js`), autosave of the current sound, init
 - [ ] Preset files: export/import JSON, factory preset bank
 - [ ] Installable/offline (PWA)
 

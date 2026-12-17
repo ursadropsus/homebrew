@@ -34,10 +34,28 @@
   .side { display: flex; flex-direction: column; gap: 10px; align-items: center; }
   /* record LED is red and blinks while recording */
   .rec[aria-pressed="true"] .led { background: #ff3b30; box-shadow: 0 0 8px #ff3b30; animation: hb-blink 1s steps(1) infinite; }
-  .layer .row { align-items: center; justify-content: flex-start; }
+  .layer .row { align-items: center; justify-content: flex-start; gap: 9px; }
   .layer:has([data-toggle][aria-pressed="false"]) hb-knob { opacity: .5; }
   .layer hb-knob { transition: opacity .3s; }
   hb-knob.inactive { opacity: .4; }
+  .brand { justify-content: flex-start; }
+  .key.mini { height: 24px; padding: 0 9px; border-radius: 7px; margin-left: auto; }
+  #chord { height: 82px; }
+  .filter #filterscope { height: 88px; margin-bottom: 6px; }
+  .space #tail { width: 230px; height: 86px; flex: 0 0 auto; margin-right: 6px; }
+  .space .row, .out .row { align-items: center; }
+  #meter { width: 38px; height: 86px; flex: 0 0 auto; }
+  .act {
+    --lvl: 0; width: 8px; height: 44px; border-radius: 3px; flex: 0 0 auto;
+    background: linear-gradient(to top, var(--green) calc(var(--lvl) * 100%), #2a2a28 calc(var(--lvl) * 100%));
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), 0 1px 0 #fff;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 20px; }
+  .card .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 36px; margin-top: 14px; }
+  .card h4 { margin: 12px 0 4px; font: 700 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .card dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 13px; }
+  .card dt { font: 600 11px var(--mono); white-space: nowrap; }
+  .card dd { margin: 0; color: #3a3a37; }
 </style>
 </head>
 <body>
@@ -47,50 +65,49 @@
 
     <div class="top">
       <div class="id">
-        <div class="brand"><b>DB-4</b><span>drone box · homebrew</span></div>
-        <div class="help">
-          <b>space</b> start/stop · <b>1–4</b> voices · <b>5–7</b> layers · <b>8–9</b> fx<br>
-          <b>A S D F…</b> play lead · <b>Q W E…</b> octave up · <b>Z X</b> octave −/+ · <b>[ ]</b> lead sound · <b>`</b> hold<br>
-          knobs: <b>drag ↕</b> · <b>shift</b> fine · <b>double-click</b> reset · <b>wheel</b>
-        </div>
+        <div class="brand"><b>DB-4</b><span>drone box · homebrew</span>
+          <button class="key mini" id="helpkey" data-tip="help|all keys and tips">?</button></div>
+        <hb-screen id="chord" data-tip="chord|voices on a note ruler · ratios to voice 1"></hb-screen>
       </div>
       <hb-display id="display" idle="DB-4"></hb-display>
       <div class="controls">
-        <button class="key" id="power" aria-pressed="false"><span class="led"></span>start<kbd>space</kbd></button>
-        <button class="key" id="surprise"><span class="led"></span>surprise</button>
+        <button class="key" id="power" aria-pressed="false" data-tip="start / stop|space bar"><span class="led"></span>start<kbd>space</kbd></button>
+        <button class="key" id="surprise" data-tip="surprise|a random sound in the chosen mood · undo: ctrl+z"><span class="led"></span>surprise</button>
         <hb-knob param="mood" size="s" color="orange" class="mood"></hb-knob>
         <div class="mem">
           <span class="caption">memory</span>
-          <button class="key" id="store"><span class="led"></span>store</button>
-          <button class="key" data-slot="1"><span class="led"></span>1</button>
-          <button class="key" data-slot="2"><span class="led"></span>2</button>
-          <button class="key" data-slot="3"><span class="led"></span>3</button>
+          <button class="key" id="init" data-tip="init|reset every knob · undo: ctrl+z"><span class="led"></span>init</button>
+          <button class="key" id="store" data-tip="store|then press 1, 2 or 3 to save"><span class="led"></span>store</button>
+          <button class="key" data-slot="1" data-tip="slot 1|load · store first to save"><span class="led"></span>1</button>
+          <button class="key" data-slot="2" data-tip="slot 2|load · store first to save"><span class="led"></span>2</button>
+          <button class="key" data-slot="3" data-tip="slot 3|load · store first to save"><span class="led"></span>3</button>
         </div>
       </div>
     </div>
 
     <div class="flex voices">
-      <div class="section voice"><h3><i>01</i>voice</h3>
+      <div class="section voice" data-g="src"><h3><i>01</i>voice</h3>
         <div class="head"><button class="key" data-toggle="v1.on"><span class="led"></span>on<kbd>1</kbd></button></div>
         <div class="row"><hb-knob param="v1.pitch" size="l" color="orange"></hb-knob></div>
         <div class="row"><hb-knob param="v1.level" size="s"></hb-knob><hb-knob param="v1.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section voice"><h3><i>02</i>voice</h3>
+      <div class="section voice" data-g="src"><h3><i>02</i>voice</h3>
         <div class="head"><button class="key" data-toggle="v2.on"><span class="led"></span>on<kbd>2</kbd></button></div>
         <div class="row"><hb-knob param="v2.pitch" size="l" color="blue"></hb-knob></div>
         <div class="row"><hb-knob param="v2.level" size="s"></hb-knob><hb-knob param="v2.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section voice"><h3><i>03</i>voice</h3>
+      <div class="section voice" data-g="src"><h3><i>03</i>voice</h3>
         <div class="head"><button class="key" data-toggle="v3.on"><span class="led"></span>on<kbd>3</kbd></button></div>
         <div class="row"><hb-knob param="v3.pitch" size="l" color="green"></hb-knob></div>
         <div class="row"><hb-knob param="v3.level" size="s"></hb-knob><hb-knob param="v3.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section voice"><h3><i>04</i>voice</h3>
+      <div class="section voice" data-g="src"><h3><i>04</i>voice</h3>
         <div class="head"><button class="key" data-toggle="v4.on"><span class="led"></span>on<kbd>4</kbd></button></div>
         <div class="row"><hb-knob param="v4.pitch" size="l" color="yellow"></hb-knob></div>
         <div class="row"><hb-knob param="v4.level" size="s"></hb-knob><hb-knob param="v4.wave" size="s" color="dark"></hb-knob></div>
       </div>
-      <div class="section"><h3><i>05</i>filter · breath</h3>
+      <div class="section filter" data-g="tone"><h3><i>05</i>filter · breath</h3>
+        <hb-screen id="filterscope" data-tip="filter|response curve over the live spectrum · band = breath sweep"></hb-screen>
         <div class="row">
           <hb-knob param="cutoff" size="l"></hb-knob>
           <hb-knob param="res" color="dark"></hb-knob>
@@ -102,21 +119,22 @@
     </div>
 
     <div class="flex">
-      <div class="section"><h3><i>06</i>shape</h3>
+      <div class="section" data-g="tone"><h3><i>06</i>shape</h3>
         <div class="row">
           <hb-knob param="spread" size="s"></hb-knob>
           <hb-knob param="drift" size="s"></hb-knob>
           <hb-knob param="width" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section"><h3><i>07</i>colour</h3>
+      <div class="section" data-g="tone"><h3><i>07</i>colour</h3>
         <div class="row">
           <hb-knob param="ensemble" color="blue"></hb-knob>
           <hb-knob param="air"></hb-knob>
         </div>
       </div>
-      <div class="section"><h3><i>08</i>space</h3>
+      <div class="section space" data-g="space"><h3><i>08</i>space</h3>
         <div class="row">
+          <hb-screen id="tail" data-tip="space|dry hit · reverb tail (yellow) · echoes (orange) · shimmer sparks"></hb-screen>
           <hb-knob param="reverb"></hb-knob>
           <hb-knob param="decay" size="s"></hb-knob>
           <hb-knob param="shimmer" color="yellow"></hb-knob>
@@ -127,7 +145,7 @@
     </div>
 
     <div class="flex">
-      <div class="section layer"><h3><i>09</i>fx</h3>
+      <div class="section layer" data-g="fx"><h3><i>09</i>fx</h3>
         <div class="row">
           <button class="key" data-toggle="FX1.on"><span class="led"></span>on<kbd>8</kbd></button>
           <hb-knob param="FX1.type" color="dark"></hb-knob>
@@ -136,7 +154,7 @@
           <hb-knob param="FX1.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section layer"><h3><i>10</i>fx</h3>
+      <div class="section layer" data-g="fx"><h3><i>10</i>fx</h3>
         <div class="row">
           <button class="key" data-toggle="FX2.on"><span class="led"></span>on<kbd>9</kbd></button>
           <hb-knob param="FX2.type" color="dark"></hb-knob>
@@ -145,37 +163,41 @@
           <hb-knob param="FX2.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section out"><h3><i>11</i>out</h3>
+      <div class="section out" data-g="out"><h3><i>11</i>out</h3>
         <div class="row">
+          <hb-screen id="meter" data-tip="output|stereo peak meter · top light = clipping"></hb-screen>
           <hb-knob param="tone"></hb-knob>
           <hb-knob param="volume" color="dark"></hb-knob>
-          <div class="side"><button class="key rec" id="rec" aria-pressed="false"><span class="led"></span>rec</button></div>
+          <div class="side"><button class="key rec" id="rec" aria-pressed="false" data-tip="rec|record a 24-bit WAV · press again to save"><span class="led"></span>rec</button></div>
         </div>
       </div>
     </div>
 
     <div class="flex">
-      <div class="section layer"><h3><i>12</i>layer</h3>
+      <div class="section layer" data-g="tex"><h3><i>12</i>layer</h3>
         <div class="row">
           <button class="key" data-toggle="L1.on"><span class="led"></span>on<kbd>5</kbd></button>
+          <div class="act" data-tip="layer 1|activity"></div>
           <hb-knob param="L1.tex" color="dark"></hb-knob>
           <hb-knob param="L1.level" size="s"></hb-knob>
           <hb-knob param="L1.motion" size="s" color="green"></hb-knob>
           <hb-knob param="L1.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section layer"><h3><i>13</i>layer</h3>
+      <div class="section layer" data-g="tex"><h3><i>13</i>layer</h3>
         <div class="row">
           <button class="key" data-toggle="L2.on"><span class="led"></span>on<kbd>6</kbd></button>
+          <div class="act" data-tip="layer 2|activity"></div>
           <hb-knob param="L2.tex" color="dark"></hb-knob>
           <hb-knob param="L2.level" size="s"></hb-knob>
           <hb-knob param="L2.motion" size="s" color="green"></hb-knob>
           <hb-knob param="L2.tone" size="s"></hb-knob>
         </div>
       </div>
-      <div class="section layer"><h3><i>14</i>layer</h3>
+      <div class="section layer" data-g="tex"><h3><i>14</i>layer</h3>
         <div class="row">
           <button class="key" data-toggle="L3.on"><span class="led"></span>on<kbd>7</kbd></button>
+          <div class="act" data-tip="layer 3|activity"></div>
           <hb-knob param="L3.tex" color="dark"></hb-knob>
           <hb-knob param="L3.level" size="s"></hb-knob>
           <hb-knob param="L3.motion" size="s" color="green"></hb-knob>
@@ -185,9 +207,9 @@
     </div>
 
     <div class="flex">
-      <div class="section lead"><h3><i>15</i>lead · ribbon</h3>
+      <div class="section lead" data-g="src"><h3><i>15</i>lead · ribbon</h3>
         <div class="body">
-          <hb-ribbon id="ribbon" label="lead ribbon: drag sideways for pitch, up for vibrato"></hb-ribbon>
+          <hb-ribbon data-tip="ribbon|drag ↔ for pitch, ↕ for vibrato" id="ribbon" label="lead ribbon: drag sideways for pitch, up for vibrato"></hb-ribbon>
           <div class="row">
             <hb-knob param="lead.patch" color="orange"></hb-knob>
             <hb-knob param="lead.colour" size="s"></hb-knob>
@@ -199,8 +221,51 @@
             <hb-knob param="lead.wave" size="s" color="dark"></hb-knob>
             <hb-knob param="lead.level" size="s"></hb-knob>
           </div>
-          <div class="side"><button class="key" data-toggle="lead.hold"><span class="led"></span>hold<kbd>`</kbd></button></div>
+          <div class="side"><button class="key" data-toggle="lead.hold" data-tip="hold|keep the lead note sounding · ` key"><span class="led"></span>hold<kbd>`</kbd></button></div>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="help" hidden>
+  <div class="card" role="dialog" aria-label="DB-4 keys and tips">
+    <h2>DB-4 · keys &amp; tips</h2>
+    <div class="caption">press ? or esc to close · hover anything to read it on the display</div>
+    <div class="cols">
+      <div>
+        <h4>play</h4>
+        <dl>
+          <dt>space</dt><dd>start / stop</dd>
+          <dt>A S D F G H J K L ;</dt><dd>lead notes in the scale</dd>
+          <dt>Q W E R T Y U I O P</dt><dd>same, an octave up</dd>
+          <dt>Z / X</dt><dd>lead octave down / up</dd>
+          <dt>[ / ]</dt><dd>previous / next lead sound</dd>
+          <dt>`</dt><dd>hold the lead note</dd>
+          <dt>esc</dt><dd>stop all lead notes</dd>
+        </dl>
+        <h4>switch</h4>
+        <dl>
+          <dt>1 – 4</dt><dd>voices on / off</dd>
+          <dt>5 – 7</dt><dd>texture layers on / off</dd>
+          <dt>8 – 9</dt><dd>fx slots on / off</dd>
+        </dl>
+      </div>
+      <div>
+        <h4>knobs</h4>
+        <dl>
+          <dt>drag ↕</dt><dd>turn (fixed travel)</dd>
+          <dt>shift + drag</dt><dd>fine</dd>
+          <dt>double-click</dt><dd>reset to default</dd>
+          <dt>wheel / arrows</dt><dd>nudge · pitch knobs step semitones (shift: cents)</dd>
+        </dl>
+        <h4>sound</h4>
+        <dl>
+          <dt>ctrl+z / ctrl+shift+z</dt><dd>undo / redo any change</dd>
+          <dt>store → 1-3</dt><dd>save to a slot · slot alone loads</dd>
+          <dt>init</dt><dd>reset everything (undoable)</dd>
+          <dt>autosave</dt><dd>your current sound survives a reload</dd>
+          <dt>rec</dt><dd>record a WAV · press again to save</dd>
+        </dl>
       </div>
     </div>
   </div>

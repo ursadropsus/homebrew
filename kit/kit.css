@@ -182,4 +182,39 @@ hb-ribbon .puck {
 }
 hb-ribbon.active .puck { opacity: 1; transition: none; }
 
+hb-ribbon .marks text { fill: #4d4d49; font: 600 10px var(--mono); text-anchor: middle; }
+hb-ribbon .marks text.major { fill: #8a8a84; }
+hb-ribbon .glows circle { fill: var(--orange); opacity: .55; filter: drop-shadow(0 0 6px var(--orange)); }
+
+/* ---------- small OLED screens ---------- */
+hb-screen {
+  display: block; position: relative; background: var(--oled); border-radius: 8px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .9), 0 1px 0 #fff, 0 -1px 0 rgba(0, 0, 0, .25);
+  overflow: hidden;
+}
+hb-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- section tags: colour = signal group ---------- */
+.section > h3 i {
+  display: inline-block; min-width: 20px; text-align: center; padding: 1px 4px; margin-right: 6px;
+  border-radius: 4px; font-weight: 700; color: var(--ink); background: rgba(0, 0, 0, .08);
+}
+.section[data-g="src"] > h3 i { background: var(--orange); color: #fff; }
+.section[data-g="tone"] > h3 i { background: var(--blue); color: #fff; }
+.section[data-g="space"] > h3 i { background: var(--yellow); color: var(--ink); }
+.section[data-g="tex"] > h3 i { background: var(--green); color: #fff; }
+.section[data-g="fx"] > h3 i { background: var(--ink); color: #fff; }
+.section[data-g="out"] > h3 i { background: var(--dark); color: #fff; }
+
+/* ---------- overlay card (help) ---------- */
+.overlay {
+  position: fixed; inset: 0; background: rgba(10, 10, 10, .55); display: grid; place-items: center; z-index: 10;
+  backdrop-filter: blur(3px);
+}
+.overlay[hidden] { display: none; }
+.overlay .card {
+  background: linear-gradient(var(--alu-hi), var(--alu)); border-radius: 18px; padding: 26px 30px; max-width: 760px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .5), inset 0 1px 0 #fff; color: var(--ink);
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

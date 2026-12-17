@@ -39,10 +39,17 @@ class Ribbon extends HTMLElement {
     this.addEventListener('pointercancel', up);
   }
 
+  // marks: [{ x, major, label }] — guide lines, optional note names along the bottom
   setMarks(marks) {
     this.svg.innerHTML = marks
-      .map(m => `<line class="${m.major ? 'major' : ''}" x1="${m.x * 100}%" x2="${m.x * 100}%" y1="0" y2="100%"/>`)
-      .join('');
+      .map(m => `<line class="${m.major ? 'major' : ''}" x1="${m.x * 100}%" x2="${m.x * 100}%" y1="0" y2="100%"/>` +
+        (m.label ? `<text class="${m.major ? 'major' : ''}" x="${m.x * 100}%" y="92%">${m.label}</text>` : ''))
+      .join('') + '<g class="glows"></g>';
+  }
+  // glowing positions, e.g. notes held on the computer keyboard
+  setGlow(xs) {
+    const g = this.svg.querySelector('.glows');
+    if (g) g.innerHTML = xs.map(x => `<circle cx="${x * 100}%" cy="45%" r="9"/>`).join('');
   }
 }
 
