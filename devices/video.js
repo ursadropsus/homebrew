@@ -36,6 +36,8 @@ export class Video extends Device {
       { id: 'mirror', label: 'mirror', options: MIRRORS, mod: true, default: 0 },
       { id: 'trails', label: 'trails', min: 0, max: 1, default: 0, fmt: fmt.pct },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
+      // off: the whole clip plays, START and LENGTH are kept for later
+      { id: 'loop', label: 'loop', options: ['off', 'on'], default: 1 },
     ];
   }
   constructor(host, p, opts) {
@@ -52,7 +54,9 @@ export class Video extends Device {
     this.turn = -1;
     this.node.port.onmessage = ({ data }) => { this.head = data; };
     this.unsubs.push(p.start.on((v, _, src) => { if (src !== 'mod') { this.base = null; this.due = []; this.hit = -1; } }), host.tempo.on(() => this.apply()));
-    this.watch([p.play, p.speed, p.start, p.length, p.fit, p.level]);
+    // turning START or LENGTH by hand means wanting to hear the loop
+    for (const q of [p.start, p.length]) this.unsubs.push(q.on((v, _, src) => { if (!src || src === 'ui') p.loop.set(1, 'ui'); }));
+    this.watch([p.play, p.speed, p.start, p.length, p.fit, p.level, p.loop]);
     this.recall();
   }
   // the clip named in opts (after loading one, a rack, or an undo)
@@ -70,11 +74,12 @@ export class Video extends Device {
     this.apply();
   }
   get cues() { return this.opts.cues ?? this.clip?.marks ?? []; }
-  get looped() { return this.p.length.value < FULL; }
+  get looped() { return !!this.p.loop.value && this.p.length.value < FULL; }
 
   // the part that plays, and how fast. base: where a jump put the loop
   region(base = this.base) {
-    const { start, length, fit, speed } = this.p, end = this.clip.body;
+    const { start, length, fit, speed, loop: on } = this.p, end = this.clip.body;
+    if (!on.value) return { a: 0, b: end, tight: false, play: this.p.play.value, speed: speed.value };
     const a = Math.max(0, Math.min(end - 0.04, (base ?? start.base * end) + (start.value - start.base) * end)), b = this.looped ? Math.min(end, a + Math.max(0.04, length.value * end)) : end;
     const steps = FITS[fit.option];
     return { a, b, tight: this.looped, play: this.p.play.value, speed: speed.value * (steps ? (b - a) / (steps * 15 / this.host.tempo.value) : 1) };
@@ -94,6 +99,46 @@ export class Video extends Device {
     if (!this.clip) return 0;
     const { pos, t, speed } = this.head;
     return Math.max(0, Math.min(this.clip.body, pos + speed * Math.min(0.1, Math.max(0, this.ac.currentTime - t))));
+  }
+  // ---- setting the loop while it plays ----
+  // what the ear hears now: the sound reaches it a little after the playhead
+  heard() {
+    if (this.held != null || !this.p.play.value) return this.position();
+    return Math.max(0, Math.min(this.clip.body, this.position() - this.head.speed * (this.ac.outputLatency || 0)));
+  }
+  // one end of the loop goes where the clip is now. A start alone lets the clip run on until the end is set;
+  // the two ends may come in either order (backwards play). Returns the loop's length (s), or 0 while it has no end.
+  mark(which) {
+    const { start, length, loop: on } = this.p, end = this.clip.body, at = this.heard(), r = this.region();
+    let a = this.looped ? r.a : start.base * end, b = this.looped ? r.b : null;
+    if (which === 'start') { a = at; if (b != null && b - a < 0.05) b = null; }
+    else { b = at; if (b < a) [a, b] = [b, a]; if (b - a < 0.05) return 0; }
+    this.base = null; this.due = []; this.hit = -1; this.wait = null;
+    start.set(a / end, 'mark');
+    length.set(b == null ? 1 : (b - a) / end, 'mark');
+    on.set(b == null ? 0 : 1, 'mark');
+    this.apply();
+    return b == null ? 0 : b - a;
+  }
+  // Tempos at which the loop, as it sounds now, is a whole number of beats: [{ bpm, fit }], the likeliest first
+  tempos() {
+    if (!this.looped) return [];
+    const { a, b, speed } = this.region(), { min, max } = this.host.tempo, dur = (b - a) / Math.abs(speed);
+    return Object.entries(FITS).filter(([, n]) => n).map(([fit, n]) => ({ fit, bpm: n * 15 / dur })).filter(x => x.bpm >= min && x.bpm <= max)
+      .sort((x, y) => Math.abs(Math.log(x.bpm / 100)) - Math.abs(Math.log(y.bpm / 100)));
+  }
+  // The rack takes its tempo from the loop; pressed again: the next reading (half or double time). FIT TO then
+  // takes up the rounding to whole bpm, and SPEED goes to 1× because FIT TO holds the speed you had.
+  takeTempo() {
+    const list = this.tempos();
+    if (!list.length) return null;
+    const { speed, fit } = this.p, tempo = this.host.tempo;
+    const now = list.findIndex(x => x.fit === fit.option && Math.round(x.bpm) === tempo.base), pick = list[(now + 1) % list.length];
+    speed.set(Math.sign(this.region().speed), 'mark');
+    fit.set(Object.keys(FITS).indexOf(pick.fit), 'mark');
+    tempo.set(Math.round(pick.bpm), 'ui');
+    this.apply();
+    return pick;
   }
   // ---- cues ----
   // the player's: waits for the beat if JUMP ON says so
@@ -116,7 +161,7 @@ export class Video extends Device {
       if (auto && n) { this.go(auto === 1 ? (this.turn + 1) % n : (this.turn + 1 + Math.floor(Math.random() * (n - 1))) % n, t); return; }
     }
     // a loop that fits the beat starts again exactly on it
-    if (fit && !auto && s % fit === 0) { const set = this.region(this.due.at(-1)?.base ?? this.base); this.node.port.postMessage({ jump: set.speed < 0 ? set.b : set.a, at: t, set: loop(set), soft: true }); }
+    if (fit && this.p.loop.value && !auto && s % fit === 0) { const set = this.region(this.due.at(-1)?.base ?? this.base); this.node.port.postMessage({ jump: set.speed < 0 ? set.b : set.a, at: t, set: loop(set), soft: true }); }
   }
   // ---- by hand: drag the playhead (s), null lets go ----
   scrub(pos) {

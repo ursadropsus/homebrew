@@ -31,7 +31,7 @@ export const HELP = {
     scale: 'Which notes the keys give you', oct: 'Higher or lower by whole octaves', attack: 'How slowly each note fades in', release: 'How long each note rings after you let go', tone: 'Darker to brighter', level: loud },
   video: { play: 'Runs or stops the clip (sound and picture)', speed: 'How fast it runs: left of the middle goes backwards, the middle stands still', start: 'Where the loop starts', length: 'How long the loop is: turned down it stutters',
     fit: 'Changes the speed so one loop lasts exactly this long, in step with the tempo', jumps: 'Jump to the eight cues yourself, or let the beat do it', when: 'What a jump waits for, and how often it jumps by itself',
-    light: 'Darker or brighter; to the right the shadows open up first', pixels: 'How big the pixels are', look: 'Which colours it is drawn in', mirror: 'Folds the picture over', trails: 'Bright things leave a trail', level: loud },
+    light: 'Darker or brighter; to the right the shadows open up first', pixels: 'How big the pixels are', loop: 'Repeats the part between loop start and loop end; off plays the whole clip', look: 'Which colours it is drawn in', mirror: 'Folds the picture over', trails: 'Bright things leave a trail', level: loud },
   puff: { cutoff: 'Where the filter cuts: lower is darker (in LP mode)', res: 'Emphasises the edge of the filter: high settings whistle', fmode: 'LP keeps the lows, BP the middle, HP the highs',
     breath: 'How fast the filter opens and closes by itself', depth: 'How far it opens and closes' },
   ensemble: { ensemble: 'How much chorus: wider and thicker' },

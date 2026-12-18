@@ -52,6 +52,8 @@
 .hw .rack .dev.vantis hb-knob .lbl { font-size: 9px; }
 .dev.vantis hb-knob .track { stroke: rgba(160, 200, 255, .13); }
 .vantis .slim { height: 24px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid #55657a; border-radius: 2px; background: #0b0c11; color: var(--ink); font: 9px/1 var(--letters); text-transform: uppercase; cursor: pointer; }
+.vantis .keys { display: flex; justify-content: space-between; } .vantis .keys .slim { position: static; padding: 0 7px; gap: 5px; white-space: nowrap; }
+.vantis .slim.next { border-color: #39d7ff; color: #39d7ff; }          /* what to press now */
 .vantis .slim:hover { border-color: #39d7ff; } .vantis .slim:active { background: #10333d; }
 .vantis .slim .led { width: 6px; height: 6px; background: #17323b; } .vantis .slim[aria-pressed="true"] .led { background: #39d7ff; box-shadow: 0 0 6px #39d7ff; }
 .vantis .cue { padding: 0; border: 0; border-radius: 1px; background: #05070b; overflow: visible; cursor: pointer; }

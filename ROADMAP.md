@@ -8,6 +8,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Makers: eight invented companies, each with its own lettering, marks and colours, shared by a few devices (section 11). DELAY's is printed on the pedal, all are sketched in `lab/makers.html` (agreed 2026-12-18)
 - [x] DRIVE by Grundwerk: a cast iron slab with a needle meter and no screen; bodies now share their code (2026-12-18, section 12)
 - [x] VIDEO by Vantis Orbital, first version: load, scratch, loops that fit the tempo, eight cues, pixel looks, knob cables (2026-12-18, section 13)
+- [x] VIDEO: buttons for loop start, loop end and loop, and the rack's tempo taken from the loop (2026-12-18)
 - [ ] VIDEO, next: cues played by a SEQUENCER, the picture as a source for knob cables (light, movement, colour), picking a part of a long video, large view
 - [ ] Inkblot: a picture that grows from the whole track; small on its module, large when asked for
 - [ ] The other modules, family by family (DB-4 keeps today's look)

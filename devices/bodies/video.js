@@ -12,9 +12,15 @@ export default await makeBody('video', [20, 14], {
   extra: (L, n) => `
     <hb-screen px="2" tabindex="0" role="slider" aria-label="position in the clip" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="drag the picture to scratch · click the sound to go there · arrow keys" style="left:${L.screen.x}px;top:${L.screen.y}px;width:${L.screen.w}px;height:${L.screen.h}px"></hb-screen>
     ${Array.from({ length: 8 }, (_, i) => `<button class="cue" data-i="${i}" title="${tip(i)}" aria-label="cue ${i + 1}" style="left:${L.pads.x + i * L.pads.step}px;top:${L.pads.y}px;width:${L.pads.w}px;height:${L.pads.h}px"><canvas width="${L.pads.w * 2}" height="${L.pads.h * 2}"></canvas><i>${i + 1}</i></button>`).join('')}
-    <button class="slim run" aria-label="play" style="left:24px;top:298px"><span class="led"></span>play</button>
-    <button class="slim open" title="pick a video file (it stays on this computer) · or drop one on the rack" style="left:104px;top:298px">open video</button>
-    <input type="file" accept="video/*" hidden><span class="clipname" style="left:212px;top:307px;width:132px"></span>
+    <div class="keys" style="left:24px;top:298px;width:320px">
+      <button class="slim run" aria-label="play"><span class="led"></span>play</button>
+      <button class="slim" data-mark="start" title="the loop starts where the clip is now">loop start</button>
+      <button class="slim" data-mark="end" title="the loop ends where the clip is now, and starts repeating">loop end</button>
+      <button class="slim looping" title="repeat the loop, or play the whole clip"><span class="led"></span>loop</button>
+      <button class="slim tempo" title="the whole rack takes its tempo from this loop · press again for half or double time">set tempo</button>
+    </div>
+    <button class="slim open" title="pick a video file (it stays on this computer) · or drop one on the rack" style="left:196px;top:353px">open video</button>
+    <input type="file" accept="video/*" hidden><span class="clipname" style="left:282px;top:361px;width:66px"></span>
     <span class="number" aria-label="VIDEO ${n}" style="left:362px;top:370px">no. ${n}</span>`,
   mount(el, inst, host, L) {
     const { p } = inst, $ = s => el.querySelector(s), screen = $('hb-screen'), pads = [...el.querySelectorAll('.cue')], file = $('input[type=file]');
@@ -23,7 +29,7 @@ export default await makeBody('video', [20, 14], {
     inst.unsubs.push(() => { gone = true; });
 
     // ---------- the clip ----------
-    const name = () => { $('.clipname').textContent = reading ? 'reading…' : clip ? clip.name.replace(/\.\w+$/, '') : ''; };
+    const name = () => { $('.clipname').textContent = reading ? 'reading…' : clip ? clip.name.replace(/\.\w+$/, '') : ''; $('.clipname').title = clip?.name ?? ''; };
     const follow = () => {                                  // which clip belongs here may change with an undo or another rack
       const id = inst.opts.sample;
       if (id === shownId) return;
@@ -66,6 +72,29 @@ export default await makeBody('video', [20, 14], {
       if (!ready()) return;
       if (set) { const at = inst.dev.position(); inst.opts.cues = Object.assign([...cues()], { [i]: Math.round(Math.min(clip.body - 0.05, at) * 1000) / 1000 }); host.dispatchEvent(new Event('links')); host.say(`cue ${i + 1}`, `set to ${at.toFixed(1)} s`); } else inst.dev.cue(i);
     };
+    // ---------- the loop ----------
+    const press = (b, fn) => {                              // on the press, not the release: timing matters here
+      b.addEventListener('pointerdown', e => { if (!e.button) fn(e); });
+      b.addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat) fn(e); });
+    };
+    const looping = $('.looping'), hasLoop = () => p.length.base < 0.999 || p.start.base > 0;
+    const showLoop = () => { looping.setAttribute('aria-pressed', !!p.loop.value && hasLoop()); $('[data-mark=end]').classList.toggle('next', !p.loop.value && p.length.base >= 0.999); };
+    for (const q of [p.loop, p.start, p.length]) inst.unsubs.push(q.on(showLoop));
+    showLoop();
+    for (const b of el.querySelectorAll('[data-mark]')) press(b, () => {
+      if (!ready()) return;
+      const which = b.dataset.mark, s = inst.dev.mark(which), bpm = inst.dev.tempos()[0]?.bpm;
+      if (s) host.say(`loop ${s.toFixed(2)} s`, bpm ? `set tempo makes it ${Math.round(bpm)} bpm` : 'repeating', 2800);
+      else if (which === 'start') host.say('loop start set', 'now press loop end', 2500);
+      else host.say('too short', 'let it play on a little first', 2500);
+    });
+    press(looping, () => { if (!ready()) return; if (hasLoop()) p.loop.set(p.loop.value ? 0 : 1, 'ui'); else host.say('no loop yet', 'press loop start, then loop end', 2500); });
+    press($('.tempo'), () => {
+      if (!ready()) return;
+      if (!inst.dev.looped) { host.say('no loop yet', 'press loop start, then loop end', 2500); return; }
+      const t = inst.dev.takeTempo();
+      if (t) host.say(`tempo ${Math.round(t.bpm)} bpm`, `the loop is ${t.fit} long · again: half or double`, 3200); else host.say('no tempo fits', 'make the loop longer or shorter', 2500);
+    });
     // pads act on the press, not the release
     for (const [i, b] of pads.entries()) {
       b.addEventListener('pointerdown', e => { if (!e.button) inst.cue(i, e.shiftKey); });
@@ -127,8 +156,14 @@ export default await makeBody('video', [20, 14], {
       }
       cx.putImageData(image, (w - clip.w) >> 1, (TALL - clip.h) >> 1);
       // the sound, the loop, the cues and the playhead
-      const r = dev ? dev.region() : { a: start, b: p.length.value < 0.999 ? Math.min(clip.body, start + p.length.value * clip.body) : clip.body }, X = s => Math.round(s / clip.body * (w - 1)), x0 = X(r.a), x1 = Math.max(x0 + 1, X(r.b));
+      const r = dev ? dev.region() : p.loop.value ? { a: start, b: p.length.value < 0.999 ? Math.min(clip.body, start + p.length.value * clip.body) : clip.body } : { a: 0, b: clip.body }, X = s => Math.round(s / clip.body * (w - 1)), x0 = X(r.a), x1 = Math.max(x0 + 1, X(r.b));
       for (let x = 0; x < w; x++) { const v = Math.max(1, Math.round(Math.sqrt(peaks[x]) * 4)); cx.fillStyle = x >= x0 && x <= x1 ? c.acc : '#2a3a48'; cx.fillRect(x, WAVE + 5 - v, 1, v * 2); }
+      // the ends of the loop; dim while it is off
+      if (hasLoop()) {
+        const s0 = p.loop.value ? x0 : X(start), s1 = p.loop.value ? x1 : X(Math.min(clip.body, start + p.length.base * clip.body));
+        cx.fillStyle = p.loop.value ? '#cfe8ff' : '#6f8aa5'; cx.fillRect(s0, WAVE, 1, 11); cx.fillRect(s0, WAVE + 10, 3, 1);
+        if (p.length.base < 0.999) { cx.fillRect(s1, WAVE, 1, 11); cx.fillRect(s1 - 2, WAVE + 10, 3, 1); }
+      }
       cx.fillStyle = '#ffd23f'; for (const q of cues()) if (q != null) cx.fillRect(X(q), WAVE, 1, 2);
       cx.fillStyle = '#ffffff'; cx.fillRect(X(pos), WAVE - 1, 1, 11);
       const pc = Math.round(pos / clip.body * 100); if (pc !== told && now - toldAt > 250) { told = pc; toldAt = now; screen.setAttribute('aria-valuenow', pc); screen.setAttribute('aria-valuetext', pos.toFixed(1) + ' seconds'); }
