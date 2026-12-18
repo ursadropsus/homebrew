@@ -1,6 +1,6 @@
 # Roadmap (draft, open for debate)
 
-## Next chapter (planned with the user 2026-12-18; nothing built yet)
+## Next chapter (planned with the user 2026-12-18)
 Modules become loose gear with their own bodies, from different eras and places, seen straight on with a
 slight side; then a video layer. Decisions, frame budget and what "done" means: `docs/next-chapter.md`.
 - [x] Draw test: the DELAY pedal three ways in `lab/pedal.html`, measured (2026-12-18). Picked: a Blender picture of the body with live 3D knobs, lamp and cables
