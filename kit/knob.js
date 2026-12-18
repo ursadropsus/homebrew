@@ -42,7 +42,7 @@ class Knob extends HTMLElement {
     this.innerHTML = `
       <div class="knob" tabindex="0" role="slider" aria-label="${p.label}">
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-          ${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/><path class="glow"/><path class="fill"/>
+          ${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/><path class="glow"/><path class="fill"/><path class="span"/><circle class="moving" r="5"/>
         </svg>
         <div class="cap"><div class="rot"><span class="ind"></span></div></div>
       </div>
@@ -54,7 +54,9 @@ class Knob extends HTMLElement {
     this.valEl = this.querySelector('.val');
     this.el.setAttribute('aria-valuemin', p.min);
     this.el.setAttribute('aria-valuemax', p.max);
-    p.on(() => this.render());
+    this.span = this.querySelector('.span');
+    this.moving = this.querySelector('.moving');
+    p.on((v, _, src) => (src === 'mod' ? this.move() : this.render()));
     this.render();
     this.bind();
   }
@@ -66,8 +68,18 @@ class Knob extends HTMLElement {
     this.fill.setAttribute('d', d);
     this.glow.setAttribute('d', d);
     this.valEl.textContent = p.format();
-    this.el.setAttribute('aria-valuenow', p.value);
+    this.el.setAttribute('aria-valuenow', p.base);
     this.el.setAttribute('aria-valuetext', p.format());
+    if (p.span || this.cabled) this.move(true);
+  }
+  // moved by a cable: the knob stays where it was set; the ring shows the reach and a dot travels along it
+  move(reach = false) {
+    const p = this.p, n = p.norm, at = k => Math.min(1, Math.max(0, k));
+    if (!!p.span !== !!this.cabled) { this.cabled = !!p.span; this.classList.toggle('cabled', this.cabled); reach = true; }
+    if (!p.span) return;
+    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', arc(A0 + SWEEP * at(n - p.span), A0 + SWEEP * at(n + p.span), R_ARC)); }
+    const [x, y] = pt(A0 + SWEEP * at(n + p.offset), R_ARC);
+    this.moving.setAttribute('cx', f2(x)); this.moving.setAttribute('cy', f2(y));
   }
 
   bind() {

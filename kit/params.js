@@ -35,7 +35,21 @@ export class Param {
     this._v = this.default;
     this.subs = new Set();
   }
-  get value() { return this._v; }
+  // value: what the sound uses (the setting plus any movement from cables).
+  // base: where the knob is set; saves, undo and the knob itself use this.
+  get value() { return this._e ?? this._v; }
+  get base() { return this._v; }
+  // can a cable move this knob? Not ones with steps or choices, or marked mod: false.
+  get canMod() { return !this.step && this.mod !== false; }
+  // movement added by cables, in knob travel (0..1); span = the furthest it can go either way
+  setMod(offset, span = 0) {
+    this.span = span;
+    this.offset = offset;
+    const e = span ? this.fromNorm(this.norm + offset) : undefined;
+    if (e === this._e) return;
+    this._e = e;
+    this.subs.forEach(fn => fn(this.value, this, 'mod'));
+  }
   get option() { return this.options?.[this._v]; }
   get steps() { return this.step ? Math.round((this.max - this.min) / this.step) + 1 : 0; }
   get norm() { return this.toNorm(this._v); }
@@ -55,6 +69,7 @@ export class Param {
     if (this.step) v = this.min + Math.round((v - this.min) / this.step) * this.step;
     if (v === this._v) return;
     this._v = v;
+    if (this.span) this._e = this.fromNorm(this.norm + this.offset);
     this.subs.forEach(fn => fn(v, this, source));
     bus.dispatchEvent(new CustomEvent('change', { detail: this }));
   }
@@ -84,5 +99,5 @@ export function define(spec) {
 export const undefine = id => registry.delete(id);
 export const getParam = id => registry.get(id);
 export const allParams = () => [...registry.values()];
-export const snapshot = () => Object.fromEntries(allParams().map(p => [p.id, p.value]));
+export const snapshot = () => Object.fromEntries(allParams().map(p => [p.id, p.base]));
 export const restore = s => Object.entries(s).forEach(([id, v]) => registry.get(id)?.set(v, 'restore'));

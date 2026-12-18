@@ -1,7 +1,8 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
-import { mountKit, bindToggle, fmt, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
-import { Studio, TYPES, isSource } from './studio.js';
+import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
+import { Studio, TYPES, isSource, isPlayable } from './studio.js';
+import { createCables } from './cables.js';
 import { FACES, GROUPS, nameOf } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
@@ -12,7 +13,7 @@ import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, reveale
 import { SCALES, keyOf } from '../../devices/melody.js';
 
 const $ = id => document.getElementById(id);
-const studio = new Studio();
+const studio = new Studio({ space: storeKey('') });
 mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
 const say = (a, b, ms = 1400) => display.show(a, b, null, ms);
@@ -148,7 +149,7 @@ function junk(rows) {
 // drag a device by its plate (not by its controls); a click without moving selects it
 function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .x')) return;
+    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .pads, .x')) return;
     e.preventDefault();
     const start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y };
     let moved = false, ghost = null;
@@ -199,8 +200,8 @@ function select(s) {
 function addDevice(type) {
   let where, opts;
   if (FACES[type].family === 'player') {
-    // plays the selected lead, else one without a sequencer yet, else a new one
-    const all = [...studio.inst.values()], leads = all.filter(i => i.type === 'melody');
+    // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
+    const all = [...studio.inst.values()], leads = all.filter(i => isPlayable(i.type));
     const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
     const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? studio.add('melody');
     opts = { target: lead.id };
@@ -214,10 +215,10 @@ function addDevice(type) {
   // something you do rather than something that's already true
   if (type === 'blip' && currentGoal(ctx())?.id === 'company') {
     const first = studio.inst.get('blip1');
-    if (first) inst.p.pitch.set(first.p.pitch.value * 2 ** (3 / 12));
+    if (first) inst.p.pitch.set(first.p.pitch.base * 2 ** (3 / 12));
   }
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on channel ${ch.id.replace(/\D/g, '')}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, type === 'lfo' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on channel ${ch.id.replace(/\D/g, '')}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -262,7 +263,7 @@ function glide(moves, ms = 2800) {
     const knob = document.querySelector(`hb-knob[param="${p.id}"]`);
     const from = p.norm, target = p.toNorm(to), t0 = performance.now();
     let live = true;
-    const off = p.on((v, _, src) => { if (src !== 'motor') stop(); });   // a hand on the knob wins
+    const off = p.on((v, _, src) => { if (src !== 'motor' && src !== 'mod') stop(); });   // a hand on the knob wins
     function stop() { live = false; off(); motors.delete(p); knob?.classList.remove('motor'); }
     motors.set(p, stop);
     if (reduced) { p.setNorm(target, 'motor'); stop(); continue; }
@@ -387,7 +388,7 @@ function renderBrowser() {
     }
   }
   if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
-  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>effects go on the channel you have selected<br>hover a knob to read what it does</p>`);
+  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>effects go on the channel you have selected<br>hover a knob to read what it does<br>keys A to L play the selected LEAD or SAMPLER · C shows or hides cables</p>`);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
@@ -411,7 +412,7 @@ function renderMixer() {
   const desk = document.createElement('div');
   desk.className = 'section console';
   desk.dataset.theme = 'mega';
-  desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span>level</span><span>pan</span><span>reverb</span><span></span></div>`;
+  desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span></span><span>level</span><span>pan</span><span>reverb</span><span></span></div>`;
   mixerEl.append(desk);
   for (const ch of studio.channels) {
     const el = document.createElement('div');
@@ -475,13 +476,13 @@ async function setPower(on) {
 $('power').addEventListener('click', () => setPower(!studio.running));
 display.face = () => ({ awake: studio.running, happy: studio.running && [...studio.inst.values()].some(i => i.dev?.held?.length), ouch: false });
 
-// ---------- keyboard: notes go to the selected lead, else the first one ----------
+// ---------- keyboard: notes go to the selected lead or sampler, else the first one ----------
 const HOME = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
 const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
 const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
 const leadTarget = () => {
   const s = selected?.kind === 'dev' && studio.inst.get(selected.id);
-  return s?.type === 'melody' ? s : [...studio.inst.values()].find(i => i.type === 'melody');
+  return s && isPlayable(s.type) ? s : [...studio.inst.values()].find(i => isPlayable(i.type));
 };
 function keyHz(code, lead) {
   const K = keyOf(studio.home(), lead.p), s = SCALES[lead.p.scale.option];
@@ -505,6 +506,7 @@ addEventListener('keydown', e => {
   if (c === 'Space') { if (e.target.closest?.('button')) return; e.preventDefault(); if (!e.repeat) setPower(!studio.running); return; }
   if (c === 'Delete' || c === 'Backspace') { if (selected?.kind === 'dev') { e.preventDefault(); removeDevice(selected.id); } return; }
   if (c === 'Escape') { select(null); for (const i of studio.inst.values()) i.dev?.allNotesOff?.(); return; }
+  if (c === 'KeyC') { $('cables').click(); return; }
   const lead = leadTarget();
   if (!lead) return;
   const hz = keyHz(c, lead);
@@ -512,6 +514,7 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (e.repeat) return;
   if (!studio.running || !lead.dev) { say('press space', 'to start'); return; }
+  if (lead.type === 'sampler' && !lead.dev.buf) { say('press sample first', 'it records what is playing', 2500); return; }
   lead.dev.noteOn(c, hz);
   playing.set(c, lead);
   say(nameOf(lead), fmt.note(hz), 900);
@@ -561,6 +564,23 @@ const DB4 = {
   spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
 };
 $('preset-db4').addEventListener('click', () => { load(DB4); say('rack', 'DB-4 loaded'); });
+
+// ---------- cables ----------
+// a knob's full name: "FILTER 1 cutoff", "mixer 2 level"
+function describe(id) {
+  const [dev, local] = id.split('.'), inst = studio.inst.get(dev), name = getParam(id)?.label.replace(/ \d+$/, '') ?? local;
+  return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer ${dev.slice(2)} ${name}` : name;
+}
+createCables({ studio, els, say, describe, save });
+studio.focusOn = id => select({ kind: 'dev', id });
+const CABLES = storeKey('homebrew.studio.hideCables');
+function showCables(on) {
+  document.body.classList.toggle('no-cables', !on);
+  $('cables').setAttribute('aria-pressed', on);
+  try { localStorage.setItem(CABLES, on ? '' : '1'); } catch {}
+}
+showCables(localStorage.getItem(CABLES) !== '1');
+$('cables').addEventListener('click', () => showCables(document.body.classList.contains('no-cables')));
 
 // ---------- discoveries ----------
 let found = null, fresh = null;
@@ -661,6 +681,11 @@ $('sandbox').addEventListener('click', () => setSandbox(!progress.sandbox));
 setSandbox(progress.sandbox);
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));
-  if (!firstRun && saved?.devices) { load(saved); say('studio', 'rack restored'); } else newMachine();
+  if (!firstRun && saved?.devices) {
+    load(saved);
+    say('studio', 'rack restored');
+    // recordings this rack no longer uses are forgotten (only here: never after a failed load)
+    studio.samples.keepOnly(saved.devices.map(d => d.opts?.sample).filter(Boolean)).catch(() => {});
+  } else newMachine();
 } catch { newMachine(); }
 window.studio = { studio, select, load, DB4, discover };

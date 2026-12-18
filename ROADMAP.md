@@ -147,7 +147,11 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
   - [ ] Structural undo (add/remove/move), named rack saves, recording, help card
   - [ ] Drag devices from the browser into a spot; reorder effects in a chain
 - [ ] Flip to the back panel and patch cables between devices
-- [ ] Modulation sources (LFOs, random/sample-and-hold, envelope follower) patchable anywhere
+- [x] LFO + cables (2026-12-18): four outputs, drag a cable onto any continuous knob (mixer too); the knob keeps
+      its setting, a ring shows the reach and a dot the current position. Cables hang over the front; C hides them
+- [x] SAMPLER (2026-12-18): records the rack itself (whole mix or one channel, in bars, from the next bar), plays
+      it back on the keys, pads or a SEQUENCER: freeze / in time / tape / once, with chords. Kept in IndexedDB
+- [ ] More modulation sources (envelope, envelope follower); cables and add/remove in undo
 
 ### 5. Keeping the results
 - [x] Record to WAV (24-bit stereo, `kit/recorder.js`)
@@ -185,10 +189,9 @@ and screw holes underneath, blank plates, modules not quite lining up.
 - Screens sleep when off-screen or idle (one DB-4 already costs ~6.6 ms/frame).
 
 **Categories and gaps** (what exists → what's missing, most useful first):
-- Instruments: drone voices, lead, textures, ✓ drums → poly pad, sampler/granular (drop in
-  a WAV), plucked/physical, FM/wavetable.
+- Instruments: drone voices, lead, textures, ✓ drums, ✓ sampler (granular freeze, chords, sound files) → poly pad, plucked/physical, FM/wavetable.
 - Players: keyboard, ribbon, ✓ step sequencer → arpeggiator, chords, Euclidean, generative.
-- Modulators: macros → LFO, envelope, random/S&H, envelope follower, mod sequencer.
+- Modulators: macros, ✓ LFO (with random steps and drift) → envelope, envelope follower, mod sequencer.
 - Effects: filter, ensemble, reverb, echo, shimmer, 7 ZAP FX, ✓ drive, ✓ EQ, ✓ compressor,
   ✓ synced delay → freeze/granular, pitch shifter.
 - Mixing/mastering: hidden inside DB-4 → mixer (level/pan/sends/mute/solo), send/return
@@ -201,9 +204,9 @@ and screw holes underneath, blank plates, modules not quite lining up.
    save v2. DB-4 must look and sound identical afterwards. (Done 2026-12-17.)
 2. Studio page (DB-4 stays frozen and playable): chaotic rack layout, browser, add/remove/
    drag, auto-routing, mixer + master, rack save/load; DB-4 as a rack preset.
-3. Back panel + cables; first modulators (LFO, envelope, random) — absorbs "Modulation".
+3. ✓ Cables and LFO (on the front panel, done 2026-12-18); still to come: envelope, back panel — absorbs "Modulation".
 4. ✓ Clock, step sequencer (done 2026-12-18, before phase 3); arpeggiator and chords still to come.
-5. New devices a few at a time. ✓ drums, delay, drive, EQ, compressor (2026-12-18); sampler/granular next.
+5. New devices a few at a time. ✓ drums, delay, drive, EQ, compressor, LFO, sampler (2026-12-18).
 
 ## Earlier ideas still wanted (fold into the phases above)
 1. Modulation (phase 3): shared slow movers (sine/tri/smooth random/ramp, down to minutes per

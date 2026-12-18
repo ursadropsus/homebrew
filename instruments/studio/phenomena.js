@@ -99,6 +99,14 @@ export const PHENOMENA = [
     hint: 'with two or more channels, press MUTE on all of them for five seconds',
     test: r => r.channels.length >= 2 && r.channels.every(c => c.mute),
     near: r => r.channels.length < 2 ? 0.1 : r.channels.filter(c => c.mute).length / r.channels.length },
+  { id: 'patched', name: 'First cable', jp: 'パッチ', tag: 'PATCHED', color: '#7dffa8', hold: 3,
+    lore: 'A knob that turns by itself. The ring shows how far it goes, the dot where it is now.',
+    hint: 'add an LFO and drag one of its cables onto any knob',
+    test: r => r.cables >= 1 },
+  { id: 'resampled', name: 'Sampled yourself', jp: 'サンプリング', tag: 'SAMPLED', color: '#ff4f7b', hold: 2,
+    lore: 'Your own music, recorded and played back as a new instrument.',
+    hint: 'press SAMPLE on a SAMPLER while something is playing, then hold a key',
+    test: r => r.sampling },
 ];
 
 // what the detectors look at: a plain snapshot of the rack
@@ -114,9 +122,12 @@ export function snapshotRack(studio) {
     i.type === 'blip' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'sprout' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'melody' ? (i.dev?.held.length > 0 || !!i.p.hold.value || sequenced.has(i.id)) :
+    i.type === 'sampler' ? !!i.dev?.buf && (i.dev.held.length > 0 || !!i.p.hold.value || sequenced.has(i.id)) :
     i.type === 'drums' ? !!i.p.on.value && i.p.level.value > 0.05 && TRACKS.some(t => i.p[t].value) :
     i.type === 'air' ? i.p.air.value > 0.05 : false);
   return {
+    cables: insts.filter(i => i.type === 'lfo' && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0), 0),
+    sampling: insts.some(i => i.type === 'sampler' && i.dev?.buf && i.dev.held.length > 0),
     voices,
     sounding: insts.filter(i => isSource(i.type) && sourceOn(i)).length,
     sprouts: insts.filter(i => i.type === 'sprout').map(i => ({ on: !!i.p.on.value && audible(i.id) })),

@@ -510,3 +510,45 @@ export function reductionPainter(get) {
     for (let i = 0; i < n; i++) { cx.fillStyle = i < lit ? (i > n * 0.6 ? '#ff4f7b' : '#ffd23f') : '#2a2620'; cx.fillRect(w - 4 - i * 3, 10, 2, h - 12); }
   };
 }
+
+// ---------- LFO: two cycles of its shape, and where it is now ----------
+export function lfoPainter(p, shapes, live, seed) {
+  return (cx, w, h, u, now, c) => {
+    const dev = live(), f = shapes[p.shape.option], on = dev && p.on.value, turns = dev?.turns ?? 0, n = Math.floor(turns), base = n - (n % 2);
+    const Y = v => Math.round(h / 2 - 0.5 - v * (h / 2 - 3)), at = x => { const t = x / w * 2, k = Math.floor(t); return f(t - k, base + k, seed); };
+    cx.fillStyle = '#24402a'; cx.fillRect(0, Math.round(h / 2), w, 1);
+    cx.fillStyle = on ? c.acc : c.dim; trace(cx, w, x => Y(at(x)));
+    if (!on) return;
+    const x = Math.round((turns - base) / 2 * w), y = Y(dev.value);
+    cx.fillStyle = '#ffffff'; cx.fillRect(x - 1, y - 1, 3, 3);
+    cx.globalAlpha = 0.3; cx.fillRect(x, 0, 1, h); cx.globalAlpha = 1;
+  };
+}
+
+// ---------- sampler: the recording, the part in use, and what is sounding ----------
+export function samplePainter(p, sizes, live) {
+  return (cx, w, h, u, now, c) => {
+    const dev = live();
+    if (dev?.take) {
+      const t = dev.ac.currentTime - dev.clock.at, k = clamp(t / dev.clock.len, 0, 1);
+      pixelText(cx, t < 0 ? 'starts on the next bar' : 'recording', w / 2, h / 2 - 8, 1, '#ff4f7b', 'center');
+      cx.fillStyle = '#3a1b26'; cx.fillRect(4, Math.round(h / 2) + 2, w - 8, 4);
+      cx.fillStyle = '#ff4f7b'; cx.fillRect(4, Math.round(h / 2) + 2, Math.round((w - 8) * k), 4);
+      return;
+    }
+    if (!dev?.buf) {
+      pixelText(cx, dev ? 'empty' : 'asleep', w / 2, h / 2 - 8, 1, c.dim, 'center');
+      pixelText(cx, dev ? 'get something playing, then press sample' : 'press space to start', w / 2, h / 2 + 1, 1, c.fg, 'center');
+      return;
+    }
+    const len = sizes[p.size.option], from = p.start.value * (1 - len), x0 = Math.round(from * w), x1 = Math.max(x0 + 2, Math.round((from + len) * w)), mid = Math.floor(h / 2);
+    cx.fillStyle = '#2c2440'; cx.fillRect(x0, 0, x1 - x0, h);
+    for (let x = 0; x < w; x++) {
+      const v = Math.max(1, Math.round(Math.sqrt(dev.peaks[Math.floor(x / w * 256)]) * (mid - 1)));
+      cx.fillStyle = x >= x0 && x < x1 ? '#ffd23f' : '#6d678a';
+      cx.fillRect(x, mid - v, 1, v * 2);
+    }
+    cx.fillStyle = '#ffffff';
+    for (const v of dev.voices) if (v.at != null && !v.end) cx.fillRect(Math.round(v.at * w), 0, 1, h);
+  };
+}

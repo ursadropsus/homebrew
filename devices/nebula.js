@@ -35,7 +35,8 @@ export class Nebula extends Device {
   static params() {
     return [
       { id: 'reverb', label: 'reverb', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
-      { id: 'decay', label: 'decay', min: 1.5, max: 20, curve: 'log', default: 7, fmt: v => v.toFixed(1) + ' s' },
+      { id: 'decay', label: 'decay', mod: false,   // each change renders a new impulse: too heavy to sweep
+        min: 1.5, max: 20, curve: 'log', default: 7, fmt: v => v.toFixed(1) + ' s' },
       // octave-up pitch shift fed back through the reverb: the tail rises into a halo
       { id: 'shimmer', label: 'shimmer', min: 0, max: 1, default: 0.2, fmt: fmt.pct },
       { id: 'echo', label: 'echo', min: 0, max: 0.8, default: 0.25, fmt: fmt.pct },

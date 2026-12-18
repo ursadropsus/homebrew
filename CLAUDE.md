@@ -24,13 +24,16 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX.
-  Newer: drums, seq (SEQUENCER, plays a lead), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
   Params are declared at page load; audio nodes only exist after the first start.
   Libraries, each = a class + one entry in an export map (with a measured level trim):
   `textures.js` (layer textures), `leads.js` (lead patches), `fx.js` (effects).
+  Params have `base` (where the knob is set) and `value` (base + movement from LFO cables). Devices read `value`;
+  anything that saves or shows the setting reads `base`. Movement reaches `p.on` with source 'mod'; params that are
+  costly to change get `mod: false`. Stepped params can't be modulated.
   New entries go at the END of a map: params store the option index, so inserting
   mid-list would change what users' saved slots load.
 - `instruments/<name>/` real instruments: `params.js` (the RACK of devices + CABLES, macros),
@@ -56,6 +59,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   checks over a rack snapshot; found ones persist in `homebrew.discoveries`. Never score taste.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
   `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
+  Cables (`cables.js`): an LFO's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
+  Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
 

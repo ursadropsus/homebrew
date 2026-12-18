@@ -116,7 +116,7 @@ export function rackDoc(devices, cables = []) {
     format: RACK_FORMAT, version: 2,
     devices: devices.map(d => ({
       id: d.id, type: d.type, prefix: d.prefix,
-      params: Object.fromEntries(Object.entries(d.p).map(([k, p]) => [k, p.value])),
+      params: Object.fromEntries(Object.entries(d.p).map(([k, p]) => [k, p.base])),
     })),
     cables,
   };

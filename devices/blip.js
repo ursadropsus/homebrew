@@ -33,7 +33,7 @@ export class Blip extends Device {
       // 4 octaves: one arrow/wheel step = 1 semitone, Shift = 1 cent
       { id: 'pitch', label: `pitch ${n}`, min: 30, max: 480, curve: 'log', default: hz,
         coarse: 1 / 48, fine: 1 / 4800, fmt: hz => fmt.note(hz), detent: semitoneDetent,
-        detail() { return `${fmt.note(this.value)} · ${fmt.hz(this.value)}`; } },
+        detail() { return `${fmt.note(this.base)} · ${fmt.hz(this.base)}`; } },
       { id: 'level', label: `level ${n}`, min: 0, max: 1, default: level, fmt: fmt.pct },
       { id: 'wave', label: `wave ${n}`, options: WAVES, default: wave, fmt: waveFmt },
     ];
