@@ -1,8 +1,14 @@
 # Roadmap (draft, open for debate)
 
-## Next chapter (written up 2026-12-18, to be planned)
-Physical-feeling modules with their own bodies, 3D and light, and a video layer for VJing:
-see `docs/next-chapter.md`. It starts with a planning session; nothing there is built yet.
+## Next chapter (planned with the user 2026-12-18; nothing built yet)
+Modules become loose gear with their own bodies, from different eras and places, seen straight on with a
+slight side; then a video layer. Decisions, frame budget and what "done" means: `docs/next-chapter.md`.
+- [ ] Draw test: the DELAY pedal three ways in `lab/`, measured; the user picks one (plan: section 9). **Next job**
+- [ ] DELAY finished in the studio, with a footswitch for echoes on / off
+- [ ] VIDEO, first version, in the new style: load, scrub, loops, cue points, pixel look, knob cables
+- [ ] Inkblot: a picture that grows from the whole track; small on its module, large when asked for
+- [ ] The other modules, family by family (DB-4 keeps today's look)
+- [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making
 A drone/ambient instrument that *feels* like hardware: you reach for a knob, it

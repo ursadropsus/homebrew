@@ -1,8 +1,8 @@
 # Next chapter: physical modules, 3D, and a video layer
 
-Written 2026-12-18 to start a fresh planning session. Nothing here is built, and only section 1 is
-decided. Sections 2 onwards are proposals to argue with. `CLAUDE.md` has the working rules and code
-layout, `ROADMAP.md` what exists.
+Written 2026-12-18, planned with the user the same day. Nothing here is built yet. Section 1 is what the
+user wants and section 7 what was decided; section 9 is the first job. Sections 4 and 5 are still
+proposals. `CLAUDE.md` has the working rules and code layout, `ROADMAP.md` what exists.
 
 ## 1. What the user wants
 
@@ -41,8 +41,8 @@ and today's Pocket Operators. Collect those vibes into something fantastical and
   names or exact replicas on the modules.
 - **Keyboard control and `prefers-reduced-motion`** still work.
 
-Two current rules are up for discussion: "no build step" (three.js can be vendored as ES modules, so
-it may survive) and the Python-only tool setup (Blender is a separate program, not installed yet).
+"No build step" survives: three.js would be vendored as ES modules. Blender may be used to make modules
+(agreed), but never to run the app. It isn't installed: ask the user before installing it.
 
 ## 3. The big decision: how to draw the modules
 
@@ -61,17 +61,25 @@ underneath. Modules can then be converted one by one, old and new side by side.
 the real browser: looks, sharpness of labels, feel of the knob, frame time with 20 modules, and hours
 of work per module. That last number matters most: there are 22 modules.
 
-Good test module: DELAY as a stompbox or SAMPLER as a MiniDisc recorder. Both have an obvious body,
-a screen and something that moves.
+The test module is DELAY as a guitar pedal (decided; plan in section 9). Reason itself is a hint towards
+pictures: its Rack Extension docs say 3D panels are deprecated in favour of high-resolution 2D ones.
 
-### Questions for the tests
-- Frame time: the screens were budgeted at about 3 ms per frame. What is the new budget? Measure in a
-  normal browser window; the built-in test browser slows animation down when it is hidden.
-- The laptop has an RTX 5060 and a Radeon 780M. Browsers often pick the weaker one, so design for the
-  Radeon and treat the RTX as a bonus.
-- One shared WebGL canvas, or a few? Browsers limit how many can be live (often around 16), so one per
-  module won't scale.
-- How do modules cast light on each other: real lights, or a cheap glow as now?
+### Frame budget (a proposal: the draw test checks it)
+Target: 60 fps at 1080p on the Radeon 780M, with 20 modules, cables showing and sound running.
+
+| | Budget per frame |
+|---|---|
+| Scripts on the page's main thread, everything together | 5 ms |
+| of which module screens | 3 ms, as before |
+| Graphics chip, everything together | 8 ms |
+| Longest single freeze while sound is running | 50 ms (notes are scheduled 150 ms ahead) |
+
+- Today, 22 modules with the sound off cost about 2 ms of script per frame (p95 2.7 ms, measured
+  2026-12-18 at 1920 x 1080). Painting cost is unknown: the test browser gave 2 frames in 1.5 s while
+  reporting itself visible, so its frame rate can't be trusted. Use a normal browser window.
+- Print the WebGL renderer name with every result; the test browser picked the RTX.
+- One shared WebGL canvas, cut into regions at the place of HTML boxes, not one canvas per module.
+- Loading images and models, and compiling shaders, also counts as a freeze: do it before it's needed.
 
 ## 4. A body for every module (first guesses)
 
@@ -93,7 +101,7 @@ to touch) and a **light** (what its screen or lamp does). The control layout sho
 | ENVELOPE | Patient monitor | Pull the curve itself |
 | VOLUME FOLLOWER | Old VU meter in a tin box | Watch the needle |
 | REVERB | Deep blue games console with a glowing core | Open the lid to make the room bigger |
-| DELAY | Guitar pedal | Stomp to tap the tempo |
+| DELAY | Guitar pedal | Stomp to switch the echoes on and off |
 | FILTER | 1U rack unit from a Taiwanese factory | One huge, heavy cutoff knob |
 | CHORUS | Translucent candy plastic, turn-of-the-millennium | Thumbwheel |
 | DRIVE | Scuffed metal fuzz box | Battery door, glowing valve |
@@ -110,9 +118,23 @@ to touch) and a **light** (what its screen or lamp does). The control layout sho
 price stickers, mismatched plugs (jack, RCA, mini-jack), cables with weight, modules resting on each
 other, power lights that come on one after another, small mechanical sounds (off by default).
 
-**Suggested order:** one pilot module all the way to finished, then one per family to find the shared
-rules, then the rest. Two or three passes: body and layout, then material and light, then
-movement and small details.
+**Range of looks (decided):** bodies are free, and should feel like gear from different eras and places
+while staying in our own style. 8-bit LED screens are common but not on everything: some modules should
+be very basic and analogue, with a needle, a printed scale or just a lamp. Plain names stay on all.
+
+**Order:** DELAY all the way to finished, then one per family to find the shared rules, then the rest.
+
+### What "done" means for one module
+1. **Body:** you can tell what object it is at a glance, with its name hidden.
+2. **Gesture:** its one special touch works and changes something useful.
+3. **Light:** its screen, needle or lamp shows what the sound is really doing.
+4. **Controls:** every old parameter is there with the same id; drag, fine, reset, wheel, keys, tooltip and
+   value readout work as before. Labels are sharp at 100% and 200% display scaling.
+5. **Studio:** cables, undo, drag to move, lessons, selection and old saves work. Two of them side by side work.
+6. **Comfort:** works with the keyboard alone and with `prefers-reduced-motion`.
+7. **Cost:** within its share of the frame budget, and nothing drawn while it's off screen.
+8. **Source:** the script that makes it is in the repo, so it can be made again; licences are noted.
+9. **The user has played it** and is happy with it.
 
 ## 5. The video layer
 
@@ -146,34 +168,91 @@ accept (ffmpeg is on this machine, but the app should not need it), long clips (
 keeping picture and sound in step. Strobing needs a limiter: fast full-screen flashes can trigger
 seizures, so it should be on by default.
 
-## 6. Suggested order
-1. **Planning session:** look at references, answer section 7, agree what "done" means for a module.
-2. **Draw test:** one module, three ways, measured (section 3). Decide.
-3. **Pilot module** to a finished state, with its real controls, inside the studio.
-4. **VIDEO, first version:** load, play, scrub, loops, cue points, pixel look, knob cables. It doesn't
-   depend on the 3D decision, so it can also go first.
-5. **Inkblot visual** listening to the rack; large view and second window.
-6. **Modules family by family,** a few per session.
-7. **TURNTABLE**, crossfader, clip blending, recording picture and sound.
+## 6. Order of work (agreed 2026-12-18)
+1. **Draw test:** the DELAY pedal, three ways, in `lab/` (section 9). The user picks one.
+2. **DELAY finished** in the studio, by the list in section 4.
+3. **VIDEO, first version,** built in the chosen style: load, play, scrub, loops, cue points, pixel look,
+   knob cables.
+4. **Inkblot** listening to the rack; large view and second window.
+5. **Modules family by family,** a few per session.
+6. **TURNTABLE**, crossfader, clip blending, recording picture and sound.
 
-## 7. Questions for the planning session
-1. Which comes first: the video layer (new things to do) or the module looks (new feel)?
-2. Is the rack seen straight on, slightly tilted, or can you move around it?
-3. Does it stay a rack, or become a table covered in gear, where objects can have any shape?
-4. How far from today's look may a module go? Is the 8-bit LED style kept on every screen as the thread
-   that ties everything together?
-5. Is it fine to install Blender, and who makes models: scripted by Claude, bought or free models with
-   a suitable licence, or the user?
-6. Does DB-4 stay as it is, as the reference?
-7. Is this only for this computer, or should friends with weaker machines be able to run it?
-8. Video: your own clips, generated material, or found footage? Roughly how long?
-9. Does the inkblot sit behind the rack all the time, or only when asked for?
+## 7. Decisions (with the user, 2026-12-18)
+| Question | Decision |
+|---|---|
+| What first? | Finish one existing module, before any video work |
+| Space | Loose gear of any shape and size, not panels on rails |
+| View | Mostly frontal with a slight side: a **shifted** view. Fronts stay flat, labels straight and knobs round; a strip of side and top shows and knobs stand up. Same angle for every object, so it can be dragged anywhere. Objects are not turned |
+| Look | Free bodies from different eras and places, in our style. LED screens common, not everywhere |
+| Blender | Planned for, scripted by Claude. Installing it still needs the user's OK |
+| First module | DELAY as a guitar pedal |
+| Footswitch | Echoes on / off; the last echoes ring out. Not tap tempo: DELAY follows the rack's tempo, so tapping would change drums and sequencers too |
+| Computers | This laptop's Radeon is the target; the RTX is a bonus. No version for older machines |
+| Video material | Short clips (under a minute), a part picked from a long video, and pictures it generates itself |
+| Inkblot | Only when asked for: small on its own module, one button for large, full screen or a second window |
+| DB-4 | Stays as it is, as the reference |
 
-## 8. References to look at (with the user, for feel rather than copying)
-- Rendered panels: Reason's rack and its back panel; plugins with photoreal hardware looks.
-- Objects: Teenage Engineering's OP-1, TP-7 and Pocket Operators; MiniDisc recorders, Discman,
-  Walkman, CLIÉ handhelds; PS1, PS2 and first Xbox shells and start-up screens.
-- DJ gear: Technics SL-1200, Numark scratch decks, two-channel scratch mixers, early CD decks.
-- VJ tools: Resolume (clip grid, effects, beat sync), hardware video samplers, video synths, feedback.
-- three.js: official examples for product renders, baked light, bloom and cables; browser synths and
-  product configurators that use it.
+Parked until there is something to look at:
+- How much side and top shows, and where the light comes from: try it in the draw test.
+- What replaces the rails behind loose gear (a wall, a board, cloth), and whether objects may overlap.
+- Where video clips are kept, and which formats to accept: start of the VIDEO work.
+- Whether the mixer and master get a body too: after the first few modules.
+
+## 8. References to look at (for feel rather than copying)
+Found by search and not tried out yet.
+
+Drawing modules
+- [Reason's Rack Extension docs](https://developer.reasonstudios.com/documentation/rack-extension-sdk/4.3.0/jukebox-readme): moved from 3D to high-resolution 2D panels
+- [Plugin panels made in Blender](https://community.native-instruments.com/discussion/165/gui-design-adventures-in-blender/p20): how others work
+- [Baked light in three.js](https://maverickframe.com/blog/baked-lighting-three-js/): render light once, paint it on the model
+- [One canvas, many scenes](https://threejs.org/manual/en/multiple-scenes.html): HTML boxes mark where each scene is drawn
+- [Clearcoat example source](https://github.com/mrdoob/three.js/blob/master/examples/webgl_materials_physical_clearcoat.html): car paint and lacquer
+- [3DSynth](https://github.com/lnardon/3DSynth), [minimoog.js](https://github.com/kevin-chau/minimoog.js): playable 3D synths in the browser
+
+Video and the inkblot
+- [Resolume, video clips](https://resolume.com/support/en/7.18/video): cue points, clips stretched to beats; [beat snap](https://resolume.com/support/en/clips)
+- [Roland P-10](https://cdm.link/2008/03/13/edirol-p-10-record-playback-mjpeg-on-removable-sd-cards/): 2008 video sampler, 12 pads and a small screen
+- [EYESY](https://www.critterandguitari.com/eyesy): five knobs whose meaning changes per visual
+- [Hydra](https://hydra.ojack.xyz/docs), [Butterchurn](https://github.com/jberg/butterchurn): feedback pictures driven by sound
+- [WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API): decoding video frames in the browser
+
+Objects: OP-1, TP-7 and Pocket Operators; MiniDisc, Discman, Walkman and CLIE; PS1, PS2 and first Xbox
+shells; SL-1200, Numark scratch decks, two-channel scratch mixers.
+
+## 9. First job: the DELAY pedal, three ways
+Goal: choose how modules are drawn, from evidence. Everything stays in `lab/`; the studio doesn't change.
+
+**The object.** A chunky cast-metal pedal in DELAY's deep teal, lightly scuffed, an invented maker. Five knobs
+(echo time, repeats, brightness, left / right, amount), a small LED screen showing the echoes as now, a
+lamp, a round metal footswitch, the in and out sockets on the front. It says DELAY.
+
+**Steps**
+1. Ask the user to OK installing Blender (say which version, where from, how big and where it goes).
+   If the answer is no, do B without it and say what's missing.
+2. `lab/pedal.html`: today's DELAY panel and A, B, C next to each other, all on one set of parameters, with a
+   real `Delay` and a short test sound. A shared layout file gives every version the same positions.
+3. Put the existing `<hb-knob>` on top, without its drawn cap, as the thing you grab. The picture
+   underneath follows the parameter. Labels are HTML text in all three.
+4. Build the three:
+   - **A. Pictures:** Blender renders body, shadow, footswitch up / down, and a strip of frames per knob type.
+     A strip, not one turning picture, so the highlight stays put while the knob turns.
+   - **B. Live 3D:** vendored three.js, one shared canvas, real light.
+   - **C. Mixed:** A's body, with knobs, lamp glow and reflections drawn live.
+5. Footswitch: on / off in the lab page only. In the studio it becomes a new parameter that defaults to on,
+   so old racks sound the same, and it closes the input so the last echoes ring out.
+6. A "20 pedals" switch and a frame-time readout, then measure.
+
+**The shifted view.** Use a parallel (orthographic) camera at a slight angle, then straighten the picture so
+the front is exactly flat again. Light stays correct, and it's the same picture at any position. In three.js
+the same correction goes into the camera's projection. Make side and top amounts adjustable in B.
+
+**Measure** in a normal browser window, sound running, nothing else busy, once on each graphics chip. For
+today's panel, A, B and C, with 1 and 20 pedals: script time, time between frames (median and p95), longest
+freeze, size on disk, memory for images. Also note the work each took, and the work to change a colour.
+
+**Judge** with the user: does it look like an object, are labels sharp at 100% and 200% scaling, how does
+the knob feel, do cables look plugged in.
+
+**Done when** the page works with mouse and keyboard without console errors, the numbers and the work per
+version are in a table here, the user has picked one, and it's committed. If two are close, take the one
+with less work per module: there are 22.
