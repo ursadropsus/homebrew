@@ -74,7 +74,6 @@ body.studio {
 .dev hb-knob { width: auto; min-width: 54px; }
 
 .dev .row:has(> .key) { align-items: center; }
-.dev[data-type="air"] hb-screen, .dev[data-type="ensemble"] hb-screen { min-height: 40px; }
 .dev:has(> .row > [data-toggle$=".on"][aria-pressed="false"]) hb-knob { opacity: .5; }
 
 /* junk in the gaps */
@@ -305,11 +304,7 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .bar hb-knob .val { align-self: start; white-space: nowrap; margin-inline: 0; }
 .veil-rhythm .rhythm { display: none; }
 
-/* ---------- drums and sequencer ---------- */
-.dev .stack { display: flex; flex-direction: column; gap: 6px; }
-.dev .stack .key { height: 24px; padding: 0 10px; white-space: nowrap; }
-.dev[data-type="seq"] .row { justify-content: space-between; }
-.dev[data-type="seq"] hb-knob .lbl { white-space: nowrap; }
+/* ---------- who a sequencer or arpeggiator plays ---------- */
 .dev .plays { margin: 0 0 2px 4px; font: 600 11px var(--sans); letter-spacing: .06em; }
 .dev .plays.lost { color: #b3261e; }
 
@@ -353,7 +348,6 @@ body:not(.patching) .dev.unplugged .jack[data-slot="0"] { --held: #ffd23f; anima
 .ports i { font: 700 8px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink, #1a1a22); opacity: .75; }
 .ports .jack { width: 22px; height: 22px; }
 .ports .dest { font: 600 10px/22px var(--sans); letter-spacing: .03em; max-width: 130px; margin-left: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink, #1a1a22); opacity: .7; }
-.dev:is([data-family="voice"], [data-type="air"], [data-type="ensemble"]) .dest { display: none; }
 .patching[data-patch="audio"] .dev, .patching[data-patch="notes"] .dev { opacity: .45; }
 .patching .dev.canplug { opacity: 1; }
 .patching:is([data-patch="audio"], [data-patch="notes"]) hb-knob { opacity: 1; }
@@ -365,24 +359,6 @@ svg.cables .row { opacity: .6; }
 svg.cables .listen .wire { stroke-width: 4; }
 svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
 .studio .mixer .console .strip.unfed { opacity: .6; }
-
-/* ---------- sampler ---------- */
-.dev:is([data-type="sampler"], [data-type="poly"]) .row { justify-content: space-between; align-items: center; }
-.dev[data-type="sampler"] hb-screen { min-height: 84px; }
-.dev .key.sample { height: 44px; padding: 0 16px; font-size: 12px; }
-.dev .key.sample .led { background: #7a2b3b; }
-.dev .key.sample.rec .led { background: #ff3b5c; box-shadow: 0 0 8px #ff3b5c; }
-.pads { display: grid; grid-template-columns: repeat(11, 1fr); gap: 5px; touch-action: none; }
-.pad {
-  height: 52px; border: 0; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: linear-gradient(#46434f, #34323c); color: #f3f0ff; box-shadow: 0 3px 0 #1d1b22, inset 0 1px 0 rgba(255, 255, 255, .2);
-}
-.pad b { font: 700 13px var(--sans); }
-.pad i { font: 500 9px var(--mono); opacity: .55; }
-.pad.on { background: var(--glow); transform: translateY(2px); box-shadow: 0 1px 0 #1d1b22; }
-.dev:is([data-type="poly"], [data-type="pitch"], [data-type="freeze"]) .row { justify-content: space-between; }
-.dev:is([data-type="poly"], [data-type="pitch"], [data-type="freeze"]) hb-knob .lbl { white-space: nowrap; }
-.dev[data-type="poly"] .row hb-screen { flex: 1 1 auto; min-width: 240px; height: 56px; margin: 0 8px; }
 
 /* ---------- lessons on the card ---------- */
 .quest .lessons { list-style: none; margin: 10px 0 0; padding: 0; }

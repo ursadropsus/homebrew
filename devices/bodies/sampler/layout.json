@@ -1,0 +1,22 @@
+{
+  "about": "SAMPLER, a field recorder. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [694, 454],
+  "depth": 56,
+  "corner": 9,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "depot",
+  "screen": {"x": 34, "y": 72, "w": 400, "h": 100},
+  "keys": {"x": 34, "y": 370, "w": 626, "h": 60, "n": 11, "lift": 7},
+  "buttons": [{"id": "rec", "x": 456, "y": 76, "w": 100, "h": 52, "lift": 8, "color": "red"}, {"id": "file", "x": 456, "y": 142, "w": 100, "h": 28, "lift": 5, "color": "drab"}],
+  "knobs": [{"id": "from", "x": 622, "y": 92, "kind": "small", "color": "dark"}, {"id": "bars", "x": 622, "y": 152, "kind": "small", "color": "dark"}, {"id": "mode", "x": 112, "y": 236, "kind": "sel", "color": "orange"}, {"id": "start", "x": 228, "y": 236, "kind": "big", "color": "steel"}, {"id": "size", "x": 322, "y": 236, "kind": "small", "color": "dark"}, {"id": "root", "x": 408, "y": 236, "kind": "small", "color": "dark"}, {"id": "attack", "x": 494, "y": 236, "kind": "small", "color": "dark"}, {"id": "release", "x": 580, "y": 236, "kind": "small", "color": "dark"}, {"id": "chord", "x": 112, "y": 317, "kind": "mid", "color": "orange"}, {"id": "scale", "x": 228, "y": 317, "kind": "small", "color": "dark"}, {"id": "oct", "x": 322, "y": 317, "kind": "small", "color": "dark"}, {"id": "tone", "x": 408, "y": 317, "kind": "small", "color": "dark"}, {"id": "level", "x": 494, "y": 317, "kind": "small", "color": "dark"}],
+  "kinds": {"big": {"r": 20, "h": 22, "style": "knurled"}, "mid": {"r": 18, "h": 18}, "small": {"r": 15, "h": 16}, "sel": {"r": 18, "h": 17, "style": "pointer"}},
+  "toggles": [{"id": "hold", "label": "hold", "x": 580, "y": 311, "tip": "keeps the notes going until you press their keys again"}],
+  "jacks": [{"id": "notes", "x": 578, "y": 36, "label": [542, 36]}, {"id": "out", "x": 650, "y": 36, "label": [622, 36]}],
+  "handle": {"x": [16, 678], "y": 250, "long": 190},
+  "screws": [[17, 17], [677, 17], [17, 437], [677, 437]],
+  "print": [{"ink": "accent", "poly": [[[338.4, 24], [348.4, 24], [340.0, 38], [330, 38]], [[358.4, 24], [368.4, 24], [360.0, 38], [350, 38]], [[378.4, 24], [388.4, 24], [380.0, 38], [370, 38]], [[398.4, 24], [408.4, 24], [400.0, 38], [390, 38]], [[418.4, 24], [428.4, 24], [420.0, 38], [410, 38]], [[438.4, 24], [448.4, 24], [440.0, 38], [430, 38]], [[458.4, 24], [468.4, 24], [460.0, 38], [450, 38]]]}, {"ink": "ink", "text": "SAMPLER", "cut": "display", "at": [34, 54], "cap": 32}, {"ink": "ink", "text": "DEPOT 44", "cut": "label", "at": [214, 54], "cap": 8}, {"ink": "ink", "text": "STORES 7 / REPAINTED", "cut": "label", "at": [214, 36], "cap": 6}, {"ink": "ink", "rects": [[40, 190, 148, 0.8], [40, 281.2, 148, 0.8], [40, 190, 0.8, 92], [187.2, 190, 0.8, 92]]}, {"ink": "ink", "rects": [[190, 190, 262, 0.8], [190, 281.2, 262, 0.8], [190, 190, 0.8, 92], [451.2, 190, 0.8, 92]]}, {"ink": "ink", "rects": [[454, 190, 166, 0.8], [454, 281.2, 166, 0.8], [454, 190, 0.8, 92], [619.2, 190, 0.8, 92]]}, {"ink": "ink", "rects": [[40, 284, 322, 0.8], [40, 361.2, 322, 0.8], [40, 284, 0.8, 78], [361.2, 284, 0.8, 78]]}, {"ink": "ink", "rects": [[364, 284, 256, 0.8], [364, 361.2, 256, 0.8], [364, 284, 0.8, 78], [619.2, 284, 0.8, 78]]}],
+  "colors": {"paint": "#6b6f47", "under": "#8f4a30", "metal": "#b4b5ab", "dark": "#1d1e1a", "steel": "#a9aba0", "red": "#c93a22", "orange": "#e8501f", "key": "#2e3029", "beat": "#4a4d40", "drab": "#3b3e30"}
+}

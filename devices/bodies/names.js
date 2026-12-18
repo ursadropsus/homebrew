@@ -14,3 +14,5 @@ export function pick(el, inst, id) {
 }
 // where something from the layout goes; inset: smaller all round, so text stays clear of round corners
 export const place = (q, inset = 0) => `left:${q.x + inset}px;top:${q.y + inset}px;width:${q.w - inset * 2}px;height:${q.h - inset * 2}px`;
+// how far a thing this high above the front has moved in the picture: for what HTML prints on keys and buttons
+export const raised = (L, h) => `--up:${-L.view.side * h}px,${L.view.top * h}px`;

@@ -2,6 +2,7 @@
 // drawn live over it (live.js), and HTML on top: labels, displays and the knobs you actually grab. So
 // parameters, cables, tooltips, undo and the keyboard work as on any other panel.
 // A module gives: its folder, its size in rack cells, and what is special about it (extra HTML, mount).
+// extra(layout, number, q): q(id) is the full name of a setting, for buttons with data-toggle.
 import { helpFor } from '../help.js';
 
 const LEFT = 4, TOP = 11;                                    // where the front sits in its box on the rack
@@ -28,7 +29,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
   <canvas class="parts"></canvas>
   <div class="front" style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}
-    ${extra(L, n)}
+    ${extra(L, n, q)}
     ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
     ${L.jacks.filter(j => j.slot != null).map(j => `<div class="out" style="left:${j.x - 20}px;top:${j.y - 15}px;width:${L.out}px"><button class="jack" data-slot="${j.slot}" data-plug="${j.id}" data-dx="${lift(L.plug)[0].toFixed(1)}" data-dy="${lift(L.plug)[1].toFixed(1)}" aria-label="output ${j.slot + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><i>out ${j.slot + 1}</i><span class="to"></span></div>`).join('')}
     ${L.knobs.map(k => { const { r, h, travel = 0, long = 0 } = L.kinds[k.kind], [x, y] = lift(h), tall = travel ? travel + long : r * 2; return `<hb-knob param="${q(k.id)}"${travel ? ` slide="${travel}" cap="${long}"` : ''}${k.color === 'white' ? '' : ` color="${k.color === 'blue' ? 'blue' : 'dark'}"`} style="--d:${r * 2}px;--lift-x:${x}px;--lift-y:${y}px;${travel ? `--long:${long}px;--tall:${tall}px;` : ''}left:${k.x - r}px;top:${k.y - tall / 2}px"></hb-knob>`; }).join('')}

@@ -533,3 +533,24 @@ typical / slowest 5%:
 **Open: one hitch per visit.** Once after loading, adding a module holds the picture for 120 to 200 ms. Before this
 family it came with the second module added, now with the first. Loading the 3D parts isn't the cause (that was done
 seconds earlier), and no script runs long meanwhile. Not found yet; probably the same gap as in sections 15 and 16.
+
+## 18. The last ten (built 2026-12-19)
+Every module in the studio now has a body. All ten kept their size on the rack and all their settings.
+- **Rattle & Son** (tin, painted twice, mended): **TEXTURE** is a cassette player; the screen is the cassette's label and
+  the reels turn while it plays. Its knobs come from four different machines. **FILTER** has one huge knob for the cutoff.
+- **Casa Lumen** (walnut, wine-red lacquer, brass): **POLY SYNTH** is a home organ with ivory keys; attack, decay, sustain
+  and release are drawbars. **CHORUS** is a small cabinet with an oval window.
+- **Depot 44** (army paint over red primer, stencils): **SAMPLER** is a field recorder with a big red button, **SEQUENCER**
+  a board of rubber keys that light up, **NOISE** a pocket weather radio with its aerial folded in.
+- **Vantis Orbital** (black glass): **PITCH SHIFTER** has two keys that move it one semitone, **FREEZE** a block of ice that
+  glows while it holds, and the screen of **MULTI-FX** is a pad: sideways for speed, up and down for mix.
+
+Measured like the others: 22 modules, one of each but VIDEO, 1904×985 at 75 Hz, one run. Milliseconds between frames,
+typical / slowest 5%:
+
+| | Radeon before | Radeon now | RTX before | RTX now |
+|---|---|---|---|---|
+| Playing | 13.3 / 13.5 | 13.3 / 13.8 | 13.3 / 13.9 | 13.3 / 13.9 |
+| All knobs of the ten turning | 26.7 / 40.1 | 13.3 / 13.5 | 13.4 / 26.7 | 13.4 / 26.7 |
+
+The hitch from section 17 is still there (80 to 120 ms, once, at the first module added).

@@ -1,0 +1,19 @@
+{
+  "about": "FREEZE, a slab of black glass with a block of ice in it. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [634, 244],
+  "depth": 40,
+  "corner": 5,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "vantis",
+  "screen": {"x": 24, "y": 56, "w": 408, "h": 68},
+  "ice": {"x": 450, "y": 57, "w": 88, "h": 66, "lift": 8},
+  "knobs": [{"id": "every", "x": 56, "y": 164, "kind": "small", "color": "dark"}, {"id": "size", "x": 134, "y": 164, "kind": "big", "color": "cyan"}, {"id": "wander", "x": 212, "y": 164, "kind": "small", "color": "dark"}, {"id": "shift", "x": 288, "y": 164, "kind": "small", "color": "cyan"}, {"id": "tone", "x": 364, "y": 164, "kind": "small", "color": "dark"}, {"id": "fade", "x": 440, "y": 164, "kind": "small", "color": "dark"}, {"id": "dry", "x": 514, "y": 164, "kind": "small", "color": "dark"}, {"id": "level", "x": 588, "y": 164, "kind": "small", "color": "dark"}],
+  "jacks": [{"id": "in", "x": 32, "y": 34, "label": [60, 34]}, {"id": "out", "x": 602, "y": 34, "label": [572, 34]}],
+  "print": [{"ink": "deep", "poly": [[[634, 244], [634, 20], [420, 244]], [[0, 244], [0, 180], [70, 244]]]}, {"ink": "ink", "rects": [[24, 215, 586, 0.7], [90, 34, 440, 0.7]]}, {"ink": "ink", "text": "FREEZE", "cut": "display", "at": [24, 233], "cap": 12}, {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [450, 232], "cap": 6}],
+  "finish": {"dark": [0.22, 0, 0.6], "cyan": [0.3, 0, 0.5]},
+  "colors": {"paint": "#14161d", "dark": "#23262f", "cyan": "#1fb4d6", "metal": "#9aa3b5"},
+  "kinds": {"big": {"r": 21, "h": 20, "style": "smooth"}, "small": {"r": 15, "h": 15, "style": "smooth"}}
+}

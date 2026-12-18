@@ -226,23 +226,23 @@ def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None, under=('#a9adb5',
 PARTS = {}
 def part(name, *meshes): PARTS[name] = meshes
 def knob(kind, color):
-    k = L['kinds'][kind]; r, h, style = k['r'], k['h'], k.get('style', 'fluted')
+    k = L['kinds'][kind]; r, h, style = k['r'], k['h'], k.get('style', 'fluted'); line = M['markdark' if color == 'white' else 'mark']      # dark lines on pale knobs
     if style == 'knurled':             # turned from solid steel, with a black top
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1, 2), M['black']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.045, 44, 352), 3, h, 2.4, 3), M[color], 25),
-                loft(f'cap_{kind}', edge(lambda i: circle(r * 0.72 - i, 96), h - 1, h + 0.8, 0.6, 2), M['black']), box(f'mark_{kind}_{color}', -r * 0.05, r * 0.05, r * 0.2, r * 0.93, h - 1, h + 1.4, M['mark']))
+                loft(f'cap_{kind}', edge(lambda i: circle(r * 0.72 - i, 96), h - 1, h + 0.8, 0.6, 2), M['black']), box(f'mark_{kind}_{color}', -r * 0.05, r * 0.05, r * 0.2, r * 0.93, h - 1, h + 1.4, line))
     if style == 'dial':                # bakelite: a wide skirt that carries the line, a fluted grip, a metal disc on top
         skirt = [(circle(r, 96), 0), (circle(r, 96), 1.5), (circle(r * 0.97, 96), 2.6), (circle(r * 0.74, 96), h * 0.42), (circle(r * 0.6, 96), h * 0.44)]
         return (loft(f'skirt_{kind}_{color}', skirt, M[color], 30), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r * 0.66 - i, r * 0.05, 20, 240), h * 0.4, h, 2, 4), M[color], 40),
                 loft(f'cap_{kind}', edge(lambda i: circle(r * 0.42 - i, 72), h - 1, h + 0.7, 0.5, 2), M['satin']),
-                mesh(f'mark_{kind}_{color}', [(x * U, y * U, z * U) for x, y, z in ((-r * .045, r * .72, h * .42 + .8), (r * .045, r * .72, h * .42 + .8), (r * .045, r * .95, 3.6), (-r * .045, r * .95, 3.6))], [(0, 1, 2, 3)], M['mark']),
-                box(f'line_{kind}_{color}', -r * .045, r * .045, r * .44, r * .64, h - 1, h + .4, M['mark']))
+                mesh(f'mark_{kind}_{color}', [(x * U, y * U, z * U) for x, y, z in ((-r * .045, r * .72, h * .42 + .8), (r * .045, r * .72, h * .42 + .8), (r * .045, r * .95, 3.6), (-r * .045, r * .95, 3.6))], [(0, 1, 2, 3)], line),
+                box(f'line_{kind}_{color}', -r * .045, r * .045, r * .44, r * .64, h - 1, h + .4, line))
     if style == 'smooth':              # a plain turned cylinder with a fine line
         return (loft(f'foot_{kind}', edge(lambda i: circle(r - i, 96), 0, 2.4, 0.8, 2), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: circle(r * 0.9 - i, 96), 2, h, 2, 5), M[color], 40),
-                box(f'mark_{kind}_{color}', -r * 0.06, r * 0.06, r * 0.28, r * 0.82, h - 1, h + 0.5, M['mark']))
+                box(f'mark_{kind}_{color}', -r * 0.06, r * 0.06, r * 0.28, r * 0.82, h - 1, h + 0.5, line))
     if style == 'fader':               # slides: a ribbed steel block on a stem, with a white line across its middle
         long = k['long']; rib = lambda i, y: loft(f'rib{i}_{kind}_{color}', [([(px, py + y) for px, py in pts], z) for pts, z in edge(lambda q: rounded(r * 2 - 2, 2.2, .8, q, 3), h - 1, h + 1.2, .6, 2)], M[color], 30)
         return (box(f'stem_{kind}', -2, 2, -5, 5, -6, 8, M['satin']), loft(f'grip_{kind}_{color}', [(rounded(r * 2, long, 2.5), 6), (rounded(r * 2, long, 2.5), 10)] + edge(lambda i: rounded(r * 2 - 2, long - 3, 2, i), 12, h, 1.5, 3), M[color], 25),
-                *[rib(i, y * long / 22) for i, y in enumerate((-7.6, -4.4, 4.4, 7.6))], box(f'mark_{kind}_{color}', -r + 1.5, r - 1.5, -.9, .9, h - 1, h + .5, M['mark']))
+                *[rib(i, y * long / 22) for i, y in enumerate((-7.6, -4.4, 4.4, 7.6))], box(f'mark_{kind}_{color}', -r + 1.5, r - 1.5, -.9, .9, h - 1, h + .5, line))
     if style == 'flower':              # a toy knob: eight soft petals on a white foot, a raised dot that points
         dot = [(x, y + r * .6) for x, y in circle(r * .13, 32)]
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1.6, 4), M['mark']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.17, 8, 256), 3, h, min(6, h * .4), 7), M[color], 60),
@@ -254,7 +254,7 @@ def knob(kind, color):
                 loft(f'mark_{kind}_{color}', [(dot, h - 1), (dot, h + .7)], M['mark'], 30))
     if style == 'pointer':             # a selector: a bar you turn to a name
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.86 - i, 96), 0, 5, 1.6, 4), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: rounded(r * 0.78, r * 2, r * 0.3, i), 4, h, 3, 5), M[color], 40),
-                box(f'mark_{kind}_{color}', -r * 0.07, r * 0.07, r * 0.25, r * 0.94, h - 1, h + 0.6, M['mark']))
+                box(f'mark_{kind}_{color}', -r * 0.07, r * 0.07, r * 0.25, r * 0.94, h - 1, h + 0.6, line))
     skirt = loft(f'skirt_{kind}', edge(lambda i: circle(r - i, 96), 0, 4, 1.5, 3), M['metal'])
     grip = loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r * 0.93 - i, r * 0.11), 3, h, 2.6, 5), M[color], 50)
     cap = loft(f'cap_{kind}', edge(lambda i: circle(r * 0.6 - i, 96), h - 1, h + 1, 0.8, 3), M['satin'])

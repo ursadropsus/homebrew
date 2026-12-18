@@ -1,0 +1,22 @@
+{
+  "about": "POLY SYNTH, a small home organ with drawbars. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [694, 364],
+  "depth": 50,
+  "corner": 14,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "lumen",
+  "screen": {"x": 238, "y": 178, "w": 350, "h": 52},
+  "keys": {"x": 30, "y": 264, "w": 634, "h": 74, "n": 11, "lift": 8},
+  "knobs": [{"id": "sound", "x": 108, "y": 106, "kind": "sel", "color": "white"}, {"id": "tone", "x": 222, "y": 106, "kind": "mid", "color": "white"}, {"id": "pluck", "x": 290, "y": 106, "kind": "small", "color": "dark"}, {"id": "detune", "x": 354, "y": 106, "kind": "small", "color": "dark"}, {"id": "attack", "x": 426, "y": 104, "kind": "fader", "color": "white"}, {"id": "decay", "x": 470, "y": 104, "kind": "fader", "color": "white"}, {"id": "sustain", "x": 514, "y": 104, "kind": "fader", "color": "wine"}, {"id": "release", "x": 558, "y": 104, "kind": "fader", "color": "dark"}, {"id": "chord", "x": 60, "y": 198, "kind": "mid", "color": "white"}, {"id": "scale", "x": 130, "y": 198, "kind": "small", "color": "dark"}, {"id": "oct", "x": 194, "y": 198, "kind": "small", "color": "dark"}, {"id": "level", "x": 638, "y": 198, "kind": "small", "color": "white"}],
+  "kinds": {"mid": {"r": 19, "h": 18, "style": "dial"}, "sel": {"r": 19, "h": 18, "style": "pointer"}, "small": {"r": 15, "h": 15}, "fader": {"r": 13, "h": 17, "style": "fader", "travel": 56, "long": 20}},
+  "toggles": [{"id": "hold", "label": "hold", "x": 632, "y": 112, "tip": "keeps the notes going until you press their keys again"}],
+  "jacks": [{"id": "notes", "x": 590, "y": 34, "label": [560, 34]}, {"id": "out", "x": 660, "y": 34, "label": [632, 34]}],
+  "title": {"text": "POLY SYNTH", "cap": 18, "at": [28, 46]},
+  "inks": {"deep": "#4d1226", "accent": "#d9a441", "ink": "#f4e2bd"},
+  "print": [{"ink": "deep", "poly": [[[342.2, 150], [-25.0, -20], [-16.0, -20], [343.2, 150]], [[343.0, 150], [37.0, -20], [51.89, -20], [344.0, 150]], [[343.8, 150], [99.0, -20], [114.37, -20], [344.8, 150]], [[344.6, 150], [161.0, -20], [170.99, -20], [345.6, 150]], [[345.4, 150], [223.0, -20], [226.7, -20], [346.4, 150]], [[346.2, 150], [285.0, -20], [287.29, -20], [347.2, 150]], [[347.0, 150], [347.0, -20], [354.04, -20], [348.0, 150]], [[347.8, 150], [409.0, -20], [422.6, -20], [348.8, 150]], [[348.6, 150], [471.0, -20], [486.93, -20], [349.6, 150]], [[349.4, 150], [533.0, -20], [544.88, -20], [350.4, 150]], [[350.2, 150], [595.0, -20], [600.19, -20], [351.2, 150]], [[351.0, 150], [657.0, -20], [659.0, -20], [352.0, 150]], [[351.8, 150], [719.0, -20], [724.24, -20], [352.8, 150]]]}, {"ink": "accent", "rects": [[28, 57, 638, 1]]}, {"ink": "ink", "text": "CASA LUMEN", "cut": "label", "at": [232, 46], "cap": 7}, {"ink": "accent", "text": "organi elettrici", "cut": "label", "at": [300, 46], "cap": 7}],
+  "colors": {"paint": "#6d1f35", "metal": "#d8b36a", "white": "#efe4c8", "dark": "#2a1114", "wine": "#8e2d45"},
+  "finish": {"white": [0.3, 0, 0.5], "dark": [0.25, 0, 0.7], "wine": [0.25, 0, 0.7]}
+}

@@ -1,0 +1,18 @@
+{
+  "about": "PITCH SHIFTER, a slab of black glass. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [334, 244],
+  "depth": 40,
+  "corner": 5,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "vantis",
+  "screen": {"x": 24, "y": 56, "w": 232, "h": 66},
+  "knobs": [{"id": "shift", "x": 58, "y": 162, "kind": "big", "color": "cyan"}, {"id": "bend", "x": 136, "y": 162, "kind": "small", "color": "dark"}, {"id": "spread", "x": 206, "y": 162, "kind": "small", "color": "dark"}, {"id": "mix", "x": 276, "y": 162, "kind": "small", "color": "dark"}],
+  "jacks": [{"id": "in", "x": 32, "y": 34, "label": [60, 34]}, {"id": "out", "x": 302, "y": 34, "label": [272, 34]}],
+  "print": [{"ink": "deep", "poly": [[[0, 244], [0, 190], [60, 244]], [[334, 244], [334, 130], [220, 244]]]}, {"ink": "ink", "poly": [[[111.5, 44], [116, 37.0], [120.5, 44]], [[119.18, 43.4], [116, 38.32], [112.82, 43.4]]]}, {"ink": "ink", "poly": [[[134.5, 44], [141, 32.5], [147.5, 44]], [[146.18, 43.4], [141, 33.82], [135.82, 43.4]]]}, {"ink": "ink", "poly": [[[157.5, 44], [166, 28.0], [174.5, 44]], [[173.18, 43.4], [166, 29.32], [158.82, 43.4]]]}, {"ink": "ink", "poly": [[[180.5, 44], [191, 23.5], [201.5, 44]], [[200.18, 43.4], [191, 24.82], [181.82, 43.4]]]}, {"ink": "accent", "poly": [[[203.5, 44], [216, 19.0], [228.5, 44]], [[227.18, 43.4], [216, 20.32], [204.82, 43.4]]]}, {"ink": "ink", "rects": [[24, 213, 286, 0.7]]}, {"ink": "ink", "text": "PITCH SHIFTER", "cut": "display", "at": [24, 230], "cap": 10}, {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [200, 230], "cap": 6}],
+  "finish": {"dark": [0.22, 0, 0.6], "cyan": [0.3, 0, 0.5]},
+  "colors": {"paint": "#14161d", "dark": "#23262f", "cyan": "#1fb4d6", "metal": "#9aa3b5"},
+  "kinds": {"big": {"r": 21, "h": 20, "style": "smooth"}, "small": {"r": 15, "h": 15, "style": "smooth"}}
+}

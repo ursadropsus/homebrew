@@ -5,6 +5,9 @@
 @font-face { font-family: "institut label"; src: url(../makers/institut-label.ttf); font-display: block; }
 
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
+@font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
+@font-face { font-family: "lumen label"; src: url(../makers/lumen-label.ttf); font-display: block; }
+@font-face { font-family: "depot label"; src: url(../makers/depot-label.ttf); font-display: block; }
 
 /* Modules with a body of their own: a picture (.shell), the live parts (.parts), and on top of them the
    labels, the screen and the controls. data-draw on the module says who draws the knobs:
@@ -12,7 +15,8 @@
 .case > .dev.modelled { display: block; color: var(--ink); transform: none; }
 .dev.sundvakt { border-radius: 28px; --led-back: #08201f; --led-gap: #031010; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); }
 /* brass instead of the usual screen border; DRONE's strip is part of the same window */
-.hw .rack .dev.sundvakt:is([data-type="blip"], [data-type="nebula"]) hb-screen { box-shadow: none; }
+.hw .rack .dev.sundvakt:is([data-type="blip"], [data-type="nebula"]) hb-screen,
+.hw .rack .dev:is(.rattle, .lumen, .depot, .vantis) hb-screen { box-shadow: none; }
 .sundvakt hb-screen.ladder { border-radius: 2px; } .sundvakt hb-screen.ladder::after { display: none; }
 /* REVERB's porthole is round; its light stays inside */
 .dev.sundvakt hb-screen.sonar { border-radius: 50%; --led-back: #061a1c; --led-gap: #020a0c; } .sundvakt hb-screen.sonar::after { border-radius: 50%; }
@@ -21,6 +25,11 @@
 .dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
 .dev.institut { border-radius: 9px; --ink: #23302f; --muted: #5d6b69; --letters: "institut label", var(--sans); }
 .dev.pokko { border-radius: 36px; --ink: #3a1a2e; --muted: #7a3f55; --letters: "pokko label", var(--sans); }
+.dev.rattle { border-radius: 12px; --ink: #2b2019; --muted: #5d452c; --letters: "rattle label", var(--sans); }
+.dev.rattle[data-type="puff"] { --ink: #f3e6c6; --muted: #d3cba9; }
+.dev.lumen { border-radius: 17px; --ink: #f4e2bd; --muted: #d8b37a; --letters: "lumen label", var(--sans); }
+.dev.depot { border-radius: 12px; --ink: #ece5c9; --muted: #c9c3a2; --letters: "depot label", var(--sans); }
+.dev.depot[data-type="air"] { --ink: #2b2a20; --muted: #4d4935; }
 .case > .dev.modelled.dragging { transform: none; opacity: .95; }
 .modelled > .shell, .modelled > .parts, .modelled .front, .modelled .front > * { position: absolute; }
 .modelled > .shell, .modelled > .parts { pointer-events: none; user-select: none; max-width: none; }
@@ -65,7 +74,7 @@
 
 /* Vantis: hairlines on black glass; buttons are printed frames that light up */
 .hw .rack .dev.vantis hb-knob .lbl { font-size: 9px; }
-.dev.vantis hb-knob .track { stroke: rgba(160, 200, 255, .13); }
+.dev.vantis hb-knob .fill { stroke: #39d7ff; } .dev.vantis hb-knob .track { stroke: rgba(160, 200, 255, .13); }
 .vantis .slim { height: 24px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid #55657a; border-radius: 2px; background: #0b0c11; color: var(--ink); font: 9px/1 var(--letters); text-transform: uppercase; cursor: pointer; }
 .vantis .keys { display: flex; justify-content: space-between; } .vantis .keys .slim { position: static; padding: 0 4px; gap: 4px; font-size: 8.5px; white-space: nowrap; }
 .vantis .slim.next { border-color: #39d7ff; color: #39d7ff; }          /* what to press now */
@@ -78,8 +87,8 @@
 .vantis .cue.on { box-shadow: 0 0 0 2px #39d7ff, 0 0 12px #39d7ff88; } .vantis .cue.waits { box-shadow: 0 0 0 2px #ffd23f; }
 .vantis :is(.slim, .cue, hb-screen):focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .vantis .clipname { font: 9px/1 var(--letters); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vantis hb-screen { cursor: ew-resize; touch-action: none; }
-.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
+.vantis[data-type="video"] hb-screen { cursor: ew-resize; touch-action: none; }
+.hw .rack .dev.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
 
 /* Institut K: dark print on pale enamel, red where it matters, bat switches, and cable outputs on graph paper */
 .dev.institut hb-knob .tick { stroke: var(--ink); opacity: .55; }
@@ -137,6 +146,68 @@
 .pokko hb-grid .cell[aria-pressed="true"]::before { background: radial-gradient(circle at 50% 42%, #ffffffb0, transparent 62%), var(--row); box-shadow: 0 0 9px color-mix(in srgb, var(--row), transparent 45%), inset 0 -2px 3px rgba(0, 0, 0, .22), inset 0 1px 1px rgba(255, 255, 255, .7); }
 .pokko hb-grid .cell.now[aria-pressed="true"]::before { background: #fff; box-shadow: 0 0 16px 3px var(--row); }
 .pokko :is(.pill, .cell, hb-screen):focus-visible { outline: 2px dashed #fff; outline-offset: -1px; }
+
+/* Rattle & Son: hand-painted letters on old paint; the number is on masking tape */
+.dev.rattle hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.rattle hb-knob .track { stroke: rgba(0, 0, 0, .2); }
+.dev.rattle hb-knob .fill { stroke: #f0b04a; } .dev.rattle hb-knob .glow { display: none; }
+.dev.rattle[data-type="sprout"] hb-knob .fill { stroke: #125f64; }
+.dev.rattle hb-knob .val { background: #2b2019; color: #f6dfae; }
+.rattle .number { color: #2b2019; transform: rotate(2deg); }
+.rattle .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .6; pointer-events: none; }
+.rattle .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rattle .option.picked { opacity: 1; color: #ffc765; }
+.dev.rattle hb-screen { border-radius: 2px; }
+.rattle .reel { width: 32px; height: 32px; } .rattle .reel svg { display: block; }
+
+/* Casa Lumen: gold print on lacquer, ivory keys */
+.dev.lumen hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.lumen hb-knob .track { stroke: rgba(0, 0, 0, .3); }
+.dev.lumen hb-knob .fill { stroke: #e8b04b; } .dev.lumen hb-knob .glow { display: none; }
+.dev.lumen hb-knob .val { background: #2a0d16; color: #f8e3b4; }
+.hw .rack .dev.lumen hb-knob[slide] .lbl { margin-top: 8px; }
+.lumen .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .85; white-space: nowrap; pointer-events: none; }
+.lumen .option.picked { opacity: 1; color: #ffc54a; }
+.dev.lumen hb-screen { --led-back: #1d0a10; --led-gap: #0f0508; border-radius: 4px; } .dev.lumen hb-screen.sway { border-radius: 23px; } .lumen hb-screen.sway::after { border-radius: 23px; }
+
+/* Depot 44: stencils on army paint, rubber keys */
+.dev.depot hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.depot hb-knob .track { stroke: rgba(0, 0, 0, .25); }
+.dev.depot hb-knob .fill { stroke: #ff7a3c; } .dev.depot hb-knob .glow { display: none; }
+.dev.depot hb-knob .val { background: #1d1e1a; color: #f3ecd0; }
+.depot .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .85; white-space: nowrap; pointer-events: none; }
+.depot .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.depot .option.picked { opacity: 1; color: #ffb37d; }
+.dev.depot hb-screen { --led-back: #14150f; --led-gap: #090a07; border-radius: 2px; }
+.depot .cap { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; padding: 0; border-radius: 5px; background: none; color: #f3ecd0; font: 10px/1 var(--letters); text-transform: uppercase; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.depot .cap:hover { background: rgba(255, 255, 255, .14); } .depot .cap:active { background: rgba(0, 0, 0, .3); }
+.depot .cap.sample { font-size: 14px; } .depot .cap.sample .led { width: 9px; height: 9px; background: #5a150c; }
+.depot .cap.sample.rec { background: rgba(255, 90, 60, .55); box-shadow: 0 0 22px #ff4a2c; } .depot .cap.sample.rec .led { background: #fff; box-shadow: 0 0 10px #fff; }
+.dev.depot .plays { margin: 0; font: 9px/11px var(--letters); letter-spacing: 0; color: var(--ink); text-align: center; text-transform: uppercase; } .dev.depot .plays.lost { color: #ffb37d; }
+.dev.depot hb-grid.notegrid { gap: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.dev.depot hb-grid button { position: relative; height: auto; background: none; box-shadow: none; filter: none; }
+.dev.depot hb-grid .name { padding-left: 10px; font: 10px/1 var(--letters); letter-spacing: 0; color: #d9d3b4; }
+.depot hb-grid .cell::before { content: ""; position: absolute; inset: 2px; border-radius: 3.5px; transform: translate(var(--up)); }
+.depot hb-grid .cell:hover::before { background: rgba(255, 255, 255, .2); }
+.depot hb-grid .cell.now::before { background: rgba(255, 255, 255, .16); }
+.depot hb-grid .cell[aria-pressed="true"]::before { background: linear-gradient(#ffb061, #f0641f); box-shadow: 0 0 10px #ff6a1a99, inset 0 1px 0 #ffe0b0; }
+.depot hb-grid .cell.now[aria-pressed="true"]::before { background: #fff3dc; box-shadow: 0 0 16px 3px #ff8a3d; }
+.depot :is(.cap, .cell):focus-visible { outline: 2px dashed #ffd23f; outline-offset: -1px; }
+
+/* keys you play: in the picture; here are the names on them and the light */
+.modelled .pads { display: grid; grid-template-columns: repeat(11, 1fr); touch-action: none; }
+.modelled .pad { position: relative; border: 0; padding: 0 0 9px; margin: 0 2px; background: none; border-radius: 5px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; transform: translate(var(--up)); }
+.modelled .pad b { font: 12px/1 var(--letters); } .modelled .pad i { font: 600 11px/1 var(--sans); opacity: .75; }
+.modelled .pad:hover { background: rgba(255, 255, 255, .12); }
+.lumen .pad { color: #3a1620; } .lumen .pad b { font: 700 13px/1 var(--sans); } .lumen .pad:hover { background: rgba(217, 164, 65, .22); }
+.lumen .pad.on { background: linear-gradient(transparent, #f2a52fcc); box-shadow: 0 4px 18px #f2a52f88; }
+.depot .pad { color: #ece5c9; } .depot .pad.on { background: radial-gradient(circle at 50% 45%, #ff9a55, #e8501fcc 75%); color: #fff; box-shadow: 0 0 18px #ff6a1a99; }
+
+/* Vantis: triangles that move the pitch, a block of ice, a screen to drag a finger over */
+.vantis .nudge { justify-content: center; padding: 0; } .vantis .nudge path { fill: none; stroke: #cfe8ff; stroke-width: 1.2; } .vantis .nudge:hover path { stroke: #39d7ff; fill: #39d7ff44; }
+.vantis .ice { border: 0; padding: 0; background: none; border-radius: 4px; cursor: pointer; color: #0d2a3a; font: 12px/1 var(--letters); text-transform: uppercase; }
+.vantis .ice span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 4px; transform: translate(var(--up)); }
+.vantis .ice:hover span { background: rgba(255, 255, 255, .2); } .vantis .ice:active span { background: rgba(10, 60, 90, .25); }
+.vantis .ice[aria-pressed="true"] span { background: radial-gradient(circle, #ffffffd9, #7fe6ff99 70%); box-shadow: 0 0 26px 4px #39d7ffaa; }
+.vantis .ice:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+.vantis .pad2d { cursor: crosshair; touch-action: none; }
 
 /* sockets */
 .dev.modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }

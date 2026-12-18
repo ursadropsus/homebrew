@@ -1,0 +1,18 @@
+{
+  "about": "MULTI-FX, a slab of black glass you move a finger over. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [334, 244],
+  "depth": 40,
+  "corner": 5,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "vantis",
+  "screen": {"x": 24, "y": 56, "w": 286, "h": 68},
+  "knobs": [{"id": "type", "x": 58, "y": 164, "kind": "big", "color": "cyan"}, {"id": "mix", "x": 136, "y": 164, "kind": "small", "color": "dark"}, {"id": "motion", "x": 206, "y": 164, "kind": "small", "color": "dark"}, {"id": "tone", "x": 276, "y": 164, "kind": "small", "color": "dark"}],
+  "jacks": [{"id": "in", "x": 32, "y": 34, "label": [60, 34]}, {"id": "out", "x": 302, "y": 34, "label": [272, 34]}],
+  "print": [{"ink": "deep", "poly": [[[-20, 244], [16, 136], [52, 244]], [[100, 244], [136, 136], [172, 244]], [[220, 244], [256, 136], [292, 244]]]}, {"ink": "ink", "rects": [[24, 215, 286, 0.7]]}, {"ink": "accent", "poly": [[[24, 208], [24, 215], [31, 215]], [[310, 208], [310, 215], [303, 215]]]}, {"ink": "ink", "text": "MULTI-FX", "cut": "display", "at": [24, 232], "cap": 11}, {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [162, 232], "cap": 6}],
+  "finish": {"dark": [0.22, 0, 0.6], "cyan": [0.3, 0, 0.5]},
+  "colors": {"paint": "#14161d", "dark": "#23262f", "cyan": "#1fb4d6", "metal": "#9aa3b5"},
+  "kinds": {"big": {"r": 21, "h": 20, "style": "smooth"}, "small": {"r": 15, "h": 15, "style": "smooth"}}
+}
