@@ -80,9 +80,8 @@ function pedal(kind, x, y) {
   const s = L.screen, sw = L.switch;
   el.innerHTML = `
     <span class="plug" style="left:54px;top:28px">in</span><span class="plug" style="right:54px;top:28px">out</span>
-    <span class="maker" style="left:0;right:0;top:28px;text-align:center">homebrew</span>
     <hb-screen px="2" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"></hb-screen>
-    <b class="name" style="left:22px;top:338px">DELAY</b><span class="maker" style="left:23px;top:366px">echo box</span>
+    ${kind === 'b' ? '<b class="name" style="left:22px;top:338px">DELAY</b>' : ''}
     ${L.knobs.map(k => { const d = L.kinds[k.kind].r * 2; return `<hb-knob param="delay.${k.id}" title="${helpFor('delay', k.id)}" style="--d:${d}px;left:${k.x - d / 2}px;top:${k.y - d / 2}px"></hb-knob>`; }).join('')}
     <button class="stomp" aria-label="echoes on or off" title="Echoes on or off · the last ones ring out" style="${at(sw, sw.r * 2)}"></button>`;
   over.append(el);

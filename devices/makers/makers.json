@@ -1,0 +1,75 @@
+{
+  "about": "The invented companies that build the devices. Lettering styles are explained in tools/lettering.py, which turns them into the .ttf files here. label = small text on panels, display = names printed on the body.",
+  "sundvakt": {
+    "name": "SUNDVAKT",
+    "line": "coastal signal works",
+    "idea": "Old sonar and foghorn makers. Enamelled steel, rubbed bare by salt and boots. Everything repeats and fades.",
+    "colors": {"body": "#23696d", "deep": "#1b5357", "ink": "#efe6cf", "accent": "#ff6a1a"},
+    "devices": ["delay", "nebula", "blip"],
+    "label": {"w": 0.66, "weight": 0.17, "thin": 0.15, "corner": 0.16, "space": 0.17},
+    "display": {"w": 0.96, "weight": 0.3, "thin": 0.26, "corner": 0.2, "space": 0.1, "cuts": [[0.44, 0.475], [0.3, 0.35], [0.17, 0.24], [0.05, 0.13]]}
+  },
+  "grundwerk": {
+    "name": "GRUNDWERK",
+    "line": "heavy circuits",
+    "idea": "Thick plate, big bolts, no screens, nothing to hack. Letters like cast iron: square, with barely a hole in them.",
+    "colors": {"body": "#4a4d4b", "deep": "#333634", "ink": "#d9d5c8", "accent": "#d8a41d"},
+    "devices": ["drive", "comp", "eq"],
+    "label": {"w": 0.64, "weight": 0.2, "thin": 0.17, "corner": 0.12, "space": 0.15},
+    "display": {"w": 0.94, "weight": 0.36, "thin": 0.25, "corner": 0.17, "space": 0.07}
+  },
+  "vantis": {
+    "name": "VANTIS ORBITAL",
+    "line": "a division of everything",
+    "idea": "The megacorporation. Black glass, hairlines, triangles. It knows you opened the box.",
+    "colors": {"body": "#14161d", "deep": "#0b0c11", "ink": "#cfe8ff", "accent": "#39d7ff"},
+    "devices": ["pitch", "freeze", "zap"],
+    "label": {"w": 0.78, "weight": 0.12, "thin": 0.12, "corner": 0.22, "space": 0.22},
+    "display": {"w": 1.25, "weight": 0.085, "thin": 0.085, "corner": 0.34, "space": 0.3, "swap": {"A": [[[0, 0], [0.5, 1], [1, 0]]], "E": [[[0, 1], [1, 1]], [[0, 0.5], [1, 0.5]], [[0, 0], [1, 0]]]}}
+  },
+  "pokko": {
+    "name": "POKKO",
+    "line": "happy electric",
+    "idea": "Bright plastic for every home. Round, friendly, and it smiles when you switch it on.",
+    "colors": {"body": "#ff7d6b", "deep": "#ea5d55", "ink": "#fff8e8", "accent": "#ffd23f"},
+    "devices": ["drums", "melody", "arp"],
+    "label": {"w": 0.68, "weight": 0.19, "corner": 0.4, "steps": 5, "round": true, "space": 0.15},
+    "display": {"w": 1.04, "weight": 0.29, "corner": 0.5, "steps": 7, "round": true, "space": 0.07}
+  },
+  "depot": {
+    "name": "DEPOT 44",
+    "line": "surplus and recovery",
+    "idea": "Army stores, repainted once too often. Stencils, stripes and numbers nobody can explain.",
+    "colors": {"body": "#6b6f47", "deep": "#51553a", "ink": "#ece5c9", "accent": "#e8501f"},
+    "devices": ["sampler", "seq", "air"],
+    "label": {"w": 0.56, "weight": 0.17, "thin": 0.15, "corner": 0.12, "space": 0.16},
+    "display": {"w": 0.66, "weight": 0.22, "thin": 0.2, "corner": 0.18, "space": 0.12, "slot": 0.075}
+  },
+  "rattle": {
+    "name": "RATTLE & SON",
+    "line": "mended while you wait",
+    "idea": "A back-alley bench. Hand-painted letters, knobs from three other machines, and it outlives them all.",
+    "colors": {"body": "#b98a55", "deep": "#946a3e", "ink": "#2b2019", "accent": "#1f8a8f"},
+    "devices": ["sprout", "puff"],
+    "label": {"w": 0.64, "weight": 0.16, "corner": 0.22, "steps": 3, "round": true, "space": 0.17, "wobble": 0.045},
+    "display": {"w": 0.82, "weight": 0.2, "thin": 0.16, "corner": 0.3, "steps": 4, "round": true, "space": 0.12, "wobble": 0.12, "slant": 0.16}
+  },
+  "lumen": {
+    "name": "CASA LUMEN",
+    "line": "organi elettrici",
+    "idea": "Italian living-room organs. Wine-red lacquer, brass, and thin elegant letters that swell like a chord.",
+    "colors": {"body": "#6d1f35", "deep": "#521528", "ink": "#f2dcb3", "accent": "#d9a441"},
+    "devices": ["poly", "ensemble"],
+    "label": {"w": 0.66, "weight": 0.19, "thin": 0.1, "corner": 0.4, "steps": 5, "space": 0.18},
+    "display": {"w": 0.98, "weight": 0.26, "thin": 0.055, "corner": 0.5, "steps": 8, "space": 0.14}
+  },
+  "institut": {
+    "name": "INSTITUT K",
+    "line": "measuring apparatus",
+    "idea": "Laboratory gear that happens to make sound. Pale enamel, fine grids, and letters drawn with a ruler.",
+    "colors": {"body": "#d7dcd6", "deep": "#b9c2bc", "ink": "#23302f", "accent": "#d02f3c"},
+    "devices": ["env", "lfo", "follow"],
+    "label": {"w": 0.58, "weight": 0.13, "corner": 0.14, "steps": 3, "space": 0.18},
+    "display": {"w": 0.5, "weight": 0.13, "corner": 0.2, "steps": 5, "space": 0.16}
+  }
+}

@@ -77,6 +77,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `delay/make.py` (Blender, writes `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`) and `delay.js`
   (the face: picture, live parts, HTML labels and controls). Moving parts are drawn with three.js (`kit/three`) in
   `live-worker.js`, never on the page itself (it would freeze at startup); `live.js` is the page's side.
+- `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
+  `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.
 

@@ -29,7 +29,7 @@ export const html = (q, n) => `
   <div class="front" style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     <canvas class="lit" style="${at(L.lamp, 150)}"></canvas>
     <hb-screen px="2" style="left:${L.screen.x}px;top:${L.screen.y}px;width:${L.screen.w}px;height:${L.screen.h}px"></hb-screen>
-    <b class="name" style="left:21px;top:${L.lamp.y - 17}px">DELAY ${n}</b><small class="maker" style="left:22px;top:${L.lamp.y + 8}px">homebrew echo box</small>
+    <span class="number" aria-label="DELAY ${n}" style="right:${W - 146}px;top:367px">no. ${n}</span>
     ${L.knobs.map(k => { const { r, h } = L.kinds[k.kind], [x, y] = lift(h); return `<hb-knob param="${q(k.id)}"${k.color === 'white' ? '' : ` color="${k.color}"`} style="--d:${r * 2}px;--lift-x:${x}px;--lift-y:${y}px;left:${k.x - r}px;top:${k.y - r}px"></hb-knob>`; }).join('')}
     <button class="stomp" data-toggle="${q('on')}" aria-label="echoes" title="${helpFor('delay', 'on')}" style="${at(L.switch, L.switch.r * 2)}"></button>
   </div>`;

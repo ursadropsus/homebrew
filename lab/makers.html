@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Makers: the companies behind the devices</title>
+<style>
+/* Sketches, not panels: one plate per device to compare lettering, colours and graphics side by side. */
+body { margin: 0; padding: 22px 26px 60px; background: #232129; color: #e9e5dc; font: 13px/1.45 Bahnschrift, "DIN Alternate", sans-serif; }
+h1 { font-size: 18px; margin: 0 0 2px; } body > p { margin: 0 0 18px; color: #a7a2b3; }
+section { display: grid; grid-template-columns: 290px 1fr; gap: 22px; padding: 18px 0; border-top: 1px solid #3b3844; }
+.who h2 { margin: 0 0 4px; font-weight: 400; font-size: 27px; line-height: 1.1; white-space: nowrap; }
+.who .line { font-size: 11px; opacity: .8; } .who p { margin: 10px 0; color: #bdb8c7; }
+.who i { display: inline-block; width: 34px; height: 16px; border-radius: 3px; margin-right: 5px; box-shadow: inset 0 0 0 1px #fff2; }
+.plates { display: flex; flex-wrap: wrap; gap: 14px; }
+.plate { position: relative; width: 270px; height: 170px; border-radius: var(--r, 12px); overflow: hidden; background: var(--body); color: var(--ink); box-shadow: 0 5px 0 color-mix(in oklab, var(--body), #000 45%), 0 14px 22px #0008, inset 0 1px 0 #fff3; }
+.plate svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plate b { position: absolute; left: 14px; bottom: 25px; font-weight: 400; white-space: nowrap; line-height: 1; }
+.plate small { position: absolute; left: 15px; bottom: 11px; font-size: 9px; line-height: 1; } .plate small + small { left: auto; right: 15px; }
+</style>
+</head>
+<body>
+<h1>Makers</h1>
+<p>First sketches of the companies behind the 22 devices. Every letter is drawn by tools/lettering.py. Names and who makes what are suggestions.</p>
+<script type="module">
+import { FACES } from '../devices/faces.js';
+const M = await (await fetch('../devices/makers/makers.json')).json();
+const W = 270, H = 170, R = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const rnd = seed => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 1) >>> 0) / 4294967296;
+// each company's way of drawing, and one picture per device that says what it does. d: deep, k: ink, a: accent
+const bars = (c, xs) => xs.map(([x, w]) => `<rect x="${x}" y="-5" width="${w}" height="180" fill="${c}"/>`).join('');
+const wobble = (pts, r) => 'M' + pts.map(([x, y]) => `${(x + (r() - .5) * 5).toFixed(1)} ${(y + (r() - .5) * 5).toFixed(1)}`).join('L');
+const bolts = k => [[14, 14], [W - 14, 14]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="8" fill="${k.deep}"/><circle cx="${x}" cy="${y}" r="5.5" fill="#a3a59f"/><path d="M-4 0H4" stroke="#333" stroke-width="2" transform="translate(${x} ${y}) rotate(${i * 50 + 20})"/>`).join('');
+const DRAW = {
+  delay: k => bars(k.deep, [[-5, 70], [75, 50], [135, 34], [179, 22], [211, 12], [233, 7], [250, 3]]) + `<rect x="68" y="-5" width="3" height="80" fill="${k.accent}"/>`,
+  nebula: k => R(7, i => `<circle cx="205" cy="62" r="${14 + i * 21}" fill="none" stroke="${i ? k.deep : k.accent}" stroke-width="${i ? 17 - i * 2.2 : 5}"/>`),
+  blip: k => `<path d="M-5 78 L${W + 5} 8 V120 L-5 92Z" fill="${k.deep}"/>` + R(6, i => `<path d="M${40 + i * 40} ${70 - i * 10.5} V${97 + i * 4.4}" stroke="${i ? k.body : k.accent}" stroke-width="${12 - i * 1.8}"/>`),
+  drive: k => R(6, i => `<rect x="${20 + i * 40}" y="${104 - i * 15}" width="33" height="${6 + i * 15}" fill="${i === 5 ? k.accent : k.deep}"/>`) + bolts(k),
+  comp: k => `<rect x="-5" y="14" width="280" height="26" fill="${k.deep}"/><rect x="-5" y="84" width="280" height="26" fill="${k.deep}"/><rect x="60" y="52" width="150" height="20" fill="${k.accent}"/>` + bolts(k),
+  eq: k => [52, 34, 70, 22, 46, 62].map((h, i) => `<rect x="${24 + i * 38}" y="${108 - h}" width="28" height="${h}" fill="${i === 2 ? k.accent : k.deep}"/>`).join('') + bolts(k),
+  pitch: k => R(5, i => `<path d="M${14 + i * 44} ${104 - i * 5} l${14 + i * 5} ${-24 - i * 9} l${14 + i * 5} ${24 + i * 9}Z" fill="none" stroke="${i === 4 ? k.accent : k.ink}" opacity="${i === 4 ? 1 : .25 + i * .15}"/>`),
+  freeze: k => R(6, i => `<path d="M190 10 L${250 - i * 9} 60 L190 110 L${130 + i * 9} 60Z" fill="none" stroke="${i === 5 ? k.accent : k.ink}" opacity="${i === 5 ? 1 : .7 - i * .1}"/>`) + `<path d="M0 60H130" stroke="${k.ink}" opacity=".5"/>`,
+  zap: k => R(9, i => `<path d="M${40 + i * 24} 104 L${64 + i * 24} 18 L${88 + i * 24} 104" fill="${i % 4 === 2 ? k.accent : 'none'}" fill-opacity=".85" stroke="${k.ink}" stroke-opacity=".5"/>`),
+  drums: k => R(8, i => `<circle cx="${42 + (i % 4) * 62}" cy="${36 + (i >> 2) * 50}" r="${i % 3 ? 15 : 22}" fill="${[k.ink, k.deep, k.accent][(i * 2) % 3]}"/>`),
+  melody: k => `<circle cx="196" cy="62" r="52" fill="${k.accent}"/><circle cx="178" cy="50" r="6" fill="${k.deep}"/><circle cx="214" cy="50" r="6" fill="${k.deep}"/><path d="M170 70 a26 26 0 0 0 52 0" fill="none" stroke="${k.deep}" stroke-width="7" stroke-linecap="round"/>`,
+  arp: k => R(5, i => `<circle cx="${36 + i * 50}" cy="${96 - i * 17}" r="${10 + i * 3}" fill="${[k.deep, k.ink, k.accent][i % 3]}"/>`),
+  sampler: k => R(16, i => `<path d="M${-10 + i * 20} 34 l14 -24 h10 l-14 24z" fill="${i % 2 ? k.accent : k.ink}"/>`) + `<text x="16" y="104" fill="${k.deep}" style="font:62px 'depot-display'">44-07</text>`,
+  seq: k => R(16, i => `<rect x="${16 + i * 15}" y="${i % 4 ? 46 : 26}" width="9" height="${i % 4 ? 42 : 62}" fill="${[0, 3, 6, 10, 12].includes(i) ? k.accent : k.deep}"/>`),
+  air: k => { const r = rnd(9); return R(60, i => { const h = 6 + r() * 80; return `<rect x="${8 + i * 4.3}" y="${64 - h / 2}" width="${1 + r() * 2.5}" height="${h}" fill="${i % 13 === 6 ? k.accent : k.deep}"/>`; }); },
+  sprout: k => { const r = rnd(5); return R(9, i => `<path d="${wobble([[16, 22 + i * 10], [90, 18 + i * 11], [170, 26 + i * 9], [254, 20 + i * 10.5]], r)}" fill="none" stroke="${i % 4 === 1 ? k.accent : k.deep}" stroke-width="${3 + r() * 6}" stroke-linecap="round"/>`); },
+  puff: k => { const r = rnd(8); return `<path d="${wobble([[-5, 44], [60, 42], [110, 40], [145, 24], [170, 34], [200, 84], [225, 112]], r)}" fill="none" stroke="${k.accent}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="196" y="10" width="66" height="20" fill="#e8dfc4" opacity=".85" transform="rotate(7 220 20)"/><text x="203" y="27" fill="#333" transform="rotate(7 220 20)" style="font:11px 'rattle-label'">fixed '38</text>`; },
+  poly: k => R(13, i => `<path d="M135 118 L${-40 + i * 29} -10" stroke="${i % 6 === 3 ? k.accent : k.deep}" stroke-width="${1.5 + 6 * Math.abs(Math.sin(i * .9))}"/>`),
+  ensemble: k => R(5, i => `<ellipse cx="${135 + (i - 2) * 26}" cy="60" rx="${58}" ry="44" fill="none" stroke="${i === 2 ? k.accent : k.ink}" stroke-opacity="${i === 2 ? 1 : .45}" stroke-width="${i === 2 ? 3 : 1.5}"/>`),
+  env: k => grid(k) + `<path d="M15 105 L60 20 L105 60 H190 L255 105" fill="none" stroke="${k.accent}" stroke-width="2.5"/>`,
+  lfo: k => grid(k) + `<path d="M15 60 ${R(60, i => `L${15 + (i + 1) * 4} ${(60 - 40 * Math.sin((i + 1) / 60 * Math.PI * 4)).toFixed(1)}`)}" fill="none" stroke="${k.accent}" stroke-width="2.5"/>`,
+  follow: k => { const r = rnd(4); return grid(k) + R(48, i => { const h = 4 + 70 * Math.exp(-((i % 16) / 5)) * (.6 + r() * .4); return `<rect x="${16 + i * 5}" y="${105 - h}" width="2.5" height="${h}" fill="${k.ink}" opacity=".35"/>`; }) + `<path d="${R(3, j => `${j ? 'L' : 'M'}${15 + j * 80} 30 Q${35 + j * 80} 92 ${95 + j * 80} 102`)}" fill="none" stroke="${k.accent}" stroke-width="2.5"/>`; },
+};
+const grid = k => `<path d="${R(25, i => `M${15 + i * 10} 15V105`)}${R(10, i => `M15 ${15 + i * 10}H255`)}" stroke="${k.deep}" stroke-width=".6"/>`;
+const MARK = {
+  sundvakt: k => `<path d="M2 12a10 10 0 0 1 20 0z"/><path d="M2.4 14h19.2l-.9 2.6H3.3zM5 18.6h14l-2 1.7H7z"/>`,
+  grundwerk: () => `<path d="M2 2h20v20H2zM8 8v8h8v-3h-4v-2h7V8z" fill-rule="evenodd"/>`,
+  vantis: () => `<path d="M12 2 23 21H1ZM12 9 7 18h10z" fill-rule="evenodd"/>`,
+  pokko: () => `<path d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22M8 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4m8 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4M5.500 13h13a6.500 6.500 0 0 1-13 0" fill-rule="evenodd"/>`,
+  depot: () => `<path d="M2 2h8v20H2zM14 2h8v8h-8zM14 14h8v8h-8z"/>`,
+  rattle: () => `<path d="M4 3 20 5 21 9 9 8 10 22 5 21ZM13 12l7 1-1 8-4-1z"/>`,
+  lumen: () => `<path d="M12 1 14 10 23 12 14 14 12 23 10 14 1 12 10 10Z"/>`,
+  institut: () => `<path d="M3 2h2v20H3zM7 11h14v2H7zM13 5h2v14h-2z"/>`,
+};
+const RADIUS = { sundvakt: 18, grundwerk: 3, vantis: 2, pokko: 30, depot: 6, rattle: 9, lumen: 14, institut: 5 };
+const SIZE = { grundwerk: 23, vantis: 21, pokko: 25, depot: 33, rattle: 27, lumen: 23, institut: 33, sundvakt: 27 };
+const fonts = Object.keys(M).filter(k => k !== 'about').flatMap(k => ['label', 'display'].map(async cut => document.fonts.add(await new FontFace(`${k}-${cut}`, `url(../devices/makers/${k}-${cut}.ttf)`).load())));
+await Promise.all(fonts);
+for (const [k, m] of Object.entries(M)) {
+  if (k === 'about') continue;
+  const c = m.colors, mark = s => `<svg viewBox="0 0 24 24" style="position:static;width:${s}px;height:${s}px;vertical-align:-.15em;fill:currentColor">${MARK[k](c)}</svg>`;
+  document.body.insertAdjacentHTML('beforeend', `<section id="${k}"><div class="who"><h2 style="font-family:'${k}-display';color:${{ rattle: '#e2b179', institut: c.body }[k] ?? c.ink}">${m.name}</h2>
+    <div class="line" style="font-family:'${k}-label'">${mark(14)} ${m.line}</div><p>${m.idea}</p>${Object.values(c).map(x => `<i style="background:${x}"></i>`).join('')}</div>
+    <div class="plates">${m.devices.map(d => `<div class="plate" style="--body:${c.body};--ink:${c.ink};--r:${RADIUS[k]}px"><svg viewBox="0 0 ${W} ${H}">${DRAW[d](c)}</svg>
+      <b style="font:${SIZE[k]}px/1 '${k}-display'">${FACES[d].model}</b><small style="font-family:'${k}-label'">${mark(9)} ${m.name}</small><small style="font-family:'${k}-label'">no. 1</small></div>`).join('')}</div></section>`);
+}
+// long names shrink to fit
+for (const h of document.querySelectorAll('.who h2')) if (h.scrollWidth > h.clientWidth) h.style.fontSize = 27 * h.clientWidth / h.scrollWidth + 'px';
+for (const b of document.querySelectorAll('.plate b')) { const w = b.offsetWidth; if (w > W - 28) b.style.fontSize = parseFloat(b.style.fontSize) * (W - 28) / w + 'px'; }
+document.body.dataset.ready = Object.values(M).flatMap(m => m.devices ?? []).length;
+</script>
+</body>
+</html>

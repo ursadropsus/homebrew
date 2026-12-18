@@ -360,7 +360,7 @@ user wants each device to have its own branded identity: bespoke lettering (no d
 graphics such as lines, bars, squares or triangles that suit the device. Think of the rival corporations in
 cyberpunk and EVE Online. Futuristic devices stand beside old-school ones: thick metal, analogue, unhackable.
 
-Proposed way to do it, not decided yet:
+How it works:
 - The wordmark and graphics are our own vector drawings, printed on the body in Blender, so they chip and wear
   with the paint. Knob labels, the module number and readouts stay HTML: sharp, and readable first.
 - The device keeps its plain name (DELAY). The maker's name is a small extra and never replaces it.
@@ -370,4 +370,18 @@ Proposed way to do it, not decided yet:
 How many (user, 2026-12-18): about 6 to 10 makers, so some devices visibly belong together and share an
 identity and a colour scheme.
 
-Next: design DELAY's maker and show it on the pedal, then sketch the others before any more bodies are modelled.
+### Built 2026-12-18
+- `tools/lettering.py` draws every letter from a few strokes; a maker's style in `devices/makers/makers.json` sets
+  weight, width, corners, cuts, slant and wobble. It writes two fonts per maker (label and display) and gives the
+  same outlines to Blender.
+- DELAY's maker is **Sundvakt**, coastal signal works: letters that dissolve into lines, stripes that thin out
+  towards OUT, and a signal line into ECHO TIME. All printed on the body through `print` in its `layout.json`, so
+  it chips with the paint. The lamp moved to the top to make room for the name.
+- `lab/makers.html` sketches eight makers with all 22 devices: Sundvakt (DELAY, REVERB, DRONE), Grundwerk (DRIVE,
+  COMPRESSOR, EQ), Vantis Orbital (PITCH SHIFTER, FREEZE, MULTI-FX), Pokko (DRUMS, LEAD, ARPEGGIATOR), Depot 44
+  (SAMPLER, SEQUENCER, NOISE), Rattle & Son (TEXTURE, FILTER), Casa Lumen (POLY SYNTH, CHORUS), Institut K
+  (ENVELOPE, LFO, VOLUME FOLLOWER).
+
+A quick web search found no music brand with these names, except that Rattle & Son wasn't looked up.
+
+Waiting for the user: names, looks, and who makes what. Then the next body.

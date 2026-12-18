@@ -12,6 +12,7 @@ The shifted view: a parallel camera at a slight angle, then the picture is strai
 exactly flat again (shoot() below). Light stays right, and the result is the same at any position.
 """
 import bpy, json, math, sys, tempfile, time
+sys.dont_write_bytecode = True
 import numpy as np
 from mathutils import Matrix, Vector
 from pathlib import Path
@@ -26,6 +27,9 @@ LAB = HERE.parents[2] / 'lab' / 'pedal' / 'img'
 TMP = Path(tempfile.mkdtemp(prefix='pedal-'))
 W, H = L['size']; D = L['depth']; U = 0.01
 COL = L['colors']
+sys.path.insert(0, str(HERE.parents[2] / 'tools'))
+import lettering
+MAKER = lettering.makers()[L['maker']]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -108,6 +112,30 @@ M = {
 }
 for c in ('blue', 'dark', 'white'): M[c] = material(c, COL[c], 0.36, 0, 0.3)
 
+def printed():
+    """what is printed on the front (layout.json, "print") as a picture: how much of each ink is where"""
+    k, fine = 8, 2; w, h = W * k, H * k; out = np.zeros((h, w, 4), np.float32); out[..., 3] = 1
+    for item in L['print']:
+        if 'rects' in item: polys = [[(x, y + b), (x + a, y + b), (x + a, y), (x, y)] for x, y, a, b in item['rects']]
+        elif 'disc' in item:
+            x, y, r = item['disc']; polys = [[(math.cos(math.tau * i / 96), math.sin(math.tau * i / 96)) for i in range(96)]]
+            for lo, hi in item.get('cuts', []): polys = lettering.without(polys, 1, lo, hi)
+            polys = [[(x + r * px, y - r * py) for px, py in p] for p in polys]
+        else:
+            x, y = item['at']; polys = [[(x + px, y - py) for px, py in p] for p in lettering.text(item['text'], MAKER[item['cut']], item['cap'])[0]]
+        # count how often the outlines go around each dot: every edge adds to all the dots right of it
+        s = k * fine; turn = np.zeros((h * fine, w * fine + 1), np.int16)
+        for p in polys:
+            for (xa, ya), (xb, yb) in zip(p, p[1:] + p[:1]):
+                if ya == yb: continue
+                way, (x0, y0, x1, y1) = (1, (xa, ya, xb, yb)) if ya < yb else (-1, (xb, yb, xa, ya))
+                rows = np.arange(max(0, math.ceil(y0 * s - .5)), min(h * fine, math.ceil(y1 * s - .5)))
+                if len(rows): np.add.at(turn, (rows, np.clip(np.ceil((x0 + ((rows + .5) / s - y0) * (x1 - x0) / (y1 - y0)) * s - .5), 0, w * fine).astype(int)), way)
+        full = (np.cumsum(turn, 1)[:, :-1] != 0).reshape(h, fine, w, fine).mean((1, 3))
+        for i, ink in enumerate(('deep', 'ink', 'accent')): out[..., i] = np.where(ink == item['ink'], np.maximum(out[..., i], full), out[..., i] * (1 - full))
+    img = bpy.data.images.new('print', w, h, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
+    img.pixels.foreach_set(out[::-1].ravel()); img.update(); img.pack(); return img
+
 def wear(mat):
     """hammered powder paint; bare metal where edges and stray knocks have rubbed it off"""
     nt = mat.node_tree; N, K = nt.nodes, nt.links
@@ -130,7 +158,20 @@ def wear(mat):
     bare = math2('MINIMUM', math2('ADD', edges, chips), 0.9)
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'
     a, z = [s for s in mix.inputs if s.type == 'RGBA'][:2]
-    a.default_value, z.default_value = linear(COL['paint']), linear('#a9adb5')
+    # printed inks lie on the paint (carried on over the rounded edges), and rub off sooner than it does
+    spot = N.new('ShaderNodeMapping'); spot.inputs['Location'].default_value = (.5, .5, 0); spot.inputs['Scale'].default_value = (1 / (W * U), 1 / (H * U), 0)
+    K.new(co.outputs['Object'], spot.inputs['Vector'])
+    pic = N.new('ShaderNodeTexImage'); pic.image = printed(); pic.extension = 'EXTEND'; pic.interpolation = 'Cubic'; K.new(spot.outputs[0], pic.inputs['Vector'])
+    inks = N.new('ShaderNodeSeparateColor'); K.new(pic.outputs['Color'], inks.inputs[0])
+    left = math2('SUBTRACT', 1, math2('MULTIPLY', ramp(noise(30, 6), 0.6, 0.66), ramp(noise(4.5), 0.46, 0.6)))
+    under = None
+    for i, ink in enumerate(('deep', 'ink', 'accent')):
+        m = N.new('ShaderNodeMix'); m.data_type = 'RGBA'; p, q = [s for s in m.inputs if s.type == 'RGBA'][:2]
+        if under: K.new(under, p)
+        else: p.default_value = linear(COL['paint'])
+        q.default_value = linear(MAKER['colors'][ink]); K.new(math2('MULTIPLY', inks.outputs[i], left), m.inputs[0])
+        under = [s for s in m.outputs if s.type == 'RGBA'][0]
+    K.new(under, a); z.default_value = linear('#a9adb5')
     K.new(bare, mix.inputs[0])
     K.new([s for s in mix.outputs if s.type == 'RGBA'][0], b.inputs['Base Color'])
     K.new(bare, b.inputs['Metallic'])
