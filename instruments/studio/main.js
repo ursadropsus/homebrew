@@ -693,7 +693,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer row ${dev.slice(2)} ${name}` : name;
 }
 createCables({ studio, els, say, describe, nameOf });
-studio.focusOn = id => select({ kind: 'dev', id });
+studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 const CABLES = storeKey('homebrew.studio.hideCables');
 function showCables(on) {
   document.body.classList.toggle('no-cables', !on);

@@ -105,7 +105,7 @@ export class Studio extends EventTarget {
   // restart the beat right now, unless something is following it (then: false, wait for the next step)
   downbeat() {
     const follows = i => (i.type === 'lfo' && i.p.sync.value) || (i.type === 'env' && i.p.trigger.option.startsWith('every'));
-    if (!this.running || this.rhythmic() || [...this.inst.values()].some(i => i.p.on?.value && follows(i))) return false;
+    if (!this.running || this.rhythmic() || [...this.inst.values()].some(i => i.type === 'video' && i.p.sync.value && i.opts.beat) || [...this.inst.values()].some(i => i.p.on?.value && follows(i))) return false;
     const now = this.ac.currentTime;
     Object.assign(this.beat, { step: 0, next: now + 0.01, heard: [] });
     setTimeout(() => this.clock(now, now + 0.15));     // after the key is registered
@@ -247,6 +247,19 @@ export class Studio extends EventTarget {
     this.channels.sort((a, b) => a.id.slice(2) - b.id.slice(2));
     if (this.ac) ch.dev = this.make(Channel, ch);
     return ch;
+  }
+  // a copy with the same settings, plugged into the same effects, or on a mixer row of its own set like this one
+  duplicate(id) {
+    const { type, opts, p } = this.inst.get(id), vals = q => Object.fromEntries(Object.entries(q).map(([k, x]) => [k, x.base]));
+    let copy;
+    this.batch(() => {
+      copy = this.add(type, { opts: plain(opts), params: vals(p) });
+      if (this.isAudio(id) && !this.busOf(id)) for (const to of this.outsOf(id)) {
+        const row = this.channels.find(c => c.id === to);
+        this.wires.push([copy.id, row ? this.addChannel(null, vals(row.p)).id : to]);
+      }
+    });
+    return copy;
   }
   // an effect taken out leaves its neighbours connected
   remove(id) {
@@ -472,10 +485,11 @@ export class Studio extends EventTarget {
         if (!i) { this.add(d.type, plain(d)); continue; }
         put(i.p, d.params);
         Object.assign(i, { x: d.x, y: d.y });
-        const sample = i.opts.sample;
+        const { sample, beat } = i.opts;
         for (const k of Object.keys(i.opts)) if (k !== 'shape' && !(k in (d.opts ?? {}))) delete i.opts[k];
         Object.assign(i.opts, plain(d.opts ?? {}));
         if (i.opts.sample !== sample) i.dev?.recall();
+        if (JSON.stringify(i.opts.beat) !== JSON.stringify(beat)) i.dev?.apply();
       }
       // links last: removing a device clears the cables that went to it
       for (const d of doc.devices) if (d.opts?.links) this.inst.get(d.id).opts.links = [...d.opts.links];

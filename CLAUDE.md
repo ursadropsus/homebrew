@@ -86,6 +86,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - VIDEO: `devices/video.js` (device: region, cues, jumps), `kit/worklets/clip.js` (the playhead), `kit/clips.js` + `kit/clip-worker.js`
   (file → small pictures + sound), `kit/picture.js` (pixel size, looks, mirror, trails, flash limit; keep the limit on).
   A jump scheduled ahead carries only its loop (a, b), never speed or play, or it undoes what the player did meanwhile.
+  SYNC: `opts.beat` = { bpm, at } is the clip's own tempo at 1× and where a bar starts, refined from a loop by `trueBeat` (clips.js).
+  With it on, the loop snaps to whole beats (`onBeat`) and `hold()` puts the playhead where it belongs on every beat of the rack,
+  to 2 ms (copies of one sound further apart sound hollow). Set the beat only through `match`, `takeTempo` or `folded`.
   The face shows the clip without a device (before the first start); clips are stored and cleaned up like samples (`opts.sample`).
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).

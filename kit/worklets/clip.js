@@ -2,7 +2,7 @@
 // time, and follow a hand that drags it. Every jump is a short crossfade, so it never clicks. Messages in:
 //   { clip: { l, r, rate }, pos }            a new clip (seconds everywhere else)
 //   { set: { a, b, speed, play, tight } }    the loop from a to b; tight: the playhead must stay inside it
-//   { jump, at, set?, soft? }                at audio time `at` (set: the loop from then on); soft: not if it is already there
+//   { jump, at, set?, soft?, near? }         at audio time `at` (set: the loop from then on); soft: not if it is already there (within near)
 //   { scrub: position | null }               follow the hand / let go
 // Out, about every 20 ms: { pos, t, speed }.
 const FADE = 256, NEAR = 0.012;
@@ -26,7 +26,7 @@ class Clip extends AudioWorkletProcessor {
       while (this.queue.length && this.queue[0].at <= currentTime + i / sampleRate) {
         const j = this.queue.shift(), to = j.jump * c.rate;
         if (j.set) Object.assign(s, j.set);
-        if (!j.soft || Math.abs(to - this.pos) > NEAR * c.rate) this.leap(to);
+        if (!j.soft || Math.abs(to - this.pos) > (j.near ?? NEAR) * c.rate) this.leap(to);
       }
       const hand = this.scrub != null, want = hand ? Math.max(-8, Math.min(8, (this.scrub - this.pos / c.rate) / 0.05)) : s.play ? s.speed : 0;
       this.speed += (want - this.speed) * 0.002;

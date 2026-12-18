@@ -18,9 +18,11 @@ export default await makeBody('video', [20, 14], {
       <button class="slim" data-mark="end" title="the loop ends where the clip is now, and starts repeating">loop end</button>
       <button class="slim looping" title="repeat the loop, or play the whole clip"><span class="led"></span>loop</button>
       <button class="slim tempo" title="the whole rack takes its tempo from this loop · press again for half or double time">set tempo</button>
+      <button class="slim sync" title="run at the rack's tempo, loop whole beats, and keep the bars together with the other clips"><span class="led"></span>sync</button>
     </div>
-    <button class="slim open" title="pick a video file (it stays on this computer) · or drop one on the rack" style="left:196px;top:353px">open video</button>
-    <input type="file" accept="video/*" hidden><span class="clipname" style="left:282px;top:361px;width:66px"></span>
+    <button class="slim copy" title="a second VIDEO with the same clip, loop, cues and settings, in time with this one" style="left:282px;top:353px">duplicate</button>
+    <button class="slim open" title="pick a video file (it stays on this computer) · or drop one on the rack" style="left:192px;top:353px">open video</button>
+    <input type="file" accept="video/*" hidden><span class="clipname" style="left:440px;top:370px;width:112px;text-align:right"></span>
     <span class="number" aria-label="VIDEO ${n}" style="left:362px;top:370px">no. ${n}</span>`,
   mount(el, inst, host, L) {
     const { p } = inst, $ = s => el.querySelector(s), screen = $('hb-screen'), pads = [...el.querySelectorAll('.cue')], file = $('input[type=file]');
@@ -52,7 +54,7 @@ export default await makeBody('video', [20, 14], {
         let kept = true;
         try { await host.samples.put(id, c); } catch { kept = false; }
         if (gone) return;
-        inst.opts.sample = id; delete inst.opts.cues;
+        inst.opts.sample = id; delete inst.opts.cues; delete inst.opts.beat; p.sync.set(0, 'mark');
         inst.dev?.recall();
         host.changed();
         host.say(...(!kept ? ['not saved', 'storage is full: it is gone after a reload'] : [c.cut ? 'first minute loaded' : 'video loaded', inst.on() ? 'keys 1 to 8 jump' : 'press space to start']), 2800);
@@ -83,8 +85,8 @@ export default await makeBody('video', [20, 14], {
     showLoop();
     for (const b of el.querySelectorAll('[data-mark]')) press(b, () => {
       if (!ready()) return;
-      const which = b.dataset.mark, s = inst.dev.mark(which), bpm = inst.dev.tempos()[0]?.bpm;
-      if (s) host.say(`loop ${s.toFixed(2)} s`, bpm ? `set tempo makes it ${Math.round(bpm)} bpm` : 'repeating', 2800);
+      const which = b.dataset.mark, s = inst.dev.mark(which), beats = inst.dev.beat && inst.dev.region().beats, bpm = inst.dev.tempos()[0]?.bpm;
+      if (s) host.say(`loop ${s.toFixed(2)} s`, beats ? `in sync: ${lasts(beats)}` : bpm ? `set tempo makes it ${Math.round(bpm)} bpm` : 'repeating', 2800);
       else if (which === 'start') host.say('loop start set', 'now press loop end', 2500);
       else host.say('too short', 'let it play on a little first', 2500);
     });
@@ -93,7 +95,28 @@ export default await makeBody('video', [20, 14], {
       if (!ready()) return;
       if (!inst.dev.looped) { host.say('no loop yet', 'press loop start, then loop end', 2500); return; }
       const t = inst.dev.takeTempo();
-      if (t) host.say(`tempo ${Math.round(t.bpm)} bpm`, `the loop is ${t.fit} long · again: half or double`, 3200); else host.say('no tempo fits', 'make the loop longer or shorter', 2500);
+      if (t) host.say(`tempo ${Math.round(t.bpm)} bpm`, t.fit ? `in sync · the loop is ${t.fit} long · again: half or double` : 'every clip in sync comes along', 3200); else host.say('no tempo fits', 'make the loop longer or shorter', 2500);
+    });
+    // ---------- in time with the rest ----------
+    const lasts = n => (n < 1 ? `1/${Math.round(1 / n)} beat` : n < 4 ? `${n} beat${n > 1 ? 's' : ''}` : `${n / 4} bar${n > 4 ? 's' : ''}`);
+    const sync = $('.sync'), fit = el.querySelector(`hb-knob[param="${p.fit.id}"]`);
+    const showSync = () => { const on = !!p.sync.value && !!inst.opts.beat; if (sync.getAttribute('aria-pressed') === String(on)) return; sync.setAttribute('aria-pressed', on); fit.classList.toggle('inactive', on); };
+    const match = () => {                                   // false: there's nothing to go by yet
+      const m = inst.dev.match();
+      if (!m) { host.say('no loop yet', 'loop a few whole beats first, then press sync', 3200); return false; }
+      host.dispatchEvent(new Event('links'));               // also remembers the beat for undo
+      host.say(m.took ? `in sync · ${m.bpm} bpm` : 'in sync', m.took ? 'the tempo comes from this loop' : inst.dev.looped ? `the loop is ${lasts(inst.dev.region().beats)} at ${Math.round(m.bpm)} bpm` : `whole clip at ${Math.round(m.bpm)} bpm`, 3200);
+      return true;
+    };
+    inst.unsubs.push(p.sync.on(showSync)); showSync();
+    press(sync, () => { if (!ready()) return; if (p.sync.value && inst.opts.beat) { p.sync.set(0, 'ui'); host.say('sync off', 'the clip runs freely', 2000); } else match(); });
+    $('.copy').addEventListener('click', () => {
+      if (!clip) { ready(); return; }
+      const dev = inst.on() && inst.dev;
+      if (dev && !dev.beat && (dev.looped || inst.opts.beat)) match();
+      const copy = host.duplicate(inst.id), on = p.sync.value && inst.opts.beat;
+      host.focusOn?.(copy.id);
+      host.say(`VIDEO ${copy.n} added`, on ? 'in sync · give it another loop' : !dev ? 'press space to start, then sync on both' : 'loop both, then press sync on both', 3200);
     });
     // pads act on the press, not the release
     for (const [i, b] of pads.entries()) {
@@ -136,7 +159,7 @@ export default await makeBody('video', [20, 14], {
     };
     const frameOf = s => Math.max(0, Math.min(clip.n - 1, Math.floor(s * clip.fps)));
     screen.paint = (cx, w, h, u, now, c) => {
-      follow();
+      follow(); showSync();
       const dt = Math.min(0.1, (now - last) / 1000), dev = inst.on() && inst.dev.clip === clip ? inst.dev : null; last = now;
       if (reading) {
         if (reading.pic) cx.putImageData(reading.pic, (w - reading.pic.width) >> 1, (TALL - reading.pic.height) >> 1);

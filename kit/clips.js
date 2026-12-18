@@ -111,6 +111,33 @@ function moments({ l, r, rate, body, silent, data, w, h, n, fps }) {
 
 // clips by id; the last few stay in memory, so undo brings one back at once
 const recent = new Map();
+// A clip's beat, { bpm, at }, from a guess (a loop set by hand, `long` seconds): the hits in the sound near the guessed
+// beats say where they really are. A small mistake in the loop would grow with every bar. Without clear hits: the guess.
+export function trueBeat({ l, r, rate, body, silent }, { bpm, at }, long) {
+  if (silent) return { bpm, at };
+  const hop = Math.round(rate / 400), dt = hop / rate, n = Math.floor(l.length / hop), raw = new Float32Array(n), env = new Float32Array(n);
+  for (let i = 0, was = -9; i < n; i++) {                   // how suddenly it gets louder, every 2.5 ms
+    let s = 0;
+    for (let j = i * hop; j < (i + 1) * hop; j++) s += l[j] * l[j] + r[j] * r[j];
+    const e = Math.log10(s / hop + 1e-5);
+    raw[i] = Math.max(0, e - was); was = was < e ? e : was + (e - was) * 0.08;
+  }
+  raw[0] = 0;
+  for (let i = 4; i < n - 4; i++) for (let k = -4; k <= 4; k++) env[i] += raw[i + k] * (1 - Math.abs(k) / 5);
+  const mean = env.reduce((x, y) => x + y, 0) / n, per = 60 / bpm, slack = Math.min(0.04, 0.15 / long), step = 0.002 / body;
+  let best = null;
+  for (let d = -slack; d <= slack; d += step) {
+    const p = per * (1 + d);
+    for (let o = -0.1; o <= 0.1; o += dt) {
+      const first = (((at + o) % p) + p) % p;
+      let s = 0, c = 0;
+      for (let x = first; x < body - 0.05; x += p) { s += env[Math.round(x / dt)] || 0; c++; }
+      s = s / c * (1 - Math.abs(d) / slack * 0.05 - Math.abs(o) * 0.5);
+      if (!best || s > best.s) best = { s, bpm: 60 / p, at: at + o };
+    }
+  }
+  return best.s > mean * 2 ? { bpm: best.bpm, at: Math.max(0, best.at - 0.004) } : { bpm, at };       // just before the hit
+}
 export const keepClip = (id, clip) => { recent.delete(id); recent.set(id, Promise.resolve(clip)); trim(); };
 export function clipOf(store, id) {
   if (!recent.has(id)) { const p = store.get(id); recent.set(id, p); p.catch(() => recent.delete(id)); trim(); }
