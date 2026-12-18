@@ -12,8 +12,8 @@ import { fmt } from '../kit/params.js';
 import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
-import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter,
-         creaturePainter, ladderPainter, polyPainter, pitchPainter, freezePainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+import { trackLevel, filterPainter, fxPainter, layerPainter,
+         polyPainter, pitchPainter, freezePainter, samplePainter, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
 import { SIZES } from './sampler.js';
@@ -28,6 +28,8 @@ import melodyBody from './bodies/melody.js';
 import arpBody from './bodies/arp.js';
 import eqBody from './bodies/eq.js';
 import compBody from './bodies/comp.js';
+import blipBody from './bodies/blip.js';
+import nebulaBody from './bodies/nebula.js';
 
 const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? ` size="${size}"` : ''}${color ? ` color="${color}"` : ''}></hb-knob>`;
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
@@ -54,24 +56,13 @@ function mountPads(el, inst, host, ready) {
     pads.forEach((b, i) => b.classList.toggle('on', held.some(h => Math.abs(h.hz / hzOf(i) - 1) < 0.01)));
   };
 }
-const BLIP_COLORS = ['orange', 'blue', 'green', 'yellow'];
 
 export const FACES = {
   blip: {
-    family: 'voice', label: 'voice', size: [6, 16], model: 'DRONE', icon: 'robot', jp: 'ドローン', deco: 'vent',
+    family: 'voice', label: 'voice', model: 'DRONE', icon: 'robot', jp: 'ドローン', deco: 'vent',
     theme: n => `blip${((n - 1) % 4) + 1}`,
     blurb: 'a steady, layered tone',
-    html: (q, n) => `
-      <hb-screen class="creature" px="2" led="round" data-tip="voice|sings along with its voice · asleep when off"></hb-screen>
-      <div class="head">${key(q, 'on')}</div>
-      <div class="row"><hb-screen class="ladder" px="2"></hb-screen>${k(q, 'pitch', 'l', BLIP_COLORS[(n - 1) % 4])}</div>
-      <div class="row">${k(q, 'level', 's')}${k(q, 'wave', 's', 'dark')}</div>
-      <div class="row trio">${k(q, 'spread', 's')}${k(q, 'drift', 's')}${k(q, 'width', 's')}</div>`,
-    mount(el, inst) {
-      const look = VOICE_LOOK[(inst.n - 1) % 4], level = inst.level = trackLevel(() => inst.on() ? inst.dev?.meter : null);
-      el.querySelector('.creature').paint = creaturePainter(inst.p, look, level);
-      el.querySelector('.ladder').paint = ladderPainter(look[1], level);
-    },
+    ...blipBody,
   },
 
   air: {
@@ -140,11 +131,10 @@ export const FACES = {
   },
 
   nebula: {
-    family: 'effect', label: 'space', size: [17, 8], model: 'REVERB', icon: 'star', jp: 'リバーブ', deco: 'stripes',
+    family: 'effect', label: 'space', model: 'REVERB', icon: 'star', jp: 'リバーブ', deco: 'stripes',
     theme: () => 'nebula',
     blurb: 'puts it in a big space, with echoes',
-    html: q => `<div class="row"><hb-screen px="2" led="round"></hb-screen>${k(q, 'reverb')}${k(q, 'decay', 's')}${k(q, 'shimmer', '', 'yellow')}${k(q, 'echo', 's')}${k(q, 'time', 's')}</div>`,
-    mount(el, inst) { el.querySelector('hb-screen').paint = tailPainter(inst.p); },
+    ...nebulaBody,
   },
 
   zap: {
@@ -354,7 +344,7 @@ export const FACES = {
 };
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
-export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody].map(b => b.preload()));
+export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;

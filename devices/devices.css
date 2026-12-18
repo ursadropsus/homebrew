@@ -37,7 +37,7 @@
 [data-theme="mega"] { --led-back: #1a1720; }
 [data-theme="melody"] { --led-back: #0e1828; --led-gap: #050a12; }
 /* starry faceplate */
-[data-theme="nebula"]::before {
+[data-theme="nebula"]:not(.modelled)::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .8;
   background:
     radial-gradient(1.5px 1.5px at 12% 30%, #fff, transparent), radial-gradient(1px 1px at 30% 80%, #fff, transparent),

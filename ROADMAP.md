@@ -16,7 +16,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] VIDEO: SYNC (clips share tempo and bars, whichever part they loop) and DUPLICATE (2026-12-19)
 - [x] DRUMS, LEAD and ARPEGGIATOR by Pokko: the whole toy family (2026-12-19, section 15)
 - [x] COMPRESSOR and EQ by Grundwerk, with DRIVE the whole family; EQ has real sliders (2026-12-19, section 16)
-- [ ] The other 12 modules, maker by maker (DB-4 keeps today's look)
+- [x] REVERB and DRONE by Sundvakt, with DELAY the whole family; DRONE in four colours of paint (2026-12-19, section 17)
+- [ ] The other 10 modules, maker by maker (DB-4 keeps today's look)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

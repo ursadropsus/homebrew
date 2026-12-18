@@ -11,6 +11,12 @@
    live (3D), flat (plain CSS knobs: no WebGL), waiting (the 3D is still loading). */
 .case > .dev.modelled { display: block; color: var(--ink); transform: none; }
 .dev.sundvakt { border-radius: 28px; --led-back: #08201f; --led-gap: #031010; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); }
+/* brass instead of the usual screen border; DRONE's strip is part of the same window */
+.hw .rack .dev.sundvakt:is([data-type="blip"], [data-type="nebula"]) hb-screen { box-shadow: none; }
+.sundvakt hb-screen.ladder { border-radius: 2px; } .sundvakt hb-screen.ladder::after { display: none; }
+/* REVERB's porthole is round; its light stays inside */
+.dev.sundvakt hb-screen.sonar { border-radius: 50%; --led-back: #061a1c; --led-gap: #020a0c; } .sundvakt hb-screen.sonar::after { border-radius: 50%; }
+.dev.sundvakt:is([data-type="blip"], [data-type="nebula"]) .number { color: var(--ink); opacity: .8; }
 .dev.grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
 .dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
 .dev.institut { border-radius: 9px; --ink: #23302f; --muted: #5d6b69; --letters: "institut label", var(--sans); }

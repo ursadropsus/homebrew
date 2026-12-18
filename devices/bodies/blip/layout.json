@@ -1,0 +1,21 @@
+{
+  "about": "DRONE, a tall signal box with a foghorn. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [154, 544],
+  "depth": 46,
+  "corner": 24,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "screen": {"x": 20, "y": 74, "w": 114, "h": 50},
+  "horn": {"x": 77, "y": 452, "r": 36},
+  "knobs": [{"id": "pitch", "label": "pitch", "x": 77, "y": 202, "kind": "big", "color": "white"}, {"id": "level", "label": "level", "x": 42, "y": 304, "kind": "mid", "color": "white"}, {"id": "wave", "label": "wave", "x": 112, "y": 304, "kind": "mid", "color": "dark"}, {"id": "spread", "label": "detune", "x": 28, "y": 370, "kind": "small", "color": "dark"}, {"id": "drift", "label": "drift", "x": 77, "y": 370, "kind": "small", "color": "dark"}, {"id": "width", "label": "stereo", "x": 126, "y": 370, "kind": "small", "color": "dark"}],
+  "kinds": {"big": {"r": 40, "h": 26}, "mid": {"r": 19, "h": 18}, "small": {"r": 14, "h": 15}},
+  "toggles": [{"id": "on", "label": "on", "x": 30, "y": 34, "tip": "switches this drone on and off"}],
+  "jacks": [{"id": "out", "x": 126, "y": 30, "label": [98, 30]}],
+  "screws": [[14, 272], [140, 272], [14, 418], [140, 418]],
+  "plug": 33,
+  "maker": "sundvakt",
+  "print": [{"ink": "deep", "rects": [[-60, 438, 274, 170], [-60, 374, 274, 42], [-60, 322, 274, 31], [-60, 282, 274, 22], [-60, 252, 274, 15], [-60, 229, 274, 10], [-60, 211, 274, 7], [-60, 197, 274, 4.5], [-60, 185, 274, 3], [-60, 175, 274, 1.8]]}, {"ink": "accent", "rects": [[75.5, -60, 3, 224]]}, {"ink": "ink", "text": "DRONE", "cut": "display", "at": [20, 515], "cap": 20}, {"ink": "ink", "disc": [26, 528.5, 5], "cuts": [[-0.15, 0.05], [-0.5, -0.2], [-0.85, -0.6]]}, {"ink": "ink", "text": "SUNDVAKT", "cut": "label", "at": [35, 531.5], "cap": 6.5}],
+  "variants": [{"paint": "#b04a2e", "inks": {"deep": "#8f3820", "accent": "#efe6cf"}}, {"paint": "#2f5f98", "inks": {"deep": "#244b7a"}}, {"paint": "#2b7a58", "inks": {"deep": "#206044"}}, {"paint": "#94701c", "inks": {"deep": "#795a12"}}],
+  "colors": {"paint": "#b04a2e", "dark": "#26252c", "white": "#ece7da", "metal": "#c9ccd2"}
+}

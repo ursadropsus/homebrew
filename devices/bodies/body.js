@@ -11,18 +11,20 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
   const here = f => new URL(`${type}/${f}`, import.meta.url).href;
   const L = await (await fetch(here('layout.json'))).json();
   const [W, H] = L.size, M = L.margin, BOX = size.map(c => c * 30 - 6);
+  // modules of one kind can differ in paint ("variants" in the layout): number 1 gets the first, and so on
+  const pictures = L.variants ? L.variants.map((_, i) => here(`body-${i}.webp`)) : [here('body.webp')];
   const lift = h => [-L.view.side * h, L.view.top * h];      // how far something this high moves in the picture
 
   // everything slow happens here, once, before the module is needed
   let live = null;
   const preload = () => (live ??= import('./live.js').then(async m => {
-    const picture = new Image(); picture.src = here('body.webp');
-    const [ok] = await Promise.all([m.prepare(type, L, here('shapes.glb'), [-LEFT, -TOP, BOX[0] - LEFT, BOX[1] - TOP]), picture.decode(), document.fonts.load(`10px "${L.maker} label"`)]);
+    const ready = src => { const picture = new Image(); picture.src = src; return picture.decode(); };
+    const [ok] = await Promise.all([m.prepare(type, L, here('shapes.glb'), [-LEFT, -TOP, BOX[0] - LEFT, BOX[1] - TOP]), Promise.all(pictures.map(ready)), document.fonts.load(`10px "${L.maker} label"`)]);
     return ok ? m : null;
   }).catch(err => { console.warn('no live 3D:', err.message); return null; }));
 
   const html = (q, n) => `
-  <img class="shell" src="${here('body.webp')}" alt="" draggable="false" style="left:${LEFT - M.left}px;top:${TOP - M.top}px;width:${W + M.left + M.right}px;height:${H + M.top + M.bottom}px">
+  <img class="shell" src="${pictures[(n - 1) % pictures.length]}" alt="" draggable="false" style="left:${LEFT - M.left}px;top:${TOP - M.top}px;width:${W + M.left + M.right}px;height:${H + M.top + M.bottom}px">
   <canvas class="parts"></canvas>
   <div class="front" style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}

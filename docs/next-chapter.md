@@ -511,3 +511,25 @@ Milliseconds between frames, typical / slowest 5%:
 | All their knobs and sliders turning | 26.6 / 26.8 | 13.4 / 26.7 | 40 / 53.4 | 13.4 / 26.8 |
 
 A single gap of 160 to 280 ms while playing showed up before and after alike; its cause was not looked into.
+
+## 17. Sundvakt: REVERB and DRONE (built 2026-12-19)
+With DELAY, the third whole family: enamelled steel with brass fittings from a ship. Same size on the rack as before.
+- **REVERB:** a sonar behind a riveted porthole; its rings run on over the whole body and thin out. The middle of the
+  screen is the moment a sound goes in, further out is later: the glow is the reverb dying away, orange rings are the
+  echoes, white sparks are the shimmer, a faint ring marks every 5 seconds. A ping runs outwards (not with reduced
+  motion). The picture is made anew only when a knob moves (0.04 ms a frame, 0.6 ms while one does).
+- **DRONE:** a tall signal box: big pitch dial, its creature behind brass, and a foghorn whose slats thin out like the
+  maker's sun. Four colours of buoy paint (red, blue, green, ochre) go round with the number, matching the creatures.
+- DB-4 keeps its own panels and the old reverb screen.
+
+Measured like the others: 22 modules, 6 DRONE and 2 REVERB, 1904×985 at 75 Hz, one run. Milliseconds between frames,
+typical / slowest 5%:
+
+| | Radeon before | Radeon now | RTX before | RTX now |
+|---|---|---|---|---|
+| Playing | 13.4 / 26.7 | 13.3 / 13.5 | 13.4 / 26.7 | 13.3 / 13.4 |
+| All their knobs turning | 40.1 / 53.4 | 26.7 / 40.1 | 40 / 53.4 | 26.7 / 40.1 |
+
+**Open: one hitch per visit.** Once after loading, adding a module holds the picture for 120 to 200 ms. Before this
+family it came with the second module added, now with the first. Loading the 3D parts isn't the cause (that was done
+seconds earlier), and no script runs long meanwhile. Not found yet; probably the same gap as in sections 15 and 16.

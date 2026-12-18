@@ -73,16 +73,7 @@ body.studio {
 .dev .row { gap: 8px; flex-wrap: nowrap; }
 .dev hb-knob { width: auto; min-width: 54px; }
 
-/* family form factors: knob scale per family */
-.dev[data-family="voice"] { justify-content: space-between; padding: 34px 10px 18px !important; }
-.dev[data-family="voice"] .creature { flex: 0 0 64px; }
-.dev[data-family="voice"] .head { display: flex; justify-content: center; }
-.dev[data-family="voice"] .ladder { flex: 0 0 12px; width: 12px; height: 96px; }
-.dev[data-family="voice"] .row { align-items: center; gap: 4px; }
-.dev[data-family="voice"] .trio hb-knob { --d: 28px; min-width: 44px; }
-.dev[data-family="voice"]:has(.head [aria-pressed="false"]) hb-knob { opacity: .5; }
 .dev .row:has(> .key) { align-items: center; }
-.dev[data-type="nebula"] .row hb-screen { flex: 0 0 170px; height: 120px; }
 .dev[data-type="air"] hb-screen, .dev[data-type="ensemble"] hb-screen { min-height: 40px; }
 .dev:has(> .row > [data-toggle$=".on"][aria-pressed="false"]) hb-knob { opacity: .5; }
 

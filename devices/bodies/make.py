@@ -7,6 +7,7 @@ Writes into that folder:
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P devices\\bodies\\make.py -- delay [options]
       --samples 128    render quality      --only body,glb    which ones; for DELAY in lab/pedal.html also knobs,switch,glow
       --scale 2        picture pixels per CSS pixel
+      --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
 
 parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
 
@@ -34,6 +35,8 @@ sys.path.insert(0, str(HERE.parents[2] / 'tools'))
 import lettering
 MAKER = lettering.makers()[L['maker']]
 MAKER['colors'].update(L.get('inks', {}))
+VARIANT = int(opt('variant', 0)) if 'variants' in L else None
+if VARIANT is not None: COL['paint'] = L['variants'][VARIANT]['paint']; MAKER['colors'].update(L['variants'][VARIANT]['inks'])
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -376,7 +379,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name == 'body' else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith('body') else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -386,7 +389,7 @@ fixed = [k for k in objs if not k.startswith('knob_') and k != 'button']
 g = L['margin']; FULL = (-g['left'], -g['top'], W + g['right'], H + g['bottom'])
 
 if 'body' in ONLY:
-    see(*fixed); save('body', shoot(*FULL))
+    see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', shoot(*FULL))
 wall.hide_render = True
 if 'switch' in ONLY:
     see('button'); shots = []

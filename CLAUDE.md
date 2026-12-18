@@ -76,7 +76,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   A knob cable dropped anywhere on a panel takes the nearest knob that fits. VOLUME FOLLOWER's IN sets LISTENS TO (a mixer row);
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
-- `devices/bodies/` modules with a modelled body (DELAY, DRIVE, VIDEO, LFO, ENVELOPE, VOLUME FOLLOWER, DRUMS, LEAD, ARPEGGIATOR, COMPRESSOR, EQ). Shared: `make.py` (Blender; `make.py -- drive` writes that
+- `devices/bodies/` modules with a modelled body (DELAY, DRIVE, VIDEO, LFO, ENVELOPE, VOLUME FOLLOWER, DRUMS, LEAD, ARPEGGIATOR, COMPRESSOR, EQ, REVERB, DRONE). Shared: `make.py` (Blender; `make.py -- drive` writes that
   module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
   = picture, live parts, HTML knobs, sockets, footswitch), `bodies.css` (one class per maker). Per module: `<name>/layout.json`
   (positions, sizes, colours, print; lamp, switch, screen, `toggles` = bat switches and jacks with a `slot` = knob cables are optional), `<name>/parts.py` (its own shapes) and `<name>.js`.
@@ -84,6 +84,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `live-worker.js`, never on the page itself (it would freeze at startup); `live.js` is the page's side.
   Modules of one maker share code: `institut.py` (case, run by each parts.py) + `institut.js` (lamp), `pokko.py` (shell, windows, ball switches),
   `grundwerk.py` (casting, plate, bolts, iron letters) + `grundwerk.js` (needle meter, `frames()` for things that move with the sound).
+  `sundvakt.py` (steel box, brass rims, rivets; DELAY is older and has its own).
+  `variants` in a layout = the same body in other paint: one picture each (`make.py -- blip --only body --variant 1`), picked by the module's number.
   A slider is an `hb-knob` with `slide` (travel) and `cap` (length) in px; in a layout: a kind with `style: fader`, `travel`, `long`.
   `names.js` is for every maker: names around a stepped knob, the module's number, `place()` for a layout rectangle.
   Keys of a step grid are in the picture; `kit/grid.js` lies over them and only draws the light (`hb-grid` rules in `bodies.css`).
