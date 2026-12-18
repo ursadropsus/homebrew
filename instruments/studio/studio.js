@@ -151,6 +151,24 @@ export class Studio extends EventTarget {
     inst.opts.target = target ?? 'none';
     this.changed();
   }
+  // the mixer row a sound ends up on, as a VOLUME FOLLOWER counts them (0 = none)
+  rowNumber(id) { const n = +(this.channelOf(id)?.id.slice(2) ?? 0); return n <= 24 ? n : 0; }
+  // a VOLUME FOLLOWER's IN: follow this sound wherever it's plugged in, or (no sound) just this row
+  hear(id, source, row = source ? this.rowNumber(source) : 0) {
+    const i = this.inst.get(id);
+    i.opts.hears = source ? [source, row] : null;
+    i.p.from.set(row, 'ui');
+    this.changed();
+  }
+  keepHearing() {
+    for (const i of this.inst.values()) {
+      if (!i.opts.hears) continue;
+      const [source, row] = i.opts.hears;
+      if (i.p.from.base !== row) { i.opts.hears = null; continue; }        // LISTENS TO was turned by hand since
+      const now = this.inst.has(source) ? this.rowNumber(source) : 0;
+      if (now !== row) { i.opts.hears = this.inst.has(source) ? [source, now] : null; i.p.from.set(now, 'restore'); }
+    }
+  }
   // add up what every LFO and ENVELOPE does to every linked knob
   modulate() {
     const sums = new Map();
@@ -408,6 +426,7 @@ export class Studio extends EventTarget {
   changed() {
     if (this.quiet) return;
     this.tidy();
+    this.keepHearing();
     this.rewire();
     this.dispatchEvent(new Event('change'));
   }

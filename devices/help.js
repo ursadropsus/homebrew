@@ -19,7 +19,7 @@ export const HELP = {
   freeze: { every: 'Grabs a new moment by itself, in time with the beat', size: 'How long each repeated slice is: short buzzes, long is smooth', wander: 'Left stays on one instant, right roams over the last second and a half',
     shift: 'Plays the frozen sound higher or lower', tone: 'Darker to brighter', fade: 'How slowly the freeze comes and goes', dry: 'How much of the live sound you still hear while frozen', level: 'How loud the frozen sound is' },
   pitch: { shift: 'How far the copy is moved, in semitones (12 = one octave)', bend: 'Slides the copy by up to one semitone: good for a cable', spread: 'Splits the copy left and right, slightly out of tune', mix: 'Left is only the original, right only the copy' },
-  follow: { from: 'Listen to the whole mix, or one mixer channel', sens: 'Turn up for quiet sounds', rise: 'How quickly it reacts when things get louder', fall: 'How slowly it lets go when things get quieter',
+  follow: { from: 'Listen to the whole mix, or one mixer row. Plugging a sound into IN sets it too', sens: 'Turn up for quiet sounds', rise: 'How quickly it reacts when things get louder', fall: 'How slowly it lets go when things get quieter',
     ...Object.fromEntries([1, 2, 3, 4].map(i => [`amt${i}`, `How far output ${i} pushes its knob: right pushes it up, left pulls it down`])) },
   env: { trigger: 'What sets it off: a note on a LEAD or SAMPLER, a drum hit, or the beat', attack: 'How long it takes to rise', decay: 'How long it takes to fall after the top',
     sustain: 'Where it stays while a note is held', release: 'How long it takes to fall after you let go',

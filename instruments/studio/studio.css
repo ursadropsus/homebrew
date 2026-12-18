@@ -341,10 +341,23 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 }
 .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
 .patching, .patching * { cursor: grabbing !important; }
+/* carrying a cable: what it fits glows in the cable's colour, the rest steps back */
 .patching hb-knob { opacity: .3; transition: opacity .15s; }
 .patching hb-knob.canplug { opacity: 1; }
-.patching hb-knob.canplug .knob { box-shadow: 0 0 0 4px rgba(255, 210, 63, .35); }
-.patching hb-knob.plughere .knob { box-shadow: 0 0 0 5px #ffd23f; }
+.patching[data-patch="knob"] :is(.dev, .strip):not(:has(.canplug)) { opacity: .45; }
+.patching :is(.dev.modelled, .strip) hb-knob.canplug .knob, .patching .dev:not(.modelled) hb-knob.canplug .knob::before { animation: fits 1s ease-in-out infinite alternate; }
+.patching hb-knob.canplug.plughere .knob, .patching .dev:not(.modelled) hb-knob.canplug.plughere .knob::before { animation: none !important; box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--held), 0 0 26px 10px var(--held); }
+.patching[data-patch="audio"][data-end="to"] .dev.canplug .jack:is([data-port="in"], [data-port="listen"]),
+.patching[data-patch="audio"][data-end="from"] .dev.canplug .jack[data-port="out"],
+.patching[data-patch="notes"][data-end="to"] .dev.canplug .jack[data-port="notes"],
+.patching[data-patch="notes"][data-end="from"] .dev.canplug .jack[data-port="play"] { animation: fits 1s ease-in-out infinite alternate; }
+@keyframes fits { from { box-shadow: 0 0 0 2px var(--held), 0 0 5px 1px var(--held); } to { box-shadow: 0 0 0 4px var(--held), 0 0 18px 6px var(--held); } }
+.cabletag { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; padding: 6px 9px; border-radius: 4px; background: #17161c; color: #d9d6e4; font: 600 12px/1 var(--sans); white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+.cabletag.fits { background: #fff; color: #17161c; box-shadow: 0 0 0 2px var(--held), 0 3px 10px rgba(0, 0, 0, .45); } .cabletag.no { color: #ff9aa8; }
+.cabletag[hidden] { display: none; }
+/* an LFO, ENVELOPE or FOLLOWER that moves nothing yet: its first socket asks for a cable */
+body:not(.patching) .dev.unplugged .jack[data-slot="0"] { --held: #ffd23f; animation: fits 1.4s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .patching .canplug .knob, .patching .canplug .knob::before, .patching .canplug .jack, .dev.unplugged .jack { animation-play-state: paused !important; animation-delay: -.7s !important; } }
 .dev hb-knob.inactive { opacity: .4; }
 
 /* audio and note sockets, at the top left of a panel */
@@ -362,6 +375,7 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 svg.cables .audio .wire { stroke-width: 6; }
 svg.cables .audio .shade { stroke-width: 8; }
 svg.cables .row { opacity: .6; }
+svg.cables .listen .wire { stroke-width: 4; }
 svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
 .studio .mixer .console .strip.unfed { opacity: .6; }
 
