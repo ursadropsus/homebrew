@@ -24,6 +24,7 @@ export class Delay extends Device {
       { id: 'tone', label: 'brightness', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'width', label: 'left / right', min: 0, max: 1, default: 0.8, fmt: fmt.pct },
       { id: 'mix', label: 'amount', min: 0, max: 1, default: 0.4, fmt: fmt.pct },
+      { id: 'on', label: 'echoes', options: ['off', 'on'], default: 1 },
     ];
   }
   constructor(host, p, opts) {
@@ -41,8 +42,12 @@ export class Delay extends Device {
     const [a, b] = this.lines;
     a.fb.connect(b.d); b.fb.connect(a.d);
     inp.connect(out);
-    inp.connect(mono).connect(a.d);
+    // the footswitch: off closes the way in, so the plain sound goes on and the last echoes ring out
+    this.send = this.gain(p.on.value);
+    inp.connect(this.send).connect(mono).connect(a.d);
     this.wet.connect(out);
+    this.echoes = ac.createAnalyser(); this.echoes.fftSize = 1024;      // what the lamp follows
+    this.wet.connect(this.echoes);
     this.ins.in = { kind: 'audio', node: inp };
     this.outs.out = { kind: 'audio', node: out };
     this.watch();
@@ -58,6 +63,7 @@ export class Delay extends Device {
       this.to(l.pan.pan, l.side * p.width.value, 0.05);
     }
     this.to(this.wet.gain, p.mix.value * 1.4, 0.05);
+    this.to(this.send.gain, p.on.value, 0.01);
   }
   dispose() { super.dispose(); for (const l of this.lines) { l.d.disconnect(); l.fb.disconnect(); } }
 }

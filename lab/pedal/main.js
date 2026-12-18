@@ -4,7 +4,6 @@
 import { define, mountKit, bindToggle } from '../../kit/kit.js';
 import { declare } from '../../kit/device.js';
 import { Delay, DIVISIONS } from '../../devices/effects.js';
-import { FACES } from '../../devices/faces.js';
 import { dress } from '../../devices/dress.js';
 import { delayPainter } from '../../devices/painters.js';
 import { helpFor } from '../../devices/help.js';
@@ -15,24 +14,23 @@ const frameWork = { now: 0, last: 0 }, raf = window.requestAnimationFrame.bind(w
 window.requestAnimationFrame = cb => raf(t => { const t0 = performance.now(); try { cb(t); } finally { frameWork.now += performance.now() - t0; } });
 
 const $ = id => document.getElementById(id);
-const L = await (await fetch(new URL('layout.json', import.meta.url))).json();
+const L = await (await fetch(new URL('../../devices/bodies/delay/layout.json', import.meta.url))).json();
 const [PW, PH] = L.size, calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- parameters and sound ----------
 const p = declare(Delay, 'delay'), tempo = define({ id: 'tempo', label: 'tempo', min: 40, max: 200, step: 1, default: 100 });
-const on = define({ id: 'delay.on', label: 'echoes', min: 0, max: 1, step: 1, default: 1 });
+const on = p.on;
 mountKit();
-let ac = null, dev, send, dry, meter, master, nextNote = 0, beat = 0;
+let ac = null, dev, meter, master, nextNote = 0, beat = 0;
 const TUNE = [220, 329.6, 261.6, 392, 0, 293.7, 0, 0];
 function startSound() {
   if (ac) return ac.resume();
   ac = new AudioContext();
   const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
   dev = new Delay({ ac, tempo }, p);
-  // the footswitch: off closes the way into the echoes, so the last ones ring out. The device passes
-  // the plain sound along too, so that moves over to a way around it: the two always add up to one.
-  send = gain(on.value); dry = gain(1 - on.value); master = gain(0.5); meter = ac.createAnalyser(); meter.fftSize = 1024;
-  send.connect(dev.ins.in.node); dev.outs.out.node.connect(master); dry.connect(master); dev.wet.connect(meter);
+  // the footswitch is the device's own `on`: off closes the way into the echoes, so the last ones ring out
+  master = gain(0.5); meter = ac.createAnalyser(); meter.fftSize = 1024;
+  dev.outs.out.node.connect(master); dev.wet.connect(meter);
   const limit = ac.createDynamicsCompressor(); master.connect(limit).connect(ac.destination);
   nextNote = ac.currentTime + 0.1;
   setInterval(() => {
@@ -44,14 +42,13 @@ function startSound() {
         const o = ac.createOscillator(), g = gain(0), f = ac.createBiquadFilter();
         o.type = 'triangle'; o.frequency.value = hz; f.frequency.value = 2400;
         g.gain.setValueAtTime(0, nextNote); g.gain.linearRampToValueAtTime(0.5, nextNote + 0.004); g.gain.setTargetAtTime(0, nextNote + 0.01, 0.07);
-        o.connect(f).connect(g); g.connect(send); g.connect(dry); o.start(nextNote); o.stop(nextNote + 0.6);
+        o.connect(f).connect(g); g.connect(dev.ins.in.node); o.start(nextNote); o.stop(nextNote + 0.6);
         o.onended = () => { g.disconnect(); };
       }
       nextNote += 60 / tempo.value;
     }
   }, 50);
 }
-on.on(v => { if (ac) { send.gain.setTargetAtTime(v, ac.currentTime, 0.01); dry.gain.setTargetAtTime(1 - v, ac.currentTime, 0.01); } });
 $('sound').addEventListener('click', async () => {
   const start = !ac || ac.state !== 'running';
   if (start) await startSound(); else await ac.suspend();
@@ -66,11 +63,12 @@ const html = s => { const t = document.createElement('template'); t.innerHTML = 
 const G = L.margin, FULL = `left:${-G.left}px;top:${-G.top}px;width:${PW + G.left + G.right}px;height:${PH + G.top + G.bottom}px`;
 let offs = [], lampA = [];
 const keep = off => offs.push(off);
-const img = name => new URL(`img/${name}.webp`, import.meta.url).href;
+const img = name => new URL(name === 'body' ? '../../devices/bodies/delay/body.webp' : `img/${name}.webp`, import.meta.url).href;
 
 function today(x, y) {
   const el = html('<div class="rack"><div class="section today" data-theme="delay" data-model="DELAY" data-icon="echo" data-jp="ディレイ" data-deco="dots"></div></div>'), box = el.firstElementChild;
-  box.innerHTML = FACES.delay.html(id => 'delay.' + id);
+  const k = (id, more) => `<hb-knob param="delay.${id}" ${more}></hb-knob>`;     // the panel as it was before the pedal
+  box.innerHTML = `<hb-screen px="2"></hb-screen><div class="row">${k('time', 'color="blue"')}${k('repeats', 'size="s"')}${k('tone', 'size="s"')}${k('width', 'size="s"')}${k('mix', 'size="s" color="dark"')}</div>`;
   Object.assign(box.style, { left: x + 'px', top: y + 'px', width: '384px', height: '234px' });
   over.append(el); dress(box);
   box.querySelector('hb-screen').paint = delayPainter(p, seconds, () => tempo.value);
@@ -200,7 +198,7 @@ async function run() {
   show('all');
   return { gpu: live.gpu, window: [innerWidth, innerHeight], dpr: devicePixelRatio, rows };
 }
-window.lab = { show, measure, run, live, p, on, get sound() { return ac && { ac, send, dry, dev, meter }; } };
+window.lab = { show, measure, run, live, p, on, get sound() { return ac && { ac, dev, meter }; } };
 // ?report=PORT: run all measurements and hand them to a collector on this computer
 const port = +new URLSearchParams(location.search).get('report');
 if (port) { const r = await run(); await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', mode: 'no-cors', body: JSON.stringify(r) }); document.title = 'measured'; }

@@ -207,7 +207,9 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     const bow = Math.max(0, 70 - Math.abs(b.x - a.x));      // straight up or down: curve out to the side, clear of the sockets
     return `M${a.x} ${a.y}C${a.x - bow} ${a.y + sag} ${b.x - bow} ${b.y + sag} ${b.x} ${b.y}`;
   };
-  const centre = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; };
+  // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
+  const centre = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2 + +(el.dataset?.dx ?? 0)), y: Math.round(r.y + r.height / 2 + +(el.dataset?.dy ?? 0)) }; };
+  let inUse = new Set();                // sockets on bodies with a cable drawn in them: those show a plug
   const foot = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom + 1) }; };
   function put(key, a, b, col, kind) {
     let c = drawn.get(key);
@@ -228,7 +230,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   }
   function frame() {
     requestAnimationFrame(frame);
-    const seen = new Set(), hand = drag && { x: drag.x, y: drag.y }, at = x => (x instanceof Element ? centre(x) : x);
+    const seen = new Set(), used = new Set(), hand = drag && { x: drag.x, y: drag.y }, at = x => { if (!(x instanceof Element)) return x; if (x.dataset.plug) used.add(x); return centre(x); };
     const draw = (key, from, to, col, kind) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind); } };
     for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
       const id = inst.opts.links?.[s], mine = drag?.kind === 'knob' && drag.inst === inst && drag.slot === s;
@@ -253,6 +255,11 @@ export function createCables({ studio, els, say, describe, nameOf }) {
       draw('hand', portOf(inst.id, mine), hand, kind === 'audio' ? colorOf(inst.id) : NOTES, kind);
     }
     for (const [k, c] of drawn) if (!seen.has(k)) { c.g.remove(); drawn.delete(k); }
+    if (!drag && document.body.classList.contains('no-cables')) used.clear();
+    const tell = (jack, on) => jack.dispatchEvent(new CustomEvent('hb-plug', { bubbles: true, detail: on }));
+    for (const j of used) if (!inUse.has(j)) tell(j, true);
+    for (const j of inUse) if (!used.has(j)) tell(j, false);
+    inUse = used;
   }
   requestAnimationFrame(frame);
   render();

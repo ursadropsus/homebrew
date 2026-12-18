@@ -6,19 +6,21 @@
 //   mount(el, inst, host)  wire screens and controls. inst: { p, n, dev (live device or null),
 //     on() (host running and the device built), meter() (its channel's analyser), unsubs }
 //     mount may set inst.level (0..1 getter) for the sound-reactive glow
+//   body      set when the device has its own body (devices/bodies/) instead of a plate: a class name
 // }
 import { fmt } from '../kit/params.js';
 import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
 import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter, leadPainter,
-         creaturePainter, ladderPainter, delayPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, freezePainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+         creaturePainter, ladderPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, freezePainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { TRACKS, TRACK_LABELS, STEPS, randomBeat } from './drums.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
-import { DIVISIONS, DRIVES } from './effects.js';
+import { DRIVES } from './effects.js';
 import { SHAPES, CYCLES, SLOTS } from './lfo.js';
 import { SIZES } from './sampler.js';
+import * as delayPedal from './bodies/delay.js';
 
 const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? ` size="${size}"` : ''}${color ? ` color="${color}"` : ''}></hb-knob>`;
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
@@ -239,11 +241,11 @@ export const FACES = {
   },
 
   delay: {
-    family: 'effect', label: 'delay', size: [13, 8], model: 'DELAY', icon: 'echo', jp: 'ディレイ', deco: 'dots',
+    family: 'effect', label: 'delay', size: delayPedal.SIZE, body: 'pedal', model: 'DELAY', icon: 'echo', jp: 'ディレイ', deco: 'dots',
     theme: () => 'delay',
     blurb: 'echoes in time with the tempo',
-    html: q => `<hb-screen px="2"></hb-screen><div class="row">${k(q, 'time', '', 'blue')}${k(q, 'repeats', 's')}${k(q, 'tone', 's')}${k(q, 'width', 's')}${k(q, 'mix', 's', 'dark')}</div>`,
-    mount(el, inst, host) { el.querySelector('hb-screen').paint = delayPainter(inst.p, () => DIVISIONS[inst.p.time.option] * 15 / host.tempo.value, () => host.tempo.value); },
+    html: delayPedal.html,
+    mount: delayPedal.mount,
   },
 
   drive: {
@@ -414,6 +416,9 @@ export const FACES = {
     },
   },
 };
+
+// load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
+export const preloadBodies = () => Promise.all([delayPedal.preload()]);
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;

@@ -4,7 +4,7 @@
 // A parallel camera sees every pedal the same wherever it sits, so the wall is one scene and every part
 // (a screw, a knob cap) is drawn once for all pedals (instancing). Nothing is drawn unless something moved.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
+import { GLTFLoader } from '../../kit/three/loaders/GLTFLoader.js';
 
 const FLIP = h => -h;                  // the layout's y goes down, 3D goes up
 
@@ -19,10 +19,10 @@ export async function createLive(canvas, L) {
 
   // ---------- shapes from Blender ----------
   const parts = {};
-  const url = new URL('pedal.glb', import.meta.url).href;
+  const url = new URL('../../devices/bodies/delay/shapes.glb', import.meta.url).href;
   (await new GLTFLoader().loadAsync(url)).scene.traverse(o => { if (o.isMesh) (parts[o.userData.part] ??= []).push({ geo: o.geometry, mat: o.material.name }); });
 
-  // ---------- the room that gets reflected: the same soft boxes as in make_pedal.py ----------
+  // ---------- the room that gets reflected: the same soft boxes as in make.py ----------
   const room = new THREE.Scene();
   room.background = new THREE.Color(0.75, 0.82, 1).multiplyScalar(0.42);
   const glow = (w, h, at, power, color) => {

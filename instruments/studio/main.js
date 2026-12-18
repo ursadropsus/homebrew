@@ -3,7 +3,7 @@
 import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
 import { Studio, TYPES, isSource, isEffect, isPlayable } from './studio.js';
 import { createCables, portsFor } from './cables.js';
-import { FACES, GROUPS, nameOf } from '../../devices/faces.js';
+import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
@@ -58,27 +58,28 @@ function resolve(moved) {
 function renderDevice(inst) {
   const face = FACES[inst.type], el = document.createElement('div');
   const q = local => inst.p[local].id;
-  el.className = 'section dev';
+  el.className = face.body ? `dev ${face.body}` : 'section dev';
   Object.assign(el.dataset, { id: inst.id, type: inst.type, family: face.family, theme: face.theme(inst.n), model: nameOf(inst),
     icon: face.icon, jp: face.jp, deco: face.deco, serial: inst.id });
-  el.innerHTML = `<h3><i>${String(inst.n).padStart(2, '0')}</i>${face.label}</h3><button class="x" title="remove (del)" aria-label="remove">✕</button>${portsFor(inst.type)}${face.html(q, inst.n)}`;
+  el.innerHTML = `${face.body ? '' : `<h3><i>${String(inst.n).padStart(2, '0')}</i>${face.label}</h3>`}<button class="x" title="remove (del)" aria-label="remove">✕</button>${face.body ? face.html(q, inst.n) + portsFor(inst.type) : portsFor(inst.type) + face.html(q, inst.n)}`;
   caseEl.append(el);
-  dress(el);
+  if (!face.body) dress(el);
   el.querySelectorAll('[data-toggle]').forEach(b => bindToggle(b, inst.p[b.dataset.toggle.slice(inst.prefix.length + 1)]));
   inst.on = () => studio.running && !!inst.dev;
   inst.meter = () => studio.channelOf(inst.id)?.dev?.meter ?? null;
   face.mount(el, inst, studio);
   for (const knob of el.querySelectorAll('hb-knob')) knob.title = helpFor(inst.type, knob.getAttribute('param').slice(inst.prefix.length + 1));
-  if (!fitted[inst.type]) {   // measure the panel's natural size once per type
+  if (!face.body && !fitted[inst.type]) {   // measure the panel's natural size once per type
     const [c, r] = face.size;
     Object.assign(el.style, { width: c * G - 6 + 'px', height: 'auto', left: '0', top: '0' });
     const needH = el.offsetHeight, needW = el.scrollWidth;
     fitted[inst.type] = [Math.max(c, Math.ceil((needW + 6) / G)), Math.max(r, Math.ceil((needH + 8) / G))];
   }
-  // a little crooked, the same way every time
-  el.style.setProperty('--rot', ((seed(inst.id, 1) - 0.5) * 1.1).toFixed(2) + 'deg');
-  el.style.setProperty('--dx', Math.round((seed(inst.id, 2) - 0.5) * 5) + 'px');
-  el.style.setProperty('--dy', Math.round((seed(inst.id, 3) - 0.5) * 4) + 'px');
+  if (!face.body) {           // a little crooked, the same way every time (bodies stand straight: their light comes from one side)
+    el.style.setProperty('--rot', ((seed(inst.id, 1) - 0.5) * 1.1).toFixed(2) + 'deg');
+    el.style.setProperty('--dx', Math.round((seed(inst.id, 2) - 0.5) * 5) + 'px');
+    el.style.setProperty('--dy', Math.round((seed(inst.id, 3) - 0.5) * 4) + 'px');
+  }
   el.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); removeDevice(inst.id); });
   bindDrag(el, inst);
   els.set(inst.id, el);
@@ -796,4 +797,5 @@ try {
 history.reset();
 clearKey();
 if (lesson()) beginStep();
+preloadBodies();
 window.studio = { studio, select, load, DB4, discover };

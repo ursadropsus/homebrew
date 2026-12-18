@@ -1,0 +1,46 @@
+/* Modules with a body of their own: a picture (.shell), the live parts (.parts), and on top of them the
+   labels, the screen and the controls. data-draw on the module says who draws the knobs:
+   live (3D), flat (plain CSS knobs: no WebGL), waiting (the 3D is still loading). */
+.case > .dev.pedal { display: block; border-radius: 28px; --led-back: #08201f; --led-gap: #031010; color: #e9f4ef; --ink: #e9f4ef; --muted: #a9cfcc; transform: none; }
+.case > .dev.pedal.dragging { transform: none; opacity: .95; }
+.pedal > .shell, .pedal > .parts, .pedal .front, .pedal .front > * { position: absolute; }
+.pedal > .shell, .pedal > .parts { pointer-events: none; user-select: none; max-width: none; }
+.pedal > .parts { inset: 0; width: 100%; height: 100%; }
+.pedal .lit { pointer-events: none; opacity: 0; }
+.pedal .name { font: 700 22px/1 var(--sans); letter-spacing: .05em; white-space: nowrap; }
+.pedal .maker { font: 600 8px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.dev.pedal hb-screen { margin: 0; min-height: 0; border-radius: 5px; box-shadow: none; overflow: hidden; }
+
+/* the knob you grab: its printed scale, label and readout show; the live drawing shows the cap */
+.dev.pedal .front > hb-knob { position: absolute; width: var(--d); min-width: 0; gap: 0; }
+.dev.pedal hb-knob .knob { margin: 0; cursor: grab; }
+.dev.pedal hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
+.dev.pedal hb-knob .tick { stroke: #e9f4ef; opacity: .6; }
+.dev.pedal hb-knob .tick.major { opacity: 1; }
+.dev.pedal hb-knob .track { stroke: rgba(0, 0, 0, .28); }
+.hw .rack .dev.pedal hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 600 9.5px/1 var(--sans); letter-spacing: .06em; white-space: nowrap; }
+.dev.pedal hb-knob .val { position: absolute; top: calc(100% + 2px); z-index: 2; }
+.dev.pedal:not([data-draw="flat"]) hb-knob .cap { visibility: hidden; }
+.dev.pedal:not([data-draw="flat"]) hb-knob .knob::before { inset: 0; background: none; box-shadow: none; transform: translate(var(--lift-x), var(--lift-y)); }
+.pedal .stomp { border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
+.dev.pedal[data-draw="flat"] .stomp { background: radial-gradient(circle at 42% 38%, #f3f4f6 0 8%, #b4b7be 34%, #7d8087 54%, transparent 56%); }
+.dev.pedal[data-draw="flat"] .stomp:active { transform: scale(.95); }
+.dev.pedal[data-draw="flat"] .parts { display: none; }
+.dev.pedal[data-draw="flat"] .lit { background: radial-gradient(circle, #ff8a3d 0 4%, rgba(255, 106, 26, .5) 6%, transparent 40%); }
+.pedal .stomp:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.dev.pedal hb-knob .knob:focus-visible::after { inset: -14%; border-color: #ffd23f; opacity: 1; }
+
+/* sockets */
+.dev.pedal > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
+.dev.pedal .ports span { display: contents; }
+.dev.pedal .ports .jack { position: absolute; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
+.dev.pedal .ports .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
+.dev.pedal .ports i { position: absolute; top: 40px; font: 700 9px/1 var(--sans); letter-spacing: .12em; opacity: 1; }
+.dev.pedal .ports span:has([data-port="in"]) i { left: 57px; }
+.dev.pedal .ports span:has([data-port="out"]) i { right: 78px; }
+.dev.pedal .ports .dest { position: absolute; left: 76px; width: 86px; top: 34px; margin: 0; text-align: center; font-size: 9.5px; }
+.dev.pedal .x { top: 14px; background: rgba(0, 0, 0, .4); }
+
+/* the tutorial's pointer must not move what it points at */
+.dev.pedal .front > hb-knob.beacon, .dev.pedal .ports .jack.beacon { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .pedal .lit { transition: none; } }

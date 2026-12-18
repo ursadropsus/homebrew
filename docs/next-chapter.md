@@ -308,14 +308,15 @@ the pedal inside the full studio.
 **Claude's recommendation: C.** It has the rendered body with its wear and soft shadows, knobs that turn
 smoothly, and the smallest cost per module after B.
 
-## 10. Next job: DELAY finished in the studio
+## 10. DELAY finished in the studio (built 2026-12-18, results at the end)
 Goal: the pedal replaces DELAY's panel in the studio and passes the list in section 4. Other modules keep
 their panels, so old and new stand side by side.
 
 1. **Move the parts out of the lab:** three.js, the model script, the pictures and the live drawing get a
    permanent place that any module can use. The lab page keeps working from there.
-2. **One canvas for the rack,** above the pictures and below labels and controls. It must follow scrolling,
-   dragging, adding, removing and undo, and draw only when something changed.
+2. **One renderer for the rack,** copying into a small canvas on each module, between its picture and its
+   labels. (The plan was one canvas for the whole rack, but then modules couldn't overlap, dim or be dragged
+   as one thing.) It draws only what changed.
 3. **Footswitch:** new parameter `on` for DELAY, on by default, so old racks sound the same. Off closes the
    way into the echoes, the plain sound carries on and the last echoes ring out. Not movable by cables.
 4. **Fit:** the pedal's own size on the rack's grid. Its sockets are the studio's sockets, so audio cables,
@@ -325,5 +326,48 @@ their panels, so old and new stand side by side.
 6. **Without WebGL** the module must still be playable, with plain knobs.
 7. **Measure in the full studio** on both chips, sound running, with several pedals among other modules.
 
+### Results
+`devices/bodies/delay.js` is the module, `live.js` / `live-worker.js` draw the moving parts. Checked by mouse and
+keyboard: knobs, footswitch, cables in and out, an LFO on a knob, dragging, undo, removing, racks saved before the
+pedal (the taller pedal pushes neighbours down), and plain knobs while the graphics driver is gone. With the
+footswitch off the echoes fell from 0.012 to 0.00002 in 5 s while the plain sound carried on.
+
+22 modules, sound running, Chrome window of 1904 x 985 on the 75 Hz screen. Milliseconds between frames, median /
+p95 of 300 frames, first of two runs:
+
+| | Radeon, before | Radeon, now | RTX, before | RTX, now |
+|---|---|---|---|---|
+| 8 DELAYs, still | 13.3 / 13.4 | 13.3 / 13.5 | 13.3 / 13.5 | 13.3 / 13.4 |
+| 8 DELAYs, every knob turning | 26.6 / 26.8 | 13.3 / 13.5 | 26.9 / 53.3 | 13.5 / 26.8 |
+| same, script | 2.2 / 12.4 | 2.2 / 10.5 | 5.8 / 23.7 | 2.9 / 18.8 |
+| longest gap when the first DELAY is added | 67 | 14 | 67 | 27 |
+
+- The second run was noisier for both versions (the computer was in use): 40 / 53 before and 27 / 40 now on the
+  Radeon, 27 / 40 now on the RTX; the RTX run of the old version gave no result.
+- Script p95 is above the 5 ms budget, before and now: the module screens cause that, not the pedal.
+- Drawing on the page itself froze it for 0.6 to 1.2 s at startup (graphics context, shaders). That is why the
+  drawing lives in a worker. What is left at startup was there before.
+- Not tested: the laptop's own screen at 165 Hz.
+
+Also fixed: longer values under a knob pushed other knobs aside (up to 80 px). Readouts no longer take up width.
+
 Still to look at with the user: how much the paint is worn, how much side shows, lamp brightness, and whether
 the glowing rings around the knobs stay.
+
+## 11. Makers: an identity for each device (user's direction, 2026-12-18)
+The worn paint with bare metal showing on DELAY is a keeper, and DELAY is the template for what follows. The
+user wants each device to have its own branded identity: bespoke lettering (no default-looking fonts) and
+graphics such as lines, bars, squares or triangles that suit the device. Think of the rival corporations in
+cyberpunk and EVE Online. Futuristic devices stand beside old-school ones: thick metal, analogue, unhackable.
+
+Proposed way to do it, not decided yet:
+- The wordmark and graphics are our own vector drawings, printed on the body in Blender, so they chip and wear
+  with the paint. Knob labels, the module number and readouts stay HTML: sharp, and readable first.
+- The device keeps its plain name (DELAY). The maker's name is a small extra and never replaces it.
+- A maker is a small kit: lettering, mark, one graphic idea, colours, materials, and how it treats wear.
+- DELAY's graphic: one bar printed again and again, each thinner and fainter, like its echoes.
+
+How many (user, 2026-12-18): about 6 to 10 makers, so some devices visibly belong together and share an
+identity and a colour scheme.
+
+Next: design DELAY's maker and show it on the pedal, then sketch the others before any more bodies are modelled.

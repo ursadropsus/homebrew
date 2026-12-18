@@ -1,9 +1,10 @@
-"""Builds the DELAY pedal in Blender and writes everything the lab page needs:
-  pedal.glb          the shapes, for the live 3D versions
-  img/*.webp         the pictures: body, lamp glow, footswitch up/down, a sheet of frames per knob
+"""Builds the DELAY pedal in Blender from layout.json and writes, next to this file:
+  shapes.glb         the shapes: knobs, footswitch and lamp are drawn live from these
+  body.webp          the picture of everything that doesn't move, with its shadow
+For the comparison in lab/pedal.html it can also write the all-pictures version (knobs, switch, glow).
 
-    C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P lab\\pedal\\make_pedal.py -- [options]
-      --samples 128    render quality      --only body,knobs,switch,glow,glb    just these
+    C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P devices\\bodies\\delay\\make.py -- [options]
+      --samples 128    render quality      --only body,glb,knobs,switch,glow    which ones (default: body,glb)
       --scale 2        picture pixels per CSS pixel
 
 Space: 1 Blender unit = 100 px, x right, y up, z towards the viewer; the front of the pedal is z = 0.
@@ -20,8 +21,8 @@ L = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 opt = lambda name, d: args[args.index('--' + name) + 1] if '--' + name in args else d
 SAMPLES, SCALE = int(opt('samples', 128)), float(opt('scale', 2))
-ONLY = set(opt('only', 'body,knobs,switch,glow,glb').split(','))
-OUT = HERE / 'img'; OUT.mkdir(exist_ok=True)
+ONLY = set(opt('only', 'body,glb').split(','))
+LAB = HERE.parents[2] / 'lab' / 'pedal' / 'img'
 TMP = Path(tempfile.mkdtemp(prefix='pedal-'))
 W, H = L['size']; D = L['depth']; U = 0.01
 COL = L['colors']
@@ -167,11 +168,11 @@ if 'glb' in ONLY:
     for name, ms in PARTS.items():
         for me in ms:
             o = bpy.data.objects.new(f'{name}.{me.name}', me); o['part'] = name; col.objects.link(o)
-    bpy.ops.export_scene.gltf(filepath=str(HERE / 'pedal.glb'), export_format='GLB', export_yup=False, export_extras=True,
+    bpy.ops.export_scene.gltf(filepath=str(HERE / 'shapes.glb'), export_format='GLB', export_yup=False, export_extras=True,
                               export_texcoords=False, export_tangents=False, export_animations=False)
     for o in list(col.objects): bpy.data.objects.remove(o)
     bpy.data.collections.remove(col)
-    say('pedal.glb', (HERE / 'pedal.glb').stat().st_size // 1024, 'KB')
+    say('shapes.glb', (HERE / 'shapes.glb').stat().st_size // 1024, 'KB')
 if ONLY == {'glb'}: sys.exit(0)
 
 # ---------- the pedal, put together ----------
@@ -261,7 +262,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = OUT / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name == 'body' else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""

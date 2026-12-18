@@ -33,7 +33,7 @@ export const HELP = {
     breath: 'How fast the filter opens and closes by itself', depth: 'How far it opens and closes' },
   ensemble: { ensemble: 'How much chorus: wider and thicker' },
   nebula: { reverb: 'How much reverb', decay: 'How long the reverb rings', shimmer: 'Adds a glow that climbs in octaves', echo: 'How loud the echoes are', time: 'Time between echoes' },
-  delay: { time: 'Time between echoes, in step with the tempo', repeats: 'How many times it echoes', tone: 'Darker to brighter echoes', width: 'How far echoes bounce left and right', mix: 'How loud the echoes are' },
+  delay: { time: 'Time between echoes, in step with the tempo', repeats: 'How many times it echoes', tone: 'Darker to brighter echoes', width: 'How far echoes bounce left and right', mix: 'How loud the echoes are', on: 'Echoes on or off: the last ones ring out' },
   drive: { drive: 'From gentle warmth to heavy distortion', shape: 'Warm is soft, tube is lopsided, hard is harsh, fold is metallic', tone: 'Darker to brighter', level: loud },
   eq: { low: 'More or less bass', mid: 'More or less of the middle', midhz: 'Where the middle band sits', high: 'More or less treble' },
   comp: { threshold: 'Anything louder than this gets turned down', ratio: 'How strongly it is turned down', attack: 'How quickly it reacts', release: 'How quickly it lets go', gain: 'Output level afterwards' },

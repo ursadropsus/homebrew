@@ -1,5 +1,5 @@
 {
-  "about": "The DELAY pedal. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by make_pedal.py and pedal.html.",
+  "about": "The DELAY pedal. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by make.py, the studio and lab/pedal.html.",
   "size": [240, 400], "depth": 46, "corner": 24,
   "view": { "side": 0.26, "top": 0.17 },
   "margin": { "left": 30, "top": 36, "right": 70, "bottom": 70 },
@@ -15,6 +15,7 @@
   "kinds": { "big": { "r": 32, "h": 24 }, "small": { "r": 21, "h": 18 } },
   "jacks": [ { "id": "in", "x": 32, "y": 33 }, { "id": "out", "x": 208, "y": 33 } ],
   "screws": [ [14, 224], [226, 224], [14, 384], [226, 384] ],
+  "plug": 33,
   "lamp": { "x": 126, "y": 356 },
   "switch": { "x": 182, "y": 356, "r": 28, "up": 17, "down": 10 },
   "colors": { "paint": "#23696d", "blue": "#3f6df0", "dark": "#26252c", "white": "#ece7da", "metal": "#c9ccd2", "lamp": "#ff6a1a" }
