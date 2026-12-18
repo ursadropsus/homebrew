@@ -227,7 +227,7 @@ function addDevice(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer row ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer row ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -592,6 +592,11 @@ addEventListener('keydown', e => {
   if (c === 'Delete' || c === 'Backspace') { if (selected?.kind === 'dev') { e.preventDefault(); removeDevice(selected.id); } return; }
   if (c === 'Escape') { select(null); for (const i of studio.inst.values()) i.dev?.allNotesOff?.(); return; }
   if (c === 'KeyC') { $('cables').click(); return; }
+  if (/^Digit[1-8]$/.test(c)) {           // the cues of the selected VIDEO, else the first one
+    const sel = selected?.kind === 'dev' && studio.inst.get(selected.id), v = sel?.type === 'video' ? sel : [...studio.inst.values()].find(i => i.type === 'video');
+    if (v && !e.repeat) v.cue(c.at(-1) - 1, e.shiftKey);
+    return;
+  }
   const lead = leadTarget();
   if (!lead) return;
   const hz = keyHz(c, lead);
@@ -607,6 +612,18 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const l = playing.get(e.code); if (l) { studio.lift(l, e.code); playing.delete(e.code); } });
 addEventListener('blur', () => { for (const [c, l] of playing) studio.lift(l, c); playing.clear(); });
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
+// a video file dropped on a VIDEO goes in there; anywhere else it gets a new one
+addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => {
+  const f = e.dataTransfer?.files[0];
+  if (!f) return;
+  e.preventDefault();
+  if (!f.type.startsWith('video/')) { say('not a video', 'drop a video file here', 2500); return; }
+  if (!unlocked().has('video')) { say('not yet', 'VIDEO unlocks with the tutorial', 2500); return; }
+  const there = studio.inst.get(e.target.closest?.('.dev')?.dataset.id);
+  if (there?.type !== 'video') addDevice('video');
+  (there?.type === 'video' ? there : [...studio.inst.values()].findLast(i => i.type === 'video')).open(f);
+});
 
 // ---------- saves ----------
 for (const knob of document.querySelectorAll('.bar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));

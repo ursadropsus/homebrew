@@ -28,6 +28,17 @@ export const sampleStore = space => ({
   },
 });
 
+// bring a recording to a common level; false if there is nothing in it
+export function level(l, r) {
+  let sum = 0, peak = 0;
+  for (const x of [l, r]) for (let i = 0; i < x.length; i++) { sum += x[i] * x[i]; peak = Math.max(peak, Math.abs(x[i])); }
+  const rms = Math.sqrt(sum / (2 * l.length));
+  if (rms < 0.0005) return false;
+  const g = Math.min(0.12 / rms, 0.95 / peak);
+  for (const x of [l, r]) for (let i = 0; i < x.length; i++) x[i] *= g;
+  return true;
+}
+
 // record `seconds` from a node, starting exactly at audio time `at`. → { done: Promise<{l, r}>, cancel() }
 export function capture(ac, source, at, seconds) {
   const node = new AudioWorkletNode(ac, 'hb-capture', { numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit',

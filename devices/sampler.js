@@ -6,7 +6,7 @@
 //   once        the region plays one time
 // Notes in by id, like the lead: noteOn(id, hz, at) / noteOff(id, at).
 import { fmt } from '../kit/params.js';
-import { capture } from '../kit/samples.js';
+import { capture, level } from '../kit/samples.js';
 import { SCALES } from './melody.js';
 import { CHORDS } from './chords.js';
 import { Voices } from './voices.js';
@@ -73,7 +73,7 @@ export class Sampler extends Voices {
     const { l, r } = await take.done;
     if (this.take !== take) return 'stopped';
     this.take = null;
-    if (!this.level(l, r)) { this.state = this.buf ? 'ready' : 'empty'; return 'silent'; }
+    if (!level(l, r)) { this.state = this.buf ? 'ready' : 'empty'; return 'silent'; }
     this.p.root.set(root, 'capture');
     await this.keep({ l, r, rate: this.ac.sampleRate, body: len });
     return 'ok';
@@ -88,20 +88,10 @@ export class Sampler extends Voices {
     const b = await this.ac.decodeAudioData(bytes), n = Math.min(b.length, 30 * b.sampleRate);
     const l = b.getChannelData(0).slice(0, n), r = b.getChannelData(b.numberOfChannels > 1 ? 1 : 0).slice(0, n);
     if (n < b.sampleRate * 0.1) return 'too short';
-    if (!this.level(l, r)) return 'silent';
+    if (!level(l, r)) return 'silent';
     this.p.root.set(Math.round(69 + 12 * Math.log2(this.host.home() / 440)), 'capture');
     await this.keep({ l, r, rate: b.sampleRate, body: Math.max(0.05, n / b.sampleRate - (n > b.sampleRate ? TAIL : 0)) });
     return 'ok';
-  }
-  // bring a recording to a common level; false if there is nothing in it
-  level(l, r) {
-    let sum = 0, peak = 0;
-    for (const x of [l, r]) for (let i = 0; i < x.length; i++) { sum += x[i] * x[i]; peak = Math.max(peak, Math.abs(x[i])); }
-    const rms = Math.sqrt(sum / (2 * l.length));
-    if (rms < 0.0005) return false;
-    const g = Math.min(0.12 / rms, 0.95 / peak);
-    for (const x of [l, r]) for (let i = 0; i < x.length; i++) x[i] *= g;
-    return true;
   }
   async keep(s) {
     this.use(s);

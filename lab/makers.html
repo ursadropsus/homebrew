@@ -20,7 +20,7 @@ section { display: grid; grid-template-columns: 290px 1fr; gap: 22px; padding: 1
 </head>
 <body>
 <h1>Makers</h1>
-<p>The companies behind the 22 devices. Every letter is drawn by tools/lettering.py.</p>
+<p>The companies behind the 23 devices. Every letter is drawn by tools/lettering.py.</p>
 <script type="module">
 import { FACES } from '../devices/faces.js';
 const M = await (await fetch('../devices/makers/makers.json')).json();
@@ -37,6 +37,7 @@ const DRAW = {
   drive: k => R(6, i => `<rect x="${20 + i * 40}" y="${104 - i * 15}" width="33" height="${6 + i * 15}" fill="${i === 5 ? k.accent : k.deep}"/>`) + bolts(k),
   comp: k => `<rect x="-5" y="14" width="280" height="26" fill="${k.deep}"/><rect x="-5" y="84" width="280" height="26" fill="${k.deep}"/><rect x="60" y="52" width="150" height="20" fill="${k.accent}"/>` + bolts(k),
   eq: k => [52, 34, 70, 22, 46, 62].map((h, i) => `<rect x="${24 + i * 38}" y="${108 - h}" width="28" height="${h}" fill="${i === 2 ? k.accent : k.deep}"/>`).join('') + bolts(k),
+  video: k => R(7, i => `<path d="M${18 + i * 30} 12 V104 L${92 + i * 30} 58Z" fill="${i === 6 ? k.accent : 'none'}" stroke="${k.ink}" stroke-opacity="${.15 + i * .1}"/>`),
   pitch: k => R(5, i => `<path d="M${14 + i * 44} ${104 - i * 5} l${14 + i * 5} ${-24 - i * 9} l${14 + i * 5} ${24 + i * 9}Z" fill="none" stroke="${i === 4 ? k.accent : k.ink}" opacity="${i === 4 ? 1 : .25 + i * .15}"/>`),
   freeze: k => R(6, i => `<path d="M190 10 L${250 - i * 9} 60 L190 110 L${130 + i * 9} 60Z" fill="none" stroke="${i === 5 ? k.accent : k.ink}" opacity="${i === 5 ? 1 : .7 - i * .1}"/>`) + `<path d="M0 60H130" stroke="${k.ink}" opacity=".5"/>`,
   zap: k => R(9, i => `<path d="M${40 + i * 24} 104 L${64 + i * 24} 18 L${88 + i * 24} 104" fill="${i % 4 === 2 ? k.accent : 'none'}" fill-opacity=".85" stroke="${k.ink}" stroke-opacity=".5"/>`),

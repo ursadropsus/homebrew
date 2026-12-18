@@ -1,6 +1,7 @@
 /* lettering of the makers: drawn by tools/lettering.py from devices/makers/makers.json */
 @font-face { font-family: "sundvakt label"; src: url(../makers/sundvakt-label.ttf); font-display: block; }
 @font-face { font-family: "grundwerk label"; src: url(../makers/grundwerk-label.ttf); font-display: block; }
+@font-face { font-family: "vantis label"; src: url(../makers/vantis-label.ttf); font-display: block; }
 
 /* Modules with a body of their own: a picture (.shell), the live parts (.parts), and on top of them the
    labels, the screen and the controls. data-draw on the module says who draws the knobs:
@@ -8,6 +9,7 @@
 .case > .dev.modelled { display: block; color: var(--ink); transform: none; }
 .dev.sundvakt { border-radius: 28px; --led-back: #08201f; --led-gap: #031010; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); }
 .dev.grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
+.dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
 .case > .dev.modelled.dragging { transform: none; opacity: .95; }
 .modelled > .shell, .modelled > .parts, .modelled .front, .modelled .front > * { position: absolute; }
 .modelled > .shell, .modelled > .parts { pointer-events: none; user-select: none; max-width: none; }
@@ -45,6 +47,22 @@
 .grundwerk .meter { position: absolute; fill: none; pointer-events: none; }
 .grundwerk .meter text { font: 8px/1 var(--letters); fill: #2b2924; text-anchor: middle; }
 .grundwerk .meter .hot { fill: #b3321f; }
+
+/* Vantis: hairlines on black glass; buttons are printed frames that light up */
+.hw .rack .dev.vantis hb-knob .lbl { font-size: 9px; }
+.dev.vantis hb-knob .track { stroke: rgba(160, 200, 255, .13); }
+.vantis .slim { height: 24px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid #55657a; border-radius: 2px; background: #0b0c11; color: var(--ink); font: 9px/1 var(--letters); text-transform: uppercase; cursor: pointer; }
+.vantis .slim:hover { border-color: #39d7ff; } .vantis .slim:active { background: #10333d; }
+.vantis .slim .led { width: 6px; height: 6px; background: #17323b; } .vantis .slim[aria-pressed="true"] .led { background: #39d7ff; box-shadow: 0 0 6px #39d7ff; }
+.vantis .cue { padding: 0; border: 0; border-radius: 1px; background: #05070b; overflow: visible; cursor: pointer; }
+.vantis .cue canvas { display: block; width: 100%; height: 100%; opacity: .75; image-rendering: pixelated; }
+.vantis .cue i { position: absolute; left: 0; right: 0; top: calc(100% + 6px); font: 8px/1 var(--letters); color: var(--muted); text-align: center; }
+.vantis .cue:hover canvas, .vantis .cue.on canvas { opacity: 1; }
+.vantis .cue.on { box-shadow: 0 0 0 2px #39d7ff, 0 0 12px #39d7ff88; } .vantis .cue.waits { box-shadow: 0 0 0 2px #ffd23f; }
+.vantis :is(.slim, .cue, hb-screen):focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.vantis .clipname { font: 9px/1 var(--letters); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vantis hb-screen { cursor: ew-resize; touch-action: none; }
+.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
 
 /* sockets */
 .dev.modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }

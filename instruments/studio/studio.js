@@ -32,12 +32,13 @@ import { Poly } from '../../devices/poly.js';
 import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
 import { Sampler } from '../../devices/sampler.js';
+import { Video } from '../../devices/video.js';
 import { sampleStore } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly'];
@@ -346,7 +347,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

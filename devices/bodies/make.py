@@ -141,6 +141,7 @@ def printed():
     k, fine = 8, 2; w, h = W * k, H * k; out = np.zeros((h, w, 4), np.float32); out[..., 3] = 1
     for item in L['print']:
         if 'rects' in item: polys = [[(x, y + b), (x + a, y + b), (x + a, y), (x, y)] for x, y, a, b in item['rects']]
+        elif 'poly' in item: polys = item['poly']
         elif 'disc' in item:
             x, y, r = item['disc']; polys = [[(math.cos(math.tau * i / 96), math.sin(math.tau * i / 96)) for i in range(96)]]
             for lo, hi in item.get('cuts', []): polys = lettering.without(polys, 1, lo, hi)
@@ -224,6 +225,9 @@ def knob(kind, color):
     if style == 'knurled':             # turned from solid steel, with a black top
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1, 2), M['black']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.045, 44, 352), 3, h, 2.4, 3), M[color], 25),
                 loft(f'cap_{kind}', edge(lambda i: circle(r * 0.72 - i, 96), h - 1, h + 0.8, 0.6, 2), M['black']), box(f'mark_{kind}_{color}', -r * 0.05, r * 0.05, r * 0.2, r * 0.93, h - 1, h + 1.4, M['mark']))
+    if style == 'smooth':              # a plain turned cylinder with a fine line
+        return (loft(f'foot_{kind}', edge(lambda i: circle(r - i, 96), 0, 2.4, 0.8, 2), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: circle(r * 0.9 - i, 96), 2, h, 2, 5), M[color], 40),
+                box(f'mark_{kind}_{color}', -r * 0.06, r * 0.06, r * 0.28, r * 0.82, h - 1, h + 0.5, M['mark']))
     if style == 'pointer':             # a selector: a bar you turn to a name
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.86 - i, 96), 0, 5, 1.6, 4), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: rounded(r * 0.78, r * 2, r * 0.3, i), 4, h, 3, 5), M[color], 40),
                 box(f'mark_{kind}_{color}', -r * 0.07, r * 0.07, r * 0.25, r * 0.94, h - 1, h + 0.6, M['mark']))

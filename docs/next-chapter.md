@@ -112,7 +112,7 @@ to touch) and a **light** (what its screen or lamp does). The control layout sho
 | EQ | Hi-fi graphic equaliser | Sliders, dancing bars |
 | COMPRESSOR | Grey studio box, yellowing label tape | Needle that ducks |
 | Mixer and master | Two-channel scratch mixer grown wide | Faders; a crossfader |
-| VIDEO (new) | Portable DVD player or tiny CRT | See section 5 |
+| VIDEO (new) | Slab of black glass (built, section 13) | Drag the picture to scratch |
 | TURNTABLE (new, maybe) | Direct-drive deck with a pitch slider | Scratch a sample with the mouse |
 
 **Ways to make them feel like a pile of real gear:** different scales and thicknesses, scuffs and
@@ -197,7 +197,6 @@ seizures, so it should be on by default.
 Parked until there is something to look at:
 - How much side and top shows, and where the light comes from: try it in the draw test.
 - What replaces the rails behind loose gear (a wall, a board, cloth), and whether objects may overlap.
-- Where video clips are kept, and which formats to accept: start of the VIDEO work.
 - Whether the mixer and master get a body too: after the first few modules.
 
 ## 8. References to look at (for feel rather than copying)
@@ -412,3 +411,34 @@ The first module with a drawn panel still costs one gap of 67 to 80 ms, now that
 
 Found on the way: DRIVE's TYPE and the LFO's SHAPE went back to their first choice whenever a rack was loaded.
 The saves were right, only the loading dropped them. Fixed.
+
+## 13. VIDEO by Vantis Orbital, first version (built 2026-12-18)
+Black glass on a thin metal tray, hairlines and triangles, a 160 × 90 LED picture with the clip's sound drawn
+under it, eight pads with little pictures.
+- **Clip:** copied once into small pictures (160 × 90, 25 a second) plus its sound, up to a minute; a longer video
+  gives its first minute, over 10 minutes is refused. Kept in the browser like recordings (about 50 MB for 28 s),
+  so it is there after a reload and comes back with undo. The original file is never changed or kept.
+- **Reading:** ordinary MP4 and MOV (H.264) are decoded straight from the file in a worker (`kit/clip-worker.js`).
+  Everything else the browser can play (WebM, clips turned on their side) is played through quickly and copied.
+- **Playing:** one playhead for picture and sound in `kit/worklets/clip.js`: any speed from −2 to 2, loops, jumps at an
+  exact time, scratching. Each jump is a short crossfade. Pitch follows the speed, like tape.
+- **FIT TO** changes the speed so one loop lasts 1 beat to 4 bars, and starts it again on the beat.
+- **Cues:** set by themselves to the strongest start of a sound in each eighth of the clip. Pads or keys 1 to 8 jump,
+  Shift + click (or Shift + key) moves a cue to where you are. JUMPS lets the beat do it, in order or at random.
+- **Picture:** light, pixel size, seven colour looks, mirror, trails. After three strong flashes in a second the
+  picture may only change slowly: fast flashing can trigger seizures. Always on. Tried with full black/white
+  flashing at 2 to 25 a second: up to 3 a second passes, anything faster is steady after the first second.
+
+Measured in Chrome, 1904×985 at 75 Hz, 22 modules with VIDEO among them, the user's 28 s clip in 1080p:
+
+| | Radeon | RTX |
+|---|---|---|
+| Frames with the clip playing (median / 95%) | 13.3 / 13.5 ms | 13.3 / 13.9 ms |
+| The same with every picture knob in use, jumping | 13.3 / 13.4 ms | 13.3 / 13.5 ms |
+| Reading the clip while the rack plays | 3.7 s | 2.0 s |
+
+All 701 pictures were compared with the original file: the same. The sound starts and peaks at the same times.
+The first version only played the video through: 21 s, and some pictures were wrong or missing.
+
+Not there yet: cues from a SEQUENCER, the picture as a source for knob cables, choosing a part of a long video,
+blending two clips, a large view, recording picture and sound. HEVC clips were not tried.

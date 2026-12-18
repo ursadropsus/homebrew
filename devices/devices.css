@@ -86,6 +86,7 @@ hb-grid.notegrid .cell { height: 15px; }
 hb-grid.notegrid .name { cursor: default; }
 
 [data-theme="lfo"]     { --plate: #d9d3c4; --glow: #3fd28b; --oled-acc: #7dffa8; --led-back: #08180e; --led-gap: #031007; --tex: var(--tex-brushed); }
+[data-theme="video"] { --plate: #14161d; --glow: #39d7ff; --oled-acc: #39d7ff; --led-back: #05070b; --led-gap: #020304; --tex: var(--tex-gloss); }
 [data-theme="sampler"] { --plate: #e9e7ea; --glow: #ff4f7b; --led-back: #14101f; --led-gap: #07050c; --tex: var(--tex-gloss), var(--tex-powder); }
 
 /* knobs moved by a cable: the reach on the ring, and a dot showing where it is now */

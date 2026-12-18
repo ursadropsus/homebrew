@@ -31,6 +31,7 @@ export const ICONS = sprites({
   ear: ['..kkkk...', '.k....k..', '.k.kk.k.g', '....k.k.g', '...kk.k.g', '...k.k...', '...k.....', '...kk....'],
   envelope: ['...y.....', '..yyy....', '..y.yy...', '.yy..yyyy', '.y......y', 'yy......y', 'y.......y', 'y.......y'],
   arp: ['......bb.', '......bb.', '...bb....', '...bb...b', 'bb......b', 'bb...bb..', '.....bb..', '.........'],
+  video: ['.b.....b.', '..b...b..', 'kkkkkkkkk', 'kcccccckk', 'kccwcccyk', 'kccwwcckk', 'kccwcccrk', 'kcccccckk', 'kkkkkkkkk'],
   sampler: ['.kkkkkkk.', 'kwwwwwwwk', 'kwrwrwrwk', 'krrrrrrrk', 'kwrwrwrwk', 'kwwwwwwwk', 'kkykykykk', '.kkkkkkk.'],
   sparkle: ['....w....', '....w....', '..w.w.w..', '...www...', 'wwwwwwwww', '...www...', '..w.w.w..', '....w....'],
 });

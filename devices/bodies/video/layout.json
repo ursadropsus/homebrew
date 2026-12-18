@@ -1,0 +1,37 @@
+{
+  "about": "VIDEO, a slab of black glass by Vantis Orbital. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and ../video.js.",
+  "size": [574, 394], "depth": 40, "corner": 5,
+  "view": { "side": 0.26, "top": 0.17 },
+  "margin": { "left": 30, "top": 36, "right": 70, "bottom": 70 },
+  "sweep": [-135, 270],
+  "screen": { "x": 24, "y": 30, "w": 320, "h": 204 },
+  "pads": { "x": 24, "y": 250, "w": 36, "h": 24, "step": 40.57 },
+  "knobs": [
+    { "id": "speed",  "label": "speed",   "x": 398, "y": 88,  "kind": "big",   "color": "cyan" },
+    { "id": "start",  "label": "start",   "x": 466, "y": 88,  "kind": "small", "color": "dark" },
+    { "id": "length", "label": "length",  "x": 530, "y": 88,  "kind": "small", "color": "dark" },
+    { "id": "fit",    "label": "fit to",  "x": 398, "y": 158, "kind": "small", "color": "dark" },
+    { "id": "jumps",  "label": "jumps",   "x": 466, "y": 158, "kind": "small", "color": "dark" },
+    { "id": "when",   "label": "jump on", "x": 530, "y": 158, "kind": "small", "color": "dark" },
+    { "id": "light",  "label": "light",   "x": 398, "y": 230, "kind": "small", "color": "dark" },
+    { "id": "pixels", "label": "pixels",  "x": 466, "y": 230, "kind": "small", "color": "dark" },
+    { "id": "look",   "label": "colours", "x": 530, "y": 230, "kind": "small", "color": "dark" },
+    { "id": "mirror", "label": "mirror",  "x": 398, "y": 294, "kind": "small", "color": "dark" },
+    { "id": "trails", "label": "trails",  "x": 466, "y": 294, "kind": "small", "color": "dark" },
+    { "id": "level",  "label": "level",   "x": 530, "y": 294, "kind": "small", "color": "cyan" }
+  ],
+  "kinds": { "big": { "r": 21, "h": 20, "style": "smooth" }, "small": { "r": 15, "h": 15, "style": "smooth" } },
+  "finish": { "dark": [0.22, 0, 0.6], "cyan": [0.3, 0, 0.5] },
+  "jacks": [ { "id": "out", "x": 516, "y": 34, "label": [484, 34] } ],
+  "plug": 33,
+  "maker": "vantis",
+  "print": [
+    { "ink": "deep", "poly": [[[362, 394], [574, 120], [574, 394]]] },
+    { "ink": "deep", "poly": [[[0, 394], [0, 300], [72, 394]]] },
+    { "ink": "ink", "rects": [[362, 56, 190, 0.7], [362, 200, 190, 0.7], [362, 338, 190, 0.7], [24, 338, 320, 0.7]] },
+    { "ink": "accent", "poly": [[[24, 331], [24, 338], [31, 338]], [[552, 331], [552, 338], [545, 338]], [[362, 56], [362, 49], [369, 56]]] },
+    { "ink": "ink", "text": "VIDEO", "cut": "display", "at": [24, 376], "cap": 24 },
+    { "ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [362, 362], "cap": 7 }
+  ],
+  "colors": { "paint": "#14161d", "dark": "#23262f", "cyan": "#1fb4d6", "metal": "#9aa3b5" }
+}

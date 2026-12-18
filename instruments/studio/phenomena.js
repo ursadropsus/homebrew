@@ -143,6 +143,7 @@ export function snapshotRack(studio) {
     i.type === 'poly' ? (i.dev?.held.length > 0 || (!!i.p.hold.value && i.dev?.voices.length > 0) || sequenced.has(i.id)) :
     i.type === 'sampler' ? !!i.dev?.buf && (i.dev.held.length > 0 || !!i.p.hold.value || sequenced.has(i.id)) :
     i.type === 'drums' ? !!i.p.on.value && i.p.level.value > 0.05 && TRACKS.some(t => i.p[t].value) :
+    i.type === 'video' ? !!i.dev?.clip && !i.dev.clip.silent && !!i.p.play.value && i.p.level.value > 0.05 :
     i.type === 'air' ? i.p.air.value > 0.05 : false);
   return {
     cables: insts.filter(i => isMover(i.type) && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0), 0),

@@ -21,6 +21,7 @@ import { SHAPES, CYCLES, SLOTS } from './lfo.js';
 import { SIZES } from './sampler.js';
 import delayBody from './bodies/delay.js';
 import driveBody from './bodies/drive.js';
+import videoBody from './bodies/video.js';
 
 const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? ` size="${size}"` : ''}${color ? ` color="${color}"` : ''}></hb-knob>`;
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
@@ -367,6 +368,13 @@ export const FACES = {
     mount(el, inst) { el.querySelector('hb-screen').paint = followPainter(() => (inst.on() && inst.p.on.value ? inst.dev : null)); },
   },
 
+  video: {
+    family: 'instrument', label: 'video', model: 'VIDEO', icon: 'video', jp: 'ビデオ', deco: 'dots',
+    theme: () => 'video',
+    blurb: 'plays a video clip like an instrument, sound and picture',
+    ...videoBody,
+  },
+
   sampler: {
     family: 'instrument', label: 'sampler', size: [24, 16], model: 'SAMPLER', icon: 'sampler', jp: 'サンプラー', deco: 'stripes',
     theme: () => 'sampler',
@@ -416,14 +424,14 @@ export const FACES = {
 };
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
-export const preloadBodies = () => Promise.all([delayBody, driveBody].map(b => b.preload()));
+export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
 
 // what the list on the left offers, in this order
 export const GROUPS = [
-  ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'drums', 'sampler']],
+  ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'drums', 'sampler', 'video']],
   ['play and move by itself', ['seq', 'arp', 'lfo', 'env', 'follow']],
   ['effects', ['nebula', 'delay', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['eq', 'comp']],
