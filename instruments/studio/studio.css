@@ -75,6 +75,7 @@ body.studio {
 .scenebar > span { font: 600 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; margin-right: -6px; }
 .no-scene .scenebar :is(hb-knob, span:not(#scene *)) { display: none; }
 #scene b { font: inherit; }
+.in-scene .browser { background: linear-gradient(90deg, rgba(12, 11, 16, .62), rgba(12, 11, 16, .42)); }
 .in-scene .browser :is(h4, .specimens, .hint) { color: #cfcbe0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 
 /* a placed device: absolutely positioned on the grid, a little crooked */

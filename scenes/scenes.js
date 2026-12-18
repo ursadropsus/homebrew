@@ -1,12 +1,18 @@
 // The place the rack stands in: a picture behind everything and its sound. Pure atmosphere: the sound goes straight to
 // the speakers, so it is never in a recording, a SAMPLER or the meters, and neither is part of the rack or its undo.
-// A scene = an entry here + a folder with its pictures (make.py), place.json and sound.js. The drawing is in stage-worker.js.
+// A scene = an entry here + a folder with its pictures (make.py), place.json, look.js (what moves)
+// and sound.js. The drawing is in stage-worker.js.
 import { define, fmt } from '../kit/params.js';
 import { campfire } from './campfire/sound.js';
+import { balcony } from './balcony/sound.js';
+import { beach } from './beach/sound.js';
 
+// gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 export const SCENES = [
   { id: 'none', name: 'none' },
   { id: 'campfire', name: 'campfire', folder: 'campfire/', sound: campfire },
+  { id: 'balcony', name: 'city balcony', folder: 'balcony/', sound: balcony, gear: 'radial-gradient(ellipse 80% 45% at 45% 0%, rgba(255, 170, 90, .10), transparent)' },
+  { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
 ];
 export const LEVEL = 'scene.level';
 
@@ -31,6 +37,7 @@ export function createBackdrop({ host, scroller, key }) {
     if (!scene.folder) return;
     canvas = Object.assign(document.createElement('canvas'), { className: 'backdrop' });
     glow = Object.assign(document.createElement('div'), { className: 'sceneglow' });
+    if (scene.gear) glow.style.background = scene.gear;
     for (const el of [canvas, glow]) el.setAttribute('aria-hidden', 'true');
     document.body.prepend(canvas); document.body.append(glow);
     const mine = canvas, light = glow;
@@ -40,7 +47,7 @@ export function createBackdrop({ host, scroller, key }) {
       worker.onmessage = ({ data: m }) => {
         if (canvas !== mine) return;
         if (m.error) { console.warn('no scene:', m.error); hide(); }                  // the plain dark room
-        if (m.ready) { mine.classList.add('on'); light.classList.add('on'); document.body.classList.add('in-scene'); }
+        if (m.ready) { mine.classList.add('on'); if (scene.gear) light.style.opacity = 1; document.body.classList.add('in-scene'); }
         if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
         if (m.cost) api.measured?.(m);
       };
@@ -86,6 +93,7 @@ export function createBackdrop({ host, scroller, key }) {
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
     next() { api.set(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length].id); return scene; },
     power: listen,                                                                     // after the rack is started or stopped
+    skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     cost: (n = 60) => new Promise(ok => { api.measured = ok; worker.postMessage({ time: n }); }),
   };
   show();

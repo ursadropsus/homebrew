@@ -20,7 +20,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] The last 10 modules: Rattle & Son, Casa Lumen, Depot 44 and the rest of Vantis Orbital. Every module in the studio now has a body (2026-12-19, section 18)
 - [x] DRUMS: TAP the beat along with a VIDEO; the 16 steps then last four taps and start on the "one" (2026-12-19)
 - [x] Scenes behind the rack instead of black, with their own sound: campfire under the stars (2026-12-19). The rails stay; devices may cover the scene, it only sets the mood
-- [ ] More scenes: a balcony over a city at night (traffic, lights out of focus), a beach at sunset (lapping waves)
+- [x] Scenes: a balcony over a city at night (live traffic, windows, rarely a siren) and a beach at sunset (each wave you hear is the one you see) (2026-12-19)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

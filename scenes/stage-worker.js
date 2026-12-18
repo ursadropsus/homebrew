@@ -1,19 +1,22 @@
-// Draws the place behind the rack, in its own thread: layers of pictures (made in Blender) that shift apart as the
-// rack scrolls, lit by a fire that moves, with stars, flames and sparks drawn live. See scenes.js for the page's side.
-// Light is added up as light and only turned into screen colours at the end.
+// Draws the place behind the rack, in its own thread. Here is what scenes have in common: pictures (made in Blender)
+// that shift apart as the rack scrolls, stars, dots of light, and the way from light to screen colours.
+// What is special about a place is in its folder: look.js has
+//   pictures   { name in the shader: file }; each gets a sampler, and its brightness (place.json) as g_<name>
+//   frag       GLSL main(): the place, ending in o = finish(light, exposure)
+//   top        optional GLSL main(), drawn after the dots: what stands in front of them (o.a = how much it covers)
+//   discs      dots are out-of-focus discs instead of soft sparks
+//   create(place) → { frame(dt, t, at) → { values for the shader, dots, glow }, pop(v) }, at = eased [scroll, mouse x, mouse y]
+// See scenes.js for the page's side.
 const FPS = 30, WIDEST = 1920;
-let gl, canvas, place, tex = {}, prog, dots, buf, ready = false, still = false;
-let size = [1, 1], goal = [0, 0, 0], at = [0, 0, 0], last = 0, time = 0, sparks = [], shoot = null, nextShoot = 12, burst = 0;
-let reportAt = 0;
+let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
+let size = [1, 1], goal = [0, 0, 0], at = [0, 0, 0], last = 0, time = 0, reportAt = 0;
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 uv; void main() { uv = p * vec2(.5, -.5) + .5; gl_Position = vec4(p, 0, 1); }`;
-const FRAG = `#version 300 es
+const COMMON = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform sampler2D sky, far, trees, treesA, treesB, ground, groundA, groundB, near, nearA, nearB;
-uniform float gSky, gFar, gTrees, gGround, gNear; uniform vec2 gTreesF, gGroundF, gNearF;
-uniform vec2 res, crop, offset, fireAt, fireTop, mouse; uniform float t, scroll, aspect, px; uniform vec2 fire; uniform vec4 meteor;
+uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px; uniform vec3 camera;      // camera: height, pitch, width seen at 1 m
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -22,7 +25,11 @@ float fbm(vec2 p) { return noise(p) * .53 + noise(p * 2.03 + 7.) * .27 + noise(p
 
 // where a layer is looked at: depth 0 = infinitely far, 1 = right here
 vec2 look(float depth) { return offset + uv * crop + vec2(mouse.x * depth * .012, scroll * depth * .085 + mouse.y * depth * .004); }
-vec3 add(sampler2D a, sampler2D b, vec2 q, vec2 gain) { vec3 x = texture(a, q).rgb, y = texture(b, q).rgb; return x * x * gain.x * fire.x + y * y * gain.y * fire.y; }
+// which way that is from the camera: x right, y ahead, z up
+vec3 ray(vec2 q) { vec2 p = vec2(q.x - .5, (.5 - q.y) / aspect) * camera.z; float c = cos(camera.y), s = sin(camera.y); return normalize(vec3(p.x, c - p.y * s, s + p.y * c)); }
+// the light in a picture, and that light blurred, for a glow around lamps
+vec3 light(sampler2D s, vec2 q) { vec3 k = texture(s, q).rgb; return k * k; }
+vec3 bloom(sampler2D s, vec2 q) { vec3 c = vec3(0); for (int i = 0; i < 8; i++) { float a = float(i) * 2.4, r = .004 + .0035 * float(i); vec3 k = textureLod(s, q + vec2(cos(a), sin(a) * aspect) * r, 4.5).rgb; c += k * k * (1. - float(i) * .1); } return c / 5.2; }
 void over(inout vec3 c, sampler2D s, vec2 q, float gain, vec3 extra) {
   vec4 k = texture(s, q); float a = k.a; vec3 l = a > .003 ? k.rgb * k.rgb / a : vec3(0); c = c * (1. - a) + l * gain + extra; }
 
@@ -34,74 +41,63 @@ vec3 stars(vec2 q, float cells, float share, float bright, float milk) {
   float tw = 1. + (.16 + .4 * uv.y) * sin(t * (2. + 5. * m) + m * 90.) * sin(t * 1.7 + m * 40.);
   vec3 tint = mix(vec3(1, .80, .62), vec3(.72, .84, 1), hash(i + 13.));
   return tint * tw * bright * (.25 + 5. * big) * exp(-r * r / (.45 + 1.3 * big)); }
-
-void main() {
-  vec2 q = look(.03); vec3 s = texture(sky, q).rgb, c = s * s * gSky;
-  float milk = clamp(dot(c, vec3(9)) - .35, 0., 1.), low = 1. - smoothstep(.30, .58, q.y);
-  c += (stars(q, 150., .13, .14, milk) + stars(q + 3.7, 260., .20, .06, milk) + stars(q + 9.1, 60., .08, .45, .2)) * low;
-  if (meteor.w > 0.) {                                     // a shooting star: from meteor.xy, w = how far along
-    vec2 d = normalize(vec2(meteor.z, .42)), p = (q - meteor.xy) * vec2(aspect, 1); float along = dot(p, d), off = abs(dot(p, vec2(-d.y, d.x)));
-    float head = meteor.w * .42; c += vec3(.8, .9, 1) * .8 * exp(-off * off / (px * px * 1.1)) * smoothstep(head - .16, head, along) * step(along, head) * sin(min(1., meteor.w) * 3.14) * low; }
-  over(c, far, look(.08), gFar, vec3(0));
-  q = look(.28); over(c, trees, q, gTrees, add(treesA, treesB, q, gTreesF));
-  q = look(.62); over(c, ground, q, gGround, add(groundA, groundB, q, gGroundF));
-
-  // the fire, standing in the ground layer
-  float tall = fireAt.y - fireTop.y, f = fire.x + fire.y; vec2 p = (q - fireAt) * vec2(aspect, -1) / tall;      // 1 = a metre
-  vec2 g = p - vec2(0, .35); c += vec3(1, .33, .07) * f * (.030 * exp(-dot(g, g) * .9) + .0045 * exp(-dot(g, g) * .07));
-  if (abs(p.x) < .8 && p.y > -.15 && p.y < 1.9) {
-    float y = max(0., p.y), v = t * 1.55, lean = (fire.y - fire.x) * .22 * y * y + (fbm(vec2(p.y * 1.1 - v * .8, 4.)) - .5) * .55 * y;
-    vec2 w = vec2(p.x - lean, p.y); float n = fbm(vec2(w.x * 4.2, w.y * 2.1 - v * 2.)), m = fbm(vec2(w.x * 9. + 5., w.y * 4. - v * 3.1));
-    float tongues = .62 + .55 * noise(vec2(w.x * 3.6 + 11., v * 1.1)) , width = .36 * pow(max(0., 1. - y / (1.45 * tongues * (.75 + .3 * f))), .72);
-    float body = (width - abs(w.x) + (n - .5) * (.20 + .30 * y) + (m - .5) * .13) * 5.2 * smoothstep(-.12, .10, p.y);
-    float d = clamp(body, 0., 1.); d *= smoothstep(1.75, .5, y + (1. - n) * .5);
-    vec3 col = mix(vec3(1., .12, .008), vec3(1., .42, .06), smoothstep(.15, .75, d)); col = mix(col, vec3(1., .74, .30), smoothstep(.62, 1., d) * smoothstep(1.0, .0, y));
-    c = c * (1. - .35 * d) + col * d * d * (1.25 - .35 * y) * 1.15;
-  }
-  q = look(1.); over(c, near, q, gNear, add(nearA, nearB, q, gNearF));
-  c *= 2.6;                                               // how long the film was exposed
-  c = c * (1. + c * .12) / (1. + c); vec2 e = uv - .5; c *= 1. - .55 * dot(e, e);
-  o = vec4(pow(c, vec3(1. / 2.1)) + (hash(gl_FragCoord.xy + fract(t) * 61.) - .5) / 160., 1);      // a little grain hides steps in dark gradients
-}`;
+// light → screen, with a little grain that hides steps in dark gradients
+vec3 develop(vec3 c, float exposure) {
+  c = max(c, 0.) * exposure; c = c * (1. + c * .12) / (1. + c); vec2 e = uv - .5; c *= 1. - .55 * dot(e, e);
+  return pow(c, vec3(1. / 2.1)) + (hash(gl_FragCoord.xy + fract(t) * 61.) - .5) / 160.; }
+vec4 finish(vec3 c, float exposure) { return vec4(develop(c, exposure), 1); }
+`;
+// a dot: x, y, size (px), red, green, blue
 const DOT_V = `#version 300 es
-in vec4 d; out float a; void main() { gl_Position = vec4(d.xy, 0, 1); gl_PointSize = d.z; a = d.w; }`;
+in vec3 d; in vec3 c; out vec3 k; void main() { gl_Position = vec4(d.xy, 0, 1); gl_PointSize = d.z; k = c; }`;
 const DOT_F = `#version 300 es
-precision highp float; in float a; out vec4 o; void main() { vec2 p = gl_PointCoord * 2. - 1.; float k = exp(-dot(p, p) * 4.) * a; o = vec4(vec3(1., .55 * k + .22, .12 * k) * k, 0); }`;
+precision highp float; in vec3 k; out vec4 o; uniform float disc;
+void main() { vec2 p = gl_PointCoord * 2. - 1.; float r = length(p);
+  o = vec4(k * (disc > .5 ? (1. - smoothstep(.82, .98, r)) * (.72 + .28 * smoothstep(.3, .85, r)) : exp(-r * r * 4.)), 0); }`;
 
-function program(v, f) {
+function program(v, f, names) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
   }
+  names.forEach((n, i) => gl.bindAttribLocation(p, i, n));
   gl.linkProgram(p);
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) ?? 0;
-  for (let i = 0; i < n; i++) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
+  for (let i = 0; i < n; i++) { const { name, type } = gl.getActiveUniform(p, i); u[name.replace('[0]', '')] = { at: gl.getUniformLocation(p, name), type }; }
   return { p, u };
 }
-const NAMES = { sky: 'sky', far: 'far', trees: 'trees', treesA: 'trees-a', treesB: 'trees-b', ground: 'ground', groundA: 'ground-a', groundB: 'ground-b', near: 'near', nearA: 'near-a', nearB: 'near-b' };
+function set(prog, values) {
+  for (const [k, v] of Object.entries(values)) {
+    const u = prog.u[k];
+    if (!u) continue;                                       // not every shader uses everything
+    const list = typeof v === 'number' ? [v] : v;
+    if (u.type === gl.SAMPLER_2D) gl.uniform1i(u.at, v);
+    else gl[{ [gl.FLOAT]: 'uniform1fv', [gl.FLOAT_VEC2]: 'uniform2fv', [gl.FLOAT_VEC3]: 'uniform3fv', [gl.FLOAT_VEC4]: 'uniform4fv' }[u.type]](u.at, list);
+  }
+}
 async function load(base) {
   const get = async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  look = await import(base + 'look.js');
   const [p, ...pics] = await Promise.all([get('place.json').then(r => r.json()),
-    ...Object.values(NAMES).map(f => get(f + '.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })))]);
+    ...Object.values(look.pictures).map(f => get(f + '.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })))]);
   place = p;
+  scene = look.create(place);
   return pics;
 }
 function build(pics) {
-  prog = program(VERT, FRAG); dots = program(DOT_V, DOT_F);
-  gl.useProgram(prog.p);
-  Object.keys(NAMES).forEach((k, i) => {
-    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[k] = gl.createTexture());
+  const names = Object.keys(look.pictures), heads = COMMON + names.map(n => `uniform sampler2D ${n}; uniform float g_${n};\n`).join('');
+  main = program(VERT, heads + look.frag, ['p']); top = look.top && program(VERT, heads + look.top, ['p']); dots = program(DOT_V, DOT_F, ['d', 'c']);
+  const { height = 1.5, pitch = 0, lens = 26 } = place.camera ?? {}, fixed = { aspect: place.size[0] / place.size[1], camera: [height, pitch, 36 / lens] };
+  names.forEach((k, i) => {
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pics[i]);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(prog.u[k], i);
+    fixed[k] = i; fixed['g_' + k] = place.gain[look.pictures[k]];
   });
-  const g = place.gain, u = prog.u;
-  gl.uniform1f(u.gSky, g.sky); gl.uniform1f(u.gFar, g.far); gl.uniform1f(u.gTrees, g.trees * 2.2); gl.uniform1f(u.gGround, g.ground * 2.2); gl.uniform1f(u.gNear, g.near * 2);
-  gl.uniform2f(u.gTreesF, g['trees-a'] * 2.5, g['trees-b'] * 2.5); gl.uniform2f(u.gGroundF, g['ground-a'], g['ground-b']); gl.uniform2f(u.gNearF, g['near-a'] * 2, g['near-b'] * 2);
-  gl.uniform2fv(u.fireAt, place.fire.at); gl.uniform2fv(u.fireTop, place.fire.top); gl.uniform1f(u.aspect, place.size[0] / place.size[1]);
+  for (const p of [main, top]) if (p) { gl.useProgram(p.p); set(p, fixed); }
   buf = [gl.createBuffer(), gl.createBuffer()];
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 }
@@ -111,43 +107,36 @@ function frameOf() {
   const [w, h] = size, A = place.size[0] / place.size[1], tall = 0.89;       // share of the height in view in a 16:9 window
   let cw = 0.975, ch = cw * A * h / w;
   if (ch > tall) { cw *= tall / ch; ch = tall; }
-  // keep the fire in view in narrow windows; in very wide ones cut the sky rather than the ground
+  // narrow windows look a little to the right, where the rack leaves more open; very wide ones cut the sky, not the ground
   const x = Math.min(1 - cw - 0.0125, Math.max(0.0125, (1 - cw) * 0.5 + (0.975 - cw) * 0.24));
   return { cw, ch, x, y: tall - ch + 0.01 };
 }
-const wave = (a, s) => Math.sin(time * a + s);
-// how bright the fire burns, and how much of it on each side
-function flicker() {
-  const breathe = 1 + 0.10 * wave(1.3, 0) * wave(0.37, 2) + 0.07 * wave(5.1, 1) * wave(2.3, 4) + 0.05 * wave(11.7, 3) * wave(3.9, 0) + burst * 0.35;
-  const side = 0.5 + 0.24 * wave(1.9, 1) * wave(0.83, 5) + 0.12 * wave(7.3, 2) * wave(2.9, 1);
-  return [breathe * (1 - side), breathe * side];
-}
-function spark(n, strong = 0) { for (let i = 0; i < n && sparks.length < 90; i++) sparks.push({ x: (Math.random() - .5) * .35, y: .15 + Math.random() * .3, vx: (Math.random() - .5) * (.5 + strong), vy: .8 + Math.random() * (1.1 + strong), age: 0, life: 1 + Math.random() * 2.4, w: Math.random() * 9, s: .6 + Math.random() }); }
-
-function draw(dt) {
-  const { cw, ch, x, y } = frameOf(), u = prog.u, f = flicker();
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.disable(gl.BLEND); gl.useProgram(prog.p);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.uniform2f(u.crop, cw, ch); gl.uniform2f(u.offset, x, y); gl.uniform1f(u.px, ch / canvas.height);
-  gl.uniform1f(u.t, time); gl.uniform1f(u.scroll, at[0]); gl.uniform2f(u.mouse, at[1], at[2]); gl.uniform2f(u.fire, ...f);
-  gl.uniform4f(u.meteor, ...(shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0]));
+function fill(prog, values) {
+  gl.useProgram(prog.p); set(prog, values);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  // sparks, in metres around the fire
-  const A = place.size[0] / place.size[1], F = place.fire, tall = F.at[1] - F.top[1], D = 0.62, pts = [];
-  for (const s of sparks) {
-    s.age += dt; s.vy += dt * .12; s.vx += Math.sin(s.w + time * 3 + s.y * 4) * dt * 1.1; s.x += s.vx * dt; s.y += s.vy * dt;
-    const px = F.at[0] + s.x * tall / A, py = F.at[1] - s.y * tall, k = 1 - s.age / s.life;
-    const X = (px - x - at[1] * D * .012) / cw, Y = (py - y - at[0] * D * .085 - at[2] * D * .004) / ch;
-    pts.push(X * 2 - 1, 1 - Y * 2, Math.max(2, s.s * canvas.height / 1080 * 6.5), Math.max(0, k) * (.75 + .25 * Math.sin(time * 20 + s.w)));
+}
+function draw(dt) {
+  const { cw, ch, x, y } = frameOf(), { values, dots: list = [], glow } = scene.frame(dt, time, at);
+  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, t: time, scroll: at[0], mouse: [at[1], at[2]] });
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.disable(gl.BLEND);
+  fill(main, values);
+  gl.enable(gl.BLEND);
+  if (list.length) {
+    // dots are given in the picture: { x, y, depth, size (share of the picture's width), c: [r, g, b] }
+    const pts = new Float32Array(list.length * 6);
+    list.forEach((d, i) => {
+      const X = (d.x - x - at[1] * d.depth * .012) / cw, Y = (d.y - y - at[0] * d.depth * .085 - at[2] * d.depth * .004) / ch;
+      pts.set([X * 2 - 1, 1 - Y * 2, Math.max(2, d.size / cw * canvas.width), ...d.c], i * 6);
+    });
+    gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(dots.p); set(dots, { disc: look.discs ? 1 : 0 });
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf[1]); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.DYNAMIC_DRAW);
+    for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
+    gl.drawArrays(gl.POINTS, 0, list.length);
   }
-  sparks = sparks.filter(s => s.age < s.life);
-  if (pts.length) {
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(dots.p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf[1]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    gl.drawArrays(gl.POINTS, 0, pts.length / 4);
-  }
-  return f;
+  if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
+  return glow;
 }
 function loop(now) {
   if (still) return;
@@ -155,11 +144,8 @@ function loop(now) {
   if (!ready || now - last < 1000 / FPS - 4) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
   goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
-  burst *= Math.exp(-dt * 7);
-  if (Math.random() < dt * 1.6) spark(1);
-  if (shoot) { shoot.k += dt * 1.5; if (shoot.k > 1.15) shoot = null; } else if ((nextShoot -= dt) < 0) { nextShoot = 35 + Math.random() * 70; shoot = { x: .15 + Math.random() * .6, y: .03 + Math.random() * .12, d: Math.random() < .5 ? 1 : -1, k: 0.001 }; }
-  const f = draw(dt);
-  if (now - reportAt > 66) { reportAt = now; postMessage({ glow: f[0] + f[1] }); }      // the same light falls on the gear
+  const glow = draw(dt);
+  if (glow != null && now - reportAt > 66) { reportAt = now; postMessage({ glow }); }      // the same light falls on the gear
 }
 const fit = () => { const k = Math.min(1, WIDEST / size[0]); canvas.width = Math.max(1, Math.round(size[0] * k)); canvas.height = Math.max(1, Math.round(size[1] * k)); };
 
@@ -179,11 +165,12 @@ onmessage = async ({ data: m }) => {
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && still) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
-    if (m.pop && !still) { spark(2 + Math.round(m.pop * 9), m.pop); burst = Math.max(burst, m.pop); }
+    if (m.pop && scene && !still) scene.pop?.(m.pop);       // something was heard
     if (m.time && ready) {                                // for measuring: the cost of n frames, waiting for the graphics chip
       const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { time += 1 / FPS; draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
       const d = gl.getExtension('WEBGL_debug_renderer_info');
       postMessage({ cost: (performance.now() - t0) / m.time, size: [canvas.width, canvas.height], on: d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL) });
     }
+    if (m.test && ready && m.test.skip) { for (let i = 0; i < m.test.skip * FPS; i++) { time += 1 / FPS; scene.frame(1 / FPS, time, at); } draw(0); }      // jump ahead
   } catch (err) { postMessage({ error: err.message }); }
 };

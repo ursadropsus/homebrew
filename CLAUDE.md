@@ -100,11 +100,14 @@ Engineering aesthetic with Reason-style tactile embodiment.
   TAP (`devices/tap.js`, the button is on DRUMS): taps → tempo and where the "one" is. With a VIDEO playing the clip learns it
   (`tapped`) and the rack's clock moves to the clip (`studio.align`), never the other way round. `align` only counts steps up.
   The face shows the clip without a device (before the first start); clips are stored and cleaned up like samples (`opts.sample`).
-- `scenes/` the place behind the rack: `scenes.js` (`SCENES` list, page side, choice and level in `homebrew.studio.scene`),
-  `stage-worker.js` (draws the layers, stars, flames and sparks in its own thread, 30 fps), `campfire/` (`make.py` = Blender layers,
-  `place.json` = where the fire is and how bright each picture is, `sound.js`). Pure atmosphere: the sound goes straight to the speakers,
-  never into recordings, and a scene is not part of the rack doc or undo. Each layer has three pictures: moonlight, and the fire on the
-  left and on the right; mixing those makes the light dance. `studio.backdrop.cost()` in the console measures a frame.
+- `scenes/` the place behind the rack: CAMPFIRE, BALCONY (city at night), BEACH. `scenes.js` = the `SCENES` list and the page side (choice and
+  level in `homebrew.studio.scene`); `stage-worker.js` draws in its own thread at 30 fps and holds the shader code all share. A scene is a folder:
+  `make.py` (Blender, with the shared `blend.py`) → layers as webp + `place.json` (camera, brightness, positions), `look.js` (its shader and
+  what moves), `sound.js` (built from `scenes/sound.js`). New scenes go at the end of the list.
+  Pure atmosphere: the sound goes straight to the speakers, never into recordings, and a scene is not part of the rack doc or undo.
+  Lights that change are separate pictures added on top (fire left / right, windows a / b, signs). `projector()` (JS) and `ray()` (shader) use
+  Blender's camera, so live things (cars, waves) sit right in the picture. Sound leads, picture follows: `onPop` starts a spark, siren or wave.
+  In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
 - `lab/` test benches for kit components.
