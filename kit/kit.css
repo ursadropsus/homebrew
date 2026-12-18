@@ -157,7 +157,8 @@ hb-knob .knob:focus-visible::after {
   content: ""; position: absolute; inset: -24%; border-radius: 50%; border: 2px dashed var(--ink); opacity: .5;
 }
 hb-knob .lbl { font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
-hb-knob .val { font: 500 11px var(--mono); color: var(--muted); white-space: nowrap; transition: color .15s; }
+/* the readout takes up no width (the margins cancel it), so a longer value never moves other knobs */
+hb-knob .val { font: 500 11px var(--mono); color: var(--muted); white-space: nowrap; margin-inline: -100px; transition: color .15s; }
 hb-knob:is(.active, .touched) .val, hb-knob .knob:hover ~ .val { color: var(--ink); }
 
 /* ---------- push key with LED (TE-style) ---------- */
