@@ -494,7 +494,8 @@ function modern(doc) {
   return { ...doc, channels, wires };
 }
 
-const plain = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'shape' ? undefined : v)));
+// a copy that can be saved, without the live voice shape a drone may hold (settings called 'shape' are numbers: keep them)
+const plain = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'shape' && typeof v === 'object' ? undefined : v)));
 const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const fmt0 = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NOTE[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
 export { fullId };
