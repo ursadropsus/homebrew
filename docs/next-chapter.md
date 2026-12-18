@@ -554,3 +554,12 @@ typical / slowest 5%:
 | All knobs of the ten turning | 26.7 / 40.1 | 13.3 / 13.5 | 13.4 / 26.7 | 13.4 / 26.7 |
 
 The hitch from section 17 is still there (80 to 120 ms, once, at the first module added).
+
+## 19. Tapping the beat (built 2026-12-19)
+TAP on DRUMS: four taps or more along with what you hear, the first on the "one". The drums keep quiet meanwhile. When the
+taps stop, the rack takes their tempo, so the 16 steps last four taps, and the pattern starts on the "one". If a VIDEO is
+playing, the taps teach it its beat (corrected by the hits in its sound) and it goes into SYNC; it plays on without a jump.
+
+Checked with a made-up clip of 93.4 bpm and taps up to 60 ms late: found 93.4, drums within 3 ms of the clip. The test
+video: tapped at 131.5 and 128.7 bpm, both times it found 130; tapped at half speed it found 65.
+The pattern is always 16 steps: tapping sets how long they last, not how many there are.

@@ -18,6 +18,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] COMPRESSOR and EQ by Grundwerk, with DRIVE the whole family; EQ has real sliders (2026-12-19, section 16)
 - [x] REVERB and DRONE by Sundvakt, with DELAY the whole family; DRONE in four colours of paint (2026-12-19, section 17)
 - [x] The last 10 modules: Rattle & Son, Casa Lumen, Depot 44 and the rest of Vantis Orbital. Every module in the studio now has a body (2026-12-19, section 18)
+- [x] DRUMS: TAP the beat along with a VIDEO; the 16 steps then last four taps and start on the "one" (2026-12-19)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

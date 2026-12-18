@@ -9,7 +9,7 @@
   "grid": {"x": 18, "y": 18, "w": 538, "h": 180, "left": 114, "step": 27.2, "top": 36, "row": 28.8, "lift": 5, "padx": 38, "pad": 10.5},
   "rows": ["#ff5f93", "#ffd23f", "#7be59f", "#5fd0ff", "#b99bff", "#ffa24d"],
   "screen": {"x": 24, "y": 213, "w": 100, "h": 60},
-  "buttons": [{"id": "new", "label": "new beat", "x": 268, "y": 293, "w": 82, "h": 25, "color": "yellow"}, {"id": "clear", "label": "clear", "x": 360, "y": 293, "w": 56, "h": 25, "color": "cream"}],
+  "buttons": [{"id": "tap", "label": "tap", "x": 192, "y": 293, "w": 66, "h": 25, "color": "mint"}, {"id": "new", "label": "new beat", "x": 268, "y": 293, "w": 82, "h": 25, "color": "yellow"}, {"id": "clear", "label": "clear", "x": 360, "y": 293, "w": 56, "h": 25, "color": "cream"}],
   "knobs": [{"id": "kit", "label": "kit", "x": 214, "y": 240, "kind": "drop", "color": "yellow"}, {"id": "tune", "label": "pitch", "x": 274, "y": 240, "kind": "small", "color": "cream"}, {"id": "decay", "label": "length", "x": 330, "y": 240, "kind": "small", "color": "cream"}, {"id": "tone", "label": "brightness", "x": 392, "y": 240, "kind": "small", "color": "cream"}, {"id": "level", "label": "level", "x": 452, "y": 240, "kind": "small", "color": "plum"}],
   "kinds": {"small": {"r": 18, "h": 18, "style": "flower"}, "drop": {"r": 18, "h": 16, "style": "drop"}},
   "toggles": [{"id": "on", "label": "on", "x": 154, "y": 238, "color": "yellow", "tip": "switches the drums on and off"}],

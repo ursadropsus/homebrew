@@ -64,7 +64,7 @@ export class Drums extends Device {
   }
   // the host's clock calls this once per 16th note, a little ahead of time
   step(s, t) {
-    if (!this.p.on.value) return;
+    if (!this.p.on.value || this.quiet) return;             // quiet: someone is tapping a beat
     const i = s % STEPS;
     TRACKS.forEach((tr, n) => {
       if ((this.p[tr].value >> i) & 1) this.hit(n, t, i % 4 === 0 ? 1 : 0.72 + Math.random() * 0.12);

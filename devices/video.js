@@ -231,6 +231,22 @@ export class Video extends Device {
     this.apply();
     for (const i of others) i.dev?.apply();
   }
+  // The beat tapped along with the clip (tap.js): beat = { per, beats }, at = where the clip was at each tap, the first on
+  // the "one". The clip learns it and goes into SYNC; the rack takes its tempo and moves to the clip, which just plays on.
+  tapped({ per, beats }, at) {
+    const { tempo } = this.host, v = Math.abs(this.region().speed), beat = per * v;
+    const off = at.map(x => mod(x - at[0] + beat / 2, beat) - beat / 2).sort((x, y) => x - y)[at.length >> 1];
+    this.opts.beat = trueBeat(this.clip, { bpm: 60 / beat, at: Math.max(0, at[0] + off) }, beat * beats);
+    let bpm = this.opts.beat.bpm * v;
+    while (bpm > tempo.max) { bpm /= 2; this.opts.beat.bpm /= 2; }
+    while (bpm < tempo.min) { bpm *= 2; this.opts.beat.bpm *= 2; }
+    this.p.speed.set(Math.sign(this.region().speed), 'mark');
+    this.anchor = null;
+    this.p.sync.set(1, 'mark');
+    this.lead(bpm);
+    if (!this.partners().length) { const r = this.region(); this.host.align(r.from + (this.position() - r.a) / r.per / r.m, this.ac.currentTime, r.beats); }
+    return tempo.base;
+  }
   // ---- cues ----
   // the player's: waits for the beat if JUMP ON says so
   cue(i) {

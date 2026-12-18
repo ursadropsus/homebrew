@@ -102,6 +102,24 @@ export class Studio extends EventTarget {
       b.next += dur;
     }
   }
+  // Move the beat: at time t the rack is `beat` beats from a "one", in a loop of `every` beats. Steps that are already
+  // handed out stay; the next one comes where it belongs now.
+  align(beat, t, every = 4) {
+    const b = this.beat, dur = 15 / this.tempo.value, at = beat * 4, loop = Math.max(16, Math.round(every * 4));
+    const from = Math.max(this.ac.currentTime + 0.01, (b.next ?? 0) - dur / 2), n = Math.ceil(at + (from - t) / dur - 1e-6);
+    b.next = t + (n - at) * dur;
+    b.step = n + loop * Math.ceil((b.step - n) / loop);      // on from here, so nothing that counts steps goes back
+  }
+  // a beat tapped by hand: { per: its length (s), first: when its "one" was }. Returns the tempo
+  beatAt({ per, first }) {
+    let bpm = 60 / per;
+    while (bpm > this.tempo.max) bpm /= 2;
+    while (bpm < this.tempo.min) bpm *= 2;
+    this.tempo.set(Math.round(bpm), 'ui');
+    const now = this.ac.currentTime;
+    this.align((now - first) * this.tempo.value / 60, now);
+    return this.tempo.base;
+  }
   // restart the beat right now, unless something is following it (then: false, wait for the next step)
   downbeat() {
     const follows = i => (i.type === 'lfo' && i.p.sync.value) || (i.type === 'env' && i.p.trigger.option.startsWith('every'));

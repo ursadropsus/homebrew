@@ -3,14 +3,16 @@
 import { makeBody } from './body.js';
 import { around, number, pick, place } from './names.js';
 import { trackLevel } from '../painters.js';
+import { tapper } from '../tap.js';
 import { TRACKS, TRACK_LABELS, STEPS, KITS, randomBeat } from '../drums.js';
 
+const TIPS = { tap: 'tap along with what you hear, the first tap on the "one" · a playing VIDEO is locked to it · Enter works too', new: 'make up a random beat (ctrl+z to undo)', clear: 'empty every step (ctrl+z to undo)' };
 export default await makeBody('drums', [20, 12], {
   extra: (L, n) => {
     const g = L.grid, x = g.padx - 14, name = g.left - x, up = h => `${-L.view.side * h}px,${L.view.top * h}px`;
     return `<hb-grid class="gum" style="left:${x}px;top:${g.top - g.row / 2}px;grid-template-columns:${name}px repeat(${STEPS},${g.step}px);grid-auto-rows:${g.row}px;--key:${up(g.lift)};--pad:${up(8)}"></hb-grid>
     <hb-screen class="face" px="2" style="${place(L.screen)}"></hb-screen>
-    ${L.buttons.map(b => `<button class="pill" data-${b.id} title="${b.id === 'new' ? 'make up a random beat' : 'empty every step'} (ctrl+z to undo)" style="${place(b)};--up:${up(7)}">${b.label}</button>`).join('')}
+    ${L.buttons.map(b => `<button class="pill" data-${b.id} title="${TIPS[b.id]}" style="${place(b)};--up:${up(7)}">${b.label}</button>`).join('')}
     ${around(L, 'kit', Object.keys(KITS), 25)}${number('DRUMS', n, 'left:456px;top:317px')}`;
   },
   mount(el, inst, host, L) {
@@ -28,6 +30,10 @@ export default await makeBody('drums', [20, 12], {
     const fill = beat => TRACKS.forEach((t, i) => p[t].set(beat[i], 'ui'));
     el.querySelector('[data-new]').addEventListener('click', () => fill(randomBeat()));
     el.querySelector('[data-clear]').addEventListener('click', () => fill(TRACKS.map(() => 0)));
+    const taps = tapper(host, on => { if (inst.dev) inst.dev.quiet = on; }), tapped = e => { if (taps.tap(e)) feel(0); }, tapKey = el.querySelector('[data-tap]');
+    tapKey.addEventListener('pointerdown', e => { if (!e.button) tapped(e); });
+    tapKey.addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat) tapped(e); });
+    inst.unsubs.push(() => taps.stop());
 
     // ---------- the face ----------
     let last = -1, before = 0, look = 1;
