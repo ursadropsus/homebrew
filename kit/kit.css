@@ -34,6 +34,10 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* panels are printed hardware, not a document: dragging, double clicks and ctrl+a never highlight
+   text, and the mouse stays an arrow over it. Fields you type in still work normally. */
+body { -webkit-user-select: none; user-select: none; cursor: default; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; cursor: auto; }
 body {
   background: radial-gradient(ellipse at 50% 30%, #2b2b29, var(--desk) 70%);
   color: var(--ink);
