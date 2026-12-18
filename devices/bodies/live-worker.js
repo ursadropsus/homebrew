@@ -58,7 +58,8 @@ async function build(L, shapes, box) {
   const std = (color, roughness, metalness = 0, more = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness, ...more });
   const C = L.colors, coat = { clearcoat: 0.35, clearcoatRoughness: 0.12 };
   const mats = { metal: std(C.metal, 0.2, 1), satin: std(C.metal, 0.38, 1), black: std('#0b0b0e', 0.3, 0, coat), mark: std('#ffffff', 0.5), markdark: std('#2a2833', 0.5),
-    blue: std(C.blue, 0.36, 0, coat), dark: std(C.dark, 0.36, 0, coat), white: std(C.white, 0.36, 0, coat), lamp: std('#5a2a12', 0.12, 0, { clearcoat: 1, emissive: C.lamp, emissiveIntensity: 0 }) };
+    lamp: std('#5a2a12', 0.12, 0, { clearcoat: 1, emissive: C.lamp ?? '#000', emissiveIntensity: 0 }) };
+  for (const { color: c } of L.knobs) { const [rough, metal, shine] = L.finish?.[c] ?? [0.36, 0, 1]; mats[c] = std(C[c], rough, metal, shine ? coat : {}); }
   const scene = new THREE.Scene(), moving = new THREE.Group(), [w, h] = L.size;
   const setEnv = () => { scene.environment = env; scene.environmentIntensity = 0.85; };
   setEnv();
@@ -76,8 +77,8 @@ async function build(L, shapes, box) {
     return g;
   };
   const knobs = Object.fromEntries(L.knobs.map(k => [k.id, add(`knob_${k.kind}_${k.color}`, k)]));
-  const button = add('button', L.switch, L.switch.up);
-  const lamp = add('lamp', L.lamp, 0, scene);
+  const button = L.switch && add('button', L.switch, L.switch.up);
+  if (L.lamp) add('lamp', L.lamp, 0, scene);
   // plugs throw a shadow on the picture; the shadows of everything else are already in it
   const plugs = Object.fromEntries(L.jacks.map(j => {
     const g = new THREE.Group(); g.position.set(j.x, -j.y, 0); moving.add(g);
@@ -89,10 +90,10 @@ async function build(L, shapes, box) {
   const front = new THREE.Mesh(new THREE.PlaneGeometry(w - 6, h - 6), new THREE.ShadowMaterial({ opacity: 0.35 }));
   front.position.set(w / 2, -h / 2, 0); front.receiveShadow = true; moving.add(front);
   // the lamp's light on the panel, full on; the page fades this layer up and down
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { c: { value: new THREE.Color(C.lamp).convertLinearToSRGB() } },
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { c: { value: new THREE.Color(C.lamp ?? '#000').convertLinearToSRGB() } },
     vertexShader: 'varying vec2 v; void main() { v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'varying vec2 v; uniform vec3 c; void main() { float a = .5 * pow(max(0., 1. - length(v)), 2.4); gl_FragColor = vec4(c * a, a); }' }));
-  halo.position.set(L.lamp.x, -L.lamp.y, 0.6); halo.visible = false; scene.add(halo);
+  if (L.lamp) halo.position.set(L.lamp.x, -L.lamp.y, 0.6); halo.visible = false; scene.add(halo);
 
   const cam = new THREE.OrthographicCamera();
   let shadowOf = null;
@@ -112,7 +113,7 @@ async function build(L, shapes, box) {
     setEnv() { setEnv(); shadowOf = null; },
     draw(canvas, state) {
       for (const [id, g] of Object.entries(knobs)) g.rotation.z = -(L.sweep[0] + L.sweep[1] * (state.knobs[id] ?? 0)) * Math.PI / 180;
-      button.position.z = state.down ? L.switch.down : L.switch.up;
+      if (button) button.position.z = state.down ? L.switch.down : L.switch.up;
       for (const [id, g] of Object.entries(plugs)) g.visible = !!state.plugs[id];
       const key = Object.keys(plugs).map(id => +!!state.plugs[id]).join('');
       if (key !== shadowOf) { shadowOf = key; renderer.shadowMap.needsUpdate = true; }
@@ -127,7 +128,7 @@ async function build(L, shapes, box) {
   // warm up: every shader this body needs is compiled now, not when it is first seen
   const spare = new OffscreenCanvas(1, 1), state = { knobs: {}, plugs: Object.fromEntries(L.jacks.map(j => [j.id, true])) };
   await renderer.compileAsync(scene, cam);
-  body.draw(spare, state); body.drawLamp(spare);
+  body.draw(spare, state); if (L.lamp) body.drawLamp(spare);
   spare.getContext('2d').getImageData(0, 0, 1, 1);      // waits until the graphics chip is really done
   return body;
 }
@@ -140,7 +141,7 @@ function flush() {
     if (!i.dirty) continue;
     i.dirty = false;
     const { built } = bodies.get(i.name);
-    if (i.lampDone !== dpr) { i.lampDone = dpr; built.drawLamp(i.lamp); }
+    if (i.lamp && i.lampDone !== dpr) { i.lampDone = dpr; built.drawLamp(i.lamp); }
     built.draw(i.canvas, i.state);
   }
 }

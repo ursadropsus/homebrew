@@ -1,0 +1,27 @@
+{
+  "about": "DRIVE, a cast iron slab with a needle meter. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and ../drive.js.",
+  "size": [334, 214], "depth": 54, "corner": 7,
+  "view": { "side": 0.26, "top": 0.17 },
+  "margin": { "left": 30, "top": 36, "right": 70, "bottom": 70 },
+  "sweep": [-135, 270],
+  "meter": { "x": 144, "y": 20, "w": 122, "h": 60 },
+  "knobs": [
+    { "id": "drive", "label": "drive",      "x": 84,  "y": 92,  "kind": "big",     "color": "steel" },
+    { "id": "shape", "label": "type",       "x": 172, "y": 126, "kind": "pointer", "color": "dark" },
+    { "id": "tone",  "label": "brightness", "x": 248, "y": 126, "kind": "small",   "color": "steel" },
+    { "id": "level", "label": "level",      "x": 301, "y": 126, "kind": "small",   "color": "steel" }
+  ],
+  "kinds": { "big": { "r": 38, "h": 28, "style": "knurled" }, "small": { "r": 18, "h": 20, "style": "knurled" }, "pointer": { "r": 18, "h": 17, "style": "pointer" } },
+  "finish": { "steel": [0.3, 1, 0], "dark": [0.36, 0, 0.3] },
+  "jacks": [ { "id": "in", "x": 28, "y": 50, "label": [28, 74] }, { "id": "out", "x": 306, "y": 50, "label": [306, 74] } ],
+  "bolts": [ [17, 17], [317, 17], [17, 197], [317, 197] ],
+  "plug": 33,
+  "maker": "grundwerk",
+  "badge": { "text": "DRIVE", "at": [36, 201], "cap": 27, "z": 4.5 },
+  "print": [
+    { "ink": "deep", "rects": [[-60, 168, 460, 120]] },
+    { "ink": "accent", "rects": [[-60, 166, 460, 2]] },
+    { "ink": "ink", "text": "GRUNDWERK", "cut": "label", "at": [238, 188], "cap": 7 }
+  ],
+  "colors": { "paint": "#4a4d4b", "steel": "#b9bbba", "dark": "#1c1c1e", "metal": "#c9ccd2" }
+}

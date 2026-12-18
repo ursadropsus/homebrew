@@ -6,6 +6,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Draw test: the DELAY pedal three ways in `lab/pedal.html`, measured (2026-12-18). Picked: a Blender picture of the body with live 3D knobs, lamp and cables
 - [x] DELAY finished in the studio, with a footswitch for echoes on / off (2026-12-18, results: section 10)
 - [x] Makers: eight invented companies, each with its own lettering, marks and colours, shared by a few devices (section 11). DELAY's is printed on the pedal, all are sketched in `lab/makers.html` (agreed 2026-12-18)
+- [x] DRIVE by Grundwerk: a cast iron slab with a needle meter and no screen; bodies now share their code (2026-12-18, section 12)
 - [ ] VIDEO, first version, in the new style: load, scrub, loops, cue points, pixel look, knob cables
 - [ ] Inkblot: a picture that grows from the whole track; small on its module, large when asked for
 - [ ] The other modules, family by family (DB-4 keeps today's look)

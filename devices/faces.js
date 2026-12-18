@@ -13,14 +13,14 @@ import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
 import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter, leadPainter,
-         creaturePainter, ladderPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, freezePainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+         creaturePainter, ladderPainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, freezePainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { TRACKS, TRACK_LABELS, STEPS, randomBeat } from './drums.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
-import { DRIVES } from './effects.js';
 import { SHAPES, CYCLES, SLOTS } from './lfo.js';
 import { SIZES } from './sampler.js';
-import * as delayPedal from './bodies/delay.js';
+import delayBody from './bodies/delay.js';
+import driveBody from './bodies/drive.js';
 
 const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? ` size="${size}"` : ''}${color ? ` color="${color}"` : ''}></hb-knob>`;
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
@@ -241,19 +241,17 @@ export const FACES = {
   },
 
   delay: {
-    family: 'effect', label: 'delay', size: delayPedal.SIZE, body: 'pedal', model: 'DELAY', icon: 'echo', jp: 'ディレイ', deco: 'dots',
+    family: 'effect', label: 'delay', model: 'DELAY', icon: 'echo', jp: 'ディレイ', deco: 'dots',
     theme: () => 'delay',
     blurb: 'echoes in time with the tempo',
-    html: delayPedal.html,
-    mount: delayPedal.mount,
+    ...delayBody,
   },
 
   drive: {
-    family: 'effect', label: 'drive', size: [10, 8], model: 'DRIVE', icon: 'flame', jp: '歪み', deco: 'vent',
+    family: 'effect', label: 'drive', model: 'DRIVE', icon: 'flame', jp: '歪み', deco: 'vent',
     theme: () => 'drive',
     blurb: 'warmth, up to heavy distortion',
-    html: q => `<hb-screen px="2" led="crt"></hb-screen><div class="row">${k(q, 'drive', '', 'dark')}${k(q, 'shape', 's')}${k(q, 'tone', 's')}${k(q, 'level', 's')}</div>`,
-    mount(el, inst) { el.querySelector('hb-screen').paint = drivePainter(inst.p, DRIVES); },
+    ...driveBody,
   },
 
   eq: {
@@ -418,7 +416,7 @@ export const FACES = {
 };
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
-export const preloadBodies = () => Promise.all([delayPedal.preload()]);
+export const preloadBodies = () => Promise.all([delayBody, driveBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;

@@ -465,15 +465,6 @@ function trace(cx, w, at) {
   }
 }
 // drive: a sine before (dim) and after the distortion
-export function drivePainter(p, shapes) {
-  return (cx, w, h, u, now, c) => {
-    const f = Object.values(shapes)[p.shape.value], g = 0.6 * 12 ** p.drive.value;
-    const Y = v => Math.round(h / 2 - 0.5 - clamp(v, -1, 1) * (h / 2 - 2)), sine = x => Math.sin(x / w * TAU * 2);
-    cx.fillStyle = c.dim; trace(cx, w, x => Y(sine(x)));
-    cx.fillStyle = c.acc; trace(cx, w, x => Y(f(sine(x) * g)));
-    pixelText(cx, p.shape.option, 2, 2, 1, c.fg);
-  };
-}
 // eq: the curve over the live spectrum
 export function eqPainter(p, live) {
   const ac = new OfflineAudioContext(1, 1, 44100), [lo, md, hi] = [0, 1, 2].map(() => ac.createBiquadFilter());

@@ -105,7 +105,7 @@ to touch) and a **light** (what its screen or lamp does). The control layout sho
 | DELAY | Guitar pedal | Stomp to switch the echoes on and off |
 | FILTER | 1U rack unit from a Taiwanese factory | One huge, heavy cutoff knob |
 | CHORUS | Translucent candy plastic, turn-of-the-millennium | Thumbwheel |
-| DRIVE | Scuffed metal fuzz box | Battery door, glowing valve |
+| DRIVE | Cast iron slab with bolts (built, section 12) | Push the needle into the red |
 | PITCH SHIFTER | Karaoke unit | Big up and down keys |
 | FREEZE | Ice-blue handheld organiser | Tap the screen to catch a moment |
 | MULTI-FX | DJ effects unit with a touch pad | Drag a finger across the pad |
@@ -386,3 +386,29 @@ A quick web search found no music brand with these names, except that Rattle & S
 
 **Agreed 2026-12-18:** the user wants to build on these eight makers. Every new body starts from its maker's
 lettering, colours and graphic idea.
+
+## 12. DRIVE by Grundwerk (built 2026-12-18)
+The opposite of DELAY on purpose: a thick casting with a bolted plate, raised iron letters, steel knobs, no
+screen and no glowing rings. Paint is gone along the edges of the plate.
+- A needle meter shows how hard the distortion is being pushed. Around 0 dB it starts to bend the sound; the
+  red part is clearly distorted. The needle rises quickly and falls slowly.
+- TYPE is a pointer that turns to printed names: warm, tube, hard, fold. The chosen one turns yellow.
+- Two cells wider than the old panel. The rising blocks from the sketch in `lab/makers.html` are not on it:
+  the needle took their place.
+
+Shared now, so the next body needs only its own folder, a short face file and its own shapes: `make.py` (Blender),
+`body.js` (picture, knobs, sockets, footswitch), `live.js` + `live-worker.js` (moving parts), `bodies.css`.
+
+Measured like DELAY: 22 modules, 4 DELAY and 4 DRIVE, 1904×985 at 75 Hz (13.3 ms is the best possible), two
+runs. Typical time between frames, "before" being the last version with the old DRIVE panel:
+
+| | Radeon before | Radeon now | RTX before | RTX now |
+|---|---|---|---|---|
+| One knob turning on one module | 13.3 | 13.3 | 13.3 | 13.3 |
+| All their knobs turning | 26.6 / 26.7 | 13.3 | 26.7 / 13.4 | 13.3 |
+| Longest gap when the first DRIVE is added | 80 / 40 | 14 | 53 / 67 | 15 |
+
+The first module with a drawn panel still costs one gap of 67 to 80 ms, now that DRIVE no longer takes it.
+
+Found on the way: DRIVE's TYPE and the LFO's SHAPE went back to their first choice whenever a rack was loaded.
+The saves were right, only the loading dropped them. Fixed.

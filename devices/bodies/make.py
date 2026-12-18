@@ -1,13 +1,16 @@
-"""Builds the DELAY pedal in Blender from layout.json and writes, next to this file:
+"""Builds the body of a module in Blender. Everything bodies have in common is here; a module's own folder
+says what is special about it: layout.json (positions, sizes, colours, print) and parts.py (its own shapes).
+Writes into that folder:
   shapes.glb         the shapes: knobs, footswitch and lamp are drawn live from these
   body.webp          the picture of everything that doesn't move, with its shadow
-For the comparison in lab/pedal.html it can also write the all-pictures version (knobs, switch, glow).
 
-    C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P devices\\bodies\\delay\\make.py -- [options]
-      --samples 128    render quality      --only body,glb,knobs,switch,glow    which ones (default: body,glb)
+    C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P devices\\bodies\\make.py -- delay [options]
+      --samples 128    render quality      --only body,glb    which ones; for DELAY in lab/pedal.html also knobs,switch,glow
       --scale 2        picture pixels per CSS pixel
 
-Space: 1 Blender unit = 100 px, x right, y up, z towards the viewer; the front of the pedal is z = 0.
+parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
+
+Space: 1 Blender unit = 100 px, x right, y up, z towards the viewer; the front is z = 0.
 The shifted view: a parallel camera at a slight angle, then the picture is straightened so the front is
 exactly flat again (shoot() below). Light stays right, and the result is the same at any position.
 """
@@ -17,14 +20,14 @@ import numpy as np
 from mathutils import Matrix, Vector
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+args = sys.argv[sys.argv.index('--') + 1:]
+HERE = Path(__file__).resolve().parent / args[0]
 L = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
-args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 opt = lambda name, d: args[args.index('--' + name) + 1] if '--' + name in args else d
 SAMPLES, SCALE = int(opt('samples', 128)), float(opt('scale', 2))
 ONLY = set(opt('only', 'body,glb').split(','))
 LAB = HERE.parents[2] / 'lab' / 'pedal' / 'img'
-TMP = Path(tempfile.mkdtemp(prefix='pedal-'))
+TMP = Path(tempfile.mkdtemp(prefix='body-'))
 W, H = L['size']; D = L['depth']; U = 0.01
 COL = L['colors']
 sys.path.insert(0, str(HERE.parents[2] / 'tools'))
@@ -65,7 +68,7 @@ def edge(outline_at, z0, z1, b, steps=5):
         rings.append((outline_at(b * (1 - math.cos(a))), z1 - b + b * math.sin(a)))
     rings.append((outline_at(b + 0.6), z1))       # keeps the soft shading off the flat top
     return rings
-def loft(name, rings, mat, smooth=38):
+def loft(name, rings, mat, smooth=38, cap=True):
     verts, faces, n = [], [], len(rings[0][0])
     for pts, z in rings:
         verts += [(x * U, y * U, z * U) for x, y in pts]
@@ -73,7 +76,7 @@ def loft(name, rings, mat, smooth=38):
         for i in range(n):
             j = (i + 1) % n
             faces.append((k*n + i, k*n + j, (k+1)*n + j, (k+1)*n + i))
-    faces.append(tuple((len(rings) - 1) * n + i for i in range(n)))
+    if cap: faces.append(tuple((len(rings) - 1) * n + i for i in range(n)))
     return mesh(name, verts, faces, mat, smooth)
 def mesh(name, verts, faces, mat, smooth=38):
     me = bpy.data.meshes.new(name)
@@ -86,6 +89,27 @@ def mesh(name, verts, faces, mat, smooth=38):
 def box(name, x0, x1, y0, y1, z0, z1, mat):
     v = [(x*U, y*U, z*U) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
     return mesh(name, v, [(0,1,5,4), (1,2,6,5), (2,3,7,6), (3,0,4,7), (4,5,6,7)], mat, 10)
+
+def frame(name, w, h, r, t, z, b, mat):
+    """a raised rim of thickness t around an opening"""
+    return loft(name, [(rounded(w, h, r, i), y) for i, y in ((0, 0), (0, z - b), (b, z), (t - b, z), (t, z - b), (t, 0))], mat, 30, cap=False)
+def raised(name, polys, z, b, mat):
+    """letters that stand up from the front, from outlines in px (y up; holes run the other way round)"""
+    groups = []
+    for q in polys:
+        if lettering.area(q) < 0 and groups: groups[-1].append(q)
+        else: groups.append([q])
+    out = []
+    for i, g in enumerate(groups):                 # one solid per stroke; they may overlap, so each is a hair higher
+        cu = bpy.data.curves.new(f'{name}{i}', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'FRONT'
+        for q in g:
+            s = cu.splines.new('POLY'); s.points.add(len(q) - 1); s.use_cyclic_u = True
+            for pt, (x, y) in zip(s.points, q): pt.co = (x * U, y * U, 0, 1)
+        cu.extrude = (z / 2 + i * .02) * U; cu.bevel_depth = b * U; cu.offset = -b * U; cu.bevel_resolution = 2
+        o = bpy.data.objects.new(cu.name, cu); scene.collection.objects.link(o)
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+        me.transform(Matrix.Translation((0, 0, z / 2 * U))); me.materials.clear(); me.materials.append(mat); out.append(me)
+    return out
 
 # ---------- materials ----------
 def linear(hexcol):
@@ -110,7 +134,7 @@ M = {
     'markdark': material('markdark', '#2a2833', 0.5),
     'lamp':  material('lamp', '#5a2a12', 0.12, 0, 1),
 }
-for c in ('blue', 'dark', 'white'): M[c] = material(c, COL[c], 0.36, 0, 0.3)
+for c in {k['color'] for k in L['knobs']}: M[c] = material(c, COL[c], *L.get('finish', {}).get(c, (0.36, 0, 0.3)))
 
 def printed():
     """what is printed on the front (layout.json, "print") as a picture: how much of each ink is where"""
@@ -136,8 +160,11 @@ def printed():
     img = bpy.data.images.new('print', w, h, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
     img.pixels.foreach_set(out[::-1].ravel()); img.update(); img.pack(); return img
 
-def wear(mat):
-    """hammered powder paint; bare metal where edges and stray knocks have rubbed it off"""
+def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None):
+    """hammered powder paint; bare metal where edges and stray knocks have rubbed it off. inks: the picture from printed().
+    Where edges are: by default the shape's own points tell, which needs many of them. For a block with large flat faces give
+    block = (width, height, top) and rim = how far in from its edge the paint can be gone, in px. rim alone looks for edges
+    while rendering: right for any shape, but slow."""
     nt = mat.node_tree; N, K = nt.nodes, nt.links
     b = N['Principled BSDF']
     geo, co = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeTexCoord')
@@ -153,41 +180,53 @@ def wear(mat):
             if isinstance(v, (int, float)): m.inputs[i].default_value = v
             else: K.new(v, m.inputs[i])
         return m.outputs[0]
-    edges = math2('MULTIPLY', ramp(geo.outputs['Pointiness'], 0.505, 0.53), ramp(noise(7), 0.52, 0.62))
+    if block:
+        xyz = N.new('ShaderNodeSeparateXYZ'); K.new(co.outputs['Object'], xyz.inputs[0])
+        side = [math2('SUBTRACT', block[i] / 2 * U, math2('ABSOLUTE', xyz.outputs[i], 0)) for i in (0, 1)]
+        far = math2('ADD', math2('MAXIMUM', math2('MINIMUM', *side), 0), math2('MAXIMUM', math2('SUBTRACT', block[2] * U, xyz.outputs[2]), 0))
+        edges = ramp(math2('SUBTRACT', math2('MULTIPLY', math2('MULTIPLY', ramp(noise(5), 0.4, 0.62), ramp(noise(24, 6), 0.3, 0.6)), rim * U), far), 0, 0.004)
+    elif rim:
+        soft = N.new('ShaderNodeBevel'); soft.samples = 12; soft.inputs['Radius'].default_value = rim * U
+        turn = N.new('ShaderNodeVectorMath'); turn.operation = 'DOT_PRODUCT'
+        K.new(soft.outputs[0], turn.inputs[0]); K.new(geo.outputs['Normal'], turn.inputs[1])
+        edges = math2('MULTIPLY', ramp(math2('SUBTRACT', 1, turn.outputs['Value']), 0.015, 0.08), ramp(noise(9), 0.4, 0.56))
+    else: edges = math2('MULTIPLY', ramp(geo.outputs['Pointiness'], 0.505, 0.53), ramp(noise(7), 0.52, 0.62))
     chips = math2('MULTIPLY', ramp(noise(22, 6), 0.64, 0.67), ramp(noise(2.3), 0.5, 0.58))
     bare = math2('MINIMUM', math2('ADD', edges, chips), 0.9)
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'
     a, z = [s for s in mix.inputs if s.type == 'RGBA'][:2]
     # printed inks lie on the paint (carried on over the rounded edges), and rub off sooner than it does
     spot = N.new('ShaderNodeMapping'); spot.inputs['Location'].default_value = (.5, .5, 0); spot.inputs['Scale'].default_value = (1 / (W * U), 1 / (H * U), 0)
-    K.new(co.outputs['Object'], spot.inputs['Vector'])
-    pic = N.new('ShaderNodeTexImage'); pic.image = printed(); pic.extension = 'EXTEND'; pic.interpolation = 'Cubic'; K.new(spot.outputs[0], pic.inputs['Vector'])
-    inks = N.new('ShaderNodeSeparateColor'); K.new(pic.outputs['Color'], inks.inputs[0])
+    K.new(co.outputs['Object'], spot.inputs['Vector']); a.default_value = linear(paint); z.default_value = linear('#a9adb5')
+    pic = N.new('ShaderNodeTexImage'); pic.image = inks; pic.extension = 'EXTEND'; pic.interpolation = 'Cubic'; K.new(spot.outputs[0], pic.inputs['Vector'])
+    each = N.new('ShaderNodeSeparateColor'); K.new(pic.outputs['Color'], each.inputs[0])
     left = math2('SUBTRACT', 1, math2('MULTIPLY', ramp(noise(30, 6), 0.6, 0.66), ramp(noise(4.5), 0.46, 0.6)))
     under = None
     for i, ink in enumerate(('deep', 'ink', 'accent')):
         m = N.new('ShaderNodeMix'); m.data_type = 'RGBA'; p, q = [s for s in m.inputs if s.type == 'RGBA'][:2]
         if under: K.new(under, p)
-        else: p.default_value = linear(COL['paint'])
-        q.default_value = linear(MAKER['colors'][ink]); K.new(math2('MULTIPLY', inks.outputs[i], left), m.inputs[0])
+        else: p.default_value = linear(paint)
+        q.default_value = linear(MAKER['colors'][ink]); K.new(math2('MULTIPLY', each.outputs[i], left), m.inputs[0])
         under = [s for s in m.outputs if s.type == 'RGBA'][0]
-    K.new(under, a); z.default_value = linear('#a9adb5')
+    if inks: K.new(under, a)
     K.new(bare, mix.inputs[0])
     K.new([s for s in mix.outputs if s.type == 'RGBA'][0], b.inputs['Base Color'])
     K.new(bare, b.inputs['Metallic'])
-    bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.16; bump.inputs['Distance'].default_value = 0.006
+    bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = lumps; bump.inputs['Distance'].default_value = 0.006
     K.new(math2('SUBTRACT', noise(58, 2), math2('MULTIPLY', bare, 0.8)), bump.inputs['Height'])
     K.new(bump.outputs[0], b.inputs['Normal'])
 
 # ---------- parts (each around its own middle, standing on z = 0) ----------
 PARTS = {}
 def part(name, *meshes): PARTS[name] = meshes
-body = edge(lambda i: rounded(W, H, L['corner'], i), -D, 0, 7, 7)
-part('body', loft('body', body, M['paint']))
-s = L['screen']; bw, bh = s['w'] + 14, s['h'] + 14
-part('screen', loft('bezel', edge(lambda i: rounded(bw, bh, 11, i), 0, 3, 2), M['black']))
 def knob(kind, color):
-    k = L['kinds'][kind]; r, h = k['r'], k['h']
+    k = L['kinds'][kind]; r, h, style = k['r'], k['h'], k.get('style', 'fluted')
+    if style == 'knurled':             # turned from solid steel, with a black top
+        return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1, 2), M['black']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.045, 44, 352), 3, h, 2.4, 3), M[color], 25),
+                loft(f'cap_{kind}', edge(lambda i: circle(r * 0.72 - i, 96), h - 1, h + 0.8, 0.6, 2), M['black']), box(f'mark_{kind}_{color}', -r * 0.05, r * 0.05, r * 0.2, r * 0.93, h - 1, h + 1.4, M['mark']))
+    if style == 'pointer':             # a selector: a bar you turn to a name
+        return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.86 - i, 96), 0, 5, 1.6, 4), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: rounded(r * 0.78, r * 2, r * 0.3, i), 4, h, 3, 5), M[color], 40),
+                box(f'mark_{kind}_{color}', -r * 0.07, r * 0.07, r * 0.25, r * 0.94, h - 1, h + 0.6, M['mark']))
     skirt = loft(f'skirt_{kind}', edge(lambda i: circle(r - i, 96), 0, 4, 1.5, 3), M['metal'])
     grip = loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r * 0.93 - i, r * 0.11), 3, h, 2.6, 5), M[color], 50)
     cap = loft(f'cap_{kind}', edge(lambda i: circle(r * 0.6 - i, 96), h - 1, h + 1, 0.8, 3), M['satin'])
@@ -196,17 +235,23 @@ def knob(kind, color):
 for kind, color in {(k['kind'], k['color']) for k in L['knobs']}: part(f'knob_{kind}_{color}', *knob(kind, color))
 part('jack', loft('jacknut', edge(lambda i: hexagon(15 - i), 0, 5, 1.2, 3), M['satin'], 30), loft('jackring', edge(lambda i: circle(9.5 - i, 48), 4, 9, 1.4, 4), M['metal']), loft('jackhole', [(circle(6, 48), 8.9), (circle(5.9, 48), 9.3)], M['black']))
 part('screw', loft('screwhead', edge(lambda i: circle(6 - i, 40), 0, 2.2, 1.6, 4), M['satin']), box('screwslot', -4.6, 4.6, -0.8, 0.8, 1.8, 2.4, M['black']))
-part('lampring', loft('lampring', edge(lambda i: circle(10 - i, 48), 0, 4, 1.4, 4), M['metal']))
-dome = [(circle(7 * math.cos(a), 48), 3 + 6 * math.sin(a)) for a in [math.radians(88 * i / 10) for i in range(11)]]
-part('lamp', loft('lampdome', dome, M['lamp'], 80))
-sw = L['switch']; R = sw['r']
-part('switchnut', loft('washer', edge(lambda i: circle(R - i, 96), 0, 2, 0.8, 3), M['metal']), loft('switchnut', edge(lambda i: hexagon(R * 0.86 - i), 2, 8, 1.4, 4), M['satin'], 30))
-btn = [(circle(R * 0.56, 72), -12), (circle(R * 0.56, 72), -5)] + [(circle(R * 0.56 - 5 * (1 - math.cos(a)), 72), -5 + 5 * math.sin(a)) for a in [math.radians(15 * i) for i in range(1, 7)]] + [(circle(R * 0.2, 72), 0.5)]
-part('button', loft('button', btn, M['metal'], 80))   # its top is z = 0: placed at the height it stands
+if 'lamp' in L:
+  part('lampring', loft('lampring', edge(lambda i: circle(10 - i, 48), 0, 4, 1.4, 4), M['metal']))
+  dome = [(circle(7 * math.cos(a), 48), 3 + 6 * math.sin(a)) for a in [math.radians(88 * i / 10) for i in range(11)]]
+  part('lamp', loft('lampdome', dome, M['lamp'], 80))
+sw = L.get('switch')
+if sw:
+  R = sw['r']
+  part('switchnut', loft('washer', edge(lambda i: circle(R - i, 96), 0, 2, 0.8, 3), M['metal']), loft('switchnut', edge(lambda i: hexagon(R * 0.86 - i), 2, 8, 1.4, 4), M['satin'], 30))
+  btn = [(circle(R * 0.56, 72), -12), (circle(R * 0.56, 72), -5)] + [(circle(R * 0.56 - 5 * (1 - math.cos(a)), 72), -5 + 5 * math.sin(a)) for a in [math.radians(15 * i) for i in range(1, 7)]] + [(circle(R * 0.2, 72), 0.5)]
+  part('button', loft('button', btn, M['metal'], 80))   # its top is z = 0: placed at the height it stands
+exec(compile((HERE / 'parts.py').read_text(encoding='utf-8'), str(HERE / 'parts.py'), 'exec'))
 
 if 'glb' in ONLY:
     col = bpy.data.collections.new('export'); scene.collection.children.link(col)
     for name, ms in PARTS.items():
+        # the rest is only in the picture (the lab's live version of DELAY needs everything)
+        if L.get('export') != 'all' and (not name.startswith(('knob_', 'lamp', 'button')) or name == 'lampring'): continue
         for me in ms:
             o = bpy.data.objects.new(f'{name}.{me.name}', me); o['part'] = name; col.objects.link(o)
     bpy.ops.export_scene.gltf(filepath=str(HERE / 'shapes.glb'), export_format='GLB', export_yup=False, export_extras=True,
@@ -216,8 +261,7 @@ if 'glb' in ONLY:
     say('shapes.glb', (HERE / 'shapes.glb').stat().st_size // 1024, 'KB')
 if ONLY == {'glb'}: sys.exit(0)
 
-# ---------- the pedal, put together ----------
-wear(M['paint'])
+# ---------- put together ----------
 objs = {}
 def put(key, name, x=None, y=None, z=0):
     x, y = (W / 2 if x is None else x), (H / 2 if y is None else y)
@@ -226,16 +270,15 @@ def put(key, name, x=None, y=None, z=0):
         o = bpy.data.objects.new(f'{key}.{me.name}', me); scene.collection.objects.link(o)
         o.location = ((x - W / 2) * U, (H / 2 - y) * U, z * U); group.append(o)
     objs[key] = group
-put('body', 'body')
-put('screen', 'screen', s['x'] + s['w'] / 2, s['y'] + s['h'] / 2)
+assemble()
 for j in L['jacks']: put('jack_' + j['id'], 'jack', j['x'], j['y'])
-for i, (x, y) in enumerate(L['screws']):
+for i, (x, y) in enumerate(L.get('screws', [])):
     put(f'screw{i}', 'screw', x, y)
     for o in objs[f'screw{i}']: o.rotation_euler.z = [0.4, 1.9, 2.6, 0.9][i]
-put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put('lamp', 'lamp', L['lamp']['x'], L['lamp']['y'])
-put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
+if 'lamp' in L: put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put('lamp', 'lamp', L['lamp']['x'], L['lamp']['y'])
+if sw: put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
 for k in L['knobs']: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
-wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['dark']))
+wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['black']))
 wall.is_shadow_catcher = True; scene.collection.objects.link(wall)
 
 # ---------- light: a big soft box up left, a low strip on the right, a dim room ----------

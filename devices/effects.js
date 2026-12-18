@@ -100,6 +100,8 @@ export class Drive extends Device {
       return g;
     });
     dc.connect(this.lp).connect(this.post);
+    this.push = this.ac.createAnalyser(); this.push.fftSize = 1024;     // what the needle shows: how hard the shaper is pushed
+    this.pre.connect(this.push);
     this.ins.in = { kind: 'audio', node: this.pre };
     this.outs.out = { kind: 'audio', node: this.post };
     this.watch();

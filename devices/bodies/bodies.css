@@ -1,48 +1,60 @@
 /* lettering of the makers: drawn by tools/lettering.py from devices/makers/makers.json */
 @font-face { font-family: "sundvakt label"; src: url(../makers/sundvakt-label.ttf); font-display: block; }
+@font-face { font-family: "grundwerk label"; src: url(../makers/grundwerk-label.ttf); font-display: block; }
 
 /* Modules with a body of their own: a picture (.shell), the live parts (.parts), and on top of them the
    labels, the screen and the controls. data-draw on the module says who draws the knobs:
    live (3D), flat (plain CSS knobs: no WebGL), waiting (the 3D is still loading). */
-.case > .dev.pedal { display: block; border-radius: 28px; --led-back: #08201f; --led-gap: #031010; color: #efe6cf; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); transform: none; }
-.case > .dev.pedal.dragging { transform: none; opacity: .95; }
-.pedal > .shell, .pedal > .parts, .pedal .front, .pedal .front > * { position: absolute; }
-.pedal > .shell, .pedal > .parts { pointer-events: none; user-select: none; max-width: none; }
-.pedal > .parts { inset: 0; width: 100%; height: 100%; }
-.pedal .lit { pointer-events: none; opacity: 0; }
-.pedal .number { font: 10px/1 var(--letters); color: var(--muted); white-space: nowrap; }        /* the name itself is printed on the body */
-.dev.pedal hb-screen { margin: 0; min-height: 0; border-radius: 5px; box-shadow: none; overflow: hidden; }
+.case > .dev.modelled { display: block; color: var(--ink); transform: none; }
+.dev.sundvakt { border-radius: 28px; --led-back: #08201f; --led-gap: #031010; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); }
+.dev.grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
+.case > .dev.modelled.dragging { transform: none; opacity: .95; }
+.modelled > .shell, .modelled > .parts, .modelled .front, .modelled .front > * { position: absolute; }
+.modelled > .shell, .modelled > .parts { pointer-events: none; user-select: none; max-width: none; }
+.modelled > .parts { inset: 0; width: 100%; height: 100%; }
+.modelled .lit { pointer-events: none; opacity: 0; }
+.modelled .number { font: 10px/1 var(--letters); color: var(--muted); white-space: nowrap; }        /* the name itself is printed on the body */
+.dev.modelled hb-screen { margin: 0; min-height: 0; border-radius: 5px; box-shadow: none; overflow: hidden; }
 
 /* the knob you grab: its printed scale, label and readout show; the live drawing shows the cap */
-.dev.pedal .front > hb-knob { position: absolute; width: var(--d); min-width: 0; gap: 0; }
-.dev.pedal hb-knob .knob { margin: 0; cursor: grab; }
-.dev.pedal hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
-.dev.pedal hb-knob .tick { stroke: #e9f4ef; opacity: .6; }
-.dev.pedal hb-knob .tick.major { opacity: 1; }
-.dev.pedal hb-knob .track { stroke: rgba(0, 0, 0, .28); }
-.hw .rack .dev.pedal hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 10px/1 var(--letters); letter-spacing: 0; white-space: nowrap; }
-.dev.pedal hb-knob .val { position: absolute; top: calc(100% + 2px); z-index: 2; }
-.dev.pedal:not([data-draw="flat"]) hb-knob .cap { visibility: hidden; }
-.dev.pedal:not([data-draw="flat"]) hb-knob .knob::before { inset: 0; background: none; box-shadow: none; transform: translate(var(--lift-x), var(--lift-y)); }
-.pedal .stomp { border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
-.dev.pedal[data-draw="flat"] .stomp { background: radial-gradient(circle at 42% 38%, #f3f4f6 0 8%, #b4b7be 34%, #7d8087 54%, transparent 56%); }
-.dev.pedal[data-draw="flat"] .stomp:active { transform: scale(.95); }
-.dev.pedal[data-draw="flat"] .parts { display: none; }
-.dev.pedal[data-draw="flat"] .lit { background: radial-gradient(circle, #ff8a3d 0 4%, rgba(255, 106, 26, .5) 6%, transparent 40%); }
-.pedal .stomp:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
-.dev.pedal hb-knob .knob:focus-visible::after { inset: -14%; border-color: #ffd23f; opacity: 1; }
+.dev.modelled .front > hb-knob { position: absolute; width: var(--d); min-width: 0; gap: 0; }
+.dev.modelled hb-knob .knob { margin: 0; cursor: grab; }
+.dev.modelled hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
+.dev.modelled hb-knob .tick { stroke: #e9f4ef; opacity: .6; }
+.dev.modelled hb-knob .tick.major { opacity: 1; }
+.dev.modelled hb-knob .track { stroke: rgba(0, 0, 0, .28); }
+.hw .rack .dev.modelled hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 10px/1 var(--letters); letter-spacing: 0; white-space: nowrap; }
+.dev.modelled hb-knob .val { position: absolute; top: calc(100% + 2px); z-index: 2; }
+.dev.modelled:not([data-draw="flat"]) hb-knob .cap { visibility: hidden; }
+.dev.modelled:not([data-draw="flat"]) hb-knob .knob::before { inset: 0; background: none; box-shadow: none; transform: translate(var(--lift-x), var(--lift-y)); }
+.modelled .stomp { border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
+.dev.modelled[data-draw="flat"] .stomp { background: radial-gradient(circle at 42% 38%, #f3f4f6 0 8%, #b4b7be 34%, #7d8087 54%, transparent 56%); }
+.dev.modelled[data-draw="flat"] .stomp:active { transform: scale(.95); }
+.dev.modelled[data-draw="flat"] .parts { display: none; }
+.dev.modelled[data-draw="flat"] .lit { background: radial-gradient(circle, #ff8a3d 0 4%, rgba(255, 106, 26, .5) 6%, transparent 40%); }
+.modelled .stomp:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.dev.modelled hb-knob .knob:focus-visible::after { inset: -14%; border-color: #ffd23f; opacity: 1; }
+
+/* Grundwerk is analogue: no glowing rings, only printed marks (what a cable does to a knob still shows) */
+.dev.grundwerk hb-knob :is(.track, .fill, .glow) { display: none; }
+.hw .rack .dev.grundwerk hb-knob .lbl { margin-top: calc(var(--d) * .08 + 4px); }
+.dev.grundwerk hb-knob .tick { stroke: var(--ink); stroke-width: 2; }
+.dev.grundwerk hb-knob .val { background: #17181a; color: #f1d27a; }
+.grundwerk .option { position: absolute; transform: translateY(-50%); font: 9px/1 var(--letters); color: var(--ink); opacity: .85; pointer-events: none; }
+.grundwerk .option.picked { opacity: 1; color: #ecb92f; }
+.grundwerk .meter { position: absolute; fill: none; pointer-events: none; }
+.grundwerk .meter text { font: 8px/1 var(--letters); fill: #2b2924; text-anchor: middle; }
+.grundwerk .meter .hot { fill: #b3321f; }
 
 /* sockets */
-.dev.pedal > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
-.dev.pedal .ports span { display: contents; }
-.dev.pedal .ports .jack { position: absolute; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
-.dev.pedal .ports .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
-.dev.pedal .ports i { position: absolute; top: 39px; font: 10px/1 var(--letters); letter-spacing: 0; opacity: 1; }
-.dev.pedal .ports span:has([data-port="in"]) i { left: 57px; }
-.dev.pedal .ports span:has([data-port="out"]) i { right: 78px; }
-.dev.pedal .ports .dest { display: none; }        /* the lamp is there; the cable shows where it goes */
-.dev.pedal .x { top: 14px; background: rgba(0, 0, 0, .4); }
+.dev.modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
+.dev.modelled .ports span { display: contents; }
+.dev.modelled .ports .jack { position: absolute; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
+.dev.modelled .ports .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
+.dev.modelled .ports i { position: absolute; transform: translate(-50%, -50%); font: 10px/1 var(--letters); letter-spacing: 0; opacity: 1; }
+.dev.modelled .ports .dest { display: none; }        /* the cable shows where it goes */
+.dev.modelled .x { top: 14px; background: rgba(0, 0, 0, .4); }
 
 /* the tutorial's pointer must not move what it points at */
-.dev.pedal .front > hb-knob.beacon, .dev.pedal .ports .jack.beacon { position: absolute; }
-@media (prefers-reduced-motion: reduce) { .pedal .lit { transition: none; } }
+.dev.modelled .front > hb-knob.beacon, .dev.modelled .ports .jack.beacon { position: absolute; }
+@media (prefers-reduced-motion: reduce) { .modelled .lit { transition: none; } }

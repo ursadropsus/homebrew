@@ -30,7 +30,7 @@ function send() {
   queued = false;
   for (const i of items) if (i.dirty && i.seen && i.ok) { i.dirty = false; worker.postMessage({ draw: i.id, state: i.state, dpr: devicePixelRatio }); }
 }
-// The live parts of one module on the rack. canvas covers its box, lamp the square around its lamp.
+// The live parts of one module on the rack. canvas covers its box, lamp the square around its lamp, if it has one.
 // tell('live' | 'flat') says whether the page has to draw plain knobs itself.
 export function attach(name, canvas, lamp, tell) {
   const i = { id: ++count, state: { knobs: {}, plugs: {}, down: false }, dirty: true, seen: true, ok: false, status: () => tell(alive && i.ok ? 'live' : 'flat') };
@@ -41,8 +41,8 @@ export function attach(name, canvas, lamp, tell) {
     if (!items.has(i)) return;
     i.ok = ok;
     if (ok) {
-      const [c, l] = [canvas, lamp].map(x => x.transferControlToOffscreen());
-      worker.postMessage({ attach: i.id, name, canvas: c, lamp: l, state: i.state }, [c, l]);
+      const [c, l] = [canvas, lamp].map(x => x?.transferControlToOffscreen());
+      worker.postMessage({ attach: i.id, name, canvas: c, lamp: l, state: i.state }, [c, l].filter(Boolean));
     }
     i.status();
   });

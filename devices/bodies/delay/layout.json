@@ -1,5 +1,5 @@
 {
-  "about": "The DELAY pedal. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by make.py, the studio and lab/pedal.html.",
+  "about": "The DELAY pedal. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py, ../delay.js and lab/pedal.html.",
   "size": [240, 400], "depth": 46, "corner": 24,
   "view": { "side": 0.26, "top": 0.17 },
   "margin": { "left": 30, "top": 36, "right": 70, "bottom": 70 },
@@ -13,11 +13,12 @@
     { "id": "width",   "label": "left / right", "x": 192, "y": 276, "kind": "small", "color": "white" }
   ],
   "kinds": { "big": { "r": 32, "h": 24 }, "small": { "r": 21, "h": 18 } },
-  "jacks": [ { "id": "in", "x": 32, "y": 33 }, { "id": "out", "x": 208, "y": 33 } ],
+  "jacks": [ { "id": "in", "x": 32, "y": 33, "label": [59, 33] }, { "id": "out", "x": 208, "y": 33, "label": [176, 33] } ],
   "screws": [ [14, 224], [226, 224], [14, 384], [226, 384] ],
   "plug": 33,
   "lamp": { "x": 120, "y": 33 },
   "switch": { "x": 182, "y": 356, "r": 28, "up": 17, "down": 10 },
+  "export": "all",
   "maker": "sundvakt",
   "print": [
     { "ink": "deep", "rects": [[-60, -60, 112, 520], [62, -60, 44, 520], [116, -60, 30, 520], [156, -60, 19, 520], [185, -60, 11, 520], [206, -60, 6, 520], [222, -60, 3, 520]] },

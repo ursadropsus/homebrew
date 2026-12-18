@@ -73,9 +73,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `links` after structural edits so they're recorded. Several `changed()` in one action: wrap in `batch()`.
   Cables (`cables.js`) draws and handles audio, note and knob cables; a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
-- `devices/bodies/` modules with a modelled body (DELAY first): `delay/layout.json` (positions, sizes, colours) drives
-  `delay/make.py` (Blender, writes `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`) and `delay.js`
-  (the face: picture, live parts, HTML labels and controls). Moving parts are drawn with three.js (`kit/three`) in
+- `devices/bodies/` modules with a modelled body (DELAY, DRIVE). Shared: `make.py` (Blender; `make.py -- drive` writes that
+  module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
+  = picture, live parts, HTML knobs, sockets, footswitch), `bodies.css` (one class per maker). Per module: `<name>/layout.json`
+  (positions, sizes, colours, print; lamp, switch and screen are optional), `<name>/parts.py` (its own shapes) and `<name>.js`.
+  Add a new body to the face in `faces.js` and to `preloadBodies()`. Moving parts are drawn with three.js (`kit/three`) in
   `live-worker.js`, never on the page itself (it would freeze at startup); `live.js` is the page's side.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
