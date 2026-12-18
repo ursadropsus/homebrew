@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pedal lab: DELAY drawn three ways</title>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../devices/devices.css">
+<link rel="stylesheet" href="pedal/pedal.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body class="hw">
+<header class="tools">
+  <b>Pedal lab</b>
+  <button class="key" id="sound" aria-pressed="false"><span class="led"></span>sound</button>
+  <span class="group" role="group" aria-label="what to show">
+    <button class="key" data-show="all">side by side</button>
+    <button class="key" data-show="today">20 × today</button>
+    <button class="key" data-show="a">20 × A</button>
+    <button class="key" data-show="b">20 × B</button>
+    <button class="key" data-show="c">20 × C</button>
+  </span>
+  <button class="key" id="moving" aria-pressed="false" title="turns every knob all the time: the hardest case"><span class="led"></span>move all</button>
+  <label class="onlyb">side of B <input type="range" id="side" min="0" max="0.6" step="0.01"></label>
+  <label class="onlyb">top of B <input type="range" id="top" min="0" max="0.6" step="0.01"></label>
+  <output id="stats"></output>
+</header>
+<main id="scroll"><div id="wall"><div class="pics"></div><canvas id="live"></canvas><div class="over"></div></div></main>
+<script type="module" src="pedal/main.js"></script>
+</body>
+</html>

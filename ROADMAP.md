@@ -3,7 +3,7 @@
 ## Next chapter (planned with the user 2026-12-18; nothing built yet)
 Modules become loose gear with their own bodies, from different eras and places, seen straight on with a
 slight side; then a video layer. Decisions, frame budget and what "done" means: `docs/next-chapter.md`.
-- [ ] Draw test: the DELAY pedal three ways in `lab/`, measured; the user picks one (plan: section 9). **Next job**
+- [~] Draw test: the DELAY pedal three ways in `lab/pedal.html`, built and measured (results: section 9). **Next: the user picks one**
 - [ ] DELAY finished in the studio, with a footswitch for echoes on / off
 - [ ] VIDEO, first version, in the new style: load, scrub, loops, cue points, pixel look, knob cables
 - [ ] Inkblot: a picture that grows from the whole track; small on its module, large when asked for

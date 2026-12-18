@@ -1,0 +1,54 @@
+/* The pedal lab. The wall is laid out in layout units (1 = one CSS pixel) and scaled to fit.
+   Three layers: pictures at the bottom, the 3D canvas, then labels, screens and the controls you grab. */
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #39343c; color: #f2eee4; overflow: hidden; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; background: #221f26; font: 600 12px var(--sans); letter-spacing: .04em; z-index: 5; }
+.tools b { font-size: 15px; } .tools .group { display: flex; gap: 6px; }
+.tools .key[data-show][aria-pressed="true"] { background: #ffd23f; }
+.tools label { display: flex; align-items: center; gap: 6px; } .tools input { width: 90px; }
+#stats { margin-left: auto; font: 500 12px var(--mono); white-space: pre; }
+#scroll { flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+#wall { position: relative; flex: none; transform-origin: 50% 50%; }
+#wall > * { position: absolute; inset: 0; }
+#live { width: 100%; height: 100%; pointer-events: none; }
+.over { pointer-events: none; }
+.caption { position: absolute; font: 600 15px var(--sans); letter-spacing: .06em; text-align: center; width: 240px; }
+.caption small { display: block; font: 500 12px var(--sans); color: #bdb6c2; margin-top: 2px; }
+
+.pic { position: absolute; }
+.pic img { position: absolute; width: 100%; height: 100%; display: block; }
+
+.pedal { position: absolute; color: #e9f4ef; --ink: #e9f4ef; --muted: #a9cfcc; --glow: #6fe3ff; --acc: #6fe3ff; --led-back: #08201f; --led-gap: #031010; pointer-events: none; }
+.pedal > * { position: absolute; }
+.pedal hb-screen { border-radius: 5px; overflow: hidden; background: #08201f; }
+.pedal hb-screen canvas { width: 100%; height: 100%; display: block; }
+.pedal hb-screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.16), transparent 34%); }
+.pedal .name { font: 700 26px/1 var(--sans); letter-spacing: .06em; }
+.pedal .maker { font: 600 8.5px/1.4 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.pedal .plug { font: 700 9px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+/* the real knob element: its printed scale and label show, its own cap doesn't */
+.pedal hb-knob { pointer-events: none; display: flex; flex-direction: column; align-items: center; width: var(--d); min-width: 0; gap: 0; }
+.pedal hb-knob .knob { pointer-events: auto; background: none; box-shadow: none; cursor: grab; flex: none; width: var(--d); height: var(--d); position: relative; }
+.pedal hb-knob .knob::before { content: ""; position: absolute; inset: 0; transform: translate(var(--lift-x), var(--lift-y)); border-radius: 50%; background: none; box-shadow: none; }
+.pedal hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
+.pedal hb-knob .tick { stroke: #e9f4ef; opacity: .6; } .pedal hb-knob .tick.major { opacity: 1; }
+.pedal hb-knob .track { stroke: rgba(0, 0, 0, .28); } .pedal hb-knob .fill { stroke: var(--glow); opacity: .9; }
+.pedal hb-knob .cap { background: none !important; box-shadow: none !important; filter: none !important; transform: none !important; }
+.pedal hb-knob .cap::before, .pedal hb-knob .cap::after, .pedal hb-knob .rot { display: none !important; }
+.pedal hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 600 10.5px/1 var(--sans); letter-spacing: .06em; text-transform: none; white-space: nowrap; color: var(--ink); }
+.pedal hb-knob .val { position: absolute; top: calc(100% + 2px); padding: 2px 6px; border-radius: 3px; background: #101417; color: #dff8ff; font: 600 10.5px/1.1 var(--mono); opacity: 0; transition: opacity .2s; z-index: 2; }
+.pedal hb-knob:is(.active, .touched, :hover, :focus-within) .val { opacity: 1; }
+.pedal hb-knob .knob:focus-visible { outline: none; }
+.pedal hb-knob .knob:focus-visible::before { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+.pedal hb-knob .sheet { position: absolute; background-repeat: no-repeat; pointer-events: none; }
+.pedal .stomp { pointer-events: auto; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
+.pedal .stomp:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.cord { position: absolute; overflow: visible; fill: none; stroke-linecap: round; }
+
+.today { position: absolute; pointer-events: auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; box-sizing: border-box; }
+.today.section > h3 { display: none; }
+.today hb-screen { flex: 1 1 auto; min-height: 40px; }
+.today .row { gap: 8px; flex-wrap: nowrap; display: flex; }
+.today hb-knob { width: auto; min-width: 54px; }
+.pedal hb-screen { margin: 0; box-shadow: none !important; }
+.pedal hb-knob .knob { margin: 0; }

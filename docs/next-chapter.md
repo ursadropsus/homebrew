@@ -74,6 +74,7 @@ Target: 60 fps at 1080p on the Radeon 780M, with 20 modules, cables showing and 
 | Graphics chip, everything together | 8 ms |
 | Longest single freeze while sound is running | 50 ms (notes are scheduled 150 ms ahead) |
 
+- Draw test: 20 pedals with every knob turning use 2.4 to 3.9 ms of script on the Radeon, inside the 5 ms.
 - Today, 22 modules with the sound off cost about 2 ms of script per frame (p95 2.7 ms, measured
   2026-12-18 at 1920 x 1080). Painting cost is unknown: the test browser gave 2 frames in 1.5 s while
   reporting itself visible, so its frame rate can't be trusted. Use a normal browser window.
@@ -220,6 +221,8 @@ Objects: OP-1, TP-7 and Pocket Operators; MiniDisc, Discman, Walkman and CLIE; P
 shells; SL-1200, Numark scratch decks, two-channel scratch mixers.
 
 ## 9. First job: the DELAY pedal, three ways
+**Status 2026-12-18: built and measured (results at the end of this section). The user still has to pick.**
+
 Goal: choose how modules are drawn, from evidence. Everything stays in `lab/`; the studio doesn't change.
 
 **The object.** A chunky cast-metal pedal in DELAY's deep teal, lightly scuffed, an invented maker. Five knobs
@@ -256,3 +259,50 @@ the knob feel, do cables look plugged in.
 **Done when** the page works with mouse and keyboard without console errors, the numbers and the work per
 version are in a table here, the user has picked one, and it's committed. If two are close, take the one
 with less work per module: there are 22.
+
+### Results (2026-12-18)
+`lab/pedal.html` shows all of them, with sound, a "move all" switch and a view slider for B. The model is
+`lab/pedal/make_pedal.py` (Blender 5.2.6 in `C:\Users\ursad\Tools\blender-5.2.6`); it writes the pictures for
+A and C and the shapes for B and C, so all three are the same object.
+
+20 pedals, Chrome window of 1904 x 985 at 100%, sound running, on the 75 Hz external screen, where 13.3 ms is
+a perfect frame. Milliseconds, median / p95 of 240 frames, one run each:
+
+| | Today | A pictures | B live 3D | C mixed |
+|---|---|---|---|---|
+| Radeon, still: between frames | 13.3 / 13.5 | 13.3 / 13.4 | 13.3 / 13.4 | 13.3 / 13.4 |
+| Radeon, every knob turning: between frames | **26.7 / 40.1** | 13.4 / 26.7 | 13.3 / 13.5 | 13.3 / 13.5 |
+| same, script only | 1.7 / 2.0 | 2.4 / 2.8 | 3.3 / 4.1 | 3.9 / 4.7 |
+| same, worst frame | 53 | 27 | 27 | 27 |
+| RTX, every knob turning: between frames | 26.7 / 39.9 | 13.3 / 13.4 | 13.3 / 13.4 | 13.3 / 13.4 |
+| Radeon, no frame limit, every knob turning | 27 | 12.7 | 9.9 | 10.5 |
+| Files for this module | none | 1.3 MB | 0.4 MB | 0.5 MB |
+| Pictures in memory for this module | none | 37 MB | none | 3 MB |
+| three.js, once for the whole rack | none | none | 2.3 MB | 2.3 MB |
+| Changing the body colour | edit one line | render body again, 12 s | edit one line | render body again, 12 s |
+| Changing a knob's look | edit CSS | render its sheet again, 30 to 50 s | edit the material | edit the material |
+
+With one pedal there is no difference: all hold 75 fps on both chips.
+
+What it says
+- Speed doesn't decide it. All three keep up, and all are faster than today's panels when everything moves.
+- The two chips score nearly the same, so in this test the limit is the browser painting labels, rings and
+  screens, not the 3D. Simpler rings would help every version.
+- The first time A's pictures appeared on 20 pedals there was one gap of about 0.2 s, longer than the 50 ms
+  allowed. Pictures must be decoded before they're needed. B and C ran later in the sequence, so their
+  first-time gaps (53 and 14 ms) can't be compared fairly.
+- A's 37 MB is mostly knob sheets. Sharing a few knob types between modules would keep it down; 22 modules
+  with their own would need about 800 MB.
+- A's knobs turn in 100 steps of 2.7 degrees. B's and C's turn smoothly.
+- B has no worn paint: that comes from Blender and would need its own texture work per module.
+- Labels are sharp at 100% and 200% in all three, because they are HTML.
+
+Work: the shapes, layout and controls were shared, and were most of it. Each new module needs its own shapes
+in every version. After that A needs the longest renders (2.5 minutes for everything), B needs materials tuned
+by eye to come near the Blender look, and C needs one body picture and reuses the live knobs.
+
+Not measured: the graphics chip's own time, memory on the graphics chip, the laptop's own screen at 165 Hz, and
+the pedal inside the full studio.
+
+**Claude's recommendation: C.** It has the rendered body with its wear and soft shadows, knobs that turn
+smoothly, and the smallest cost per module after B.
