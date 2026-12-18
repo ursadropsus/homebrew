@@ -1,5 +1,9 @@
 # Roadmap (draft, open for debate)
 
+## Next chapter (written up 2026-12-18, to be planned)
+Physical-feeling modules with their own bodies, 3D and light, and a video layer for VJing:
+see `docs/next-chapter.md`. It starts with a planning session; nothing there is built yet.
+
 ## What we're making
 A drone/ambient instrument that *feels* like hardware: you reach for a knob, it
 responds with weight and precision, the panel tells you what's going on at a glance.
