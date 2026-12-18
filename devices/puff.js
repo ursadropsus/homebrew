@@ -1,4 +1,4 @@
-// PUFF: the drone's filter, breathing: a slow LFO sweeps the cutoff.
+// FILTER (type 'puff'): the drone's filter, breathing: a slow LFO sweeps the cutoff.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 
@@ -8,12 +8,12 @@ export class Puff extends Device {
   static params() {
     return [
       { id: 'cutoff', label: 'cutoff', min: 80, max: 10240, curve: 'log', default: 900, fmt: fmt.hz },
-      { id: 'res', label: 'reso', min: 0.5, max: 18, default: 5, fmt: fmt.num(1) },
+      { id: 'res', label: 'resonance', min: 0.5, max: 18, default: 5, fmt: fmt.num(1) },
       { id: 'fmode', label: 'mode', options: ['lowpass', 'bandpass', 'highpass'], default: 0,
         fmt: v => ['lp', 'bp', 'hp'][v], detail() { return this.option; } },
-      { id: 'breath', label: 'breath', min: 0.01, max: 1.28, curve: 'log', default: 0.07,
+      { id: 'breath', label: 'sweep rate', min: 0.01, max: 1.28, curve: 'log', default: 0.07,
         fmt: v => (v < 1 ? (1 / v).toFixed(1) + ' s' : v.toFixed(2) + ' Hz') },
-      { id: 'depth', label: 'depth', min: 0, max: 1, default: 0.55, fmt: fmt.pct },
+      { id: 'depth', label: 'sweep depth', min: 0, max: 1, default: 0.55, fmt: fmt.pct },
     ];
   }
   constructor(host, p, opts) {

@@ -1,7 +1,7 @@
 // Lead patch library: the sounds the ribbon and computer keyboard play.
 // Mono. The engine owns the note stack and calls:
-//   play(hz, legato, opts)  opts = { glide, attack }   (legato: slide, don't re-attack)
-//   release(opts)           opts = { release }
+//   play(hz, legato, opts)  opts = { glide, attack, at? }   (legato: slide, don't re-attack)
+//   release(opts)           opts = { release, at? }          at: exact audio time (sequenced notes)
 //   update({ wave, colour }) colour 0..1 is each patch's own timbre macro
 // Vibrato (ribbon height) arrives through engine.vibG, wired to each oscillator's detune.
 
@@ -82,27 +82,31 @@ class Lead {
   }
 
   // ---- note handling ----
-  play(hz, legato, { glide, attack }) {
-    const t = this.ac.currentTime, tc = Math.max(0.004, glide / 3, this.minGlide);
+  // freeze a param where it will be at time t, ready for a new ramp
+  freeze(ap, t) {
+    if (t > this.ac.currentTime && ap.cancelAndHoldAtTime) { ap.cancelAndHoldAtTime(t); return; }
+    ap.cancelScheduledValues(t);
+    ap.setValueAtTime(ap.value, t);
+  }
+  play(hz, legato, { glide, attack, at = 0 }) {
+    const t = Math.max(at, this.ac.currentTime), tc = Math.max(0.004, glide / 3, this.minGlide);
     for (const { p, ratio } of this.freqs) {
       if (legato) p.setTargetAtTime(hz * ratio, t, tc);
       else { p.cancelScheduledValues(t); p.setValueAtTime(hz * ratio, t); }
     }
     if (!this.gate && !this.percussive) {
       const g = this.amp.gain;
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(g.value, t);
+      this.freeze(g, t);
       g.setTargetAtTime(1, t, Math.max(attack, this.minAttack) / 3);
     }
     this.onPlay?.(hz, t, legato && this.gate);
     this.gate = true;
     this.hz = hz;
   }
-  release({ release }) {
-    const t = this.ac.currentTime, g = this.amp.gain;
+  release({ release, at = 0 }) {
+    const t = Math.max(at, this.ac.currentTime), g = this.amp.gain;
     if (!this.percussive) {
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(g.value, t);
+      this.freeze(g, t);
       g.setTargetAtTime(0, t, release / 3);
     }
     this.gate = false;

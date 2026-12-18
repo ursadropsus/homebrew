@@ -95,7 +95,7 @@ The first prototype already sounds good; what's missing is the feel and the dept
 ### 3. Playability
 - [x] Computer keyboard playing for the lead voice (scale-mapped rows or piano layout)
 - [x] Ribbon: scale zones or free slide, vibrato from vertical position, glide, hold
-- [ ] Simple step sequencer / arpeggiator for the lead
+- [x] Step sequencer for the lead (studio: SEQUENCER); [ ] arpeggiator
 
 ### 4. A rack of devices (the Reason idea, but chaotic) — see "Modular rack plan" below
 - [x] Devices as self-contained, multi-instance modules sharing the control kit
@@ -131,6 +131,11 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
       Arial; knob readouts wake on touch; one name per device; light in LEDs/screens, not halos;
       parts drawer instead of blurb cards; mixer is one console; the helper is a printed receipt
 - [x] DB-4 joins in: the shared layer is `body.hw` in kit/kit.css (help is a printed reference card)
+- [x] Plain names (2026-12-18): devices are called what they are (DRONE, TEXTURE, NOISE, LEAD, FILTER,
+      CHORUS, REVERB, MULTI-FX), each with a one-line description in the list; knobs say what they do and
+      have tooltips (`devices/help.js`); discoveries have plain names and say how to get them. Type names
+      in code and param ids are unchanged (blip, puff, nebula…), because saves store them.
+- [x] The machine takes the controls: after key steps it eases the patch into a musical place
 - [ ] Next on that road: tutorial steps printed as they happen (a roll
       that scrolls), device-specific readouts on their own screens instead of shared LCD pills
 - [ ] Slice 2: session Bits earned by discoveries, browser becomes a hardware shop (prices, UNKNOWN
@@ -180,15 +185,15 @@ and screw holes underneath, blank plates, modules not quite lining up.
 - Screens sleep when off-screen or idle (one DB-4 already costs ~6.6 ms/frame).
 
 **Categories and gaps** (what exists → what's missing, most useful first):
-- Instruments: drone voices, lead, textures → drums, poly pad, sampler/granular (drop in
+- Instruments: drone voices, lead, textures, ✓ drums → poly pad, sampler/granular (drop in
   a WAV), plucked/physical, FM/wavetable.
-- Players: keyboard, ribbon → step sequencer, arpeggiator, chords, Euclidean, generative.
+- Players: keyboard, ribbon, ✓ step sequencer → arpeggiator, chords, Euclidean, generative.
 - Modulators: macros → LFO, envelope, random/S&H, envelope follower, mod sequencer.
-- Effects: filter, ensemble, reverb, echo, shimmer, 7 ZAP FX → drive, EQ, compressor,
-  synced delay, freeze/granular, pitch shifter.
+- Effects: filter, ensemble, reverb, echo, shimmer, 7 ZAP FX, ✓ drive, ✓ EQ, ✓ compressor,
+  ✓ synced delay → freeze/granular, pitch shifter.
 - Mixing/mastering: hidden inside DB-4 → mixer (level/pan/sends/mute/solo), send/return
   buses, master (EQ, limiter, loudness), recorder as a device.
-- Utilities: meter → clock/transport (foundational: nothing can sync without it),
+- Utilities: meter, ✓ clock (tempo + swing, starts with the machine) →
   splitter/merger, attenuator, scope, tuner.
 
 **Phases.**
@@ -197,8 +202,8 @@ and screw holes underneath, blank plates, modules not quite lining up.
 2. Studio page (DB-4 stays frozen and playable): chaotic rack layout, browser, add/remove/
    drag, auto-routing, mixer + master, rack save/load; DB-4 as a rack preset.
 3. Back panel + cables; first modulators (LFO, envelope, random) — absorbs "Modulation".
-4. Clock/transport, then step sequencer and arpeggiator.
-5. New devices a few at a time (drums or sampler first).
+4. ✓ Clock, step sequencer (done 2026-12-18, before phase 3); arpeggiator and chords still to come.
+5. New devices a few at a time. ✓ drums, delay, drive, EQ, compressor (2026-12-18); sampler/granular next.
 
 ## Earlier ideas still wanted (fold into the phases above)
 1. Modulation (phase 3): shared slow movers (sine/tri/smooth random/ramp, down to minutes per

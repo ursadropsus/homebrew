@@ -19,6 +19,12 @@ export const ICONS = sprites({
   note: ['...bbbbb', '...bbbbb', '...b...b', '...b...b', '.bbb.bbb', 'bbbbbbbb', '.bb..bb.'],
   bolt: ['...yyyy', '..yyyy.', '.yyyy..', 'yyyyyyy', '...yyy.', '..yyy..', '.yy....', 'y......'],
   wave: ['.........', '.bb...bb.', 'b..b.b..b', '....b....', '.........'],
+  drum: ['.r.....r.', '..r...r..', '.kkkkkkk.', 'kwwwwwwwk', 'kkkkkkkkk', 'krrrrrrrk', 'krryryrrk', '.kkkkkkk.'],
+  steps: ['b........', 'b..bb....', '...bb..bb', '.......bb', 'kkkkkkkkk', '.b..b..b.'],
+  echo: ['cc.......', 'cc.cc....', 'cc.cc.n..', 'cc.cc.n.n', 'cc.cc.n.n', 'cc.cc.n..', 'cc.cc....', 'cc.......'],
+  flame: ['....r....', '...rr....', '..rror...', '.rroorr..', '.royyor..', '.royyor..', '..rooor..', '...rrr...'],
+  sliders: ['.k..k..k.', '.k..k.ggg', 'rrr.k..k.', '.k..k..k.', '.k.yyy.k.', '.k..k..k.', '.k..k..k.'],
+  press: ['kkkkkkkkk', '...kk....', '..kkkk...', '...kk....', 'yyyyyyyyy', '...kk....', '..kkkk...', 'kkkkkkkkk'],
   sparkle: ['....w....', '....w....', '..w.w.w..', '...www...', 'wwwwwwwww', '...www...', '..w.w.w..', '....w....'],
 });
 

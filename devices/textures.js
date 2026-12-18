@@ -336,6 +336,8 @@ export const LIBRARY = {
   crackle: [Crackle, 'tape + vinyl', 2],
   data: [Data, 'computer bleeps', 6],
 };
+// what panels call them, where the library key alone doesn't say it
+export const TEXTURE_LABELS = { stars: 'sparkles', bowl: 'singing bowl', data: 'bleeps' };
 export const TEXTURE_NAMES = Object.keys(LIBRARY);
 
 // One layer slot: crossfades between textures when you change the selection.

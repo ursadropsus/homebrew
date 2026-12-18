@@ -1,8 +1,8 @@
-// SPROUT: a texture layer. Loads one texture from the library (textures.js); textures
+// TEXTURE (type 'sprout'): a texture layer. Loads one texture from the library (textures.js); textures
 // play in the host's key (host.textureHz / host.textureScale).
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
-import { Layer, LIBRARY, TEXTURE_NAMES } from './textures.js';
+import { Layer, LIBRARY, TEXTURE_NAMES, TEXTURE_LABELS } from './textures.js';
 
 export class Sprout extends Device {
   static type = 'sprout';
@@ -10,7 +10,7 @@ export class Sprout extends Device {
   static params({ n = 1, tex = 'glass', motion = 0.35 } = {}) {
     return [
       { id: 'on', label: `layer ${n}`, options: ['off', 'on'], default: 0 },
-      { id: 'tex', label: `texture ${n}`, options: TEXTURE_NAMES, default: TEXTURE_NAMES.indexOf(tex),
+      { id: 'tex', label: `texture ${n}`, options: TEXTURE_NAMES, fmt: v => TEXTURE_LABELS[TEXTURE_NAMES[v]] ?? TEXTURE_NAMES[v], default: TEXTURE_NAMES.indexOf(tex),
         detail() { return `${this.option} · ${LIBRARY[this.option][1]}`; } },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
       { id: 'motion', label: 'motion', min: 0, max: 1, default: motion, fmt: fmt.pct },

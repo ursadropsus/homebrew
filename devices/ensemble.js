@@ -1,4 +1,4 @@
-// ENSEMBLE: string-machine chorus: three short delays swept by slow + fast LFOs, 120° apart.
+// CHORUS (type 'ensemble'): string-machine chorus: three short delays swept by slow + fast LFOs, 120° apart.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 
@@ -15,7 +15,7 @@ export class Ensemble extends Device {
   static type = 'ensemble';
   static family = 'effect';
   static params() {
-    return [{ id: 'ensemble', label: 'ensemble', min: 0, max: 1, default: 0.35, fmt: fmt.pct }];
+    return [{ id: 'ensemble', label: 'chorus', min: 0, max: 1, default: 0.35, fmt: fmt.pct }];
   }
   constructor(host, p, opts) {
     super(host, p, opts);

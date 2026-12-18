@@ -10,7 +10,7 @@ export class Channel extends Device {
       { id: 'level', label: 'level', min: 0, max: 1.25, default: 0.8, fmt: v => Math.round(v * 100) + '%' },
       { id: 'pan', label: 'pan', min: -1, max: 1, bipolar: true, default: 0,
         fmt: v => (Math.abs(v) < 0.02 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100)) },
-      { id: 'send', label: 'space', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
+      { id: 'send', label: 'reverb', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
       { id: 'mute', label: 'mute', options: ['off', 'on'], default: 0 },
     ];
   }

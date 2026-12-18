@@ -1,4 +1,4 @@
-// BLIP: one drone voice card. Four oscillators (detuned pair, centre, octave up), panned,
+// DRONE (type 'blip'): one drone voice card. Four oscillators (detuned pair, centre, octave up), panned,
 // each wandering slowly like warm analogue circuits.
 // Shape (spread / drift / width) is shared by a bank of voices: declare one VoiceShape and
 // hand its params to each Blip as opts.shape.
@@ -14,9 +14,9 @@ export class VoiceShape extends Device {
   static family = 'voice';
   static params() {
     return [
-      { id: 'spread', label: 'spread', min: 0, max: 40, default: 9, fmt: v => v.toFixed(1) + ' ct' },
+      { id: 'spread', label: 'detune', min: 0, max: 40, default: 9, fmt: v => v.toFixed(1) + ' ct' },
       { id: 'drift', label: 'drift', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
-      { id: 'width', label: 'width', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
+      { id: 'width', label: 'stereo', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
     ];
   }
 }

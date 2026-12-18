@@ -1,4 +1,4 @@
-// NEBULA: the space. Convolution reverb with a shimmer loop, plus a tape-ish echo.
+// REVERB (type 'nebula'): the space. Convolution reverb with a shimmer loop, plus a tape-ish echo.
 //
 //  in → dry ─────────────────────────────────────────────────────────────────┐
 //  in → pre-delay → verbIn → convolver A/B (crossfaded on decay change) → verbOut → verbG ─┤→ out
@@ -39,7 +39,7 @@ export class Nebula extends Device {
       // octave-up pitch shift fed back through the reverb: the tail rises into a halo
       { id: 'shimmer', label: 'shimmer', min: 0, max: 1, default: 0.2, fmt: fmt.pct },
       { id: 'echo', label: 'echo', min: 0, max: 0.8, default: 0.25, fmt: fmt.pct },
-      { id: 'time', label: 'time', min: 0.08, max: 1.6, curve: 'log', default: 0.62, fmt: fmt.sec },
+      { id: 'time', label: 'echo time', min: 0.08, max: 1.6, curve: 'log', default: 0.62, fmt: fmt.sec },
     ];
   }
   constructor(host, p, opts) {

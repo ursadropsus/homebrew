@@ -1,4 +1,4 @@
-// MELODY: a mono lead. Swappable patches (leads.js) → level → out; vibrato from the
+// LEAD (type 'melody'): a mono lead. Swappable patches (leads.js) → level → out; vibrato from the
 // ribbon's height. Last-note priority with legato, optional hold. Notes in by id:
 // noteOn(id, hz) / noteOff(id), also exposed as the 'notes' input port.
 // Plays in the host's key: root = host.home() shifted by the octave knob.
@@ -83,29 +83,30 @@ export class Melody extends Device {
   semiHz(semi) { return keyOf(this.host.home(), this.p).semiHz(semi); }
 
   // ---- notes ----
-  noteOn(id, hz) {
+  // at: exact audio time to start or end (the sequencer's); omitted = now
+  noteOn(id, hz, at) {
     if (!this.host.running) return false;
     const legato = this.gate;
     this.held = this.held.filter(h => h.id !== id);
     this.held.push({ id, hz });
-    this.sound(hz, legato);
+    this.sound(hz, legato, at);
     return true;
   }
-  noteOff(id) {
+  noteOff(id, at) {
     const wasTop = this.held.at(-1)?.id === id;
     this.held = this.held.filter(h => h.id !== id);
     if (!wasTop) return;
-    if (this.held.length) this.sound(this.held.at(-1).hz, true);
-    else if (!this.p.hold.value) this.release();
+    if (this.held.length) this.sound(this.held.at(-1).hz, true, at);
+    else if (!this.p.hold.value) this.release(at);
   }
   allNotesOff() { this.held = []; this.release(); }
-  sound(hz, legato) {
-    this.patch.play(hz, legato, { glide: this.p.glide.value, attack: this.p.attack.value });
+  sound(hz, legato, at) {
+    this.patch.play(hz, legato, { glide: this.p.glide.value, attack: this.p.attack.value, at });
     this.gate = true;
   }
-  release() {
+  release(at) {
     if (!this.patch) return;
-    this.patch.release({ release: this.p.release.value });
+    this.patch.release({ release: this.p.release.value, at });
     this.gate = false;
   }
   // swap patch: fade the old one out (its tail keeps ringing), carry a held note over

@@ -12,7 +12,7 @@ export class Air extends Device {
   static type = 'air';
   static family = 'instrument';
   static params() {
-    return [{ id: 'air', label: 'air', min: 0, max: 1, default: 0, fmt: fmt.pct }];
+    return [{ id: 'air', label: 'noise', min: 0, max: 1, default: 0, fmt: fmt.pct }];
   }
   constructor(host, p, opts) {
     super(host, p, opts);

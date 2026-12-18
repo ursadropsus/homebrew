@@ -271,7 +271,7 @@ export function fxPainter(p) {
     cx.globalAlpha = on ? 1 : 0.3;
     FX_ART[type]?.(cx, w, h, t, s, c);
     cx.globalAlpha = 1;
-    pixelText(cx, type, 2, 2, 1, on ? c.fg : c.dim);
+    pixelText(cx, p.type.format(), 2, 2, 1, on ? c.fg : c.dim);
     // mix gauge down the right edge
     cx.fillStyle = c.dim; cx.fillRect(w - 2, 1, 1, h - 2);
     cx.fillStyle = on ? c.fg : c.dim; const mh = Math.round((h - 2) * s.mix); cx.fillRect(w - 2, h - 1 - mh, 1, mh);
@@ -364,7 +364,7 @@ export function layerPainter(p, level) {
     TEX_ART[tex]?.(cx, w, h, now / 1000, Math.max(lv, on ? 0.15 : 0.4), p.motion.value);
     cx.globalAlpha = 1;
     cx.fillStyle = '#0a0a0a'; cx.fillRect(0, h - 7, w, 7);
-    pixelText(cx, tex, 1, h - 6, 1, on ? c.fg : c.dim);
+    pixelText(cx, p.tex.format(), 1, h - 6, 1, on ? c.fg : c.dim);
     // activity bar along the bottom edge
     cx.fillStyle = c.acc; cx.fillRect(w - 1 - Math.round(lv * 14), h - 4, Math.round(lv * 14), 2);
   };
@@ -434,5 +434,79 @@ export function ladderPainter(col, level) {
       cx.fillStyle = s < lit ? (s > segs * 0.8 ? '#ffffff' : col) : '#24222c';
       cx.fillRect(0, h - 1 - s * 2, w, 1);
     }
+  };
+}
+
+// ---------- studio effects ----------
+// delay: each echo as a bar, alternating sides, along a ruler of beats
+export function delayPainter(p, seconds, tempo) {
+  return (cx, w, h, u, now, c) => {
+    const s = seconds(), beat = 60 / tempo(), T = beat * 4, mid = Math.floor(h / 2), X = t => Math.round(2 + t / T * (w - 5));
+    cx.fillStyle = '#2b4a4a';
+    for (let b = 0; b <= 4; b++) cx.fillRect(X(b * beat), 1, 1, h - 2);
+    cx.fillRect(0, mid, w, 1);
+    cx.fillStyle = c.fg; cx.fillRect(X(0), 2, 2, h - 4);
+    let lvl = p.mix.value;
+    for (let k = 1; k * s <= T + 0.001 && lvl > 0.02; k++, lvl *= p.repeats.value) {
+      const len = Math.max(1, Math.round(lvl * (h / 2 - 2))), left = k % 2 === 1;
+      cx.fillStyle = left ? '#6fe3ff' : '#ffd23f';
+      cx.fillRect(X(k * s), left ? mid - len : mid + 1, 2, len);
+    }
+  };
+}
+// a curve across the screen, with no gaps between columns
+function trace(cx, w, at) {
+  let prev = null;
+  for (let x = 0; x < w; x++) {
+    const y = at(x), a = Math.min(prev ?? y, y);
+    cx.fillRect(x, a, 1, Math.max(prev ?? y, y) - a + 1);
+    prev = y;
+  }
+}
+// drive: a sine before (dim) and after the distortion
+export function drivePainter(p, shapes) {
+  return (cx, w, h, u, now, c) => {
+    const f = Object.values(shapes)[p.shape.value], g = 0.6 * 12 ** p.drive.value;
+    const Y = v => Math.round(h / 2 - 0.5 - clamp(v, -1, 1) * (h / 2 - 2)), sine = x => Math.sin(x / w * TAU * 2);
+    cx.fillStyle = c.dim; trace(cx, w, x => Y(sine(x)));
+    cx.fillStyle = c.acc; trace(cx, w, x => Y(f(sine(x) * g)));
+    pixelText(cx, p.shape.option, 2, 2, 1, c.fg);
+  };
+}
+// eq: the curve over the live spectrum
+export function eqPainter(p, live) {
+  const ac = new OfflineAudioContext(1, 1, 44100), [lo, md, hi] = [0, 1, 2].map(() => ac.createBiquadFilter());
+  lo.type = 'lowshelf'; lo.frequency.value = 140; md.type = 'peaking'; md.Q.value = 0.9; hi.type = 'highshelf'; hi.frequency.value = 5000;
+  let freqs, mag, ph, spec;
+  return (cx, w, h, u, now, c) => {
+    if (freqs?.length !== w) { freqs = Float32Array.from({ length: w }, (_, x) => 30 * 600 ** (x / w)); mag = new Float32Array(w); ph = new Float32Array(w); }
+    const an = live();
+    if (an) {
+      spec ??= new Float32Array(an.frequencyBinCount);
+      an.getFloatFrequencyData(spec);
+      const hz = an.context.sampleRate / an.fftSize;
+      cx.fillStyle = '#31402f';
+      for (let x = 0; x < w; x += 2) {
+        const n = Math.round(clamp((spec[Math.min(spec.length - 1, Math.round(freqs[x] / hz))] + 100) / 80, 0, 1) * (h - 2));
+        cx.fillRect(x, h - n, 1, n);
+      }
+    }
+    lo.gain.value = p.low.value; md.gain.value = p.mid.value; md.frequency.value = p.midhz.value; hi.gain.value = p.high.value;
+    const sum = new Float32Array(w);
+    for (const b of [lo, md, hi]) { b.getFrequencyResponse(freqs, mag, ph); for (let x = 0; x < w; x++) sum[x] += 20 * Math.log10(mag[x]); }
+    cx.fillStyle = '#3a3a37'; cx.fillRect(0, Math.round(h / 2), w, 1);
+    cx.fillStyle = c.acc; trace(cx, w, x => Math.round(h / 2 - clamp(sum[x] / 18, -1, 1) * (h / 2 - 2)));
+  };
+}
+// compressor: how much it is turning things down right now
+export function reductionPainter(get) {
+  let show = 0;
+  return (cx, w, h, u, now, c) => {
+    const r = clamp(-get(), 0, 24);
+    show = r > show ? r : show - (show - r) * 0.12;
+    pixelText(cx, 'turning down', 2, 2, 1, '#8d8a80');
+    pixelText(cx, show.toFixed(1) + ' dB', w - 2, 2, 1, c.fg, 'right');
+    const n = Math.floor((w - 4) / 3), lit = Math.round(show / 24 * n);
+    for (let i = 0; i < n; i++) { cx.fillStyle = i < lit ? (i > n * 0.6 ? '#ff4f7b' : '#ffd23f') : '#2a2620'; cx.fillRect(w - 4 - i * 3, 10, 2, h - 12); }
   };
 }

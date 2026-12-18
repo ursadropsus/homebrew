@@ -1,4 +1,4 @@
-// PIP-OUT: the output stage. Volume (muted while the host isn't running), an insert
+// OUTPUT (class PipOut): the output stage. Volume (muted while the host isn't running), an insert
 // point for master effects (send → ... → return, normalled straight through), tilt EQ,
 // compressor, analyser and stereo meter taps.
 import { Device } from '../kit/device.js';

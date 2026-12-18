@@ -17,12 +17,15 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `kit/` shared building blocks: `params.js` (parameter registry), `knob.js`,
   `display.js`, `kit.css` (design tokens + panel styling), `kit.js` (mount + fit),
   `ribbon.js` (mouse-played strip), `screen.js` (small OLED canvas for module visuals),
-  `history.js` (undo/redo + settle callback used for autosave), `pixel.js` (3×5 font, sprites),
+  `grid.js` (step buttons for patterns), `history.js` (undo/redo + settle callback used for autosave), `pixel.js` (3×5 font, sprites),
   `recorder.js` (WAV capture), `device.js` (Device base, `declare` params under a prefix,
   `Graph` of cables with click-free fades and normalled inputs, rack save format v2),
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
-- `devices/` reusable audio devices (no DOM), one class per file: BLIP voice (+ VoiceShape),
-  PUFF filter, AIR, ENSEMBLE, NEBULA space, PIP-OUT output, MELODY lead, SPROUT layer, ZAP fx.
+- `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
+  and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
+  ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX.
+  Newer: drums, seq (SEQUENCER, plays a lead), and delay / drive / eq / comp in `effects.js`.
+  Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
   Params are declared at page load; audio nodes only exist after the first start.
@@ -48,7 +51,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   autosave in `homebrew.studio.current`). Device panels come from `devices/faces.js` (size in
   30 px cells per family + markup + screen wiring); screens from `devices/painters.js`, looks from
   `devices/devices.css`, nameplates from `devices/dress.js`. Removing a device unplugs it (cables
-  fade), disposes it after the fade and `undefine`s its params. Phenomena (`phenomena.js`) are pure
+  fade), disposes it after the fade and `undefine`s its params. The host is also the clock: it calls
+  `step(s, t, dur)` on devices per 16th note, ~150 ms ahead; schedule sound at exactly `t`. Phenomena (`phenomena.js`) are pure
   checks over a rack snapshot; found ones persist in `homebrew.discoveries`. Never score taste.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
   `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
@@ -74,6 +78,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   get their defaults when an older slot loads.
 - Respect `prefers-reduced-motion`; controls must work with mouse and keyboard.
 - No external requests (fonts, CDNs): everything works offline.
-- Feedback loops (shimmer) need a DelayNode in the cycle and a soft clipper; after
+- Feedback loops (shimmer, delay) need a DelayNode in the cycle, a soft clipper, and flat filters
+  (lowpass/highpass Q is in dB: use −3, a peak lifts the loop past unity); after
   touching one, check stability by maxing its params and watching analyser RMS for ~20 s.
 - Line endings: LF (see `.gitattributes`).

@@ -2,7 +2,8 @@
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
 import { mountKit, bindToggle, fmt, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
 import { Studio, TYPES, isSource } from './studio.js';
-import { FACES, FAMILIES } from '../../devices/faces.js';
+import { FACES, GROUPS, nameOf } from '../../devices/faces.js';
+import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
 import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
@@ -56,7 +57,7 @@ function renderDevice(inst) {
   const face = FACES[inst.type], el = document.createElement('div');
   const q = local => inst.p[local].id;
   el.className = 'section dev';
-  Object.assign(el.dataset, { id: inst.id, type: inst.type, family: face.family, theme: face.theme(inst.n), model: `${face.model}-${inst.n}`,
+  Object.assign(el.dataset, { id: inst.id, type: inst.type, family: face.family, theme: face.theme(inst.n), model: nameOf(inst),
     icon: face.icon, jp: face.jp, deco: face.deco, serial: inst.id });
   el.innerHTML = `<h3><i>${String(inst.n).padStart(2, '0')}</i>${face.label}</h3><button class="x" title="remove (del)" aria-label="remove">✕</button>${face.html(q, inst.n)}`;
   caseEl.append(el);
@@ -65,6 +66,7 @@ function renderDevice(inst) {
   inst.on = () => studio.running && !!inst.dev;
   inst.meter = () => studio.channelOf(inst.id)?.dev?.meter ?? null;
   face.mount(el, inst, studio);
+  for (const knob of el.querySelectorAll('hb-knob')) knob.title = helpFor(inst.type, knob.getAttribute('param').slice(inst.prefix.length + 1));
   if (!fitted[inst.type]) {   // measure the panel's natural size once per type
     const [c, r] = face.size;
     Object.assign(el.style, { width: c * G - 6 + 'px', height: 'auto', left: '0', top: '0' });
@@ -146,7 +148,7 @@ function junk(rows) {
 // drag a device by its plate (not by its controls); a click without moving selects it
 function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, .x')) return;
+    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .x')) return;
     e.preventDefault();
     const start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y };
     let moved = false, ghost = null;
@@ -186,30 +188,36 @@ function select(s) {
   if (s?.kind === 'dev') {
     els.get(s.id)?.classList.add('selected');
     mixerEl.querySelector(`.chip[data-id="${s.id}"]`)?.classList.add('selected');
-    const inst = studio.inst.get(s.id), face = FACES[inst.type];
-    say(`${face.model}-${inst.n}`, isSource(inst.type) ? 'selected · new effects go on its channel' : 'selected · del removes it', 1800);
+    const inst = studio.inst.get(s.id);
+    say(nameOf(inst), isSource(inst.type) ? 'selected · new effects go on its channel' : 'selected · del removes it', 1800);
   } else if (s?.kind === 'bus') {
     mixerEl.querySelector(`[data-bus="${s.id}"]`)?.classList.add('selected-target');
-    say(`${s.id} bus`, 'selected · new effects go here', 1800);
+    say(s.id === 'space' ? 'reverb bus' : 'master', 'selected · new effects go here', 1800);
   }
 }
 
 function addDevice(type) {
-  let where;
-  if (!isSource(type)) {
+  let where, opts;
+  if (FACES[type].family === 'player') {
+    // plays the selected lead, else one without a sequencer yet, else a new one
+    const all = [...studio.inst.values()], leads = all.filter(i => i.type === 'melody');
+    const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
+    const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? studio.add('melody');
+    opts = { target: lead.id };
+  } else if (!isSource(type)) {
     if (selected?.kind === 'bus') where = { bus: selected.id };
     else if (selected?.kind === 'dev') where = { channel: studio.channelOf(selected.id)?.id };
     else if (type === 'nebula') where = { bus: 'space' };
   }
-  const inst = studio.add(type, { where });
+  const inst = studio.add(type, { where, opts });
   // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
   // something you do rather than something that's already true
   if (type === 'blip' && currentGoal(ctx())?.id === 'company') {
     const first = studio.inst.get('blip1');
     if (first) inst.p.pitch.set(first.p.pitch.value * 2 ** (3 / 12));
   }
-  const face = FACES[type];
-  say(`${face.model}-${inst.n} added`, isSource(type) ? `on ${studio.channelOf(inst.id)?.id}` : where?.bus ? `on the ${where.bus} bus` : `on ${studio.channelOf(inst.id)?.id ?? 'master'}`, 1800);
+  const ch = studio.channelOf(inst.id);
+  say(`${nameOf(inst)} added`, opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on channel ${ch.id.replace(/\D/g, '')}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -353,14 +361,14 @@ function beacon() {
 function stage() {
   const c = ctx(), s = progress.sandbox;
   for (const what of ['shelf', 'display', 'mixer', 'tools', 'help']) document.body.classList.toggle('veil-' + what, !revealed(what, c, s));
+  document.body.classList.toggle('veil-rhythm', !unlocked().has('drums'));
   document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
 }
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
-  b.innerHTML = `<header class="specimens"><b>Specimens</b><small class="jp">標本</small></header>`;
-  for (const [fam, title] of FAMILIES) {
-    const types = Object.keys(FACES).filter(t => FACES[t].family === fam && TYPES[t]);
+  b.innerHTML = `<header class="specimens"><b>Devices</b><small class="jp">機材</small></header>`;
+  for (const [title, types] of GROUPS) {
     sealed += types.filter(t => !open.has(t)).length;
     if (!types.some(t => open.has(t))) continue;
     b.insertAdjacentHTML('beforeend', `<h4>${title}</h4>`);
@@ -373,15 +381,13 @@ function renderBrowser() {
       it.classList.add('item');
       it.dataset.theme = face.theme(1);
       it.append(spriteCanvas(ICONS[face.icon], PAL, 2));
-      const no = String(Object.keys(FACES).indexOf(type) + 1).padStart(3, '0');
-      it.title = `${face.model}: ${face.blurb} (click to add)`;
-      it.insertAdjacentHTML('beforeend', `<b>${face.model}</b><span class="no">${no}</span><span class="order">+ add</span>`);
+      it.insertAdjacentHTML('beforeend', `<b>${face.model}</b><small>${face.blurb}</small><span class="order">+ add</span>`);
       it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
       b.append(it);
     }
   }
   if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
-  b.insertAdjacentHTML('beforeend', `<p class="hint">drag a specimen by its plate · click selects · del sends it back<br>effects land on the selected channel or bus</p>`);
+  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>effects go on the channel you have selected<br>hover a knob to read what it does</p>`);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
@@ -389,8 +395,8 @@ function renderBrowser() {
 // ---------- mixer ----------
 const chipColor = inst => getComputedStyle(els.get(inst.id) ?? document.body).getPropertyValue('--glow').trim() || '#ccc';
 function chip(id, fx) {
-  const inst = studio.inst.get(id), face = FACES[inst.type];
-  return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" style="--c:${fx ? '' : chipColor(inst)}">${face.model}-${inst.n}</button>`;
+  const inst = studio.inst.get(id);
+  return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" style="--c:${fx ? '' : chipColor(inst)}">${nameOf(inst)}</button>`;
 }
 function stripLevel(ch) { return ch.level ??= trackLevel(() => (studio.running ? ch.dev?.meter : null)); }
 function barPainter(level, col = '#3fd28b') {
@@ -405,7 +411,7 @@ function renderMixer() {
   const desk = document.createElement('div');
   desk.className = 'section console';
   desk.dataset.theme = 'mega';
-  desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span>level</span><span>pan</span><span>space</span><span></span></div>`;
+  desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span>level</span><span>pan</span><span>reverb</span><span></span></div>`;
   mixerEl.append(desk);
   for (const ch of studio.channels) {
     const el = document.createElement('div');
@@ -423,12 +429,13 @@ function renderMixer() {
   const busses = document.createElement('div');
   busses.className = 'busses';
   busses.innerHTML = `
-    <div class="section strip" data-theme="nebula" data-bus="space"><h3><i>aux</i>space bus</h3>
+    <div class="section strip" data-theme="nebula" data-bus="space"><h3><i>aux</i>reverb bus</h3>
       <div class="name">${studio.spaceFx.map(f => chip(f, true)).join(' → ') || '<span class="caption">click here, then add an effect</span>'}</div></div>
     <div class="section strip master" data-theme="pip" data-bus="master"><h3><i>out</i>master</h3>
       <div class="name">${studio.masterFx.map(f => chip(f, true)).join(' → ') || '<span class="caption">master inserts</span>'}</div>
       <div class="ctl"><hb-knob param="master.tone"></hb-knob><hb-knob param="master.volume" color="dark"></hb-knob><hb-screen class="meter" px="2"></hb-screen></div></div>`;
   mixerEl.append(busses);
+  for (const knob of mixerEl.querySelectorAll('hb-knob')) { const [dev, local] = knob.getAttribute('param').split('.'); knob.title = helpFor(dev === 'master' ? 'master' : 'channel', local); }
   busses.querySelector('.meter').paint = meterPainter(() => ({ running: studio.running, meters: studio.meters }));
   mixerEl.querySelectorAll('[data-bus]').forEach(b => b.addEventListener('click', e => { if (!e.target.closest('hb-knob, .chip')) select({ kind: 'bus', id: b.dataset.bus }); }));
   mixerEl.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { select({ kind: 'dev', id: c.dataset.id }); els.get(c.dataset.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }));
@@ -507,13 +514,14 @@ addEventListener('keydown', e => {
   if (!studio.running || !lead.dev) { say('press space', 'to start'); return; }
   lead.dev.noteOn(c, hz);
   playing.set(c, lead);
-  say(`${FACES.melody.model}-${lead.n}`, fmt.note(hz), 900);
+  say(nameOf(lead), fmt.note(hz), 900);
 });
 addEventListener('keyup', e => { const l = playing.get(e.code); if (l) { l.dev?.noteOff(e.code); playing.delete(e.code); } });
 addEventListener('blur', () => { for (const [c, l] of playing) l.dev?.noteOff(c); playing.clear(); });
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
 
 // ---------- saves ----------
+for (const knob of document.querySelectorAll('.bar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));
 const CURRENT = storeKey('homebrew.studio.current');
 let loading = false;
 function save() { if (!loading) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
@@ -564,7 +572,7 @@ function renderLog() {
   $('logkey').setAttribute('aria-pressed', n > 0);
   logList.innerHTML = PHENOMENA.map((ph, i) => found[ph.id]
     ? `<li class="got" style="--c:${ph.color}"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="tag">★ ${ph.tag}</span><b>${ph.name}</b><small class="jp">${ph.jp}</small><p>${ph.lore}</p><time>${when(found[ph.id].at)}</time></li>`
-    : `<li class="unknown"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="tag">???</span><b>unknown</b><p>hint: ${ph.hint}</p></li>`).join('');
+    : `<li class="unknown"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="tag">not yet</span><b>${ph.name}</b><p>to find it: ${ph.hint}</p></li>`).join('');
 }
 const toggleLog = (show = logEl.hidden) => { logEl.hidden = !show; };
 $('logkey').addEventListener('click', () => toggleLog());
@@ -630,7 +638,7 @@ function setSandbox(on) {
   lastGoal = null;
   renderBrowser(); renderQuest(); stage();
 }
-// the big reset: back to the very first step, nothing found, one sleeping BLIP
+// the big reset: back to the very first step, nothing found, one sleeping DRONE
 $('restart').addEventListener('click', () => {
   if (!confirm('Restart the tutorial?\n\nThis clears your rack and every discovery, and starts again from step 1.')) return;
   if (studio.running) $('power').click();

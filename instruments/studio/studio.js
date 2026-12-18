@@ -18,15 +18,21 @@ import { PipOut } from '../../devices/pipout.js';
 import { Melody, SCALES } from '../../devices/melody.js';
 import { Sprout } from '../../devices/sprout.js';
 import { Zap } from '../../devices/zap.js';
+import { Drums } from '../../devices/drums.js';
+import { Sequencer } from '../../devices/sequencer.js';
+import { Delay, Drive, Eq, Compressor } from '../../devices/effects.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
-export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap };
+export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
 const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
 const DEFAULT_OPTS = {
   blip: n => { const [hz, level, wave] = VOICE_START[(n - 1) % 4]; return { ownShape: true, on: 1, hz, level, wave }; },
+  // each new texture starts on a different sound
+  sprout: n => ({ tex: ['glass', 'waves', 'choir', 'stars', 'bowl', 'radio'][(n - 1) % 6] }),
 };
 
 export class Studio extends EventTarget {
@@ -42,6 +48,10 @@ export class Studio extends EventTarget {
     this.keyHz = define({ id: 'key', label: 'key', min: 30, max: 480, curve: 'log', default: 55, coarse: 1 / 48, fine: 1 / 4800,
       fmt: hz => fmt0(hz), detail() { return fmt0(this.value); } });
     this.master = { id: 'master', p: declare(PipOut, 'master') };
+    // ---- clock: 16th notes, handed out a little ahead of time to every device with step() ----
+    this.tempo = define({ id: 'tempo', label: 'tempo', min: 40, max: 200, step: 1, default: 84, fmt: v => v + ' bpm' });
+    this.swing = define({ id: 'swing', label: 'swing', min: 0, max: 0.6, default: 0, fmt: v => Math.round(v * 100) + '%' });
+    this.beat = { step: 0, next: null, heard: [] };
     this.keyHz.on(() => this.dispatchEvent(new Event('key')));
   }
 
@@ -57,6 +67,32 @@ export class Studio extends EventTarget {
   }
   onKey(fn) { this.addEventListener('key', fn); return () => this.removeEventListener('key', fn); }
 
+  // ---------- clock ----------
+  clock(now, until) {
+    const b = this.beat;
+    if (!this.running) return;
+    if (b.next == null || b.next < now - 0.1) b.next = now + 0.06;      // start, or catch up after a stall
+    while (b.next < until) {
+      const dur = 15 / this.tempo.value, t = b.next + (b.step % 2 ? this.swing.value * dur * 0.66 : 0), s = b.step;
+      for (const i of this.inst.values()) i.dev?.step?.(s, t, dur);
+      b.heard.push({ s, t });
+      if (b.heard.length > 32) b.heard.shift();
+      b.step++;
+      b.next += dur;
+    }
+  }
+  // the 16th note being heard right now (-1 when stopped), for playheads
+  heardStep() {
+    if (!this.running) return -1;
+    const t = this.ac.currentTime;
+    return this.beat.heard.findLast(x => x.t <= t)?.s ?? -1;
+  }
+  // which lead a sequencer plays: the one it was added to, else the first
+  seqTarget(id) {
+    const want = this.inst.get(this.inst.get(id)?.opts.target);
+    return want?.type === 'melody' ? want : [...this.inst.values()].find(i => i.type === 'melody') ?? null;
+  }
+
   // ---------- devices ----------
   nextN(type) { return (this.counts[type] = (this.counts[type] || 0) + 1); }
   // add a device. where: { channel } puts an effect on that channel; { bus: 'space' | 'master' }
@@ -71,12 +107,13 @@ export class Studio extends EventTarget {
     if (params) for (const [k, v] of Object.entries(params)) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
     if (isSource(type)) {
-      // new voices join a voice bank (a channel of BLIPs, up to four) so one filter covers them
+      // new voices join a voice bank (a channel of DRONEs, up to four) so one filter covers them
       const bank = type === 'blip' && !where && this.channels.find(c => c.sources.length < 4 && c.sources.every(s => this.inst.get(s)?.type === 'blip'));
       const ch = (where?.channel && this.channels.find(c => c.id === where.channel)) || bank;
       if (ch) ch.sources.push(id);
       else this.addChannel([id]);
-    } else if (where?.bus === 'space') this.spaceFx.push(id);
+    } else if (cls.family === 'player') { /* makes no sound: not on any channel */ }
+    else if (where?.bus === 'space') this.spaceFx.push(id);
     else if (where?.bus === 'master') this.masterFx.push(id);
     else {
       const ch = this.channels.find(c => c.id === where?.channel) ?? this.channels.at(-1);
@@ -156,6 +193,7 @@ export class Studio extends EventTarget {
     this.rewire();
     setInterval(() => {
       const now = this.ac.currentTime;
+      this.clock(now, now + 0.15);
       for (const i of this.inst.values()) i.dev?.tick?.(now, now + 0.15);
     }, 50);
   }
@@ -163,6 +201,7 @@ export class Studio extends EventTarget {
     this._init ??= this.init();
     await this._init;
     await this.ac.resume();
+    Object.assign(this.beat, { step: 0, next: null, heard: [] });
     this.running = true;
     this.master.dev.apply();
   }
@@ -214,7 +253,7 @@ export class Studio extends EventTarget {
       channels: this.channels.map(c => ({ id: c.id, sources: c.sources, fx: c.fx, params: vals(c.p) })),
       spaceFx: this.spaceFx, masterFx: this.masterFx,
       master: vals(this.master.p),
-      panel: { key: this.keyHz.value },
+      panel: { key: this.keyHz.value, tempo: this.tempo.value, swing: this.swing.value },
     };
   }
   clear() {
@@ -235,6 +274,7 @@ export class Studio extends EventTarget {
     for (const d of doc.devices) if (!placed.has(d.id)) this.add(d.type, d);
     for (const [k, v] of Object.entries(doc.master || {})) this.master.p[k]?.set(v, 'restore');
     if (doc.panel?.key) this.keyHz.set(doc.panel.key, 'restore');
+    for (const k of ['tempo', 'swing']) this[k].set(doc.panel?.[k] ?? this[k].default, 'restore');
     for (const c of doc.channels || []) { const n = +c.id.slice(2); if (n > (this.counts.ch || 0)) this.counts.ch = n; }
     this.changed();
   }

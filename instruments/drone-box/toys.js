@@ -20,7 +20,6 @@ function macroPainter() {
       // face on each bar: happier the further it's pushed
       const fy = v > 0 ? mid - len - 3 : mid + len + 1;
       px(cx, x + bw / 2 - 2, clamp(fy, 0, h - 10), c.fg); px(cx, x + bw / 2 + 1, clamp(fy, 0, h - 10), c.fg);
-      pixelText(cx, MACROS[id].label.slice(0, 4), x + bw / 2 - 1, h - 6, 1, cols[i], 'center');
     });
   };
 }

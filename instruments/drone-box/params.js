@@ -65,14 +65,14 @@ add({ id: 'mood', label: 'mood', options: ['dark', 'warm', 'bright', 'space'], d
 // by +x nudges each target by x × weight in normalized space), so hand-tweaks survive and
 // several macros stack. Double-click recentres a macro without touching the sound.
 export const MACROS = {
-  'macro.bloom': { label: 'bloom', hint: 'bigger, longer, shimmering space',
+  'macro.bloom': { label: 'space', hint: 'bigger, longer, shimmering space',
     targets: { reverb: 0.6, decay: 0.55, shimmer: 0.6, echo: 0.3, air: 0.15 } },
-  'macro.shine': { label: 'shine', hint: 'brighter and airier · back for darker and closer',
+  'macro.shine': { label: 'brightness', hint: 'brighter and airier · back for darker and closer',
     targets: { cutoff: 0.55, tone: 0.45, air: 0.35, ensemble: 0.25, res: -0.15 } },
-  'macro.wobble': { label: 'wobble', hint: 'everything breathes, drifts and moves more',
+  'macro.wobble': { label: 'movement', hint: 'everything breathes, drifts and moves more',
     targets: { breath: 0.4, depth: 0.45, drift: 0.5, spread: 0.3,
                'L1.motion': 0.5, 'L2.motion': 0.5, 'L3.motion': 0.5, 'FX1.motion': 0.4, 'FX2.motion': 0.4 } },
-  'macro.fuzz': { label: 'fuzz', hint: 'more resonance, detune and effect · back for clean',
+  'macro.fuzz': { label: 'grit', hint: 'more resonance, detune and effect · back for clean',
     targets: { res: 0.45, spread: 0.4, 'FX1.mix': 0.45, 'FX2.mix': 0.45, ensemble: 0.2 } },
 };
 Object.entries(MACROS).forEach(([id, m]) => add({

@@ -231,6 +231,8 @@ export const FX = {
   crush: [Crush, 'bit crusher'],
   orbit: [Orbit, 'circles your head'],
 };
+// what panels call them, where the library key alone doesn't say it
+export const FX_LABELS = { tape: 'old tape', ring: 'ring mod', crush: 'bitcrush', orbit: 'auto-pan' };
 export const FX_NAMES = Object.keys(FX);
 
 // One FX slot on the master chain: input → (dry + wet) → output, crossfading on changes.

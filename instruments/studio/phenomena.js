@@ -1,4 +1,6 @@
 import { storeKey } from './progress.js';
+import { isSource } from './studio.js';
+import { TRACKS } from '../../devices/drums.js';
 // Phenomena: things the machine can notice you doing. Each is a pure check over the rack
 // (params + routing), never a judgement of taste. A phenomenon is discovered when its check
 // holds for `hold` seconds while the machine is running; discoveries persist across sessions.
@@ -36,65 +38,65 @@ function hasTriad(hzs, steps) {
 }
 
 export const PHENOMENA = [
-  { id: 'two-moons', name: 'Two Moons Agree', jp: 'ふたつの月', tag: '3:2', color: '#ffd23f', hold: 3,
-    lore: 'Two voices a pure fifth apart. Their beating stops and they hum as one bigger thing.',
-    hint: 'two voices, a very friendly distance apart',
+  { id: 'two-moons', name: 'Perfect fifth', jp: '完全五度', tag: 'FIFTH', color: '#ffd23f', hold: 3,
+    lore: 'Two drones a fifth apart. Their beating stops and they blend into one bigger tone.',
+    hint: 'tune two DRONEs 7 semitones apart (like C and G)',
     test: r => pairs(r.voices).some(([a, b]) => near(folded(a.hz, b.hz), 702)),
     // warm within about a whole tone of a fifth or a fourth
     near: r => best(pairs(r.voices).map(([a, b]) => { const c = folded(a.hz, b.hz); return 1 - upTo(Math.min(Math.abs(c - 702), Math.abs(c - 498)), 200); })) },
-  { id: 'three-become-one', name: 'Three Become One', jp: 'ひとつに', tag: 'UNISON', color: '#fffdf6', hold: 3,
-    lore: 'Three or more voices on the same note. The drift between them makes a slow, wide chorus.',
-    hint: 'more than two voices that agree completely',
+  { id: 'three-become-one', name: 'Unison', jp: 'ユニゾン', tag: 'UNISON', color: '#fffdf6', hold: 3,
+    lore: 'Three or more drones on the same note. The drift between them makes a slow, wide chorus.',
+    hint: 'tune three DRONEs to the same note',
     test: r => r.voices.some(v => r.voices.filter(w => Math.abs(cents(w.hz / v.hz)) < 15).length >= 3),
     near: r => upTo(best(r.voices.map(v => r.voices.filter(w => Math.abs(cents(w.hz / v.hz)) < 15).length)), 3) },
-  { id: 'little-sunrise', name: 'Little Sunrise', jp: '小さな日の出', tag: '4:5:6', color: '#ff8a3d', hold: 3,
-    lore: 'A major triad in the drone. Root, major third, fifth: everything brightens a little.',
-    hint: 'three voices that sound like morning',
+  { id: 'little-sunrise', name: 'Major chord', jp: '長三和音', tag: 'MAJOR', color: '#ff8a3d', hold: 3,
+    lore: 'A major chord in the drones: root, major third and fifth. It sounds bright.',
+    hint: 'three DRONEs on a root note, 4 semitones up and 7 up (like C, E, G)',
     test: r => r.voices.length >= 3 && hasTriad(r.voices.map(v => v.hz), [0, 386, 702]),
     near: r => triadShare(r.voices.map(v => v.hz), [0, 386, 702]) * upTo(r.voices.length, 3) },
-  { id: 'rainy-window', name: 'Rainy Window', jp: '雨の窓', tag: '10:12:15', color: '#6fe3ff', hold: 3,
-    lore: 'A minor triad in the drone. The same three notes, but the middle one leans down.',
-    hint: 'three voices that sound like a wet afternoon',
+  { id: 'rainy-window', name: 'Minor chord', jp: '短三和音', tag: 'MINOR', color: '#6fe3ff', hold: 3,
+    lore: 'A minor chord in the drones: the middle note sits a semitone lower. It sounds darker.',
+    hint: 'three DRONEs on a root note, 3 semitones up and 7 up (like C, D#, G)',
     test: r => r.voices.length >= 3 && hasTriad(r.voices.map(v => v.hz), [0, 316, 702]),
     near: r => triadShare(r.voices.map(v => v.hz), [0, 316, 702]) * upTo(r.voices.length, 3) },
-  { id: 'distant-cousins', name: 'Distant Cousins', jp: '遠い親戚', tag: '3 OCT', color: '#c48cff', hold: 3,
-    lore: 'Two voices more than three octaves apart, one rumbling under the other\'s whistle.',
-    hint: 'two voices that barely know each other',
+  { id: 'distant-cousins', name: 'Three octaves apart', jp: '三オクターブ', tag: '3 OCT', color: '#c48cff', hold: 3,
+    lore: 'Two drones more than three octaves apart, one very low and one high.',
+    hint: 'one DRONE near the bottom of its PITCH range, another near the top',
     test: r => pairs(r.voices).some(([a, b]) => Math.abs(cents(a.hz / b.hz)) > 3600),
     near: r => upTo(best(pairs(r.voices).map(([a, b]) => Math.abs(cents(a.hz / b.hz)))), 3600) },
-  { id: 'whale-floor', name: 'Whale Floor', jp: '鯨の床', tag: '< 40 HZ', color: '#5b8cff', hold: 4,
-    lore: 'A loud voice below 40 Hz. Felt more than heard: good headphones recommended.',
-    hint: 'go deeper than seems sensible',
+  { id: 'whale-floor', name: 'Sub bass', jp: 'サブベース', tag: '< 40 HZ', color: '#5b8cff', hold: 4,
+    lore: 'A loud drone below 40 Hz. You feel it more than you hear it; headphones help.',
+    hint: 'a DRONE with PITCH below 40 Hz and LEVEL above 50%',
     test: r => r.voices.some(v => v.hz < 40 && v.level > 0.5),
     near: r => best(r.voices.map(v => mean([1 - upTo(Math.max(0, cents(v.hz / 40)), 1200), upTo(v.level, 0.5)]))) },
-  { id: 'agitated-puff', name: 'Agitated Puff', jp: '怒ったパフ', tag: 'RESO!', color: '#ff4f7b', hold: 3,
-    lore: 'A filter with its resonance pushed near the top, breathing hard. It whistles as it sweeps.',
-    hint: 'annoy a filter, then make it breathe',
+  { id: 'agitated-puff', name: 'Whistling filter', jp: '共振フィルター', tag: 'WHISTLE', color: '#ff4f7b', hold: 3,
+    lore: 'A filter with very high resonance. It whistles as it sweeps.',
+    hint: 'a FILTER with RESONANCE above 14 and SWEEP DEPTH above 60%',
     test: r => r.puffs.some(p => p.res > 14 && p.depth > 0.6 && p.fed),
     near: r => best(r.puffs.filter(p => p.fed).map(p => mean([upTo(p.res, 14), upTo(p.depth, 0.6)]))) },
-  { id: 'cathedral', name: 'Cathedral of Light', jp: '光の聖堂', tag: 'HALO', color: '#ffffff', hold: 4,
-    lore: 'Long reverb with the shimmer almost all the way up: the tail keeps climbing in octaves.',
-    hint: 'a very long space that keeps getting brighter',
+  { id: 'cathedral', name: 'Giant reverb', jp: '巨大リバーブ', tag: 'BIG REVERB', color: '#ffffff', hold: 4,
+    lore: 'A long reverb with lots of shimmer: the tail keeps climbing in octaves.',
+    hint: 'a REVERB with DECAY above 12 s, SHIMMER above 85% and REVERB above 50%',
     test: r => r.nebulas.some(n => n.shimmer > 0.85 && n.decay > 12 && n.wet > 0.5 && n.fed),
     near: r => best(r.nebulas.filter(n => n.fed).map(n => mean([upTo(n.shimmer, 0.85), upTo(n.decay, 12), upTo(n.wet, 0.5)]))) },
-  { id: 'daisy-chain', name: 'Daisy Chain', jp: '数珠つなぎ', tag: 'FX>FX>FX', color: '#ff8fc7', hold: 3,
+  { id: 'daisy-chain', name: 'Effect chain', jp: 'エフェクト連鎖', tag: 'FX>FX>FX', color: '#ff8fc7', hold: 3,
     lore: 'Three effects in a row, each one changing what the next one hears.',
-    hint: 'effects can hold hands, more than two at a time',
+    hint: 'put three effects on the same channel',
     test: r => r.chains.some(c => c.length >= 3),
     near: r => upTo(best(r.chains.map(c => c.length)), 3) },
-  { id: 'overgrown', name: 'Overgrown', jp: '草ぼうぼう', tag: '3 LAYERS', color: '#7fdc2f', hold: 4,
-    lore: 'Three texture layers awake at once. The rack starts to sound like a garden.',
-    hint: 'let a lot of things grow at the same time',
+  { id: 'overgrown', name: 'Three textures', jp: '三つの層', tag: '3 LAYERS', color: '#7fdc2f', hold: 4,
+    lore: 'Three texture layers playing at once.',
+    hint: 'three TEXTUREs switched ON',
     test: r => r.sprouts.filter(s => s.on).length >= 3,
     near: r => upTo(r.sprouts.filter(s => s.on).length, 3) },
-  { id: 'busy-habitat', name: 'Busy Habitat', jp: 'にぎやか', tag: 'CROWD', color: '#3fd28b', hold: 4,
-    lore: 'Six or more sound sources playing together. Somebody should start a mixer union.',
-    hint: 'invite more guests than seems wise',
+  { id: 'busy-habitat', name: 'Six sounds', jp: '六つの音', tag: '6 SOUNDS', color: '#3fd28b', hold: 4,
+    lore: 'Six or more sounds playing together.',
+    hint: 'six sound devices playing at the same time',
     test: r => r.sounding >= 6,
     near: r => upTo(r.sounding, 6) },
-  { id: 'held-breath', name: 'Held Breath', jp: '息をひそめて', tag: '...', color: '#8f8aff', hold: 5,
-    lore: 'Every channel muted while the machine runs. Only the reverb tails remember what was there.',
-    hint: 'everyone, quiet for a moment',
+  { id: 'held-breath', name: 'All muted', jp: '全ミュート', tag: 'MUTED', color: '#8f8aff', hold: 5,
+    lore: 'Every channel muted while it runs. You only hear the reverb fade away.',
+    hint: 'with two or more channels, press MUTE on all of them for five seconds',
     test: r => r.channels.length >= 2 && r.channels.every(c => c.mute),
     near: r => r.channels.length < 2 ? 0.1 : r.channels.filter(c => c.mute).length / r.channels.length },
 ];
@@ -106,15 +108,17 @@ export function snapshotRack(studio) {
   const fedFx = id => { const c = ch(id); return studio.spaceFx.includes(id) || studio.masterFx.includes(id) || (!!c && c.sources.some(s => studio.inst.get(s))); };
   const voices = insts.filter(i => i.type === 'blip' && i.p.on.value && audible(i.id) && i.p.level.value > 0.05)
     .map(i => ({ hz: i.p.pitch.value, level: i.p.level.value }));
+  const sequenced = new Set(insts.filter(i => i.type === 'seq' && i.p.on.value).map(i => studio.seqTarget(i.id)?.id));
   // is a source actually making sound? (a lead only while a note plays, air only when turned up)
   const sourceOn = i => audible(i.id) && (
     i.type === 'blip' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'sprout' ? !!i.p.on.value && i.p.level.value > 0.05 :
-    i.type === 'melody' ? (i.dev?.held.length > 0 || !!i.p.hold.value) :
+    i.type === 'melody' ? (i.dev?.held.length > 0 || !!i.p.hold.value || sequenced.has(i.id)) :
+    i.type === 'drums' ? !!i.p.on.value && i.p.level.value > 0.05 && TRACKS.some(t => i.p[t].value) :
     i.type === 'air' ? i.p.air.value > 0.05 : false);
   return {
     voices,
-    sounding: insts.filter(i => ['blip', 'sprout', 'melody', 'air'].includes(i.type) && sourceOn(i)).length,
+    sounding: insts.filter(i => isSource(i.type) && sourceOn(i)).length,
     sprouts: insts.filter(i => i.type === 'sprout').map(i => ({ on: !!i.p.on.value && audible(i.id) })),
     puffs: insts.filter(i => i.type === 'puff').map(i => ({ res: i.p.res.value, depth: i.p.depth.value, fed: fedFx(i.id) })),
     nebulas: insts.filter(i => i.type === 'nebula').map(i => ({ shimmer: i.p.shimmer.value, decay: i.p.decay.value, wet: i.p.reverb.value, fed: fedFx(i.id) })),
