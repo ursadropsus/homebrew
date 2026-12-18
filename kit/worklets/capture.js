@@ -14,6 +14,7 @@ class Capture extends AudioWorkletProcessor {
     if (L) { this.l.set(L.subarray(skip, skip + k), this.n); this.r.set(R.subarray(skip, skip + k), this.n); }   // no input: silence
     this.n += k;
     if (this.n < this.frames) return true;
+    this.live = false;       // may still be called while its input is connected
     this.port.postMessage({ l: this.l, r: this.r }, [this.l.buffer, this.r.buffer]);
     return false;
   }

@@ -10,6 +10,7 @@ import { PAL, ICONS } from '../../devices/sprites.js';
 import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
+import { LESSONS } from './lessons.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 
 const $ = id => document.getElementById(id);
@@ -250,7 +251,8 @@ let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
 //   goal   the current objective on the intro path
-//   done   the tutorial is finished: says so once, then can be closed for good
+//   lesson one of the short lessons picked after the tutorial (lessons.js)
+//   menu   the list of lessons; can be closed, and opened again from the top bar
 const questEl = $('quest'), questBody = $('questbody');
 const news = [];
 // ---------- motor: the machine turns knobs itself, visibly; touching one takes it back ----------
@@ -282,11 +284,11 @@ function settle(g) {
   const s = g.settle?.(ctx());
   if (s && glide(s.moves)) doneNote += `<br>▶ the machine takes the controls: ${s.note}. Grab any knob to take them back.`;
 }
-let doneNote = '';                     // one line: what was just completed (tutorial only)
+let doneNote = '';                     // one line: what was just completed
 const firstLine = s => s.split(/(?<=\.)\s/)[0];
 function renderQuest() {
-  const g = currentGoal(ctx()), item = news[0];
-  questEl.hidden = progress.sandbox && !item;
+  const g = goalNow(), item = news[0], les = lesson();
+  questEl.hidden = !item && !g && !les && !menuOpen();
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
   const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
@@ -301,21 +303,81 @@ function renderQuest() {
       <button class="tear" id="questnext">✂ ${news.length > 1 ? `tear off (${news.length - 1} more)` : 'tear off'}</button>`;
     $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
     questEl.classList.remove('folded');
+  } else if (les) {
+    const s = les.steps[progress.lesson.step];
+    questBody.innerHTML = `${note}${leader(les.title.toUpperCase(), pad(progress.lesson.step + 1) + '/' + pad(les.steps.length))}<b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
+      <div class="foot"><button class="tear" id="lessonquit">all lessons</button><button class="tear" id="lessonskip">skip this step</button></div>`;
+    $('lessonquit').addEventListener('click', () => { doneNote = ''; leaveLesson(); });
+    $('lessonskip').addEventListener('click', () => { doneNote = ''; nextStep(); });
   } else if (g) {
     const n = GOALS.indexOf(g);
     questBody.innerHTML = `${note}${leader('STEP', pad(n + 1) + '/' + pad(GOALS.length))}<b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? leader('UNLOCKS', g.unlocks.map(t => FACES[t].model).join(' · ')) : ''}`;
   } else {
-    questEl.hidden = progress.sandbox || progress.closed;
-    questBody.innerHTML = `${note}${leader('TUTORIAL', 'COMPLETE')}<b>Everything is unlocked</b><p>Every device is in the list on the left now. Add, combine and tweak whatever you like. If you hit on something new, a note pops up here.</p><button class="tear" id="questclose">✂ tear off</button>`;
-    $('questclose').addEventListener('click', () => { progress.closed = true; saveProgress(); questEl.hidden = true; });
+    const got = progress.lessons ?? {}, n = Object.keys(got).length;
+    questBody.innerHTML = `${note}${leader('LESSONS', `${n}/${LESSONS.length}`)}<b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another, or just play.' : 'Every device is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p>
+      <ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i>${got[l.id] ? '[x]' : '[ ]'}</i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
+      <button class="tear" id="questclose">✂ tear off</button>`;
+    questBody.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
+    $('questclose').addEventListener('click', () => { progress.menu = 'closed'; saveProgress(); questEl.hidden = true; say('lessons', 'open them again from the top bar', 2200); });
   }
   questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
   foldLabel();
   sense();
 }
+// ---------- lessons ----------
+const goalNow = () => (progress.sandbox ? null : currentGoal(ctx()));
+const menuOpen = () => progress.menu === 'open' || (!progress.menu && !progress.sandbox && !currentGoal(ctx()));
+const lesson = () => LESSONS.find(l => l.id === progress.lesson?.id) ?? null;
+const lessonStep = () => lesson()?.steps[progress.lesson.step] ?? null;
+let memo = null, played = [], passed = 0;       // how things were when the step began · notes since · when it was passed
+const lessonCtx = (rack = snapshotRack(studio)) => ({ studio, rack, m: memo, played });
+studio.addEventListener('press', e => { played.push(e.detail); if (played.length > 200) played.shift(); });
+function beginStep() {
+  const les = lesson();
+  played = []; passed = 0; memo = null;
+  const there = s => s && !s.start && s.checks(lessonCtx()).every(c => c.ok);      // nothing left to do in this step
+  while (there(lessonStep())) progress.lesson.step++;
+  if (!lessonStep()) { finishLesson(); return; }
+  memo = lessonStep().start?.(lessonCtx()) ?? null;
+  saveProgress();
+  renderQuest();
+}
+function startLesson(id) { progress.lesson = { id, step: 0 }; doneNote = ''; questEl.classList.remove('folded'); beginStep(); }
+function nextStep() { progress.lesson.step++; beginStep(); }
+function finishLesson() {
+  const les = lesson();
+  (progress.lessons ??= {})[les.id] = Date.now();
+  doneNote = `✓ ${les.title}: done. ${les.end}`;
+  celebrate();
+  say('lesson done', les.title, 2600);
+  leaveLesson();
+}
+function leaveLesson() { progress.lesson = null; progress.menu = 'open'; saveProgress(); renderQuest(); }
+// devices that arrive during a step join what it compares against
+studio.addEventListener('change', () => { const s = lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) memo = { ...s.start(lessonCtx()), ...memo }; });
+$('lessons').addEventListener('click', () => {
+  const open = !questEl.hidden && !questEl.classList.contains('folded');
+  if (lesson()) questEl.classList.toggle('folded', open);
+  else { progress.menu = open ? 'closed' : 'open'; questEl.classList.remove('folded'); saveProgress(); }
+  renderQuest();
+});
+function senseLesson(list) {
+  const checks = lessonStep().checks(lessonCtx());
+  const html = checks.map(c => `<li class="${c.ok ? 'ok' : 'todo'}">${c.label}</li>`).join('');
+  if (list.innerHTML !== html) list.innerHTML = html;
+  const ok = checks.every(c => c.ok);
+  questEl.classList.toggle('hot', ok);
+  if (!ok) { passed = 0; return; }
+  passed ||= performance.now();
+  if (performance.now() - passed < 900) return;      // long enough to see the last box tick
+  doneNote = `✓ ${lessonStep().title}: done.`;
+  celebrate(1200);
+  nextStep();
+}
 // live part of the card: the checklist with current values, then a hold countdown
 function sense() {
-  const g = news.length ? null : currentGoal(ctx()), list = $('questchecks'), hold = $('questhold');
+  const g = news.length ? null : goalNow(), list = $('questchecks'), hold = $('questhold');
+  if (!news.length && lesson() && list) { senseLesson(list); return; }
   if (!g || !list) return;
   const rack = snapshotRack(studio), ph = g.phenomenon && PHENOMENA.find(p => p.id === g.phenomenon);
   const hit = !!ph && ph.test(rack);
@@ -330,8 +392,8 @@ function sense() {
 }
 setInterval(sense, 150);
 function foldLabel() {
-  const folded = questEl.classList.contains('folded'), g = currentGoal(ctx());
-  $('questfold').textContent = !folded ? '–' : g ? `step ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'tutorial';
+  const folded = questEl.classList.contains('folded'), g = goalNow(), les = lesson();
+  $('questfold').textContent = !folded ? '–' : les ? `lesson ${progress.lesson.step + 1}/${les.steps.length}` : g ? `step ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'lessons';
 }
 $('questfold').addEventListener('click', () => {
   const folded = questEl.classList.toggle('folded');
@@ -344,15 +406,17 @@ function aimAt(g) {
   if (!g?.aim) return null;
   const [kind, type, local, which] = g.aim;
   if (kind === 'power') return $('power');
+  if (kind === 'sel') return document.querySelector(type);
   const order = $('browser').querySelector(`.item[data-type="${type}"]`);
   if (kind === 'order') return order;
   const all = [...studio.inst.values()].filter(i => i.type === type);
   const inst = which === 'first' ? all[0] : all.at(-1);
   if (!inst) return order;     // nothing to turn yet: point at where to order one
+  if (kind === 'dev') return els.get(inst.id);
   return els.get(inst.id)?.querySelector(`hb-knob[param="${inst.id}.${local}"]`) ?? els.get(inst.id);
 }
 function beacon() {
-  const el = progress.sandbox ? null : aimAt(currentGoal(ctx()));
+  const el = aimAt(lessonStep() ?? goalNow());
   if (el === beaconOn) return;
   beaconOn?.classList.remove('beacon');
   el?.classList.add('beacon');
@@ -557,7 +621,7 @@ function bringBack() {
 function forget() { replaced = null; clearKey(); }
 function clearKey() {
   const empty = !studio.inst.size;
-  $('clear').hidden = !progress.sandbox && !!currentGoal(ctx());
+  $('clear').hidden = $('lessons').hidden = !!goalNow();
   $('clear').disabled = empty && !replaced;
   $('clear').textContent = empty && replaced ? 'undo clear' : 'clear rack';
 }
@@ -645,7 +709,8 @@ function discover(ph) {
     const added = opened.length ? ` ${opened.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1')} added to your list.` : '';
     doneNote = step ? `✓ ${step.title}: done.${added}` : `✓ Bonus find: ${firstLine(ph.lore).replace(/\.$/, '')}.${added}`;
     if (step) settle(step);
-  } else news.push({ ph, opened });
+  } else if (lesson()) doneNote = `★ New find: ${ph.name}. ${firstLine(ph.lore)}`;      // don't interrupt a lesson
+  else news.push({ ph, opened });
   caseEl.classList.remove('eureka'); void caseEl.offsetWidth; caseEl.classList.add('eureka');
   renderBrowser();
   renderLog();
@@ -664,7 +729,7 @@ let shelf = unlocked(), lastGoal = null;
 const saveProgress = () => writeProgress(progress);
 // steps (not phenomena) are checked here; a finished goal moves the card on
 setInterval(() => {
-  if (progress.sandbox) return;
+  if (progress.sandbox) { beacon(); return; }
   const g = currentGoal(ctx());
   if (g && !g.phenomenon && g.done(ctx())) {
     progress.steps[g.id] = Date.now();
@@ -698,7 +763,7 @@ $('restart').addEventListener('click', () => {
   if (studio.running) $('power').click();
   for (const k of Object.keys(found)) delete found[k];
   try { localStorage.removeItem(storeKey('homebrew.discoveries')); } catch {}
-  Object.assign(progress, { steps: {}, sandbox: false, closed: false });
+  Object.assign(progress, { steps: {}, sandbox: false, lesson: null, lessons: {}, menu: null });
   saveProgress();
   news.length = 0;
   doneNote = '';
@@ -723,4 +788,5 @@ try {
   } else newMachine();
 } catch { newMachine(); }
 forget();
+if (lesson()) beginStep();
 window.studio = { studio, select, load, DB4, discover };

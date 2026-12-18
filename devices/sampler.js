@@ -5,23 +5,21 @@
 //   tape        the whole region loops, faster when higher, like a tape or an old sampler
 //   once        the region plays one time
 // Notes in by id, like the lead: noteOn(id, hz, at) / noteOff(id, at).
-import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { capture } from '../kit/samples.js';
 import { SCALES } from './melody.js';
-import { CHORDS, chordHz } from './chords.js';
+import { CHORDS } from './chords.js';
+import { Voices } from './voices.js';
 
 export const BARS = { '1/2 bar': 8, '1 bar': 16, '2 bars': 32, '4 bars': 64 };
 export const SIZES = { whole: 1, '1/2': 1 / 2, '1/4': 1 / 4, '1/8': 1 / 8, '1/16': 1 / 16, '1/32': 1 / 32 };
 // new entries in these lists go at the END
 const MODES = ['freeze', 'in time', 'tape', 'once'];
 const TAIL = 0.15;               // s recorded past the end, for crossfading the loop point
-const MAX_VOICES = 12;
 const midiHz = m => 440 * 2 ** ((m - 69) / 12);
 
-export class Sampler extends Device {
+export class Sampler extends Voices {
   static type = 'sampler';
-  static family = 'instrument';
   static params() {
     return [
       { id: 'from', label: 'record from', min: 0, max: 16, step: 1, default: 0, fmt: v => (v ? 'channel ' + v : 'whole mix') },
@@ -46,12 +44,9 @@ export class Sampler extends Device {
     this.lp = this.biquad('lowpass', 12000, 0);
     this.lp.connect(this.lvl);
     this.outs.out = { kind: 'audio', node: this.lvl };
-    this.ins.notes = { kind: 'note', node: this };
-    this.voices = [];
-    this.held = [];              // [{ id, hz }], as on the lead
-    this.state = 'empty';        // empty | waiting | recording | ready
+    this.setup(this.lp);
+    this.state = 'empty';        // empty | recording | ready
     this.watch([p.tone, p.level]);
-    this.unsubs.push(p.hold.on(v => { if (!v) this.letGo(); }));
     if (opts.sample) host.samples.get(opts.sample).then(s => s && this.use(s)).catch(() => {});
   }
   apply() {
@@ -123,48 +118,10 @@ export class Sampler extends Device {
     });
   }
 
-  // ---- notes ----
-  noteOn(id, hz, at = 0) {
-    if (!this.host.running || !this.buf) return false;
-    const t = Math.max(at, this.ac.currentTime + 0.003);
-    // held notes give way to the next one; so does the same key played again
-    for (const v of this.voices) if (!v.end && (v.id === id || (this.p.hold.value && !this.held.some(h => h.id === v.id)))) this.end(v, t);
-    this.held = this.held.filter(h => h.id !== id);
-    this.held.push({ id, hz });
-    const notes = chordHz(this.p.chord.option, hz, this.host.home(), this.p);
-    for (const f of notes) {
-      const g = this.gain(0), a = this.p.attack.value;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(1 / Math.sqrt(notes.length), t + a);
-      g.connect(this.lp);
-      this.voices.push({ id, g, t0: t, next: t, rate: f / midiHz(this.p.root.value), srcs: new Set(), seen: 0 });
-    }
-    this.host.noted?.(this.id, true, t);
-    const live = this.voices.filter(v => !v.end);
-    live.slice(0, Math.max(0, live.length - MAX_VOICES)).forEach(v => this.end(v, t, 0.08));
-    this.tick(this.ac.currentTime, this.ac.currentTime + 0.15);
-    return true;
-  }
-  noteOff(id, at = 0) {
-    this.held = this.held.filter(h => h.id !== id);
-    if (this.p.hold.value) return;
-    for (const v of this.voices) if (v.id === id && !v.end) this.end(v, Math.max(at, this.ac.currentTime));
-  }
-  letGo() { for (const v of this.voices) if (!v.end && !this.held.some(h => h.id === v.id)) this.end(v, this.ac.currentTime); }
-  allNotesOff() {
-    this.held = [];
-    if (this.take) this.cancel();
-    for (const v of this.voices) if (!v.end) this.end(v, this.ac.currentTime, 0.1);
-  }
-  vibrato() {}
-  end(v, t, release = this.p.release.value) {
-    const g = v.g.gain;
-    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
-    g.setTargetAtTime(0, t, release / 4);
-    v.end = t + release * 1.6;
-    for (const s of v.srcs) s.stop(v.end);
-    if (!this.voices.some(x => !x.end)) this.host.noted?.(this.id, false, t);
-  }
+  // ---- notes (see voices.js) ----
+  canPlay() { return !!this.buf; }
+  voice(hz, t) { return { next: t, rate: hz / midiHz(this.p.root.value), srcs: new Set() }; }
+  allNotesOff() { if (this.take) this.cancel(); super.allNotesOff(); }
 
   // ---- slices, scheduled a little ahead by the host's timer ----
   tick(now, until) {
@@ -174,7 +131,7 @@ export class Sampler extends Device {
         v.next += this.slice(v, v.next);
       }
     }
-    this.voices = this.voices.filter(v => { if (!v.end || now < v.end + 0.05) return true; v.g.disconnect(); return false; });
+    super.tick(now);
   }
   // plays one slice at t; returns the time until the next one
   slice(v, t) {
@@ -205,5 +162,4 @@ export class Sampler extends Device {
     v.at = offset / this.body;                             // for the screen
     s.onended = () => { v.srcs.delete(s); g.disconnect(); };
   }
-  dispose() { this.allNotesOff(); const v = this.voices; super.dispose(); v.forEach(x => x.g.disconnect()); }
 }

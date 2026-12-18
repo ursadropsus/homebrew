@@ -8,7 +8,7 @@ import { isMover } from './studio.js';
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NS = 'http://www.w3.org/2000/svg';
-export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + (inst.type === 'env' ? 2 : 0)) % COLORS.length];
+export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + ({ env: 2, follow: 1 }[inst.type] ?? 0)) % COLORS.length];
 
 export function createCables({ studio, els, say, describe, save }) {
   const svg = document.createElementNS(NS, 'svg');

@@ -153,8 +153,11 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
       it back on the keys, pads or a SEQUENCER: freeze / in time / tape / once, with chords. Kept in IndexedDB
 - [x] ENVELOPE (2026-12-18): same cables, set off by notes, drum hits, beats or bars; negative amounts duck
 - [x] ARPEGGIATOR (2026-12-18): sits between the player's keys and a LEAD or SAMPLER; chords from one key, hold
+- [x] POLY SYNTH, PITCH SHIFTER, VOLUME FOLLOWER (2026-12-18)
+- [x] Lessons (`instruments/studio/lessons.js`, 2026-12-18): after the tutorial, six short ones to pick in any order
+      (beat, play, cables, sampling, effects, mixing). They use the rack as it is, lock nothing, resume after a reload
 - [x] Clear rack (after the tutorial): empties the rack, keeps discoveries; Ctrl+Z brings back a cleared or replaced rack
-- [ ] More modulation sources (envelope follower); cables and add/remove in undo
+- [ ] Cables and add/remove in undo
 
 ### 5. Keeping the results
 - [x] Record to WAV (24-bit stereo, `kit/recorder.js`)
@@ -192,11 +195,11 @@ and screw holes underneath, blank plates, modules not quite lining up.
 - Screens sleep when off-screen or idle (one DB-4 already costs ~6.6 ms/frame).
 
 **Categories and gaps** (what exists → what's missing, most useful first):
-- Instruments: drone voices, lead, textures, ✓ drums, ✓ sampler (granular freeze, chords, sound files) → poly pad, plucked/physical, FM/wavetable.
+- Instruments: drone voices, lead, textures, ✓ drums, ✓ sampler (granular freeze, chords, sound files), ✓ poly synth → plucked/physical, FM/wavetable.
 - Players: keyboard, ribbon, ✓ step sequencer, ✓ arpeggiator (with chords) → Euclidean, generative.
-- Modulators: macros, ✓ LFO (with random steps and drift), ✓ envelope → envelope follower, mod sequencer.
+- Modulators: macros, ✓ LFO (with random steps and drift), ✓ envelope, ✓ volume follower → mod sequencer.
 - Effects: filter, ensemble, reverb, echo, shimmer, 7 ZAP FX, ✓ drive, ✓ EQ, ✓ compressor,
-  ✓ synced delay → freeze/granular, pitch shifter.
+  ✓ synced delay, ✓ pitch shifter → freeze/granular.
 - Mixing/mastering: hidden inside DB-4 → mixer (level/pan/sends/mute/solo), send/return
   buses, master (EQ, limiter, loudness), recorder as a device.
 - Utilities: meter, ✓ clock (tempo + swing, starts with the machine) →
@@ -209,7 +212,7 @@ and screw holes underneath, blank plates, modules not quite lining up.
    drag, auto-routing, mixer + master, rack save/load; DB-4 as a rack preset.
 3. ✓ Cables and LFO (on the front panel, done 2026-12-18); envelope too; still to come: back panel — absorbs "Modulation".
 4. ✓ Clock, step sequencer (done 2026-12-18, before phase 3), arpeggiator with chords.
-5. New devices a few at a time. ✓ drums, delay, drive, EQ, compressor, LFO, sampler, envelope, arpeggiator (2026-12-18).
+5. New devices a few at a time. ✓ drums, delay, drive, EQ, compressor, LFO, sampler, envelope, arpeggiator, poly synth, pitch shifter, volume follower (2026-12-18).
 
 ## Earlier ideas still wanted (fold into the phases above)
 1. Modulation (phase 3): shared slow movers (sine/tri/smooth random/ramp, down to minutes per

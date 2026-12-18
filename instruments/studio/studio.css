@@ -173,6 +173,7 @@ body.studio {
 
 /* the beacon: a ring on whatever the objective is about */
 .beacon { outline: 3px solid #ffd23f; outline-offset: 5px; border-radius: 14px; animation: hb-beacon 1.1s ease-in-out infinite alternate; position: relative; z-index: 5; }
+.dev.beacon { position: absolute; outline-offset: 2px; }
 hb-knob.beacon { border-radius: 50% / 40%; }
 @keyframes hb-beacon { from { outline-color: rgba(255, 210, 63, .25); outline-offset: 3px; } to { outline-color: #ffd23f; outline-offset: 8px; } }
 
@@ -354,7 +355,7 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .dev hb-knob.inactive { opacity: .4; }
 
 /* ---------- sampler ---------- */
-.dev[data-type="sampler"] .row { justify-content: space-between; align-items: center; }
+.dev:is([data-type="sampler"], [data-type="poly"]) .row { justify-content: space-between; align-items: center; }
 .dev[data-type="sampler"] hb-screen { min-height: 84px; }
 .dev .key.sample { height: 44px; padding: 0 16px; font-size: 12px; }
 .dev .key.sample .led { background: #7a2b3b; }
@@ -367,6 +368,19 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .pad b { font: 700 13px var(--sans); }
 .pad i { font: 500 9px var(--mono); opacity: .55; }
 .pad.on { background: var(--glow); transform: translateY(2px); box-shadow: 0 1px 0 #1d1b22; }
-.dev:is([data-type="env"], [data-type="arp"]) .row { justify-content: space-between; }
-.dev:is([data-type="env"], [data-type="arp"]) hb-knob .lbl { white-space: nowrap; }
+.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"]) .row { justify-content: space-between; }
+.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"]) hb-knob .lbl { white-space: nowrap; }
 .dev[data-type="arp"] hb-screen { min-height: 60px; }
+.dev[data-type="poly"] .row hb-screen { flex: 1 1 auto; min-width: 240px; height: 56px; margin: 0 8px; }
+
+/* ---------- lessons on the card ---------- */
+.quest .lessons { list-style: none; margin: 10px 0 0; padding: 0; }
+.quest .lessons button { display: grid; grid-template-columns: 30px 1fr; width: 100%; padding: 6px 4px; border: 0; border-top: 1px dashed #cfc9b9; background: none; text-align: left; cursor: pointer; color: #23211d; }
+.quest .lessons button:hover, .quest .lessons button:focus-visible { background: #fff2bf; }
+.quest .lessons i { grid-row: span 2; font: 700 12px/1.45 var(--mono); color: #8a8579; }
+.quest .lessons .got i { color: #1f8a57; }
+.quest .lessons span { font: 700 13px/1.35 var(--sans); }
+.quest .lessons small { font: 500 11px/1.35 var(--mono); color: #6b665b; }
+.quest .foot { display: flex; justify-content: space-between; }
+.quest .foot .tear { margin-left: 0; }
+.quest .body > :first-child { padding-right: 24px; }      /* clear of the fold button */

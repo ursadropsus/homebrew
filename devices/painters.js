@@ -587,3 +587,42 @@ export function arpPainter(p, live) {
     });
   };
 }
+
+// ---------- poly synth: a strip of keys, the sounding ones lit ----------
+export function polyPainter(p, live, home) {
+  return (cx, w, h, u, now, c) => {
+    const dev = live(), n = Math.floor(w / 3), lo = home() * 2 ** (p.oct.value - 0.5), x0 = Math.floor((w - n * 3) / 2);
+    for (let i = 0; i < n; i++) { cx.fillStyle = i % 12 === 6 ? '#4a3f63' : '#2a2438'; cx.fillRect(x0 + i * 3, h - 7, 2, 5); }
+    for (const v of dev?.voices ?? []) {
+      const i = Math.round(12 * Math.log2(v.hz / lo)), a = v.end ? clamp((v.end - dev.ac.currentTime) / 2, 0.1, 0.6) : 1;
+      if (i < 0 || i >= n) continue;
+      cx.globalAlpha = a; cx.fillStyle = '#ffd23f'; cx.fillRect(x0 + i * 3, 3, 2, h - 12);
+      cx.fillStyle = '#ffffff'; cx.fillRect(x0 + i * 3, h - 7, 2, 5); cx.globalAlpha = 1;
+    }
+    if (!dev) pixelText(cx, 'press space', w / 2, 3, 1, c.dim, 'center');
+  };
+}
+
+// ---------- pitch shifter: the sound (middle line) and its copy, one line per octave ----------
+export function pitchPainter(p) {
+  return (cx, w, h, u, now) => {
+    const Y = st => Math.round(h / 2 - st / 24 * (h / 2 - 4)), st = p.shift.value + p.bend.value, t = now / 1000, m = p.mix.value;
+    for (const o of [-24, -12, 0, 12, 24]) { cx.fillStyle = o ? '#2b2440' : '#4a3f6b'; for (let x = 0; x < w; x += 3) cx.fillRect(x, Y(o), 1, 1); }
+    const wave = (y, f, col, a) => { cx.globalAlpha = a; cx.fillStyle = col; for (let x = 0; x < w; x++) cx.fillRect(x, Math.round(y + Math.sin(x * 0.22 * f - t * 3) * 2), 1, 1); cx.globalAlpha = 1; };
+    wave(Y(0), 1, '#8f8aff', 0.25 + 0.75 * (1 - m));
+    wave(Y(st), 2 ** (st / 12), '#ff8a3d', 0.15 + 0.85 * m);
+  };
+}
+
+// ---------- volume follower: the last few seconds of what it hears ----------
+export function followPainter(live) {
+  const past = [];
+  return (cx, w, h, u, now, c) => {
+    const dev = live();
+    past.push(dev ? dev.value : 0);
+    while (past.length > w) past.shift();
+    cx.fillStyle = dev ? c.acc : c.dim;
+    past.forEach((v, i) => { const y = Math.round(v * (h - 5)); cx.fillRect(w - past.length + i, h - 2 - y, 1, y + 1); });
+    if (dev) { cx.fillStyle = '#ffffff'; cx.fillRect(w - 2, h - 2 - Math.round(dev.value * (h - 5)), 2, 2); }
+  };
+}

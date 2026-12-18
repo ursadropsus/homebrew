@@ -12,7 +12,7 @@ import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
 import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter, leadPainter,
-         creaturePainter, ladderPainter, delayPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+         creaturePainter, ladderPainter, delayPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { TRACKS, TRACK_LABELS, STEPS, randomBeat } from './drums.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
@@ -24,6 +24,29 @@ const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? `
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
 // the sockets of anything that moves knobs (cables.js handles the dragging)
 const outs = q => `<div class="outs"><div class="outhead"><span>cable</span><span>moves</span><span>amount</span></div>${Array.from({ length: SLOTS }, (_, i) => `<div class="out"><button class="jack" data-slot="${i}" aria-label="output ${i + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><span class="to"></span>${k(q, `amt${i + 1}`, 's')}</div>`).join('')}</div>`;
+// a row of playable pads, matching the keys A to '
+const PADS = `<div class="pads">${'ASDFGHJKL;\''.split('').map((c, i) => `<button class="pad" data-i="${i}" tabindex="-1"><b></b><i>${c}</i></button>`).join('')}</div>`;
+// wires them up; returns a function that lights the sounding ones (call it while painting)
+function mountPads(el, inst, host, ready) {
+  const { p } = inst, row = el.querySelector('.pads'), pads = [...row.children];
+  const hzOf = i => { const K = keyOf(host.home(), p); return SCALES[p.scale.option] ? K.degreeHz(i) : K.semiHz(i); };
+  const label = () => pads.forEach((b, i) => { b.firstChild.textContent = fmt.note(hzOf(i)).split(' ')[0]; });
+  inst.unsubs.push(p.scale.on(label), p.oct.on(label), host.onKey(label));
+  label();
+  // press, and slide across them
+  let on = null, lit = '';
+  const press = b => { if (b === on) return; if (on) host.lift(inst, 'pad' + on.dataset.i); on = b; if (b) host.press(inst, 'pad' + b.dataset.i, hzOf(+b.dataset.i)); };
+  row.addEventListener('mousedown', e => e.preventDefault());
+  row.addEventListener('pointerdown', e => { const b = e.target.closest('.pad'); if (e.button || !b || !ready()) return; row.setPointerCapture(e.pointerId); press(b); });
+  row.addEventListener('pointermove', e => { if (!on) return; const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.pad'); if (b && row.contains(b)) press(b); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) row.addEventListener(ev, () => press(null));
+  return () => {
+    const held = inst.dev?.held ?? [], now = held.map(h => Math.round(h.hz)).join();
+    if (now === lit) return;
+    lit = now;
+    pads.forEach((b, i) => b.classList.toggle('on', held.some(h => Math.abs(h.hz / hzOf(i) - 1) < 0.01)));
+  };
+}
 const BLIP_COLORS = ['orange', 'blue', 'green', 'yellow'];
 
 export const FACES = {
@@ -299,6 +322,39 @@ export const FACES = {
     },
   },
 
+  poly: {
+    family: 'instrument', label: 'poly synth', size: [24, 13], model: 'POLY SYNTH', icon: 'chord', jp: 'ポリシンセ', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a synth that plays many notes at once: pads and chords',
+    html: q => `<div class="row">${k(q, 'sound', '', 'orange')}${k(q, 'tone', '', 'blue')}${k(q, 'pluck', 's')}${k(q, 'detune', 's')}${k(q, 'attack', 's')}${k(q, 'decay', 's')}${k(q, 'sustain', 's')}${k(q, 'release', 's')}</div>
+      <div class="row">${k(q, 'chord', '', 'green')}${k(q, 'scale', 's', 'dark')}${k(q, 'oct', 's')}${k(q, 'level', 's', 'dark')}<hb-screen px="2"></hb-screen>${key(q, 'hold', 'hold')}</div>
+      ${PADS}`,
+    mount(el, inst, host) {
+      inst.level = trackLevel(() => inst.on() ? inst.meter() : null);
+      const light = mountPads(el, inst, host, () => { if (inst.on()) return true; host.say('press space', 'to start'); return false; });
+      const paint = polyPainter(inst.p, () => (inst.on() ? inst.dev : null), () => host.home());
+      el.querySelector('hb-screen').paint = (...a) => { paint(...a); light(); };
+    },
+  },
+
+  pitch: {
+    family: 'effect', label: 'pitch shifter', size: [12, 8], model: 'PITCH SHIFTER', icon: 'updown', jp: 'ピッチ', deco: 'stripes',
+    theme: () => 'pitch',
+    blurb: 'adds a higher or lower copy of the sound',
+    html: q => `<hb-screen px="2" led="crt"></hb-screen><div class="row">${k(q, 'shift', '', 'orange')}${k(q, 'bend', 's')}${k(q, 'spread', 's')}${k(q, 'mix', 's', 'blue')}</div>`,
+    mount(el, inst) { el.querySelector('hb-screen').paint = pitchPainter(inst.p); },
+  },
+
+  follow: {
+    family: 'mover', label: 'volume follower', size: [14, 12], model: 'VOLUME FOLLOWER', icon: 'ear', jp: 'フォロワー', deco: 'grille',
+    theme: () => 'follow',
+    blurb: 'moves knobs by how loud something is',
+    html: q => `<hb-screen px="2" led="vfd"></hb-screen>
+      <div class="row">${key(q, 'on')}${k(q, 'from', 's', 'dark')}${k(q, 'sens', '', 'orange')}${k(q, 'rise', 's')}${k(q, 'fall', 's')}</div>
+      ${outs(q)}`,
+    mount(el, inst) { el.querySelector('hb-screen').paint = followPainter(() => (inst.on() && inst.p.on.value ? inst.dev : null)); },
+  },
+
   sampler: {
     family: 'instrument', label: 'sampler', size: [24, 16], model: 'SAMPLER', icon: 'sampler', jp: 'サンプラー', deco: 'stripes',
     theme: () => 'sampler',
@@ -308,27 +364,16 @@ export const FACES = {
         ${k(q, 'mode', '', 'orange')}${k(q, 'start', '', 'blue')}${k(q, 'size', 's')}${k(q, 'root', 's')}</div>
       <hb-screen px="2"></hb-screen>
       <div class="row">${k(q, 'chord', '', 'green')}${k(q, 'scale', 's', 'dark')}${k(q, 'oct', 's')}${k(q, 'attack', 's')}${k(q, 'release', 's')}${k(q, 'tone', 's')}${k(q, 'level', 's', 'dark')}${key(q, 'hold', 'hold')}</div>
-      <div class="pads">${'ASDFGHJKL;\''.split('').map((c, i) => `<button class="pad" data-i="${i}" tabindex="-1"><b></b><i>${c}</i></button>`).join('')}</div>`,
+      ${PADS}`,
     mount(el, inst, host) {
-      const { p } = inst, pads = [...el.querySelectorAll('.pad')], btn = el.querySelector('.sample'), file = el.querySelector('input[type=file]');
+      const { p } = inst, btn = el.querySelector('.sample'), file = el.querySelector('input[type=file]');
       inst.level = trackLevel(() => inst.on() ? inst.meter() : null);
-      const hzOf = i => { const K = keyOf(host.home(), p); return SCALES[p.scale.option] ? K.degreeHz(i) : K.semiHz(i); };
-      const label = () => pads.forEach((b, i) => { b.firstChild.textContent = fmt.note(hzOf(i)).split(' ')[0]; });
-      inst.unsubs.push(p.scale.on(label), p.oct.on(label), host.onKey(label));
-      label();
       const ready = () => {
         if (!inst.on()) { host.say('press space', 'to start'); return false; }
         if (!inst.dev.buf) { host.say('press sample first', 'it records what is playing', 2500); return false; }
         return true;
       };
-      // pads: press and slide across them
-      let on = null;
-      const press = b => { if (b === on) return; if (on) host.lift(inst, 'pad' + on.dataset.i); on = b; if (b) host.press(inst, 'pad' + b.dataset.i, hzOf(+b.dataset.i)); };
-      const row = el.querySelector('.pads');
-      row.addEventListener('mousedown', e => e.preventDefault());
-      row.addEventListener('pointerdown', e => { const b = e.target.closest('.pad'); if (e.button || !b || !ready()) return; row.setPointerCapture(e.pointerId); press(b); });
-      row.addEventListener('pointermove', e => { if (!on) return; const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.pad'); if (b && row.contains(b)) press(b); });
-      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) row.addEventListener(ev, () => press(null));
+      const light = mountPads(el, inst, host, ready);
       const report = (r, what) => host.say(...{ ok: [what, 'play it with A to L'], silent: ['nothing recorded', 'that was silent'], stopped: ['stopped', 'nothing recorded'] }[r] ?? ['not recorded', r], 2800);
       btn.addEventListener('click', async () => {
         if (!inst.on()) { host.say('press space', 'start the sound first'); return; }
@@ -345,15 +390,14 @@ export const FACES = {
         try { report(await inst.dev.loadFile(await f.arrayBuffer()), 'loaded'); } catch { host.say("can't read that", 'not a sound file', 2500); }
       });
       const paint = samplePainter(p, SIZES, () => (inst.on() ? inst.dev : null));
-      let lit = '';
+      let taking = null;
       el.querySelector('hb-screen').paint = (...a) => {
         paint(...a);
-        const held = inst.dev?.held ?? [], key = held.map(h => Math.round(h.hz)).join() + btn.classList.contains('rec') + !!inst.dev?.take;
-        if (key === lit) return;
-        lit = key;
-        btn.classList.toggle('rec', !!inst.dev?.take);
-        btn.lastElementChild.textContent = inst.dev?.take ? 'stop' : 'sample';
-        pads.forEach((b, i) => b.classList.toggle('on', held.some(h => Math.abs(h.hz / hzOf(i) - 1) < 0.01)));
+        light();
+        if (taking === !!inst.dev?.take) return;
+        taking = !!inst.dev?.take;
+        btn.classList.toggle('rec', taking);
+        btn.lastElementChild.textContent = taking ? 'stop' : 'sample';
       };
     },
   },
@@ -364,9 +408,9 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
 
 // what the list on the left offers, in this order
 export const GROUPS = [
-  ['sounds', ['blip', 'sprout', 'air', 'melody', 'drums', 'sampler']],
-  ['play and move by itself', ['seq', 'arp', 'lfo', 'env']],
-  ['effects', ['nebula', 'delay', 'puff', 'ensemble', 'drive', 'zap']],
+  ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'drums', 'sampler']],
+  ['play and move by itself', ['seq', 'arp', 'lfo', 'env', 'follow']],
+  ['effects', ['nebula', 'delay', 'puff', 'ensemble', 'drive', 'pitch', 'zap']],
   ['mixing tools', ['eq', 'comp']],
 ];
 export { clamp, ledColor, FX, LIBRARY, LEADS };

@@ -24,15 +24,19 @@ import { Delay, Drive, Eq, Compressor } from '../../devices/effects.js';
 import { Lfo } from '../../devices/lfo.js';
 import { Envelope } from '../../devices/envelope.js';
 import { Arpeggiator } from '../../devices/arp.js';
+import { Follower } from '../../devices/follower.js';
+import { Poly } from '../../devices/poly.js';
+import { PitchShift } from '../../devices/pitch.js';
 import { Sampler } from '../../devices/sampler.js';
 import { sampleStore } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator };
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
+  poly: Poly, pitch: PitchShift, follow: Follower };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
-const PLAYABLE = ['melody', 'sampler'];
+const PLAYABLE = ['melody', 'sampler', 'poly'];
 export const isPlayable = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
@@ -116,7 +120,10 @@ export class Studio extends EventTarget {
 
   // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
   arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTarget(i.id) === inst)?.dev; }
-  press(inst, id, hz) { const arp = this.arpFor(inst); if (arp) arp.press(id, hz); else inst.dev?.noteOn(id, hz); }
+  press(inst, id, hz) {
+    this.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
+    const arp = this.arpFor(inst); if (arp) arp.press(id, hz); else inst.dev?.noteOn(id, hz);
+  }
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
@@ -150,6 +157,9 @@ export class Studio extends EventTarget {
     for (const [p, s] of sums) p.setMod(s.v, s.down, s.up);
     this.moved = [...sums.keys()];
   }
+
+  // a meter to read: 0 = the whole mix, n = the nth mixer row
+  listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
   rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
