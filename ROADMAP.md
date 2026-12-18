@@ -14,7 +14,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] LFO, ENVELOPE and VOLUME FOLLOWER by Institut K: the whole family that moves knobs (2026-12-18, section 14)
 - [x] Easier cables: what fits glows, a tag says where it goes, drop anywhere on a panel, sounds plug into VOLUME FOLLOWER (2026-12-19)
 - [x] VIDEO: SYNC (clips share tempo and bars, whichever part they loop) and DUPLICATE (2026-12-19)
-- [ ] The other 17 modules, maker by maker (DB-4 keeps today's look)
+- [x] DRUMS, LEAD and ARPEGGIATOR by Pokko: the whole toy family (2026-12-19, section 15)
+- [ ] The other 14 modules, maker by maker (DB-4 keeps today's look)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

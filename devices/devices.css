@@ -54,9 +54,9 @@
 
 /* ---------- studio additions ---------- */
 [data-theme="drums"] {
-  --plate: #3b3c44; --glow: #ff8a3d; --ink: #f6f1e7; --muted: #a9a7b3; --rule: rgba(255, 255, 255, .2); --tex: var(--tex-crinkle);
+  --plate: #ff8a78; --glow: #ff8a3d; --tex: var(--tex-gloss);
 }
-[data-theme="drums"] hb-knob .track, [data-theme="delay"] hb-knob .track { stroke: rgba(255, 255, 255, .16); }
+[data-theme="delay"] hb-knob .track { stroke: rgba(255, 255, 255, .16); }
 [data-theme="seq"]   { --plate: #bfd9f2; --glow: #4fb3ff; --tex: var(--tex-gloss), var(--tex-brushed); }
 [data-theme="delay"] {
   --plate: #1f4d50; --glow: #6fe3ff; --ink: #eafcff; --muted: #9cc7c9; --rule: rgba(255, 255, 255, .2); --led-back: #08201f; --led-gap: #031010; --tex: var(--tex-powder);

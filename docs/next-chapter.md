@@ -467,3 +467,25 @@ layout, a few shapes and a short face file.
 |---|---|---|---|---|
 | Everything running | 13.4 / 26.8 | 13.3 / 13.5 | 13.3 / 13.5 | 13.3 / 13.5 |
 | and every knob of the nine turning | 26.6 / 40 | 13.3 / 26.6 | 26.5 / 26.9 | 13.3 / 26.6 |
+
+## 15. Pokko: DRUMS, LEAD, ARPEGGIATOR (built 2026-12-19)
+The toy family. Puffy coloured plastic on a cream tray (coral, sky blue, mint), big round corners, raised cream
+names, a smiling mark and three arcs in the corner. Where the paint is worn, cream plastic shows instead of metal.
+Knobs are eight-petal flowers; knobs with a few named positions are yellow drops that point. Switches are little
+balls on a stick. Same size on the rack as before, so saved racks keep their layout.
+- **DRUMS:** 96 gum keys that light up in their drum's colour. The round pads play a drum by hand and flash with the
+  pattern. The face sleeps until the beat runs; then the kick opens its mouth, the snare makes it blink, the hi-hat
+  moves its eyes. KIT has its names around it.
+- **LEAD:** the touch strip is the biggest thing on it; the note names sit at its foot. SOUND is the big pink knob.
+- **ARPEGGIATOR:** one wide screen with the running notes. ORDER has a little drawing per direction, so the direction
+  pad from section 4 was not needed. Under its socket it says what it plays.
+
+Measured like the others: 22 modules, 9 of them Pokko, 1904×985 at 75 Hz, one run. Milliseconds between frames,
+typical / slowest 5%:
+
+| | Radeon before | Radeon now | RTX before | RTX now |
+|---|---|---|---|---|
+| Playing | 13.3 / 13.5 | 13.3 / 13.5 | 13.3 / 13.5 | 13.3 / 13.9 |
+| All their knobs turning | 13.4 / 26.8 | 13.3 / 13.5 | 13.4 / 26.7 | 13.3 / 13.4 |
+
+While all knobs turn there is a single gap of 120 to 190 ms, with the old panels as well; its cause was not looked into.

@@ -33,6 +33,7 @@ COL = L['colors']
 sys.path.insert(0, str(HERE.parents[2] / 'tools'))
 import lettering
 MAKER = lettering.makers()[L['maker']]
+MAKER['colors'].update(L.get('inks', {}))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -134,7 +135,7 @@ M = {
     'markdark': material('markdark', '#2a2833', 0.5),
     'lamp':  material('lamp', COL.get('glass', '#5a2a12'), 0.12, 0, 1),
 }
-for c in {k['color'] for k in L['knobs']}: M[c] = material(c, COL[c], *L.get('finish', {}).get(c, (0.36, 0, 0.3)))
+for c in {k['color'] for k in L['knobs'] + L.get('toggles', []) if 'color' in k}: M[c] = material(c, COL[c], *L.get('finish', {}).get(c, (0.36, 0, 0.3)))
 
 def printed():
     """what is printed on the front (layout.json, "print") as a picture: how much of each ink is where"""
@@ -161,11 +162,12 @@ def printed():
     img = bpy.data.images.new('print', w, h, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
     img.pixels.foreach_set(out[::-1].ravel()); img.update(); img.pack(); return img
 
-def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None):
+def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None, under=('#a9adb5', 1)):
     """hammered powder paint; bare metal where edges and stray knocks have rubbed it off. inks: the picture from printed().
     Where edges are: by default the shape's own points tell, which needs many of them. For a block with large flat faces give
     block = (width, height, top) and rim = how far in from its edge the paint can be gone, in px. rim alone looks for edges
-    while rendering: right for any shape, but slow."""
+    while rendering: right for any shape, but slow. under: the colour below the paint, and whether it is metal"""
+    below, metal = under
     nt = mat.node_tree; N, K = nt.nodes, nt.links
     b = N['Principled BSDF']
     geo, co = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeTexCoord')
@@ -198,21 +200,21 @@ def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None):
     a, z = [s for s in mix.inputs if s.type == 'RGBA'][:2]
     # printed inks lie on the paint (carried on over the rounded edges), and rub off sooner than it does
     spot = N.new('ShaderNodeMapping'); spot.inputs['Location'].default_value = (.5, .5, 0); spot.inputs['Scale'].default_value = (1 / (W * U), 1 / (H * U), 0)
-    K.new(co.outputs['Object'], spot.inputs['Vector']); a.default_value = linear(paint); z.default_value = linear('#a9adb5')
+    K.new(co.outputs['Object'], spot.inputs['Vector']); a.default_value = linear(paint); z.default_value = linear(below)
     pic = N.new('ShaderNodeTexImage'); pic.image = inks; pic.extension = 'EXTEND'; pic.interpolation = 'Cubic'; K.new(spot.outputs[0], pic.inputs['Vector'])
     each = N.new('ShaderNodeSeparateColor'); K.new(pic.outputs['Color'], each.inputs[0])
     left = math2('SUBTRACT', 1, math2('MULTIPLY', ramp(noise(30, 6), 0.6, 0.66), ramp(noise(4.5), 0.46, 0.6)))
-    under = None
+    inked = None
     for i, ink in enumerate(('deep', 'ink', 'accent')):
         m = N.new('ShaderNodeMix'); m.data_type = 'RGBA'; p, q = [s for s in m.inputs if s.type == 'RGBA'][:2]
-        if under: K.new(under, p)
+        if inked: K.new(inked, p)
         else: p.default_value = linear(paint)
         q.default_value = linear(MAKER['colors'][ink]); K.new(math2('MULTIPLY', each.outputs[i], left), m.inputs[0])
-        under = [s for s in m.outputs if s.type == 'RGBA'][0]
-    if inks: K.new(under, a)
+        inked = [s for s in m.outputs if s.type == 'RGBA'][0]
+    if inks: K.new(inked, a)
     K.new(bare, mix.inputs[0])
     K.new([s for s in mix.outputs if s.type == 'RGBA'][0], b.inputs['Base Color'])
-    K.new(bare, b.inputs['Metallic'])
+    K.new(math2('MULTIPLY', bare, metal), b.inputs['Metallic'])
     bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = lumps; bump.inputs['Distance'].default_value = 0.006
     K.new(math2('SUBTRACT', noise(58, 2), math2('MULTIPLY', bare, 0.8)), bump.inputs['Height'])
     K.new(bump.outputs[0], b.inputs['Normal'])
@@ -234,6 +236,15 @@ def knob(kind, color):
     if style == 'smooth':              # a plain turned cylinder with a fine line
         return (loft(f'foot_{kind}', edge(lambda i: circle(r - i, 96), 0, 2.4, 0.8, 2), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: circle(r * 0.9 - i, 96), 2, h, 2, 5), M[color], 40),
                 box(f'mark_{kind}_{color}', -r * 0.06, r * 0.06, r * 0.28, r * 0.82, h - 1, h + 0.5, M['mark']))
+    if style == 'flower':              # a toy knob: eight soft petals on a white foot, a raised dot that points
+        dot = [(x, y + r * .6) for x, y in circle(r * .13, 32)]
+        return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1.6, 4), M['mark']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.17, 8, 256), 3, h, min(6, h * .4), 7), M[color], 60),
+                loft(f'mark_{kind}_{color}', [(dot, h - 1), (dot, h + .5), ([(x * .6, r * .6 + (y - r * .6) * .6) for x, y in dot], h + 1.2)], M['mark'], 60))
+    if style == 'drop':                # a selector: a drop whose tip points at a name
+        def drop(i): return [(q * math.cos(a), q * math.sin(a)) for a in [math.tau * n / 192 for n in range(192)] for q in [r * .76 - i + r * .4 * math.exp(-((a - math.pi / 2) / .33) ** 2)]]
+        dot = [(x, y + r * .8) for x, y in circle(r * .1, 32)]
+        return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.84 - i, 96), 0, 4, 1.6, 4), M['mark']), loft(f'grip_{kind}_{color}', edge(drop, 3, h, 4.5, 6), M[color], 60),
+                loft(f'mark_{kind}_{color}', [(dot, h - 1), (dot, h + .7)], M['mark'], 30))
     if style == 'pointer':             # a selector: a bar you turn to a name
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.86 - i, 96), 0, 5, 1.6, 4), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: rounded(r * 0.78, r * 2, r * 0.3, i), 4, h, 3, 5), M[color], 40),
                 box(f'mark_{kind}_{color}', -r * 0.07, r * 0.07, r * 0.25, r * 0.94, h - 1, h + 0.6, M['mark']))

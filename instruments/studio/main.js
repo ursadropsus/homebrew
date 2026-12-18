@@ -19,6 +19,7 @@ mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
 const say = (a, b, ms = 1400) => display.show(a, b, null, ms);
 studio.say = say;
+studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
 let selected = null;            // { kind: 'dev' | 'bus', id }

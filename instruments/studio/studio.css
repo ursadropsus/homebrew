@@ -33,7 +33,7 @@ body.studio {
 .browser .item canvas { grid-row: span 2; image-rendering: pixelated; }
 .browser .item b { font: 800 11px var(--mono); letter-spacing: .1em; }
 .browser .item small { font: 500 10px/1.3 var(--sans); opacity: .7; }
-.browser .item:is([data-theme="nebula"], [data-theme="drums"], [data-theme="delay"], [data-theme="video"]) { color: #f3f0ff; }
+.browser .item:is([data-theme="nebula"], [data-theme="delay"], [data-theme="video"]) { color: #f3f0ff; }
 .browser .item[data-theme="video"] { --plate: #283244; }          /* its black glass would vanish on the dark shelf */
 .browser .hint { font: 500 10px/1.5 var(--mono); color: #77748a; margin: 14px 4px; }
 
@@ -82,10 +82,6 @@ body.studio {
 .dev[data-family="voice"] .trio hb-knob { --d: 28px; min-width: 44px; }
 .dev[data-family="voice"]:has(.head [aria-pressed="false"]) hb-knob { opacity: .5; }
 .dev .row:has(> .key) { align-items: center; }
-.dev[data-type="melody"] .body { display: flex; gap: 12px; align-items: center; height: 86px; }
-.dev[data-type="melody"] .body hb-screen { flex: 0 0 120px; height: 100%; }
-.dev[data-type="melody"] hb-ribbon { flex: 1 1 auto; height: 100%; }
-.dev[data-type="melody"] .row hb-knob[size="s"] { --d: 36px; }
 .dev[data-type="nebula"] .row hb-screen { flex: 0 0 170px; height: 120px; }
 .dev[data-type="air"] hb-screen, .dev[data-type="ensemble"] hb-screen { min-height: 40px; }
 .dev:has(> .row > [data-toggle$=".on"][aria-pressed="false"]) hb-knob { opacity: .5; }
@@ -321,8 +317,8 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 /* ---------- drums and sequencer ---------- */
 .dev .stack { display: flex; flex-direction: column; gap: 6px; }
 .dev .stack .key { height: 24px; padding: 0 10px; white-space: nowrap; }
-.dev[data-type="drums"] .row, .dev[data-type="seq"] .row { justify-content: space-between; }
-.dev[data-type="drums"] hb-knob .lbl, .dev[data-type="seq"] hb-knob .lbl { white-space: nowrap; }
+.dev[data-type="seq"] .row { justify-content: space-between; }
+.dev[data-type="seq"] hb-knob .lbl { white-space: nowrap; }
 .dev .plays { margin: 0 0 2px 4px; font: 600 11px var(--sans); letter-spacing: .06em; }
 .dev .plays.lost { color: #b3261e; }
 
@@ -393,9 +389,8 @@ svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
 .pad b { font: 700 13px var(--sans); }
 .pad i { font: 500 9px var(--mono); opacity: .55; }
 .pad.on { background: var(--glow); transform: translateY(2px); box-shadow: 0 1px 0 #1d1b22; }
-.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"], [data-type="freeze"]) .row { justify-content: space-between; }
-.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"], [data-type="freeze"]) hb-knob .lbl { white-space: nowrap; }
-.dev[data-type="arp"] hb-screen { min-height: 60px; }
+.dev:is([data-type="poly"], [data-type="pitch"], [data-type="freeze"]) .row { justify-content: space-between; }
+.dev:is([data-type="poly"], [data-type="pitch"], [data-type="freeze"]) hb-knob .lbl { white-space: nowrap; }
 .dev[data-type="poly"] .row hb-screen { flex: 1 1 auto; min-width: 240px; height: 56px; margin: 0 8px; }
 
 /* ---------- lessons on the card ---------- */

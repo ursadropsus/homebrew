@@ -59,7 +59,7 @@ async function build(L, shapes, box) {
   const C = L.colors, coat = { clearcoat: 0.35, clearcoatRoughness: 0.12 };
   const mats = { metal: std(C.metal, 0.2, 1), satin: std(C.metal, 0.38, 1), black: std('#0b0b0e', 0.3, 0, coat), mark: std('#ffffff', 0.5), markdark: std('#2a2833', 0.5),
     lamp: std(C.glass ?? '#5a2a12', 0.12, 0, { clearcoat: 1, emissive: C.lamp ?? '#000', emissiveIntensity: 0 }) };
-  for (const { color: c } of L.knobs) { const [rough, metal, shine] = L.finish?.[c] ?? [0.36, 0, 1]; mats[c] = std(C[c], rough, metal, shine ? coat : {}); }
+  for (const { color: c } of [...L.knobs, ...L.toggles ?? []]) { if (!c) continue; const [rough, metal, shine] = L.finish?.[c] ?? [0.36, 0, 1]; mats[c] = std(C[c], rough, metal, shine ? coat : {}); }
   const scene = new THREE.Scene(), moving = new THREE.Group(), [w, h] = L.size;
   const setEnv = () => { scene.environment = env; scene.environmentIntensity = 0.85; };
   setEnv();

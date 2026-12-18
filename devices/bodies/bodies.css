@@ -4,6 +4,8 @@
 @font-face { font-family: "vantis label"; src: url(../makers/vantis-label.ttf); font-display: block; }
 @font-face { font-family: "institut label"; src: url(../makers/institut-label.ttf); font-display: block; }
 
+@font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
+
 /* Modules with a body of their own: a picture (.shell), the live parts (.parts), and on top of them the
    labels, the screen and the controls. data-draw on the module says who draws the knobs:
    live (3D), flat (plain CSS knobs: no WebGL), waiting (the 3D is still loading). */
@@ -12,6 +14,7 @@
 .dev.grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
 .dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
 .dev.institut { border-radius: 9px; --ink: #23302f; --muted: #5d6b69; --letters: "institut label", var(--sans); }
+.dev.pokko { border-radius: 36px; --ink: #3a1a2e; --muted: #7a3f55; --letters: "pokko label", var(--sans); }
 .case > .dev.modelled.dragging { transform: none; opacity: .95; }
 .modelled > .shell, .modelled > .parts, .modelled .front, .modelled .front > * { position: absolute; }
 .modelled > .shell, .modelled > .parts { pointer-events: none; user-select: none; max-width: none; }
@@ -77,8 +80,8 @@
 .institut .scale { transform: translate(-50%, -50%); font-size: 8px; }
 .institut .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
 .institut .option.picked { opacity: 1; color: #c22a38; }
-.institut .lever { border: 0; padding: 0; background: none; cursor: pointer; }
-.institut .lever i { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); font: 10px/1 var(--letters); color: var(--ink); text-transform: uppercase; }
+.modelled .lever { border: 0; padding: 0; background: none; cursor: pointer; }
+.modelled .lever i { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); font: 10px/1 var(--letters); color: var(--ink); text-transform: uppercase; }
 .dev.modelled[data-draw="flat"] .lever::after { content: ""; position: absolute; left: 10px; top: 22px; width: 10px; height: 20px; border-radius: 5px; background: linear-gradient(90deg, #f3f4f6, #7d8087); }
 .dev.modelled[data-draw="flat"] .lever[aria-pressed="true"]::after { top: 2px; }
 .modelled .lever:focus-visible { outline: 2px dashed #c22a38; outline-offset: 1px; border-radius: 6px; }
@@ -93,6 +96,37 @@
 .dev.institut hb-screen.paper { border-radius: 0; background: #f3ecd9; box-shadow: inset 9px 0 8px -6px rgba(0, 0, 0, .35), inset -9px 0 8px -6px rgba(0, 0, 0, .35); }
 .powered .dev.institut hb-screen.paper, .dev.institut hb-screen.paper { filter: none; animation: none; } .institut hb-screen.paper::after { display: none; }        /* paper doesn't glow */
 .institut hb-screen[title] { cursor: grab; touch-action: none; } .institut hb-screen[title]:active { cursor: grabbing; }
+
+/* Pokko: dark print on candy colours, gum keys that light up from inside */
+.dev.pokko hb-knob .tick { stroke: var(--ink); opacity: .5; } .dev.pokko hb-knob .track { stroke: rgba(58, 26, 46, .16); }
+.dev.pokko hb-knob .fill { stroke: #fff4e4; stroke-width: 5; } .dev.pokko hb-knob .glow { display: none; }
+.dev.pokko hb-knob .val { background: var(--ink); color: #fff4e4; }
+.hw .rack .dev.pokko hb-knob .lbl, .dev.pokko .ports i { color: var(--ink); }
+.pokko .number { color: var(--ink); opacity: .75; font-size: 9px; }
+.pokko .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .6; white-space: nowrap; pointer-events: none; }
+.pokko .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pokko .option.picked { opacity: 1; color: #fffaf0; background: var(--ink); border-radius: 7px; padding: 2px 4px; }
+.dev.pokko hb-screen { border-radius: 14px; --led-back: #2a1424; --led-gap: #1a0b16; } .dev.pokko hb-screen::after { border-radius: 14px; }
+/* LEAD's screen is smaller than its window, so words stay clear of the corners; the window around it is as dark as the screen */
+.hw .rack .dev.pokko[data-type="melody"] hb-screen { border-radius: 10px; box-shadow: 0 0 0 6px #1a0b16; } .pokko[data-type="melody"] hb-screen::after { display: none; }
+.dev.pokko hb-ribbon { margin: 0; height: auto; border-radius: 20px; background: none; box-shadow: none; } .pokko hb-ribbon::after { display: none; }
+.pokko hb-ribbon .marks line { stroke: #6b4560; stroke-width: 2; stroke-linecap: round; } .pokko hb-ribbon .marks line.major { stroke: #ff8fb0; stroke-width: 3; }
+.pokko hb-ribbon .marks text { font: 10px/1 var(--letters); fill: #d9b9cd; paint-order: stroke; stroke: #3b2735; stroke-width: 6px; } .pokko hb-ribbon .marks text.major { fill: #fff4e4; }
+.pokko hb-ribbon .puck { background: radial-gradient(circle at 36% 30%, #fff, #ffd23f 38%, #f0a020); box-shadow: 0 3px 8px rgba(0, 0, 0, .5), 0 0 18px #ffd23f; }
+.pokko .pill { border: 0; padding: 0; border-radius: 13px; background: none; color: var(--ink); font: 10px/1 var(--letters); text-transform: uppercase; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.pokko .pill:hover { background: rgba(255, 255, 255, .3); } .pokko .pill:active { background: rgba(58, 26, 46, .25); }
+.pokko .plays { margin: 0; font: 10px/12px var(--letters); letter-spacing: 0; color: var(--ink); text-align: center; text-transform: uppercase; } .pokko .plays.lost { color: #a3123c; }
+.dev.pokko hb-grid { gap: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.dev.pokko hb-grid button { position: relative; height: auto; background: none; box-shadow: none; filter: none; border-radius: 8px; }
+.dev.pokko hb-grid .name { padding-left: 32px; font: 10px/1 var(--letters); letter-spacing: 0; color: #f3d9e6; }
+.pokko hb-grid .name::after { content: ""; position: absolute; left: 3px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px var(--row); transform: translate(var(--pad)); opacity: 0; }
+.pokko hb-grid .name:hover::after { opacity: .25; } .pokko hb-grid .name:active::after { opacity: .7; }
+.pokko hb-grid .cell::before { content: ""; position: absolute; inset: 2.5px; border-radius: 7px; transform: translate(var(--key)); }
+.pokko hb-grid .cell:hover::before { background: rgba(255, 255, 255, .14); }
+.pokko hb-grid .cell.now::before { background: rgba(255, 255, 255, .2); }
+.pokko hb-grid .cell[aria-pressed="true"]::before { background: radial-gradient(circle at 50% 42%, #ffffffb0, transparent 62%), var(--row); box-shadow: 0 0 9px color-mix(in srgb, var(--row), transparent 45%), inset 0 -2px 3px rgba(0, 0, 0, .22), inset 0 1px 1px rgba(255, 255, 255, .7); }
+.pokko hb-grid .cell.now[aria-pressed="true"]::before { background: #fff; box-shadow: 0 0 16px 3px var(--row); }
+.pokko :is(.pill, .cell, hb-screen):focus-visible { outline: 2px dashed #fff; outline-offset: -1px; }
 
 /* sockets */
 .dev.modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
