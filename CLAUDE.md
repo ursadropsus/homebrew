@@ -100,6 +100,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   TAP (`devices/tap.js`, the button is on DRUMS): taps → tempo and where the "one" is. With a VIDEO playing the clip learns it
   (`tapped`) and the rack's clock moves to the clip (`studio.align`), never the other way round. `align` only counts steps up.
   The face shows the clip without a device (before the first start); clips are stored and cleaned up like samples (`opts.sample`).
+- `scenes/` the place behind the rack: `scenes.js` (`SCENES` list, page side, choice and level in `homebrew.studio.scene`),
+  `stage-worker.js` (draws the layers, stars, flames and sparks in its own thread, 30 fps), `campfire/` (`make.py` = Blender layers,
+  `place.json` = where the fire is and how bright each picture is, `sound.js`). Pure atmosphere: the sound goes straight to the speakers,
+  never into recordings, and a scene is not part of the rack doc or undo. Each layer has three pictures: moonlight, and the fire on the
+  left and on the right; mixing those makes the light dance. `studio.backdrop.cost()` in the console measures a frame.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
 - `lab/` test benches for kit components.

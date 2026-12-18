@@ -1,0 +1,93 @@
+// The place the rack stands in: a picture behind everything and its sound. Pure atmosphere: the sound goes straight to
+// the speakers, so it is never in a recording, a SAMPLER or the meters, and neither is part of the rack or its undo.
+// A scene = an entry here + a folder with its pictures (make.py), place.json and sound.js. The drawing is in stage-worker.js.
+import { define, fmt } from '../kit/params.js';
+import { campfire } from './campfire/sound.js';
+
+export const SCENES = [
+  { id: 'none', name: 'none' },
+  { id: 'campfire', name: 'campfire', folder: 'campfire/', sound: campfire },
+];
+export const LEVEL = 'scene.level';
+
+// { host: the studio, scroller: what scrolls, key: where to remember the choice }
+export function createBackdrop({ host, scroller, key }) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key)) ?? {}; } catch {}
+  const level = define({ id: LEVEL, label: 'scene sound', mod: false, min: 0, max: 1, default: 0.55, fmt: fmt.pct });
+  if (saved.level != null) level.set(saved.level, 'restore');
+  let scene = SCENES.find(s => s.id === saved.scene) ?? SCENES[1], worker = null, canvas = null, glow = null, out = null, sound = null;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const remember = () => { try { localStorage.setItem(key, JSON.stringify({ scene: scene.id, level: level.base })); } catch {} };
+
+  // ---------- picture ----------
+  function hide() {
+    worker?.terminate(); canvas?.remove(); glow?.remove();
+    worker = canvas = glow = null;
+    document.body.classList.remove('in-scene');
+  }
+  function show() {
+    hide();
+    if (!scene.folder) return;
+    canvas = Object.assign(document.createElement('canvas'), { className: 'backdrop' });
+    glow = Object.assign(document.createElement('div'), { className: 'sceneglow' });
+    for (const el of [canvas, glow]) el.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas); document.body.append(glow);
+    const mine = canvas, light = glow;
+    try {
+      worker = new Worker(new URL('stage-worker.js', import.meta.url), { type: 'module' });
+      worker.onerror = e => { console.warn('no scene:', e.message); if (canvas === mine) hide(); };
+      worker.onmessage = ({ data: m }) => {
+        if (canvas !== mine) return;
+        if (m.error) { console.warn('no scene:', m.error); hide(); }                  // the plain dark room
+        if (m.ready) { mine.classList.add('on'); light.classList.add('on'); document.body.classList.add('in-scene'); }
+        if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
+        if (m.cost) api.measured?.(m);
+      };
+      const off = canvas.transferControlToOffscreen();
+      worker.postMessage({ canvas: off, size: area(), still: calm.matches, base: new URL(scene.folder, import.meta.url).href }, [off]);
+      scrolled();
+    } catch (err) { console.warn('no scene:', err.message); hide(); }
+  }
+  const area = () => [innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio));
+  // a tall rack can be scrolled a long way: the place moves less and less, and never runs out of picture
+  const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400) });
+  scroller.addEventListener('scroll', scrolled, { passive: true });
+  addEventListener('resize', () => worker?.postMessage({ resize: area() }));
+  let moved = 0;
+  addEventListener('pointermove', e => {
+    if (!worker || e.timeStamp - moved < 60) return;
+    moved = e.timeStamp;
+    worker.postMessage({ mouse: [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1] });
+  }, { passive: true });
+  calm.addEventListener('change', show);
+
+  // ---------- sound: on while the rack is on ----------
+  const loud = () => (host.running && scene.sound ? level.value ** 2 * 1.3 : 0);
+  function listen() {
+    if (!host.ac) return;
+    if (!out) { out = host.ac.createGain(); out.gain.value = 0; out.connect(host.ac.destination); }
+    if (host.running && scene.sound && !sound) {
+      const g = host.ac.createGain(); g.connect(out);
+      sound = { scene, g, ...scene.sound(host.ac, g, v => worker?.postMessage({ pop: v })) };
+    }
+    out.gain.setTargetAtTime(loud(), host.ac.currentTime, host.running ? 0.6 : 0.12);
+  }
+  function quiet() {
+    const s = sound; sound = null;
+    if (!s) return;
+    s.g.gain.setTargetAtTime(0, host.ac.currentTime, 0.2);
+    setTimeout(() => { s.dispose(); s.g.disconnect(); }, 1500);
+  }
+  level.on(() => { if (out) out.gain.setTargetAtTime(loud(), host.ac.currentTime, 0.05); remember(); });
+
+  const api = {
+    get scene() { return scene; },
+    set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
+    next() { api.set(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length].id); return scene; },
+    power: listen,                                                                     // after the rack is started or stopped
+    cost: (n = 60) => new Promise(ok => { api.measured = ok; worker.postMessage({ time: n }); }),
+  };
+  show();
+  return api;
+}

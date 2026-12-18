@@ -19,6 +19,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] REVERB and DRONE by Sundvakt, with DELAY the whole family; DRONE in four colours of paint (2026-12-19, section 17)
 - [x] The last 10 modules: Rattle & Son, Casa Lumen, Depot 44 and the rest of Vantis Orbital. Every module in the studio now has a body (2026-12-19, section 18)
 - [x] DRUMS: TAP the beat along with a VIDEO; the 16 steps then last four taps and start on the "one" (2026-12-19)
+- [x] Scenes behind the rack instead of black, with their own sound: campfire under the stars (2026-12-19). The rails stay; devices may cover the scene, it only sets the mood
+- [ ] More scenes: a balcony over a city at night (traffic, lights out of focus), a beach at sunset (lapping waves)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

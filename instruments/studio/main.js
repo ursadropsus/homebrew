@@ -12,9 +12,11 @@ import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js
 import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { LESSONS } from './lessons.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
+import { createBackdrop, LEVEL } from '../../scenes/scenes.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
+const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), key: storeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
 mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
 const say = (a, b, ms = 1400) => display.show(a, b, null, ms);
@@ -547,6 +549,7 @@ async function setPower(on) {
   document.body.classList.toggle('powered', on);
   $('power').setAttribute('aria-pressed', on);
   $('power').children[1].textContent = on ? 'stop' : 'start';
+  backdrop.power();
 }
 $('power').addEventListener('click', () => setPower(!studio.running));
 display.face = () => ({ awake: studio.running, happy: studio.running && [...studio.inst.values()].some(i => i.dev?.held?.length), ouch: false });
@@ -568,7 +571,7 @@ function keyHz(code, lead) {
   return i >= 0 ? K.degreeHz(s.length + i) : null;
 }
 // one undo for everything: knobs, cables, adding, removing and moving devices, whole racks
-const history = createHistory({ take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => save() });
+const history = createHistory({ exclude: [LEVEL], take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => save() });
 const edited = () => { if (!loading) history.touch(); };
 // what an undo step was about
 function kindOf([a, b]) {
@@ -627,7 +630,7 @@ addEventListener('drop', e => {
 });
 
 // ---------- saves ----------
-for (const knob of document.querySelectorAll('.bar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));
+for (const knob of document.querySelectorAll('.bar hb-knob, .scenebar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));
 const CURRENT = storeKey('homebrew.studio.current');
 let loading = false;
 function save() { if (!loading) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
@@ -703,6 +706,11 @@ function showCables(on) {
 }
 showCables(localStorage.getItem(CABLES) !== '1');
 $('cables').addEventListener('click', () => showCables(document.body.classList.contains('no-cables')));
+
+// ---------- the place behind the rack ----------
+function showScene() { $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder); }
+$('scene').addEventListener('click', () => { const s = backdrop.next(); showScene(); say('scene', s.name); });
+showScene();
 
 // ---------- discoveries ----------
 let found = null, fresh = null;
@@ -816,4 +824,4 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 preloadBodies();
-window.studio = { studio, select, load, DB4, discover };
+window.studio = { studio, backdrop, select, load, DB4, discover };
