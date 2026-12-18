@@ -1,5 +1,5 @@
 import { storeKey } from './progress.js';
-import { isSource, isMover } from './studio.js';
+import { isSource, isEffect, isMover } from './studio.js';
 import { TRACKS } from '../../devices/drums.js';
 // Phenomena: things the machine can notice you doing. Each is a pure check over the rack
 // (params + routing), never a judgement of taste. A phenomenon is discovered when its check
@@ -81,7 +81,7 @@ export const PHENOMENA = [
     near: r => best(r.nebulas.filter(n => n.fed).map(n => mean([upTo(n.shimmer, 0.85), upTo(n.decay, 12), upTo(n.wet, 0.5)]))) },
   { id: 'daisy-chain', name: 'Effect chain', jp: 'エフェクト連鎖', tag: 'FX>FX>FX', color: '#ff8fc7', hold: 3,
     lore: 'Three effects in a row, each one changing what the next one hears.',
-    hint: 'put three effects on the same channel',
+    hint: 'plug three effects into each other, one after another',
     test: r => r.chains.some(c => c.length >= 3),
     near: r => upTo(best(r.chains.map(c => c.length)), 3) },
   { id: 'overgrown', name: 'Three textures', jp: '三つの層', tag: '3 LAYERS', color: '#7fdc2f', hold: 4,
@@ -115,13 +115,23 @@ export const PHENOMENA = [
     lore: 'Every drum hit pushes a sound down for a moment, so the beat breathes through it.',
     hint: 'set an ENVELOPE to KICK, plug it into a mixer LEVEL knob and turn the amount left',
     test: r => r.ducking },
+  { id: 'split', name: 'Two paths', jp: '分岐', tag: 'SPLIT', color: '#6fe3ff', hold: 3,
+    lore: 'One sound going two ways at once, so you can treat each copy differently and mix them.',
+    hint: 'hold Shift while you drop an OUT cable: the sound keeps its old cable too',
+    test: r => r.split },
+  { id: 'frozen', name: 'Frozen moment', jp: '氷結', tag: 'FROZEN', color: '#9fe8ff', hold: 4,
+    lore: 'A fraction of a second, held for as long as you like.',
+    hint: 'run a sound through a FREEZE and press its FREEZE button',
+    test: r => r.frozen },
 ];
 
 // what the detectors look at: a plain snapshot of the rack
 export function snapshotRack(studio) {
-  const insts = [...studio.inst.values()], ch = id => studio.channelOf(id);
-  const audible = id => { const c = ch(id); return !!c && !c.p.mute.value; };
-  const fedFx = id => { const c = ch(id); return studio.spaceFx.includes(id) || studio.masterFx.includes(id) || (!!c && c.sources.some(s => studio.inst.get(s))); };
+  const insts = [...studio.inst.values()], fed = id => studio.upstream(id).some(a => isSource(studio.inst.get(a).type));
+  const audible = id => studio.rowsOf(id).some(c => !c.p.mute.value);
+  const fedFx = id => !!studio.busOf(id) || fed(id);
+  // how many effects in a row lead up to (and include) this one
+  const depth = id => (isEffect(studio.inst.get(id).type) ? 1 + Math.max(0, ...studio.insOf(id).map(depth)) : 0);
   const voices = insts.filter(i => i.type === 'blip' && i.p.on.value && audible(i.id) && i.p.level.value > 0.05)
     .map(i => ({ hz: i.p.pitch.value, level: i.p.level.value }));
   const sequenced = new Set(insts.filter(i => i.p.on?.value && (i.type === 'seq' || (i.type === 'arp' && i.dev?.keys.size))).map(i => studio.seqTarget(i.id)?.id));
@@ -145,7 +155,9 @@ export function snapshotRack(studio) {
     sprouts: insts.filter(i => i.type === 'sprout').map(i => ({ on: !!i.p.on.value && audible(i.id) })),
     puffs: insts.filter(i => i.type === 'puff').map(i => ({ res: i.p.res.value, depth: i.p.depth.value, fed: fedFx(i.id) })),
     nebulas: insts.filter(i => i.type === 'nebula').map(i => ({ shimmer: i.p.shimmer.value, decay: i.p.decay.value, wet: i.p.reverb.value, fed: fedFx(i.id) })),
-    chains: [...studio.channels.map(c => c.fx), studio.spaceFx, studio.masterFx],
+    chains: [...insts.filter(i => isEffect(i.type) && !studio.busOf(i.id) && fed(i.id)).map(i => ({ length: depth(i.id) })), studio.spaceFx, studio.masterFx],
+    split: insts.some(i => isSource(i.type) && sourceOn(i) && studio.outsOf(i.id).length > 1),
+    frozen: insts.some(i => i.type === 'freeze' && i.p.hold.value && fedFx(i.id)),
     channels: studio.channels.map(c => ({ mute: !!c.p.mute.value })),
   };
 }

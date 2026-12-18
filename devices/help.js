@@ -16,6 +16,8 @@ export const HELP = {
   poly: { sound: 'Which sound it plays', tone: 'Darker to brighter', pluck: 'Each note starts bright and closes down', detune: 'Two slightly different tunings per note: wider and richer', attack: 'How slowly each note fades in',
     decay: 'How long it takes to settle after the start', sustain: 'How loud a note stays while you hold it', release: 'How long each note rings after you let go', chord: 'What each key plays',
     scale: 'Which notes the keys give you', oct: 'Higher or lower by whole octaves', level: loud },
+  freeze: { every: 'Grabs a new moment by itself, in time with the beat', size: 'How long each repeated slice is: short buzzes, long is smooth', wander: 'Left stays on one instant, right roams over the last second and a half',
+    shift: 'Plays the frozen sound higher or lower', tone: 'Darker to brighter', fade: 'How slowly the freeze comes and goes', dry: 'How much of the live sound you still hear while frozen', level: 'How loud the frozen sound is' },
   pitch: { shift: 'How far the copy is moved, in semitones (12 = one octave)', bend: 'Slides the copy by up to one semitone: good for a cable', spread: 'Splits the copy left and right, slightly out of tune', mix: 'Left is only the original, right only the copy' },
   follow: { from: 'Listen to the whole mix, or one mixer channel', sens: 'Turn up for quiet sounds', rise: 'How quickly it reacts when things get louder', fall: 'How slowly it lets go when things get quieter',
     ...Object.fromEntries([1, 2, 3, 4].map(i => [`amt${i}`, `How far output ${i} pushes its knob: right pushes it up, left pulls it down`])) },

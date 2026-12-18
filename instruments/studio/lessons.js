@@ -1,4 +1,5 @@
 import { TRACKS } from '../../devices/drums.js';
+import { isSource } from './studio.js';
 
 // Short lessons to pick after the tutorial, in any order. They work on whatever is on the rack and
 // never lock anything. Each step: { title, text, aim, start?(c) → memo, checks(c) → [{ label, ok }] };
@@ -82,9 +83,9 @@ export const LESSONS = [
         checks: c => { const ok = all(c, 'sampler').some(i => i.p.chord.base > 0); return [{ label: 'CHORD is not "one note"', ok }, { label: 'play it', ok: ok && heard(c, 'sampler') >= 1 }]; } },
     ] },
   { id: 'fx', title: 'Bend the sound', blurb: 'delay, pitch shifting and distortion',
-    end: 'Order matters: distortion before an echo is not the same as after it. Effects run left to right in the mixer.',
+    end: 'Order matters: distortion before an echo is not the same as after it. Drag their cables to try another order.',
     steps: [
-      { ...add('delay', 'DELAY', 'Add a delay', 'Echoes in time with the tempo.'), text: 'Echoes in time with the tempo. Click a sound on the rack first, so the effect lands on its channel. Then click DELAY in the list.' },
+      { ...add('delay', 'DELAY', 'Add a delay', 'Echoes in time with the tempo.'), text: 'Echoes in time with the tempo. Click a sound on the rack first, so the effect plugs in after it. Then click DELAY in the list.' },
       { title: 'Build up echoes', aim: ['knob', 'delay', 'repeats', 'last'], text: 'REPEATS sets how long the echoes keep coming. It works best on something short, like drums or plucked notes.',
         checks: c => { const v = Math.max(0, ...all(c, 'delay').map(i => i.p.repeats.base)); return [running(c), { label: `REPEATS above 70% (now ${pct(v)})`, ok: v > 0.7 }]; } },
       add('pitch', 'PITCH SHIFTER', 'Add a pitch shifter', 'It adds a copy of the sound at another pitch.'),
@@ -94,10 +95,30 @@ export const LESSONS = [
       { title: 'Fold it', aim: ['knob', 'drive', 'shape', 'last'], text: 'Switch TYPE to "fold" and push DRIVE up. Folding bends the wave back on itself, which turns metallic.',
         checks: c => [{ label: 'TYPE is "fold"', ok: all(c, 'drive').some(i => i.p.shape.option === 'fold') }, { label: 'DRIVE above 50%', ok: all(c, 'drive').some(i => i.p.drive.base > 0.5) }] },
     ] },
+  { id: 'patch', title: 'Plug things together', blurb: 'audio cables, splits and shared effects',
+    end: 'Point at a device to see its cable to the mixer. Ctrl+Z undoes any cable, so try things.',
+    steps: [
+      { title: 'Two sounds', aim: ['order', 'melody'], text: 'You need two sounds to plug in. A DRONE and a LEAD will do. Each one gets its own mixer row.',
+        checks: c => { const n = [...c.studio.inst.values()].filter(i => isSource(i.type)).length; return [{ label: `sounds on the rack: ${Math.min(n, 2)} of 2`, ok: n >= 2 }]; } },
+      add('delay', 'DELAY', 'Add a delay', 'It plugs in after the sound you have selected. The cable between them shows it.'),
+      { title: 'Plug in a cable', aim: ['sel', '.dev[data-family="voice"] [data-port="out"], .dev[data-family="instrument"] [data-port="out"]'],
+        text: 'Every sound has an OUT socket at the top left. Drag from the OUT of a different sound and drop it on the DELAY.',
+        start: c => all(c, 'delay').flatMap(i => c.studio.insOf(i.id).map(a => a + i.id)),
+        checks: c => [{ label: 'a new cable into the DELAY', ok: all(c, 'delay').some(i => c.studio.insOf(i.id).some(a => !c.m.includes(a + i.id))) }] },
+      { title: 'Unplug it', aim: ['sel', '.dev[data-type="delay"] [data-port="in"]'], text: 'Both sounds echo now, and share a row. Drag a cable off the DELAY\'s IN socket and drop it on nothing. That sound gets its own row back.',
+        start: c => all(c, 'delay').reduce((n, i) => n + c.studio.insOf(i.id).length, 0),
+        checks: c => [{ label: 'one cable fewer in the DELAY', ok: all(c, 'delay').reduce((n, i) => n + c.studio.insOf(i.id).length, 0) < c.m }] },
+      { title: 'Send it two ways', aim: ['sel', '.dev[data-family="voice"] [data-port="out"], .dev[data-family="instrument"] [data-port="out"]'],
+        text: 'Hold Shift while you drop an OUT cable and the old cable stays too. Plug a sound into the DELAY and a mixer row: clean on one, echoes on the other.',
+        checks: c => [{ label: 'one sound with two cables', ok: [...c.studio.inst.values()].some(i => isSource(i.type) && c.studio.outsOf(i.id).length > 1) }] },
+      add('freeze', 'FREEZE', 'Add a freeze', 'FREEZE holds a moment of sound.'),
+      { title: 'Hold a moment', aim: ['sel', '.dev[data-type="freeze"] [data-toggle$=".hold"]'], text: 'While something plays through it, press FREEZE. That instant becomes a pad. Turn PITCH to −12 for a deep one.',
+        checks: c => [running(c), { label: 'something is plugged into it', ok: all(c, 'freeze').some(i => c.studio.busOf(i.id) || c.studio.upstream(i.id).some(a => isSource(c.studio.inst.get(a).type))) }, { label: 'FREEZE is on', ok: all(c, 'freeze').some(i => i.p.hold.value) }] },
+    ] },
   { id: 'mix', title: 'Mix it', blurb: 'balance, space and a finished sound',
     end: 'Turn it down and listen again. If you can still hear every part, the balance is good.',
     steps: [
-      { title: 'Three channels', aim: ['order', 'sprout'], text: 'Every sound gets a row in the mixer on the right (DRONEs share one). Have at least three rows.',
+      { title: 'Three channels', aim: ['order', 'sprout'], text: 'Every sound gets its own row in the mixer on the right. Have at least three rows.',
         checks: c => [{ label: `mixer rows: ${Math.min(c.studio.channels.length, 3)} of 3`, ok: c.studio.channels.length >= 3 }] },
       { title: 'Balance', aim: ['sel', '.console'], text: 'LEVEL is the first knob in each row. Pick the sound that matters most and turn another one down.',
         start: c => Object.fromEntries(c.studio.channels.map(h => [h.id, h.p.level.base])),

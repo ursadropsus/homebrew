@@ -28,9 +28,9 @@ export class Poly extends Voices {
       { id: 'decay', label: 'decay', min: 0.05, max: 8, curve: 'log', default: 1.2, fmt: fmt.sec },
       { id: 'sustain', label: 'sustain', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
       { id: 'release', label: 'release', min: 0.03, max: 8, curve: 'log', default: 1.4, fmt: fmt.sec },
-      { id: 'chord', label: 'chord', options: Object.keys(CHORDS), default: 0 },
+      { id: 'chord', label: 'chord', options: Object.keys(CHORDS), mod: true, default: 0 },
       { id: 'scale', label: 'scale', options: Object.keys(SCALES), default: 4 },
-      { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
+      { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
       { id: 'hold', label: 'hold', options: ['off', 'on'], default: 0 },
     ];

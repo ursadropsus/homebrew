@@ -626,3 +626,28 @@ export function followPainter(live) {
     if (dev) { cx.fillStyle = '#ffffff'; cx.fillRect(w - 2, h - 2 - Math.round(dev.value * (h - 5)), 2, 2); }
   };
 }
+
+// ---------- freeze: the sound running by; frozen, it stands still and ice grows on it ----------
+export function freezePainter(p, level, live) {
+  const past = [];
+  let held = null, n = -1;
+  return (cx, w, h, u, now) => {
+    const on = p.hold.value && live(), mid = Math.floor(h / 2);
+    past.push(level());
+    while (past.length > w) past.shift();
+    if (!on) held = null;
+    else if (!held || n !== live().n) { held = [...past]; n = live().n; }
+    (held ?? past).forEach((v, i, a) => {
+      const x = w - a.length + i, y = Math.round(v * (mid - 3)) + (held && v > 0.02 ? Math.round(hash(i, n) * 3) : 0);
+      cx.fillStyle = held ? (hash(i, 3) < 0.25 ? '#ffffff' : '#9fe8ff') : '#3f6f9a';
+      cx.fillRect(x, mid - y, 1, y * 2 + 1);
+    });
+    if (!held) return;
+    for (let i = 0; i < 9; i++) {
+      cx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(now / 700 + i * 2)); cx.fillStyle = '#ffffff';
+      const x = Math.floor(hash(i, n + 1) * (w - 4)) + 2, y = Math.floor(hash(i, n + 2) * (h - 4)) + 2;
+      cx.fillRect(x - 1, y, 3, 1); cx.fillRect(x, y - 1, 1, 3);
+    }
+    cx.globalAlpha = 1;
+  };
+}

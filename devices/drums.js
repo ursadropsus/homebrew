@@ -39,7 +39,7 @@ export class Drums extends Device {
     return [
       { id: 'on', label: 'drums', options: ['off', 'on'], default: 1 },
       { id: 'kit', label: 'kit', options: Object.keys(KITS), default: 0 },
-      { id: 'tune', label: 'pitch', min: -12, max: 12, step: 1, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v + ' st' },
+      { id: 'tune', label: 'pitch', min: -12, max: 12, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v + ' st' },
       { id: 'decay', label: 'length', min: 0.3, max: 2.5, curve: 'log', default: 1, fmt: v => Math.round(v * 100) + '%' },
       { id: 'tone', label: 'brightness', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.6, fmt: fmt.pct },

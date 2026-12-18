@@ -39,7 +39,7 @@ export class Melody extends Device {
         detail() { return `${this.option} · ${LEADS[this.option][1]}`; } },
       { id: 'colour', label: 'colour', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'scale', label: 'scale', options: Object.keys(SCALES), default: 1 },
-      { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, bipolar: true, default: 0,
+      { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, mod: true, bipolar: true, default: 0,
         fmt: v => (v > 0 ? '+' : '') + v },
       { id: 'glide', label: 'glide', min: 0, max: 1, default: 0.08, fmt: fmt.sec },
       { id: 'attack', label: 'attack', min: 0.003, max: 3, curve: 'log', default: 0.04, fmt: fmt.sec },

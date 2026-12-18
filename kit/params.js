@@ -40,18 +40,21 @@ export class Param {
   get value() { return this._e ?? this._v; }
   get base() { return this._v; }
   // can a cable move this knob? Not ones with steps or choices, or marked mod: false.
-  get canMod() { return !this.step && this.mod !== false; }
+  // (mod: true lets one through that can: it jumps from step to step)
+  get canMod() { return this.mod ?? !this.step; }
+  moved() { const v = this.fromNorm(this.norm + this.offset); return this.step ? this.snap(v) : v; }
+  snap(v) { return this.min + Math.round((v - this.min) / this.step) * this.step; }
   // movement added by cables, in knob travel (0..1); down, up = the furthest it can go each way
   setMod(offset, down = 0, up = 0) {
     const span = down + up;
     Object.assign(this, { span, down, up });
     this.offset = offset;
-    const e = span ? this.fromNorm(this.norm + offset) : undefined;
+    const e = span ? this.moved() : undefined;
     if (e === this._e) return;
     this._e = e;
     this.subs.forEach(fn => fn(this.value, this, 'mod'));
   }
-  get option() { return this.options?.[this._v]; }
+  get option() { return this.options?.[this.value]; }
   get steps() { return this.step ? Math.round((this.max - this.min) / this.step) + 1 : 0; }
   get norm() { return this.toNorm(this._v); }
 
@@ -67,11 +70,11 @@ export class Param {
 
   set(v, source) {
     v = clamp(v, this.min, this.max);
-    if (this.step) v = this.min + Math.round((v - this.min) / this.step) * this.step;
+    if (this.step) v = this.snap(v);
     if (v === this._v) return;
     this._v = v;
-    if (this.span) this._e = this.fromNorm(this.norm + this.offset);
-    this.subs.forEach(fn => fn(v, this, source));
+    if (this.span) this._e = this.moved();
+    this.subs.forEach(fn => fn(this.value, this, source));
     bus.dispatchEvent(new CustomEvent('change', { detail: this }));
   }
   setNorm(n, source) { this.set(this.fromNorm(n), source); }

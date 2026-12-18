@@ -24,7 +24,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX.
-  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
@@ -33,7 +33,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `textures.js` (layer textures), `leads.js` (lead patches), `fx.js` (effects).
   Params have `base` (where the knob is set) and `value` (base + movement from LFO cables). Devices read `value`;
   anything that saves or shows the setting reads `base`. Movement reaches `p.on` with source 'mod'; params that are
-  costly to change get `mod: false`. Stepped params can't be modulated.
+  costly to change get `mod: false`. Stepped params can't be modulated unless they say `mod: true` (they jump between steps).
   New entries go at the END of a map: params store the option index, so inserting
   mid-list would change what users' saved slots load.
 - `instruments/<name>/` real instruments: `params.js` (the RACK of devices + CABLES, macros),
@@ -65,7 +65,12 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
   Bases to extend: `Player` (sequencer.js: timed notes on a target), `Mover` (lfo.js: value + four cable outputs)
   and `Voices` (voices.js: several notes at once, chords, hold).
-  Cables (`cables.js`): a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
+  Audio routing: `studio.wires` = [from device, to effect or row]. Change it with `plug/unplug/toBus/remove`; `changed()`
+  then runs `tidy()` (a row for every loose end, no empty rows) and rewires only what differs. Bus effects are plain lists.
+  Docs without `wires` are the older format (`modern()` converts them).
+  Undo (`kit/history.js`) covers the whole rack doc; `studio.apply(doc)` changes only what differs. Fire `change` or
+  `links` after structural edits so they're recorded. Several `changed()` in one action: wrap in `batch()`.
+  Cables (`cables.js`) draws and handles audio, note and knob cables; a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.

@@ -26,6 +26,7 @@ export const ICONS = sprites({
   sliders: ['.k..k..k.', '.k..k.ggg', 'rrr.k..k.', '.k..k..k.', '.k.yyy.k.', '.k..k..k.', '.k..k..k.'],
   press: ['kkkkkkkkk', '...kk....', '..kkkk...', '...kk....', 'yyyyyyyyy', '...kk....', '..kkkk...', 'kkkkkkkkk'],
   chord: ['kkkkkkkkk', 'kwkwkwkwk', 'kwkwkwkwk', 'kwwwwwwwk', 'kywrwbwwk', 'kywrwbwwk', 'kkkkkkkkk'],
+  snow: ['....b....', '.b..b..b.', '..b.b.b..', '...bbb...', 'bbbbwbbbb', '...bbb...', '..b.b.b..', '.b..b..b.', '....b....'],
   updown: ['..o......', '.ooo.....', 'ooooo....', '..o...b..', '..o...b..', '....bbbbb', '.....bbb.', '......b..'],
   ear: ['..kkkk...', '.k....k..', '.k.kk.k.g', '....k.k.g', '...kk.k.g', '...k.k...', '...k.....', '...kk....'],
   envelope: ['...y.....', '..yyy....', '..y.yy...', '.yy..yyyy', '.y......y', 'yy......y', 'y.......y', 'y.......y'],

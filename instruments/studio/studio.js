@@ -2,10 +2,13 @@
 // No DOM. Params are declared as soon as a device is added (its panel needs them);
 // audio nodes are built on the first start, and for later additions straight away.
 //
-//  routing (automatic, Reason-style):
-//    channel: sources → fx … → strip ─┬→ master
-//                                     └ send → space bus → space fx … → master
+//  routing: audio cables (`wires`) from a sound or effect to an effect or a mixer row.
+//    sounds and effects ─ cables → row ─┬→ master
+//                                       └ send → space bus → space fx … → master
 //    master (PIP-OUT): volume → send → master fx … → return → tilt → comp → speakers
+//  Whatever isn't plugged into an effect gets a mixer row of its own; a row nothing feeds goes
+//  away (tidy()). A device may feed several places, and an effect or row may take several cables.
+//  Effects on the two busses are plain lists, outside the cables.
 import { define, undefine, getParam } from '../../kit/params.js';
 import { declare, fullId, Graph, RACK_FORMAT } from '../../kit/device.js';
 import { createRecorder } from '../../kit/recorder.js';
@@ -26,6 +29,7 @@ import { Envelope } from '../../devices/envelope.js';
 import { Arpeggiator } from '../../devices/arp.js';
 import { Follower } from '../../devices/follower.js';
 import { Poly } from '../../devices/poly.js';
+import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
 import { Sampler } from '../../devices/sampler.js';
 import { sampleStore } from '../../kit/samples.js';
@@ -33,13 +37,14 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly'];
 export const isPlayable = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
+export const isEffect = type => TYPES[type].family === 'effect';
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
 const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
 const DEFAULT_OPTS = {
@@ -55,7 +60,8 @@ export class Studio extends EventTarget {
     this.ac = null;
     this.running = false;
     this.inst = new Map();      // id → { id, type, prefix, n, opts, p, dev, x, y }
-    this.channels = [];         // [{ id, sources: [ids], fx: [ids], p, dev }]
+    this.channels = [];         // mixer rows: [{ id: 'ch1', p, dev }], by number
+    this.wires = [];            // audio cables: [from device id, to effect or row id]
     this.spaceFx = [];          // ids on the space (send) bus
     this.masterFx = [];         // ids in the master insert
     this.counts = {};
@@ -112,6 +118,7 @@ export class Studio extends EventTarget {
   }
   // which device a sequencer plays: the one it was added to, else the first that takes notes
   seqTarget(id) {
+    if (this.inst.get(id)?.opts.target === 'none') return null;      // unplugged by hand
     const want = this.inst.get(this.inst.get(id)?.opts.target);
     return want && isPlayable(want.type) ? want : [...this.inst.values()].find(i => isPlayable(i.type)) ?? null;
   }
@@ -135,6 +142,13 @@ export class Studio extends EventTarget {
     if (!inst) return;
     inst.opts.links = Object.assign([null, null, null, null], inst.opts.links, { [slot]: param });
     this.dispatchEvent(new Event('links'));
+  }
+  // a SEQUENCER's or ARPEGGIATOR's notes: which device they play (null = none)
+  aim(id, target) {
+    const inst = this.inst.get(id);
+    inst.dev?.drop();
+    inst.opts.target = target ?? 'none';
+    this.changed();
   }
   // add up what every LFO and ENVELOPE does to every linked knob
   modulate() {
@@ -186,7 +200,8 @@ export class Studio extends EventTarget {
 
   // ---------- devices ----------
   nextN(type) { return (this.counts[type] = (this.counts[type] || 0) + 1); }
-  // add a device. where: { channel } puts an effect on that channel; { bus: 'space' | 'master' }
+  // add a device. where: { after: id } plugs an effect in right behind that device;
+  // { bus: 'space' | 'master' }; nothing: on its own
   add(type, { id, n, opts, params, where, x, y } = {}) {
     const cls = TYPES[type];
     n ??= this.nextN(type);
@@ -197,49 +212,37 @@ export class Studio extends EventTarget {
     const inst = { id, type, prefix: id, n, opts, p: declare(cls, id, opts), dev: null, x, y, unsubs: [] };
     if (params) for (const [k, v] of Object.entries(params)) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
-    if (isSource(type)) {
-      // new voices join a voice bank (a channel of DRONEs, up to four) so one filter covers them
-      const bank = type === 'blip' && !where && this.channels.find(c => c.sources.length < 4 && c.sources.every(s => this.inst.get(s)?.type === 'blip'));
-      const ch = (where?.channel && this.channels.find(c => c.id === where.channel)) || bank;
-      if (ch) ch.sources.push(id);
-      else this.addChannel([id]);
-    } else if (['player', 'mover'].includes(cls.family)) { /* makes no sound: not on any channel */ }
-    else if (where?.bus === 'space') this.spaceFx.push(id);
-    else if (where?.bus === 'master') this.masterFx.push(id);
-    else {
-      const ch = this.channels.find(c => c.id === where?.channel) ?? this.channels.at(-1);
-      if (ch) ch.fx.push(id); else this.masterFx.push(id);
+    if (where?.bus) this.busFx(where.bus).push(id);
+    else if (where?.after && this.inst.has(where.after)) {
+      this.wires = [...this.wires.map(([a, b]) => [a === where.after ? id : a, b]), [where.after, id]];
     }
     if (this.ac) this.build(inst);
-    this.rewire();
     this.changed();
     return inst;
   }
-  addChannel(sources, { id, params } = {}) {
-    id ??= `ch${this.nextN('ch')}`;
-    const ch = { id, sources, fx: [], p: declare(Channel, id), dev: null };
+  addChannel(id, params) {
+    if (!id) { let n = 1; while (this.channels.some(c => c.id === `ch${n}`)) n++; id = `ch${n}`; }
+    const ch = { id, p: declare(Channel, id), dev: null };
     if (params) for (const [k, v] of Object.entries(params)) ch.p[k]?.set(v, 'restore');
     this.channels.push(ch);
+    this.channels.sort((a, b) => a.id.slice(2) - b.id.slice(2));
     if (this.ac) ch.dev = this.make(Channel, ch);
     return ch;
   }
+  // an effect taken out leaves its neighbours connected
   remove(id) {
     const inst = this.inst.get(id);
     if (!inst) return;
+    this.detach(id);
     this.inst.delete(id);
-    for (const list of [this.spaceFx, this.masterFx, ...this.channels.flatMap(c => [c.sources, c.fx])]) {
-      const i = list.indexOf(id);
-      if (i >= 0) list.splice(i, 1);
-    }
-    // a channel with no sources left goes too, with its effects
-    for (const ch of this.channels.filter(c => !c.sources.length)) {
-      this.channels.splice(this.channels.indexOf(ch), 1);
-      ch.fx.forEach(f => this.remove(f));
-      this.retire(ch);
-    }
-    this.rewire();
     this.retire(inst);
     this.changed();
+  }
+  // out of the signal path: whatever fed it now feeds what it fed
+  detach(id) {
+    const ins = this.insOf(id), outs = this.outsOf(id);
+    this.wires = [...this.wires.filter(w => !w.includes(id)), ...ins.flatMap(a => outs.map(b => [a, b]))];
+    for (const bus of ['space', 'master']) { const l = this.busFx(bus), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); }
   }
   // unplug first (cables fade out), then free the nodes and the params
   retire(obj) {
@@ -252,18 +255,86 @@ export class Studio extends EventTarget {
     const ids = new Set(Object.values(obj.p).map(p => p.id));
     for (const i of this.inst.values()) if (i.opts.links?.some(l => ids.has(l))) i.opts.links = i.opts.links.map(l => (ids.has(l) ? null : l));
   }
-  // move an effect to another place: { channel, index } or { bus, index }
-  moveFx(id, where) {
-    for (const list of [this.spaceFx, this.masterFx, ...this.channels.map(c => c.fx)]) {
-      const i = list.indexOf(id);
-      if (i >= 0) list.splice(i, 1);
+
+  // ---------- audio cables ----------
+  isAudio(id) { const i = this.inst.get(id); return !!i && (isSource(i.type) || isEffect(i.type)); }
+  busFx(bus) { return bus === 'space' ? this.spaceFx : this.masterFx; }
+  busOf(id) { return this.spaceFx.includes(id) ? 'space' : this.masterFx.includes(id) ? 'master' : null; }
+  insOf(id) { return this.wires.filter(w => w[1] === id).map(w => w[0]); }
+  outsOf(id) { return this.wires.filter(w => w[0] === id).map(w => w[1]); }
+  // everything that feeds this effect or row, in signal order
+  upstream(id, seen = new Set()) {
+    for (const a of this.insOf(id)) if (!seen.has(a)) { this.upstream(a, seen); seen.add(a); }
+    return [...seen];
+  }
+  // the mixer rows a device ends up in
+  rowsOf(id) { const r = this.outsOf(id).flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
+  channelOf(id) { return this.rowsOf(id)[0]; }
+  // where a new effect for this device goes: behind the effects that are only for it
+  endOf(id) {
+    for (;;) {
+      const o = this.outsOf(id);
+      if (o.length !== 1 || !this.inst.has(o[0]) || this.insOf(o[0]).length !== 1) return id;
+      id = o[0];
     }
-    const list = where.bus === 'space' ? this.spaceFx : where.bus === 'master' ? this.masterFx : this.channels.find(c => c.id === where.channel).fx;
-    list.splice(where.index ?? list.length, 0, id);
-    this.rewire();
+  }
+  // '' if this cable fits, else why not. to: an effect, or a mixer row
+  whyNot(from, to) {
+    if (!this.isAudio(from)) return 'it makes no sound';
+    if (this.channels.some(c => c.id === to)) return '';
+    const b = this.inst.get(to);
+    if (!b || !isEffect(b.type)) return 'it has no audio input';
+    if (this.busOf(to)) return this.busOf(to) === 'space' ? 'it is on the reverb bus: use the row\'s reverb knob' : 'it is on the master';
+    if (from === to || this.upstream(from).includes(to)) return 'that would make a loop';
+    return '';
+  }
+  // plug one device into another. add: keep its other cables; only: replace just the cable to there
+  plug(from, to, { add = false, only = null } = {}) {
+    if (this.whyNot(from, to)) return false;
+    this.offBus(from);
+    const was = this.outsOf(from), row = was.length === 1 && this.channels.find(c => c.id === was[0]);
+    // an effect nothing was plugged into takes over the sound's mixer row, with its settings
+    if (!add && row && this.insOf(row.id).length === 1 && this.inst.has(to) && !this.insOf(to).length)
+      this.wires = this.wires.map(([a, b]) => [a, a === to && this.insOf(b).length === 1 && !this.inst.has(b) ? row.id : b]);
+    this.wires = [...this.wires.filter(([a, b]) => !(a === from && (b === to || (only ? b === only : !add)))), [from, to]];
+    this.changed();
+    return true;
+  }
+  // pull out one cable, or all of them: back to a mixer row of its own. false: it already was
+  unplug(from, to = null) {
+    const bus = this.offBus(from), outs = this.outsOf(from);
+    const own = outs.find(b => !this.inst.has(b) && this.insOf(b).length === 1);
+    if (!bus && !to && outs.length === 1 && own) return false;
+    this.wires = this.wires.filter(([a, b]) => a !== from || (to ? b !== to : b === own));
+    this.changed();
+    return true;
+  }
+  // put an effect on the reverb bus or the master
+  toBus(id, bus) {
+    this.detach(id);
+    this.busFx(bus).push(id);
+    this.wetOnly(id, bus === 'space');
     this.changed();
   }
-  channelOf(id) { return this.channels.find(c => c.sources.includes(id) || c.fx.includes(id)); }
+  offBus(id) {
+    if (!this.busOf(id)) return false;
+    this.detach(id);
+    this.wetOnly(id, false);
+    return true;
+  }
+  wetOnly(id, on) {
+    const i = this.inst.get(id);
+    if (i.type !== 'nebula' || !!i.opts.wetOnly === on) return;
+    i.opts.wetOnly = on;
+    if (i.dev) { i.dev.wetOnly = on; i.dev.apply(); }
+  }
+  // every sound and effect leads somewhere, and every row has something in it
+  tidy() {
+    const seen = new Set(), real = id => this.inst.has(id) || this.channels.some(c => c.id === id);
+    this.wires = this.wires.filter(([a, b]) => real(a) && real(b) && !this.busOf(a) && !seen.has(a + '>' + b) && seen.add(a + '>' + b));
+    for (const ch of this.channels.filter(c => !this.insOf(c.id).length)) { this.channels.splice(this.channels.indexOf(ch), 1); this.retire(ch); }
+    for (const id of this.inst.keys()) if (this.isAudio(id) && !this.busOf(id) && !this.outsOf(id).length) this.wires.push([id, this.addChannel().id]);
+  }
 
   // ---------- audio ----------
   make(cls, obj) {
@@ -275,7 +346,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
@@ -315,37 +386,38 @@ export class Studio extends EventTarget {
       out.push([prev[0], prev[1], to, inName]);
     };
     const M = this.master.dev, S = this.space.dev;
-    for (const ch of this.channels) {
-      if (!ch.dev) continue;
-      const fx = ch.fx.map(D).filter(Boolean), head = fx[0] ?? ch.dev;
-      for (const s of ch.sources) if (D(s)) out.push([D(s), 'out', head, 'in']);
-      for (let i = 0; i < fx.length; i++) out.push([fx[i], 'out', fx[i + 1] ?? ch.dev, 'in']);
-      out.push([ch.dev, 'out', M, 'in']);
-      out.push([ch.dev, 'send', S, 'in']);
-    }
+    for (const ch of this.channels) if (ch.dev) out.push([ch.dev, 'out', M, 'in'], [ch.dev, 'send', S, 'in']);
+    for (const [a, b] of this.wires) { const to = D(b) ?? this.channels.find(c => c.id === b)?.dev; if (D(a) && to) out.push([D(a), 'out', to, 'in']); }
     chain([S, 'out'], this.spaceFx, M);
     if (this.masterFx.some(D)) chain([M, 'send'], this.masterFx, M, 'return');
     return out;
   }
   rewire() {
     if (!this.graph) return;
-    const key = c => `${c[0].id}.${c[1]}>${c[2].id}.${c[3]}`;
-    const want = new Map(this.wanted().map(c => [key(c), c]));
+    const want = this.wanted(), same = (c, w) => c.from === w[0] && c.outName === w[1] && c.to === w[2] && c.inName === w[3];
     for (const c of [...this.graph.cables]) {
-      const k = `${c.from.id}.${c.outName}>${c.to.id}.${c.inName}`;
-      if (!want.has(k)) this.graph.disconnect(c); else want.delete(k);
+      const i = want.findIndex(w => same(c, w));
+      if (i < 0) this.graph.disconnect(c); else want.splice(i, 1);
     }
-    for (const [a, o, b, i] of want.values()) this.graph.connect(a, o, b, i);
+    for (const w of want) this.graph.connect(...w);
   }
 
   // ---------- saves (rack doc v2) ----------
-  changed() { this.dispatchEvent(new Event('change')); }
+  // after any change to the rack. Inside batch(), only once, at the end
+  changed() {
+    if (this.quiet) return;
+    this.tidy();
+    this.rewire();
+    this.dispatchEvent(new Event('change'));
+  }
+  batch(fn) { this.quiet = true; try { fn(); } finally { this.quiet = false; } this.changed(); }
   doc() {
     const vals = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.base]));
     return {
       format: RACK_FORMAT, version: 2, instrument: 'studio',
       devices: [...this.inst.values()].map(i => ({ id: i.id, type: i.type, prefix: i.prefix, n: i.n, opts: plain(i.opts), params: vals(i.p), x: i.x, y: i.y })),
-      channels: this.channels.map(c => ({ id: c.id, sources: [...c.sources], fx: [...c.fx], params: vals(c.p) })),
+      channels: this.channels.map(c => ({ id: c.id, params: vals(c.p) })),
+      wires: this.wires.map(w => [...w]),
       spaceFx: [...this.spaceFx], masterFx: [...this.masterFx],   // copies: a doc must survive clearing the rack
       master: vals(this.master.p),
       panel: { key: this.keyHz.base, tempo: this.tempo.base, swing: this.swing.base },
@@ -357,27 +429,69 @@ export class Studio extends EventTarget {
     return { devices: [], channels: [], master: start(this.master.p), panel: { key: this.keyHz.default } };
   }
   clear() {
-    for (const id of [...this.inst.keys()]) this.remove(id);
+    this.batch(() => {
+      const gone = [...this.inst.values()];
+      this.inst.clear();
+      this.wires = []; this.spaceFx = []; this.masterFx = [];
+      gone.forEach(i => this.retire(i));
+    });
     this.counts = {};
   }
-  load(doc) {
-    this.clear();
-    const chans = new Map(), placed = new Set();
-    for (const c of doc.channels || []) chans.set(c.id, this.addChannel([], { id: c.id, params: c.params }));
-    for (const [id, c] of chans) {
-      const src = doc.channels.find(x => x.id === id);
-      for (const s of src.sources) { const d = doc.devices.find(x => x.id === s); if (d) { this.add(d.type, { ...d, where: { channel: id } }); placed.add(s); } }
-      for (const f of src.fx) { const d = doc.devices.find(x => x.id === f); if (d) { this.add(d.type, { ...d, where: { channel: id } }); placed.add(f); } }
-    }
-    for (const [bus, ids] of [['space', doc.spaceFx || []], ['master', doc.masterFx || []]])
-      for (const f of ids) { const d = doc.devices.find(x => x.id === f); if (d) { this.add(d.type, { ...d, where: { bus } }); placed.add(f); } }
-    for (const d of doc.devices) if (!placed.has(d.id)) this.add(d.type, d);
-    for (const [k, v] of Object.entries(doc.master || {})) this.master.p[k]?.set(v, 'restore');
-    if (doc.panel?.key) this.keyHz.set(doc.panel.key, 'restore');
-    for (const k of ['tempo', 'swing']) this[k].set(doc.panel?.[k] ?? this[k].default, 'restore');
-    for (const c of doc.channels || []) { const n = +c.id.slice(2); if (n > (this.counts.ch || 0)) this.counts.ch = n; }
-    this.changed();
+  load(doc) { this.clear(); this.apply(doc); }
+  // become this rack, touching only what differs (so undo doesn't interrupt the sound)
+  apply(doc) {
+    doc = modern(doc);
+    this.batch(() => {
+      const want = new Set(doc.devices.map(d => d.id)), rows = new Map(doc.channels.map(c => [c.id, c]));
+      for (const i of [...this.inst.values()]) if (!want.has(i.id)) { this.inst.delete(i.id); this.retire(i); }
+      for (const c of this.channels.filter(c => !rows.has(c.id))) { this.channels.splice(this.channels.indexOf(c), 1); this.retire(c); }
+      const put = (p, vals = {}) => { for (const [k, q] of Object.entries(p)) if (k in vals) q.set(vals[k], 'restore'); };
+      for (const c of rows.values()) { const have = this.channels.find(x => x.id === c.id); if (have) put(have.p, c.params); else this.addChannel(c.id, c.params); }
+      for (const d of doc.devices) {
+        const i = this.inst.get(d.id);
+        if (!i) { this.add(d.type, plain(d)); continue; }
+        put(i.p, d.params);
+        Object.assign(i, { x: d.x, y: d.y });
+        const sample = i.opts.sample;
+        for (const k of Object.keys(i.opts)) if (k !== 'shape' && !(k in (d.opts ?? {}))) delete i.opts[k];
+        Object.assign(i.opts, plain(d.opts ?? {}));
+        if (i.opts.sample !== sample) i.dev?.recall();
+      }
+      // links last: removing a device clears the cables that went to it
+      for (const d of doc.devices) if (d.opts?.links) this.inst.get(d.id).opts.links = [...d.opts.links];
+      const order = doc.devices.map(d => this.inst.get(d.id));
+      this.inst.clear();
+      order.forEach(i => this.inst.set(i.id, i));
+      this.wires = doc.wires.map(w => [...w]);
+      this.spaceFx = [...doc.spaceFx ?? []].filter(id => this.inst.has(id));
+      this.masterFx = [...doc.masterFx ?? []].filter(id => this.inst.has(id));
+      for (const i of order) if (i.dev && i.type === 'nebula') { i.dev.wetOnly = !!i.opts.wetOnly; i.dev.apply(); }
+      put(this.master.p, doc.master);
+      if (doc.panel?.key) this.keyHz.set(doc.panel.key, 'restore');
+      for (const k of ['tempo', 'swing']) this[k].set(doc.panel?.[k] ?? this[k].default, 'restore');
+    });
+    this.dispatchEvent(new Event('links'));
   }
+}
+
+// racks saved before audio cables: each channel listed its sources and effects. Same routing, but
+// sounds that only shared a row get a row each (same settings, so it sounds the same)
+function modern(doc) {
+  if (doc.wires) return doc;
+  const channels = [], wires = [], known = new Set(doc.devices.map(d => d.id));
+  const used = new Set((doc.channels ?? []).map(c => c.id)), linked = id => doc.devices.some(d => d.opts?.links?.some(l => l?.startsWith(id + '.')));
+  const free = () => { let n = 1; while (used.has(`ch${n}`)) n++; used.add(`ch${n}`); return `ch${n}`; };
+  for (const c of doc.channels ?? []) {
+    const src = c.sources.filter(s => known.has(s)), fx = c.fx.filter(f => known.has(f));
+    channels.push({ id: c.id, params: c.params });
+    if (!fx.length && !linked(c.id)) {
+      src.forEach((s, i) => { const id = i ? free() : c.id; if (i) channels.push({ id, params: c.params }); wires.push([s, id]); });
+      continue;
+    }
+    for (const s of src) wires.push([s, fx[0] ?? c.id]);
+    fx.forEach((f, i) => wires.push([f, fx[i + 1] ?? c.id]));
+  }
+  return { ...doc, channels, wires };
 }
 
 const plain = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'shape' ? undefined : v)));

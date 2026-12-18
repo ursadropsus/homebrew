@@ -14,10 +14,10 @@ export class Arpeggiator extends Player {
   static params() {
     return [
       { id: 'on', label: 'arpeggiator', options: ['off', 'on'], default: 1 },
-      { id: 'rate', label: 'speed', options: Object.keys(ARP_RATES), default: 1, detail() { return `${this.option} notes`; } },
-      { id: 'order', label: 'order', options: ORDERS, default: 0 },
-      { id: 'chord', label: 'chord', options: Object.keys(CHORDS), default: 3 },
-      { id: 'octaves', label: 'octaves', min: 1, max: 4, step: 1, default: 2, fmt: v => v + ' oct' },
+      { id: 'rate', label: 'speed', options: Object.keys(ARP_RATES), mod: true, default: 1, detail() { return `${this.option} notes`; } },
+      { id: 'order', label: 'order', options: ORDERS, mod: true, default: 0 },
+      { id: 'chord', label: 'chord', options: Object.keys(CHORDS), mod: true, default: 3 },
+      { id: 'octaves', label: 'octaves', min: 1, max: 4, step: 1, mod: true, default: 2, fmt: v => v + ' oct' },
       { id: 'gate', label: 'note length', min: 0.05, max: 1, default: 0.6, fmt: fmt.pct },
       { id: 'chance', label: 'chance', min: 0, max: 1, default: 1, fmt: fmt.pct },
       { id: 'hold', label: 'hold', options: ['off', 'on'], default: 0 },

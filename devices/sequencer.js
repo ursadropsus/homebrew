@@ -61,10 +61,10 @@ export class Sequencer extends Player {
   static params() {
     return [
       { id: 'on', label: 'sequencer', options: ['off', 'on'], default: 1 },
-      { id: 'rate', label: 'step size', options: Object.keys(RATES), default: 1, detail() { return `${this.option} notes`; } },
-      { id: 'length', label: 'steps', min: 2, max: SEQ_STEPS, step: 1, default: SEQ_STEPS, fmt: v => v + ' steps' },
+      { id: 'rate', label: 'step size', options: Object.keys(RATES), mod: true, default: 1, detail() { return `${this.option} notes`; } },
+      { id: 'length', label: 'steps', min: 2, max: SEQ_STEPS, step: 1, mod: true, default: SEQ_STEPS, fmt: v => v + ' steps' },
       { id: 'gate', label: 'note length', min: 0.05, max: 1, default: 0.6, fmt: v => (v > 0.98 ? 'tied' : fmt.pct(v)) },
-      { id: 'order', label: 'order', options: ORDERS, default: 0 },
+      { id: 'order', label: 'order', options: ORDERS, mod: true, default: 0 },
       { id: 'chance', label: 'chance', min: 0, max: 1, default: 1, fmt: fmt.pct },
       ...TUNE.map((d, i) => ({ id: `s${i + 1}`, label: `step ${i + 1}`, min: REST, max: SEQ_ROWS - 1, step: 1, default: d, fmt: v => (v < 0 ? 'rest' : `note ${v + 1}`) })),
     ];

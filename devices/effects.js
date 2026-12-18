@@ -19,7 +19,7 @@ export class Delay extends Device {
   static family = 'effect';
   static params() {
     return [
-      { id: 'time', label: 'echo time', options: Object.keys(DIVISIONS), default: 2 },
+      { id: 'time', label: 'echo time', options: Object.keys(DIVISIONS), mod: true, default: 2 },
       { id: 'repeats', label: 'repeats', min: 0, max: 0.9, default: 0.5, fmt: fmt.pct },
       { id: 'tone', label: 'brightness', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'width', label: 'left / right', min: 0, max: 1, default: 0.8, fmt: fmt.pct },
@@ -75,7 +75,7 @@ export class Drive extends Device {
   static params() {
     return [
       { id: 'drive', label: 'drive', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
-      { id: 'shape', label: 'type', options: Object.keys(DRIVES), default: 0 },
+      { id: 'shape', label: 'type', options: Object.keys(DRIVES), mod: true, default: 0 },
       { id: 'tone', label: 'brightness', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       { id: 'level', label: 'level', min: 0, max: 1.5, default: 1, fmt: fmt.pct },
     ];

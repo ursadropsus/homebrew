@@ -13,6 +13,7 @@ class Shifter extends AudioWorkletProcessor {
     this.bufs = [new Float32Array(this.len), new Float32Array(this.len)];
     this.w = 0;
     this.phase = 0;
+    this.port.onmessage = () => { this.dead = true; };
   }
   read(buf, d) {
     const p = this.w - 1 - d, i = Math.floor(p), f = p - i;
@@ -37,7 +38,7 @@ class Shifter extends AudioWorkletProcessor {
       }
       this.w++;
     }
-    return true;
+    return !this.dead;
   }
 }
 registerProcessor('hb-shifter', Shifter);

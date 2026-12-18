@@ -1,8 +1,8 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
-import { mountKit, bindToggle, fmt, getParam, createHistory, bus, spriteCanvas, pixelText } from '../../kit/kit.js';
-import { Studio, TYPES, isSource, isPlayable } from './studio.js';
-import { createCables } from './cables.js';
+import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
+import { Studio, TYPES, isSource, isEffect, isPlayable } from './studio.js';
+import { createCables, portsFor } from './cables.js';
 import { FACES, GROUPS, nameOf } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
@@ -61,7 +61,7 @@ function renderDevice(inst) {
   el.className = 'section dev';
   Object.assign(el.dataset, { id: inst.id, type: inst.type, family: face.family, theme: face.theme(inst.n), model: nameOf(inst),
     icon: face.icon, jp: face.jp, deco: face.deco, serial: inst.id });
-  el.innerHTML = `<h3><i>${String(inst.n).padStart(2, '0')}</i>${face.label}</h3><button class="x" title="remove (del)" aria-label="remove">✕</button>${face.html(q, inst.n)}`;
+  el.innerHTML = `<h3><i>${String(inst.n).padStart(2, '0')}</i>${face.label}</h3><button class="x" title="remove (del)" aria-label="remove">✕</button>${portsFor(inst.type)}${face.html(q, inst.n)}`;
   caseEl.append(el);
   dress(el);
   el.querySelectorAll('[data-toggle]').forEach(b => bindToggle(b, inst.p[b.dataset.toggle.slice(inst.prefix.length + 1)]));
@@ -175,7 +175,7 @@ function bindDrag(el, inst) {
       inst.x = inst.dropX; inst.y = inst.dropY;
       resolve(inst);
       layoutAll();
-      save();
+      edited();
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -191,7 +191,7 @@ function select(s) {
     els.get(s.id)?.classList.add('selected');
     mixerEl.querySelector(`.chip[data-id="${s.id}"]`)?.classList.add('selected');
     const inst = studio.inst.get(s.id);
-    say(nameOf(inst), isSource(inst.type) ? 'selected · new effects go on its channel' : 'selected · del removes it', 1800);
+    say(nameOf(inst), studio.isAudio(inst.id) ? 'selected · new effects plug in after it' : 'selected · del removes it', 1800);
   } else if (s?.kind === 'bus') {
     mixerEl.querySelector(`[data-bus="${s.id}"]`)?.classList.add('selected-target');
     say(s.id === 'space' ? 'reverb bus' : 'master', 'selected · new effects go here', 1800);
@@ -206,10 +206,15 @@ function addDevice(type) {
     const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
     const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? studio.add('melody');
     opts = { target: lead.id };
-  } else if (!isSource(type)) {
+  } else if (isEffect(type)) {
+    // behind the selected device, else behind the newest sound
+    const sel = selected?.kind === 'dev' && studio.isAudio(selected.id) ? selected.id : null;
+    const last = [...studio.inst.values()].findLast(i => isSource(i.type))?.id;
     if (selected?.kind === 'bus') where = { bus: selected.id };
-    else if (selected?.kind === 'dev') where = { channel: studio.channelOf(selected.id)?.id };
+    else if (sel && studio.busOf(sel)) where = { bus: studio.busOf(sel) };
+    else if (sel) where = { after: isSource(studio.inst.get(sel).type) ? studio.endOf(sel) : sel };
     else if (type === 'nebula') where = { bus: 'space' };
+    else if (last) where = { after: studio.endOf(last) };
   }
   const inst = studio.add(type, { where, opts });
   // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
@@ -218,32 +223,34 @@ function addDevice(type) {
     const first = studio.inst.get('blip1');
     if (first) inst.p.pitch.set(first.p.pitch.base * 2 ** (3 / 12));
   }
+  // in the tutorial, the first filter covers every drone
+  if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on channel ${ch.id.replace(/\D/g, '')}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer row ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
   els.get(inst.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-let armedDelete = null;
 function removeDevice(id) {
   const inst = studio.inst.get(id);
   if (!inst) return;
-  const ch = studio.channelOf(id), alsoFx = ch && isSource(inst.type) && ch.sources.length === 1 ? ch.fx.length : 0;
-  if (alsoFx && armedDelete !== id) { armedDelete = id; say('remove again', `its channel's ${alsoFx} effect${alsoFx > 1 ? 's go' : ' goes'} too`, 2500); return; }
-  armedDelete = null;
   if (selected?.id === id) selected = null;
   studio.remove(id);
+  say(`${nameOf(inst)} removed`, 'ctrl+z brings it back', 1800);
 }
 
 // keep the DOM in step with the studio's devices and channels
 studio.addEventListener('change', () => {
   for (const [id, el] of els) if (!studio.inst.has(id)) { el.remove(); els.delete(id); }
+  if (selected?.kind === 'dev' && !studio.inst.has(selected.id)) selected = null;
   for (const inst of studio.inst.values()) if (!els.has(inst.id)) renderDevice(inst);
   layoutAll();
   renderMixer();
-  save();
+  clearKey();
+  edited();
 });
+studio.addEventListener('links', () => edited());
 
 // ---------- browser ----------
 const unlocked = () => unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES));
@@ -452,7 +459,7 @@ function renderBrowser() {
     }
   }
   if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
-  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>effects go on the channel you have selected<br>hover a knob to read what it does<br>keys A to L play the selected LEAD or SAMPLER · C shows or hides cables</p>`);
+  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer row; drop the cable on nothing to unplug<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
@@ -461,6 +468,7 @@ function renderBrowser() {
 const chipColor = inst => getComputedStyle(els.get(inst.id) ?? document.body).getPropertyValue('--glow').trim() || '#ccc';
 function chip(id, fx) {
   const inst = studio.inst.get(id);
+  if (!inst) return '';
   return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" style="--c:${fx ? '' : chipColor(inst)}">${nameOf(inst)}</button>`;
 }
 function stripLevel(ch) { return ch.level ??= trackLevel(() => (studio.running ? ch.dev?.meter : null)); }
@@ -479,10 +487,11 @@ function renderMixer() {
   desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span></span><span>level</span><span>pan</span><span>reverb</span><span></span></div>`;
   mixerEl.append(desk);
   for (const ch of studio.channels) {
-    const el = document.createElement('div');
-    el.className = 'strip';
-    el.innerHTML = `<span class="num">${ch.id.replace(/\D/g, '')}</span>
-      <div class="name">${ch.sources.map(s => chip(s)).join('')}${ch.fx.map(f => '→ ' + chip(f, true)).join(' ')}</div>
+    const el = document.createElement('div'), feed = studio.upstream(ch.id), src = feed.filter(i => isSource(studio.inst.get(i).type)), fx = feed.filter(i => !src.includes(i));
+    el.className = 'strip' + (src.length ? '' : ' unfed');
+    el.dataset.row = ch.id;
+    el.innerHTML = `<span class="num">${ch.id.slice(2)}</span>
+      <div class="name">${src.map(s => chip(s)).join('+')}${fx.map((f, i) => (i || src.length ? '→ ' : '') + chip(f, true)).join(' ')}${src.length ? '' : '<span class="caption">nothing plugged in</span>'}</div>
       <div class="ctl"><hb-knob param="${ch.p.level.id}" size="s"></hb-knob><hb-knob param="${ch.p.pan.id}" size="s" color="dark"></hb-knob><hb-knob param="${ch.p.send.id}" size="s" color="purple"></hb-knob>
       <button class="key" data-mute><span class="led"></span>mute</button></div>
       <hb-screen class="bar" px="2"></hb-screen>`;
@@ -556,14 +565,24 @@ function keyHz(code, lead) {
   i = UPPER.indexOf(code);
   return i >= 0 ? K.degreeHz(s.length + i) : null;
 }
-const history = createHistory({ onSettle: () => save() });
+// one undo for everything: knobs, cables, adding, removing and moving devices, whole racks
+const history = createHistory({ take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => save() });
+const edited = () => { if (!loading) history.touch(); };
+// what an undo step was about
+function kindOf([a, b]) {
+  const pick = f => [a, b].map(d => JSON.stringify(f(d))), differ = f => { const [x, y] = pick(f); return x !== y; };
+  const n = b.devices.length - a.devices.length;
+  if (differ(d => d.devices.map(x => x.id).sort())) return Math.abs(n) === 1 ? (n > 0 ? 'device back' : 'device taken out') : 'rack';
+  if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.target])])) return 'cable';
+  if (differ(d => d.devices.map(x => [x.id, x.x, x.y]))) return 'move';
+  return 'knobs';
+}
 const playing = new Map();
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
     e.preventDefault();
-    if (replaced && e.code === 'KeyZ' && !e.shiftKey) { bringBack(); return; }
     const redo = e.code === 'KeyY' || e.shiftKey, ok = redo ? history.redo() : history.undo();
-    say(redo ? 'redo' : 'undo', ok ? '✓ knobs' : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
+    say(redo ? 'redo' : 'undo', ok ? '✓ ' + kindOf(ok) : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -602,34 +621,21 @@ function load(doc) {
   save();
 }
 
-// clearing or loading a whole rack can be undone (Ctrl+Z, or the same button) until you change something
-let replaced = null;
+// clearing or loading a whole rack is one step back with ctrl+z, like anything else
 function replaceRack(doc) {
-  const before = studio.doc();
   select(null);
   load(doc);
-  replaced = before;
-  clearKey();
+  history.touch();
+  queueMicrotask(clearKey);      // once that step is on record
 }
-function bringBack() {
-  const doc = replaced;
-  select(null);
-  load(doc);
-  forget();
-  say('undo', 'your rack is back', 1800);
-}
-function forget() { replaced = null; clearKey(); }
 function clearKey() {
   const empty = !studio.inst.size;
   $('clear').hidden = $('lessons').hidden = !!goalNow();
-  $('clear').disabled = empty && !replaced;
-  $('clear').textContent = empty && replaced ? 'undo clear' : 'clear rack';
+  $('clear').disabled = empty && !history.canUndo;
+  $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
 }
-studio.addEventListener('change', () => { if (!loading) forget(); });
-studio.addEventListener('links', () => { if (!loading) forget(); });
-bus.addEventListener('change', () => { if (!loading && replaced && studio.inst.size) forget(); });
 $('clear').addEventListener('click', () => {
-  if (!studio.inst.size) { if (replaced) bringBack(); return; }
+  if (!studio.inst.size) { if (history.undo()) say('undo', 'your rack is back', 1800); return; }
   replaceRack(studio.blank());
   say('rack cleared', 'ctrl+z brings it back', 2600);
 });
@@ -666,9 +672,9 @@ $('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 lo
 // a knob's full name: "FILTER 1 cutoff", "mixer 2 level"
 function describe(id) {
   const [dev, local] = id.split('.'), inst = studio.inst.get(dev), name = getParam(id)?.label.replace(/ \d+$/, '') ?? local;
-  return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer ${dev.slice(2)} ${name}` : name;
+  return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer row ${dev.slice(2)} ${name}` : name;
 }
-createCables({ studio, els, say, describe, save });
+createCables({ studio, els, say, describe, nameOf });
 studio.focusOn = id => select({ kind: 'dev', id });
 const CABLES = storeKey('homebrew.studio.hideCables');
 function showCables(on) {
@@ -744,9 +750,9 @@ setInterval(() => {
   beacon();
 }, 400);
 function newMachine() {
-  replaced = null;
   load({ devices: [{ id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
   lastGoal = null;
+  history.reset();
 }
 function setSandbox(on) {
   progress.sandbox = on;
@@ -787,6 +793,7 @@ try {
     studio.samples.keepOnly(saved.devices.map(d => d.opts?.sample).filter(Boolean)).catch(() => {});
   } else newMachine();
 } catch { newMachine(); }
-forget();
+history.reset();
+clearKey();
 if (lesson()) beginStep();
 window.studio = { studio, select, load, DB4, discover };

@@ -8,7 +8,7 @@ export class PitchShift extends Device {
   static family = 'effect';
   static params() {
     return [
-      { id: 'shift', label: 'semitones', min: -24, max: 24, step: 1, bipolar: true, default: 7, fmt: v => (v > 0 ? '+' : '') + v + ' st' },
+      { id: 'shift', label: 'semitones', min: -24, max: 24, step: 1, mod: true, bipolar: true, default: 7, fmt: v => (v > 0 ? '+' : '') + v + ' st' },
       { id: 'bend', label: 'bend', min: -1, max: 1, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v.toFixed(2) + ' st' },
       { id: 'spread', label: 'spread', min: 0, max: 1, default: 0.3, fmt: fmt.pct },
       { id: 'mix', label: 'mix', min: 0, max: 1, default: 0.5, fmt: fmt.pct },

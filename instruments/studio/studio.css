@@ -354,6 +354,24 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .dev:has(.outs) .out hb-knob .lbl { display: none; }
 .dev hb-knob.inactive { opacity: .4; }
 
+/* audio and note sockets, at the top left of a panel */
+.dev > .ports { position: absolute !important; top: 7px; left: 10px; z-index: 4; display: flex; gap: 5px; align-items: flex-start; }
+.ports span { display: grid; justify-items: center; gap: 2px; min-width: 22px; }
+.ports i { font: 700 8px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink, #1a1a22); opacity: .75; }
+.ports .jack { width: 22px; height: 22px; }
+.ports .dest { font: 600 10px/22px var(--sans); letter-spacing: .03em; max-width: 130px; margin-left: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink, #1a1a22); opacity: .7; }
+.dev:is([data-family="voice"], [data-type="air"], [data-type="ensemble"]) .dest { display: none; }
+.patching[data-patch="audio"] .dev, .patching[data-patch="notes"] .dev { opacity: .45; }
+.patching .dev.canplug { opacity: 1; }
+.patching:is([data-patch="audio"], [data-patch="notes"]) hb-knob { opacity: 1; }
+.patching .canplug:is(.dev, .strip) { outline: 2px solid rgba(255, 210, 63, .55); outline-offset: 2px; }
+.patching .plughere:is(.dev, .strip) { outline: 4px solid #ffd23f; }
+svg.cables .audio .wire { stroke-width: 6; }
+svg.cables .audio .shade { stroke-width: 8; }
+svg.cables .row { opacity: .6; }
+svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
+.studio .mixer .console .strip.unfed { opacity: .6; }
+
 /* ---------- sampler ---------- */
 .dev:is([data-type="sampler"], [data-type="poly"]) .row { justify-content: space-between; align-items: center; }
 .dev[data-type="sampler"] hb-screen { min-height: 84px; }
@@ -368,8 +386,8 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .pad b { font: 700 13px var(--sans); }
 .pad i { font: 500 9px var(--mono); opacity: .55; }
 .pad.on { background: var(--glow); transform: translateY(2px); box-shadow: 0 1px 0 #1d1b22; }
-.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"]) .row { justify-content: space-between; }
-.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"]) hb-knob .lbl { white-space: nowrap; }
+.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"], [data-type="freeze"]) .row { justify-content: space-between; }
+.dev:is([data-type="env"], [data-type="arp"], [data-type="poly"], [data-type="pitch"], [data-type="follow"], [data-type="freeze"]) hb-knob .lbl { white-space: nowrap; }
 .dev[data-type="arp"] hb-screen { min-height: 60px; }
 .dev[data-type="poly"] .row hb-screen { flex: 1 1 auto; min-width: 240px; height: 56px; margin: 0 8px; }
 

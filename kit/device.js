@@ -57,7 +57,7 @@ export class Device {
   apply() {}
   dispose() {
     this.unsubs.forEach(u => u());
-    for (const n of this.tracked ?? []) { try { n.stop?.(); } catch {} n.disconnect(); }
+    for (const n of this.tracked ?? []) { try { n.stop?.(); } catch {} n.port?.postMessage('stop'); n.disconnect(); }
     for (const o of Object.values(this.outs)) if (o.node instanceof AudioNode) o.node.disconnect();
   }
 }

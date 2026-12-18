@@ -12,7 +12,7 @@ import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
 import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter, leadPainter,
-         creaturePainter, ladderPainter, delayPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+         creaturePainter, ladderPainter, delayPainter, drivePainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, freezePainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { TRACKS, TRACK_LABELS, STEPS, randomBeat } from './drums.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
@@ -219,7 +219,7 @@ export const FACES = {
       const relabel = () => grid.label(names());
       const follow = () => {
         const lead = host.seqTarget(inst.id);
-        plays.textContent = lead ? `plays ${nameOf(lead)}` : 'nothing to play: add a LEAD';
+        plays.textContent = lead ? `plays ${nameOf(lead)}` : 'not plugged in: drag a cable to a LEAD';
         plays.classList.toggle('lost', !lead);
         if (lead !== following) {
           offs.forEach(f => f());
@@ -311,7 +311,7 @@ export const FACES = {
     mount(el, inst, host) {
       const plays = el.querySelector('.plays'), follow = () => {
         const to = host.seqTarget(inst.id);
-        plays.textContent = to ? `plays ${nameOf(to)}` : 'nothing to play: add a LEAD';
+        plays.textContent = to ? `plays ${nameOf(to)}` : 'not plugged in: drag a cable to a LEAD';
         plays.classList.toggle('lost', !to);
       };
       host.addEventListener('change', follow);
@@ -343,6 +343,18 @@ export const FACES = {
     blurb: 'adds a higher or lower copy of the sound',
     html: q => `<hb-screen px="2" led="crt"></hb-screen><div class="row">${k(q, 'shift', '', 'orange')}${k(q, 'bend', 's')}${k(q, 'spread', 's')}${k(q, 'mix', 's', 'blue')}</div>`,
     mount(el, inst) { el.querySelector('hb-screen').paint = pitchPainter(inst.p); },
+  },
+
+  freeze: {
+    family: 'effect', label: 'freeze', size: [22, 8], model: 'FREEZE', icon: 'snow', jp: 'フリーズ', deco: 'vent',
+    theme: () => 'freeze',
+    blurb: 'holds a moment of sound as an endless pad',
+    html: q => `<hb-screen px="2"></hb-screen><div class="row"><div class="stack">${key(q, 'hold', 'freeze')}<button class="key" data-grab title="hold what is playing right now">grab again</button></div>${k(q, 'every', 's', 'dark')}${k(q, 'size', '', 'blue')}${k(q, 'wander', 's')}${k(q, 'shift', 's', 'orange')}${k(q, 'tone', 's')}${k(q, 'fade', 's')}${k(q, 'dry', 's')}${k(q, 'level', 's')}</div>`,
+    mount(el, inst) {
+      const { p } = inst;
+      el.querySelector('[data-grab]').addEventListener('click', () => { if (p.hold.value) inst.dev?.grab(); else p.hold.set(1, 'ui'); });
+      el.querySelector('hb-screen').paint = freezePainter(p, trackLevel(() => (inst.on() ? inst.meter() : null)), () => (inst.on() ? inst.dev : null));
+    },
   },
 
   follow: {
@@ -410,7 +422,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
 export const GROUPS = [
   ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'drums', 'sampler']],
   ['play and move by itself', ['seq', 'arp', 'lfo', 'env', 'follow']],
-  ['effects', ['nebula', 'delay', 'puff', 'ensemble', 'drive', 'pitch', 'zap']],
+  ['effects', ['nebula', 'delay', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['eq', 'comp']],
 ];
 export { clamp, ledColor, FX, LIBRARY, LEADS };

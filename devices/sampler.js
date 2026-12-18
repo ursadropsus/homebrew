@@ -22,15 +22,15 @@ export class Sampler extends Voices {
   static type = 'sampler';
   static params() {
     return [
-      { id: 'from', label: 'record from', min: 0, max: 16, step: 1, default: 0, fmt: v => (v ? 'channel ' + v : 'whole mix') },
+      { id: 'from', label: 'record from', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'mixer row ' + v : 'whole mix') },
       { id: 'bars', label: 'how long', options: Object.keys(BARS), default: 2 },
       { id: 'mode', label: 'playback', options: MODES, default: 0 },
       { id: 'start', label: 'position', min: 0, max: 1, default: 0.25, fmt: fmt.pct },
-      { id: 'size', label: 'slice', options: Object.keys(SIZES), default: 3 },
+      { id: 'size', label: 'slice', options: Object.keys(SIZES), mod: true, default: 3 },
       { id: 'root', label: 'base note', min: 38, max: 72, step: 1, default: 57, fmt: v => fmt.note(midiHz(v)) },
-      { id: 'chord', label: 'chord', options: Object.keys(CHORDS), default: 0 },
+      { id: 'chord', label: 'chord', options: Object.keys(CHORDS), mod: true, default: 0 },
       { id: 'scale', label: 'scale', options: Object.keys(SCALES), default: 1 },
-      { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
+      { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
       { id: 'attack', label: 'attack', min: 0.003, max: 4, curve: 'log', default: 0.08, fmt: fmt.sec },
       { id: 'release', label: 'release', min: 0.03, max: 8, curve: 'log', default: 1.2, fmt: fmt.sec },
       { id: 'tone', label: 'brightness', min: 0, max: 1, default: 0.75, fmt: fmt.pct },
@@ -47,7 +47,13 @@ export class Sampler extends Voices {
     this.setup(this.lp);
     this.state = 'empty';        // empty | recording | ready
     this.watch([p.tone, p.level]);
-    if (opts.sample) host.samples.get(opts.sample).then(s => s && this.use(s)).catch(() => {});
+    if (opts.sample) this.recall();
+  }
+  // bring back the recording named in opts (after loading a rack, or an undo)
+  recall() {
+    const id = this.opts.sample;
+    if (!id) { this.allNotesOff(); this.buf = null; this.peaks = null; this.state = 'empty'; return; }
+    this.host.samples.get(id).then(s => s && this.opts.sample === id && this.use(s)).catch(() => {});
   }
   apply() {
     this.to(this.lvl.gain, this.p.level.value ** 2, 0.04);
