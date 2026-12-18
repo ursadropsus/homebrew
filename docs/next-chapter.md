@@ -192,6 +192,7 @@ seizures, so it should be on by default.
 | Video material | Short clips (under a minute), a part picked from a long video, and pictures it generates itself |
 | Inkblot | Only when asked for: small on its own module, one button for large, full screen or a second window |
 | DB-4 | Stays as it is, as the reference |
+| How modules are drawn | **C, mixed:** a picture of the body from Blender, with knobs, footswitch, lamp and cables live in three.js, and labels, screens and the knob you grab in HTML |
 
 Parked until there is something to look at:
 - How much side and top shows, and where the light comes from: try it in the draw test.
@@ -221,7 +222,7 @@ Objects: OP-1, TP-7 and Pocket Operators; MiniDisc, Discman, Walkman and CLIE; P
 shells; SL-1200, Numark scratch decks, two-channel scratch mixers.
 
 ## 9. First job: the DELAY pedal, three ways
-**Status 2026-12-18: built and measured (results at the end of this section). The user still has to pick.**
+**Done 2026-12-18. The user picked C, mixed.** Results at the end of this section, the next job in section 10.
 
 Goal: choose how modules are drawn, from evidence. Everything stays in `lab/`; the studio doesn't change.
 
@@ -306,3 +307,23 @@ the pedal inside the full studio.
 
 **Claude's recommendation: C.** It has the rendered body with its wear and soft shadows, knobs that turn
 smoothly, and the smallest cost per module after B.
+
+## 10. Next job: DELAY finished in the studio
+Goal: the pedal replaces DELAY's panel in the studio and passes the list in section 4. Other modules keep
+their panels, so old and new stand side by side.
+
+1. **Move the parts out of the lab:** three.js, the model script, the pictures and the live drawing get a
+   permanent place that any module can use. The lab page keeps working from there.
+2. **One canvas for the rack,** above the pictures and below labels and controls. It must follow scrolling,
+   dragging, adding, removing and undo, and draw only when something changed.
+3. **Footswitch:** new parameter `on` for DELAY, on by default, so old racks sound the same. Off closes the
+   way into the echoes, the plain sound carries on and the last echoes ring out. Not movable by cables.
+4. **Fit:** the pedal's own size on the rack's grid. Its sockets are the studio's sockets, so audio cables,
+   knob cables and lessons find them. The small random tilt of panels has to go for pedals, or turn the live
+   parts along with the picture.
+5. **Load first:** decode pictures and compile shaders before the first pedal appears; no pause over 50 ms.
+6. **Without WebGL** the module must still be playable, with plain knobs.
+7. **Measure in the full studio** on both chips, sound running, with several pedals among other modules.
+
+Still to look at with the user: how much the paint is worn, how much side shows, lamp brightness, and whether
+the glowing rings around the knobs stay.
