@@ -384,4 +384,5 @@ identity and a colour scheme.
 
 A quick web search found no music brand with these names, except that Rattle & Son wasn't looked up.
 
-Waiting for the user: names, looks, and who makes what. Then the next body.
+**Agreed 2026-12-18:** the user wants to build on these eight makers. Every new body starts from its maker's
+lettering, colours and graphic idea.
