@@ -90,6 +90,7 @@ export class Melody extends Device {
     this.held = this.held.filter(h => h.id !== id);
     this.held.push({ id, hz });
     this.sound(hz, legato, at);
+    this.host.noted?.(this.id, true, at);
     return true;
   }
   noteOff(id, at) {
@@ -107,6 +108,7 @@ export class Melody extends Device {
   release(at) {
     if (!this.patch) return;
     this.patch.release({ release: this.p.release.value, at });
+    this.host.noted?.(this.id, false, at);
     this.gate = false;
   }
   // swap patch: fade the old one out (its tail keeps ringing), carry a held note over

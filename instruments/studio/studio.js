@@ -22,16 +22,19 @@ import { Drums } from '../../devices/drums.js';
 import { Sequencer } from '../../devices/sequencer.js';
 import { Delay, Drive, Eq, Compressor } from '../../devices/effects.js';
 import { Lfo } from '../../devices/lfo.js';
+import { Envelope } from '../../devices/envelope.js';
+import { Arpeggiator } from '../../devices/arp.js';
 import { Sampler } from '../../devices/sampler.js';
 import { sampleStore } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler };
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler'];
 export const isPlayable = type => PLAYABLE.includes(type);
+export const isMover = type => TYPES[type].family === 'mover';
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
 const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
@@ -88,6 +91,15 @@ export class Studio extends EventTarget {
       b.next += dur;
     }
   }
+  // restart the beat right now, unless something is following it (then: false, wait for the next step)
+  downbeat() {
+    const follows = i => (i.type === 'lfo' && i.p.sync.value) || (i.type === 'env' && i.p.trigger.option.startsWith('every'));
+    if (!this.running || this.rhythmic() || [...this.inst.values()].some(i => i.p.on?.value && follows(i))) return false;
+    const now = this.ac.currentTime;
+    Object.assign(this.beat, { step: 0, next: now + 0.01, heard: [] });
+    setTimeout(() => this.clock(now, now + 0.15));     // after the key is registered
+    return true;
+  }
   // the 16th note being heard right now (-1 when stopped), for playheads
   heardStep() {
     if (!this.running) return -1;
@@ -102,37 +114,45 @@ export class Studio extends EventTarget {
   // position in 16th notes since the start, without swing
   position(now) { const b = this.beat; return b.next == null ? 0 : b.step - (b.next - now) * this.tempo.value / 15; }
 
-  // ---------- cables from LFOs to knobs ----------
+  // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
+  arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTarget(i.id) === inst)?.dev; }
+  press(inst, id, hz) { const arp = this.arpFor(inst); if (arp) arp.press(id, hz); else inst.dev?.noteOn(id, hz); }
+  lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
+  // devices report their notes and drum hits here, with exact times; envelopes listen
+  noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
+  struck(track, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.hit(track, t); }
+
+  // ---------- cables from LFOs and ENVELOPEs to knobs ----------
   link(id, slot, param) {
     const inst = this.inst.get(id);
     if (!inst) return;
     inst.opts.links = Object.assign([null, null, null, null], inst.opts.links, { [slot]: param });
     this.dispatchEvent(new Event('links'));
   }
-  // add up what every LFO does to every linked knob
+  // add up what every LFO and ENVELOPE does to every linked knob
   modulate() {
     const sums = new Map();
     if (this.running) {
       const now = this.ac.currentTime, pos = this.position(now);
       for (const i of this.inst.values()) {
-        if (i.type !== 'lfo' || !i.dev || !i.p.on.value) continue;
+        if (!isMover(i.type) || !i.dev || !i.p.on.value) continue;
         i.dev.advance(now, pos);
         i.opts.links?.forEach((id, slot) => {
           const p = id && getParam(id);
           if (!p?.canMod) return;
-          const s = sums.get(p) ?? { v: 0, span: 0 }, d = i.dev.depth(slot);
-          s.v += d * i.dev.value; s.span += Math.abs(d);
+          const s = sums.get(p) ?? { v: 0, down: 0, up: 0 }, d = i.dev.depth(slot), [down, up] = i.dev.reach(d);
+          s.v += d * i.dev.value; s.down += down; s.up += up;
           sums.set(p, s);
         });
       }
     }
-    for (const p of this.moved ?? []) if (!sums.get(p)?.span) p.setMod(0, 0);
-    for (const [p, s] of sums) if (s.span) p.setMod(s.v, s.span);
+    for (const p of this.moved ?? []) if (!sums.has(p)) p.setMod(0);
+    for (const [p, s] of sums) p.setMod(s.v, s.down, s.up);
     this.moved = [...sums.keys()];
   }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => (i.type === 'drums' || i.type === 'seq') && i.p.on.value); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -315,11 +335,16 @@ export class Studio extends EventTarget {
     return {
       format: RACK_FORMAT, version: 2, instrument: 'studio',
       devices: [...this.inst.values()].map(i => ({ id: i.id, type: i.type, prefix: i.prefix, n: i.n, opts: plain(i.opts), params: vals(i.p), x: i.x, y: i.y })),
-      channels: this.channels.map(c => ({ id: c.id, sources: c.sources, fx: c.fx, params: vals(c.p) })),
-      spaceFx: this.spaceFx, masterFx: this.masterFx,
+      channels: this.channels.map(c => ({ id: c.id, sources: [...c.sources], fx: [...c.fx], params: vals(c.p) })),
+      spaceFx: [...this.spaceFx], masterFx: [...this.masterFx],   // copies: a doc must survive clearing the rack
       master: vals(this.master.p),
       panel: { key: this.keyHz.base, tempo: this.tempo.base, swing: this.swing.base },
     };
+  }
+  // an empty rack with every mixer and panel knob at its default
+  blank() {
+    const start = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.default]));
+    return { devices: [], channels: [], master: start(this.master.p), panel: { key: this.keyHz.default } };
   }
   clear() {
     for (const id of [...this.inst.keys()]) this.remove(id);

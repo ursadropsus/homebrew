@@ -2,6 +2,7 @@
 // Each factory takes the device's own param map (local ids: p.cutoff, p.on) and, where it
 // needs sound, a live() getter returning { running, analyser, meters } or a level() 0..1.
 // Painters only read: params, the clock and analyser taps.
+import { rise, fall } from './envelope.js';
 import { fmt, pixelText, textWidth, drawSprite } from '../kit/kit.js';
 import { PAL, LEAD_SPRITES, CREATURES } from './sprites.js';
 
@@ -550,5 +551,39 @@ export function samplePainter(p, sizes, live) {
     }
     cx.fillStyle = '#ffffff';
     for (const v of dev.voices) if (v.at != null && !v.end) cx.fillRect(Math.round(v.at * w), 0, 1, h);
+  };
+}
+
+// ---------- envelope: its shape (note held for a while, then let go), and how high it is now ----------
+export function envPainter(p, live) {
+  return (cx, w, h, u, now, c) => {
+    const dev = live(), notes = p.trigger.value === 0, s = { attack: p.attack.value, decay: p.decay.value, sustain: p.sustain.value, release: p.release.value };
+    // square-root time: short attacks stay visible next to long tails
+    const hold = s.attack + s.decay * 1.1, total = notes ? hold + s.release : hold, top = rise(hold, 0, s, true);
+    const at = x => (notes ? (x < hold ? rise(x, 0, s, true) : fall(x - hold, top, s.release)) : rise(x, 0, s, false));
+    const W = w - 12, Y = v => Math.round(h - 3 - v * (h - 7)), lit = dev && p.on.value;
+    cx.fillStyle = '#24402a'; cx.fillRect(0, h - 2, w, 1);
+    if (notes) { const x = Math.round(Math.sqrt(hold / total) * W); for (let y = 2; y < h - 2; y += 3) cx.fillRect(x, y, 1, 1); }
+    cx.fillStyle = lit ? c.acc : c.dim;
+    let last = Y(0);
+    for (let x = 0; x < W; x++) { const y = Y(at((x / W) ** 2 * total)); cx.fillRect(x, Math.min(y, last), 1, Math.abs(y - last) + 1); last = y; }
+    // the level now, as a bar on the right
+    cx.fillStyle = '#24402a'; cx.fillRect(w - 7, 2, 5, h - 5);
+    if (lit) { const y = Y(dev.value); cx.fillStyle = '#ffffff'; cx.fillRect(w - 7, y, 5, h - 3 - y); }
+  };
+}
+
+// ---------- arpeggiator: the notes it runs through, the one playing lit ----------
+export function arpPainter(p, live) {
+  return (cx, w, h, u, now, c) => {
+    const dev = live(), list = dev && p.on.value ? dev.notes() : [];
+    if (!list.length) { pixelText(cx, !dev ? 'press space to start' : p.on.value ? 'hold a key: A to L' : 'off', w / 2, h / 2 - 3, 1, c.dim, 'center'); return; }
+    const lo = Math.log2(Math.min(...list)), hi = Math.log2(Math.max(...list)), cell = Math.min(16, Math.floor((w - 2) / list.length)), x0 = Math.round((w - cell * list.length) / 2);
+    list.forEach((hz, i) => {
+      const y = Math.round(h - 5 - (hi > lo ? (Math.log2(hz) - lo) / (hi - lo) : 0.5) * (h - 14)), on = i === dev.at;
+      cx.fillStyle = on ? '#ffffff' : '#4fb3ff';
+      cx.fillRect(x0 + i * cell + 1, y, Math.max(1, cell - 2), 3);
+      if (on) pixelText(cx, fmt.note(hz).split(' ')[0], clamp(x0 + (i + 0.5) * cell, 7, w - 7), y - 7, 1, '#ffffff', 'center');
+    });
   };
 }

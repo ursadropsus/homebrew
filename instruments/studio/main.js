@@ -1,6 +1,6 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
-import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
+import { mountKit, bindToggle, fmt, getParam, createHistory, bus, spriteCanvas, pixelText } from '../../kit/kit.js';
 import { Studio, TYPES, isSource, isPlayable } from './studio.js';
 import { createCables } from './cables.js';
 import { FACES, GROUPS, nameOf } from '../../devices/faces.js';
@@ -218,7 +218,7 @@ function addDevice(type) {
     if (first) inst.p.pitch.set(first.p.pitch.base * 2 ** (3 / 12));
   }
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, type === 'lfo' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on channel ${ch.id.replace(/\D/g, '')}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag a cable to a knob' : type === 'sampler' ? 'press sample to record' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on channel ${ch.id.replace(/\D/g, '')}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -497,6 +497,7 @@ const playing = new Map();
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
     e.preventDefault();
+    if (replaced && e.code === 'KeyZ' && !e.shiftKey) { bringBack(); return; }
     const redo = e.code === 'KeyY' || e.shiftKey, ok = redo ? history.redo() : history.undo();
     say(redo ? 'redo' : 'undo', ok ? '✓ knobs' : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
     return;
@@ -515,12 +516,12 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (!studio.running || !lead.dev) { say('press space', 'to start'); return; }
   if (lead.type === 'sampler' && !lead.dev.buf) { say('press sample first', 'it records what is playing', 2500); return; }
-  lead.dev.noteOn(c, hz);
+  studio.press(lead, c, hz);
   playing.set(c, lead);
   say(nameOf(lead), fmt.note(hz), 900);
 });
-addEventListener('keyup', e => { const l = playing.get(e.code); if (l) { l.dev?.noteOff(e.code); playing.delete(e.code); } });
-addEventListener('blur', () => { for (const [c, l] of playing) l.dev?.noteOff(c); playing.clear(); });
+addEventListener('keyup', e => { const l = playing.get(e.code); if (l) { studio.lift(l, e.code); playing.delete(e.code); } });
+addEventListener('blur', () => { for (const [c, l] of playing) studio.lift(l, c); playing.clear(); });
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
 
 // ---------- saves ----------
@@ -536,6 +537,38 @@ function load(doc) {
   layoutAll();
   save();
 }
+
+// clearing or loading a whole rack can be undone (Ctrl+Z, or the same button) until you change something
+let replaced = null;
+function replaceRack(doc) {
+  const before = studio.doc();
+  select(null);
+  load(doc);
+  replaced = before;
+  clearKey();
+}
+function bringBack() {
+  const doc = replaced;
+  select(null);
+  load(doc);
+  forget();
+  say('undo', 'your rack is back', 1800);
+}
+function forget() { replaced = null; clearKey(); }
+function clearKey() {
+  const empty = !studio.inst.size;
+  $('clear').hidden = !progress.sandbox && !!currentGoal(ctx());
+  $('clear').disabled = empty && !replaced;
+  $('clear').textContent = empty && replaced ? 'undo clear' : 'clear rack';
+}
+studio.addEventListener('change', () => { if (!loading) forget(); });
+studio.addEventListener('links', () => { if (!loading) forget(); });
+bus.addEventListener('change', () => { if (!loading && replaced && studio.inst.size) forget(); });
+$('clear').addEventListener('click', () => {
+  if (!studio.inst.size) { if (replaced) bringBack(); return; }
+  replaceRack(studio.blank());
+  say('rack cleared', 'ctrl+z brings it back', 2600);
+});
 
 // DB-4 as a rack: its devices, routed the studio way (voices share a channel through the filter + chorus)
 const DB4 = {
@@ -563,7 +596,7 @@ const DB4 = {
   ],
   spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
 };
-$('preset-db4').addEventListener('click', () => { load(DB4); say('rack', 'DB-4 loaded'); });
+$('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 loaded', 'ctrl+z brings yours back', 2600); });
 
 // ---------- cables ----------
 // a knob's full name: "FILTER 1 cutoff", "mixer 2 level"
@@ -642,10 +675,11 @@ setInterval(() => {
     say('✓ ' + g.title.toLowerCase(), next ? 'next: ' + next.title.toLowerCase() : 'well done', 2600);
   }
   const id = currentGoal(ctx())?.id ?? 'none';
-  if (id !== lastGoal) { lastGoal = id; renderBrowser(); renderQuest(); stage(); }
+  if (id !== lastGoal) { lastGoal = id; renderBrowser(); renderQuest(); stage(); clearKey(); }
   beacon();
 }, 400);
 function newMachine() {
+  replaced = null;
   load({ devices: [{ id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
   lastGoal = null;
 }
@@ -656,7 +690,7 @@ function setSandbox(on) {
   $('preset-db4').hidden = !on;
   shelf = unlocked();
   lastGoal = null;
-  renderBrowser(); renderQuest(); stage();
+  renderBrowser(); renderQuest(); stage(); clearKey();
 }
 // the big reset: back to the very first step, nothing found, one sleeping DRONE
 $('restart').addEventListener('click', () => {
@@ -688,4 +722,5 @@ try {
     studio.samples.keepOnly(saved.devices.map(d => d.opts?.sample).filter(Boolean)).catch(() => {});
   } else newMachine();
 } catch { newMachine(); }
+forget();
 window.studio = { studio, select, load, DB4, discover };

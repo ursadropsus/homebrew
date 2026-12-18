@@ -20,9 +20,21 @@ export const SHAPES = {
 // cycle lengths in 16th notes; new ones at the END
 export const CYCLES = { '4 bars': 64, '2 bars': 32, '1 bar': 16, '1/2': 8, '1/4': 4, '1/8': 2, '8 bars': 128 };
 
-export class Lfo extends Device {
-  static type = 'lfo';
+// anything with cables to knobs: four outputs with an amount each, and a value the host adds on
+export class Mover extends Device {
   static family = 'mover';
+  static amounts() {
+    return Array.from({ length: SLOTS }, (_, i) => ({ id: `amt${i + 1}`, label: `amount ${i + 1}`, min: -1, max: 1, bipolar: true, default: 0.5, fmt: v => (v > 0 ? '+' : '') + fmt.pct(v) }));
+  }
+  value = 0;
+  // how far a slot moves its knob (share of the knob's travel): squared, for finer small amounts
+  depth(slot) { const a = this.p[`amt${slot + 1}`].value; return a * Math.abs(a); }
+  // the furthest that goes [down, up]
+  reach(d) { return [Math.abs(d), Math.abs(d)]; }
+}
+
+export class Lfo extends Mover {
+  static type = 'lfo';
   static params() {
     return [
       { id: 'on', label: 'lfo', options: ['off', 'on'], default: 1 },
@@ -30,14 +42,13 @@ export class Lfo extends Device {
       { id: 'rate', label: 'speed', min: 0.02, max: 8, curve: 'log', default: 0.15, fmt: v => (v < 1 ? (1 / v).toFixed(1) + ' s' : v.toFixed(1) + ' Hz') },
       { id: 'sync', label: 'follow tempo', options: ['off', 'on'], default: 0 },
       { id: 'cycle', label: 'cycle', options: Object.keys(CYCLES), default: 2 },
-      ...Array.from({ length: SLOTS }, (_, i) => ({ id: `amt${i + 1}`, label: `amount ${i + 1}`, min: -1, max: 1, bipolar: true, default: 0.5, fmt: v => (v > 0 ? '+' : '') + fmt.pct(v) })),
+      ...this.amounts(),
     ];
   }
   constructor(host, p, opts) {
     super(host, p, opts);
     this.turns = 0;        // position in cycles
     this.last = null;
-    this.value = 0;
   }
   // now: audio time; pos: 16th notes since the start
   advance(now, pos) {
@@ -48,6 +59,4 @@ export class Lfo extends Device {
     const n = Math.floor(this.turns);
     this.value = SHAPES[p.shape.option](this.turns - n, n, this.opts.n ?? 1);
   }
-  // how far a slot moves its knob (share of the knob's travel): squared, for finer small amounts
-  depth(slot) { const a = this.p[`amt${slot + 1}`].value; return a * Math.abs(a); }
 }

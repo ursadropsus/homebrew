@@ -14,8 +14,9 @@ body.studio {
 }
 .bar hb-knob { --d: 34px; width: 60px; flex-direction: row; gap: 6px; }
 .bar hb-knob .lbl { display: none; }
-.bar hb-display { width: 420px; height: 44px; }
-.bar .presets { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.bar hb-display { width: 420px; height: 44px; flex: 0 1 420px; min-width: 220px; }
+.bar .key, .bar .brand { white-space: nowrap; flex: 0 0 auto; }
+.bar .presets { margin-left: auto; flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }
 .caption { font: 700 9px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 
 /* ---------- device browser ---------- */
@@ -342,14 +343,14 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .patching hb-knob.canplug { opacity: 1; }
 .patching hb-knob.canplug .knob { box-shadow: 0 0 0 4px rgba(255, 210, 63, .35); }
 .patching hb-knob.plughere .knob { box-shadow: 0 0 0 5px #ffd23f; }
-.dev[data-type="lfo"] .outs { display: grid; gap: 2px; }
-.dev[data-type="lfo"] .out { display: grid; grid-template-columns: 26px 1fr 44px; align-items: center; gap: 10px; padding: 2px 4px; border-top: 1px solid rgba(0, 0, 0, .12); }
+.dev:has(.outs) .outs { display: grid; gap: 2px; }
+.dev:has(.outs) .out { display: grid; grid-template-columns: 26px 1fr 44px; align-items: center; gap: 10px; padding: 2px 4px; border-top: 1px solid rgba(0, 0, 0, .12); }
 .outhead { display: grid; grid-template-columns: 26px 1fr 44px; gap: 10px; padding: 0 4px 2px; font: 600 9px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: rgba(0, 0, 0, .55); }
 .outhead span:last-child { text-align: center; }
-.dev[data-type="lfo"] .out .to { font: 600 12px var(--sans); letter-spacing: .03em; color: rgba(0, 0, 0, .45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dev[data-type="lfo"] .out.plugged .to { color: var(--ink); }
-.dev[data-type="lfo"] .out hb-knob { --d: 26px; min-width: 44px; }
-.dev[data-type="lfo"] .out hb-knob .lbl { display: none; }
+.dev:has(.outs) .out .to { font: 600 12px var(--sans); letter-spacing: .03em; color: rgba(0, 0, 0, .45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev:has(.outs) .out.plugged .to { color: var(--ink); }
+.dev:has(.outs) .out hb-knob { --d: 26px; min-width: 44px; }
+.dev:has(.outs) .out hb-knob .lbl { display: none; }
 .dev hb-knob.inactive { opacity: .4; }
 
 /* ---------- sampler ---------- */
@@ -366,3 +367,6 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .pad b { font: 700 13px var(--sans); }
 .pad i { font: 500 9px var(--mono); opacity: .55; }
 .pad.on { background: var(--glow); transform: translateY(2px); box-shadow: 0 1px 0 #1d1b22; }
+.dev:is([data-type="env"], [data-type="arp"]) .row { justify-content: space-between; }
+.dev:is([data-type="env"], [data-type="arp"]) hb-knob .lbl { white-space: nowrap; }
+.dev[data-type="arp"] hb-screen { min-height: 60px; }

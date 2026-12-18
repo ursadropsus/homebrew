@@ -41,9 +41,10 @@ export class Param {
   get base() { return this._v; }
   // can a cable move this knob? Not ones with steps or choices, or marked mod: false.
   get canMod() { return !this.step && this.mod !== false; }
-  // movement added by cables, in knob travel (0..1); span = the furthest it can go either way
-  setMod(offset, span = 0) {
-    this.span = span;
+  // movement added by cables, in knob travel (0..1); down, up = the furthest it can go each way
+  setMod(offset, down = 0, up = 0) {
+    const span = down + up;
+    Object.assign(this, { span, down, up });
     this.offset = offset;
     const e = span ? this.fromNorm(this.norm + offset) : undefined;
     if (e === this._e) return;

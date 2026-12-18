@@ -8,16 +8,12 @@
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { capture } from '../kit/samples.js';
-import { SCALES, keyOf } from './melody.js';
+import { SCALES } from './melody.js';
+import { CHORDS, chordHz } from './chords.js';
 
 export const BARS = { '1/2 bar': 8, '1 bar': 16, '2 bars': 32, '4 bars': 64 };
 export const SIZES = { whole: 1, '1/2': 1 / 2, '1/4': 1 / 4, '1/8': 1 / 8, '1/16': 1 / 16, '1/32': 1 / 32 };
-// chords: steps of the scale ('d') or semitones ('s'). New entries in these lists go at the END.
-const CHORDS = {
-  'one note': ['s', 0], octave: ['s', 0, 12], fifth: ['s', 0, 7],
-  'scale chord': ['d', 0, 2, 4], 'scale chord +': ['d', 0, 2, 4, 6],
-  major: ['s', 0, 4, 7], minor: ['s', 0, 3, 7], 'sus 4': ['s', 0, 5, 7], 'minor 7': ['s', 0, 3, 7, 10], 'major 7': ['s', 0, 4, 7, 11],
-};
+// new entries in these lists go at the END
 const MODES = ['freeze', 'in time', 'tape', 'once'];
 const TAIL = 0.15;               // s recorded past the end, for crossfading the loop point
 const MAX_VOICES = 12;
@@ -128,14 +124,6 @@ export class Sampler extends Device {
   }
 
   // ---- notes ----
-  chordOf(hz) {
-    const [kind, ...steps] = CHORDS[this.p.chord.option];
-    if (kind === 's') return steps.map(s => hz * 2 ** (s / 12));
-    const K = keyOf(this.host.home(), this.p);       // which step of the scale is this note?
-    let best = 0, miss = Infinity;
-    for (let d = -21; d < 42; d++) { const e = Math.abs(Math.log2(K.degreeHz(d) / hz)); if (e < miss) { miss = e; best = d; } }
-    return steps.map(s => K.degreeHz(best + s));
-  }
   noteOn(id, hz, at = 0) {
     if (!this.host.running || !this.buf) return false;
     const t = Math.max(at, this.ac.currentTime + 0.003);
@@ -143,7 +131,7 @@ export class Sampler extends Device {
     for (const v of this.voices) if (!v.end && (v.id === id || (this.p.hold.value && !this.held.some(h => h.id === v.id)))) this.end(v, t);
     this.held = this.held.filter(h => h.id !== id);
     this.held.push({ id, hz });
-    const notes = this.chordOf(hz);
+    const notes = chordHz(this.p.chord.option, hz, this.host.home(), this.p);
     for (const f of notes) {
       const g = this.gain(0), a = this.p.attack.value;
       g.gain.setValueAtTime(0, t);
@@ -151,6 +139,7 @@ export class Sampler extends Device {
       g.connect(this.lp);
       this.voices.push({ id, g, t0: t, next: t, rate: f / midiHz(this.p.root.value), srcs: new Set(), seen: 0 });
     }
+    this.host.noted?.(this.id, true, t);
     const live = this.voices.filter(v => !v.end);
     live.slice(0, Math.max(0, live.length - MAX_VOICES)).forEach(v => this.end(v, t, 0.08));
     this.tick(this.ac.currentTime, this.ac.currentTime + 0.15);
@@ -174,6 +163,7 @@ export class Sampler extends Device {
     g.setTargetAtTime(0, t, release / 4);
     v.end = t + release * 1.6;
     for (const s of v.srcs) s.stop(v.end);
+    if (!this.voices.some(x => !x.end)) this.host.noted?.(this.id, false, t);
   }
 
   // ---- slices, scheduled a little ahead by the host's timer ----

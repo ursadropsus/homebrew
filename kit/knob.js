@@ -77,7 +77,7 @@ class Knob extends HTMLElement {
     const p = this.p, n = p.norm, at = k => Math.min(1, Math.max(0, k));
     if (!!p.span !== !!this.cabled) { this.cabled = !!p.span; this.classList.toggle('cabled', this.cabled); reach = true; }
     if (!p.span) return;
-    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', arc(A0 + SWEEP * at(n - p.span), A0 + SWEEP * at(n + p.span), R_ARC)); }
+    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', arc(A0 + SWEEP * at(n - p.down), A0 + SWEEP * at(n + p.up), R_ARC)); }
     const [x, y] = pt(A0 + SWEEP * at(n + p.offset), R_ARC);
     this.moving.setAttribute('cx', f2(x)); this.moving.setAttribute('cy', f2(y));
   }

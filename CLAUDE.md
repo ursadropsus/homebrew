@@ -24,7 +24,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX.
-  Newer: lfo, sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
@@ -59,7 +59,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   checks over a rack snapshot; found ones persist in `homebrew.discoveries`. Never score taste.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
   `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
-  Cables (`cables.js`): an LFO's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
+  Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
+  Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
+  Bases to extend: `Player` (sequencer.js: timed notes on a target) and `Mover` (lfo.js: value + four cable outputs).
+  Cables (`cables.js`): a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
 - `lab/` test benches for kit components.
 - `prototypes/` frozen sketches.

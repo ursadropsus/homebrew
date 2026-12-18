@@ -98,6 +98,7 @@ export class Drums extends Device {
     return g;
   }
   hit(track, t = this.ac.currentTime + 0.005, v = 1) {
+    this.host.struck?.(TRACKS[track], t);
     const k = KITS[this.p.kit.option], d = this.p.decay.value, r = 2 ** (this.p.tune.value / 12);
     switch (TRACKS[track]) {
       case 'kick': {

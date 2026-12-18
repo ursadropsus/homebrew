@@ -1,5 +1,5 @@
 import { storeKey } from './progress.js';
-import { isSource } from './studio.js';
+import { isSource, isMover } from './studio.js';
 import { TRACKS } from '../../devices/drums.js';
 // Phenomena: things the machine can notice you doing. Each is a pure check over the rack
 // (params + routing), never a judgement of taste. A phenomenon is discovered when its check
@@ -107,6 +107,14 @@ export const PHENOMENA = [
     lore: 'Your own music, recorded and played back as a new instrument.',
     hint: 'press SAMPLE on a SAMPLER while something is playing, then hold a key',
     test: r => r.sampling },
+  { id: 'arpeggio', name: 'Running notes', jp: 'アルペジオ', tag: 'ARPEGGIO', color: '#4fb3ff', hold: 3,
+    lore: 'A chord played one note at a time. Try other orders, or hold two keys at once.',
+    hint: 'add an ARPEGGIATOR and hold a key for a few seconds',
+    test: r => r.arping >= 3 },
+  { id: 'ducking', name: 'Pumping', jp: 'ダッキング', tag: 'PUMPING', color: '#ffb02e', hold: 4,
+    lore: 'Every drum hit pushes a sound down for a moment, so the beat breathes through it.',
+    hint: 'set an ENVELOPE to KICK, plug it into a mixer LEVEL knob and turn the amount left',
+    test: r => r.ducking },
 ];
 
 // what the detectors look at: a plain snapshot of the rack
@@ -116,7 +124,7 @@ export function snapshotRack(studio) {
   const fedFx = id => { const c = ch(id); return studio.spaceFx.includes(id) || studio.masterFx.includes(id) || (!!c && c.sources.some(s => studio.inst.get(s))); };
   const voices = insts.filter(i => i.type === 'blip' && i.p.on.value && audible(i.id) && i.p.level.value > 0.05)
     .map(i => ({ hz: i.p.pitch.value, level: i.p.level.value }));
-  const sequenced = new Set(insts.filter(i => i.type === 'seq' && i.p.on.value).map(i => studio.seqTarget(i.id)?.id));
+  const sequenced = new Set(insts.filter(i => i.p.on?.value && (i.type === 'seq' || (i.type === 'arp' && i.dev?.keys.size))).map(i => studio.seqTarget(i.id)?.id));
   // is a source actually making sound? (a lead only while a note plays, air only when turned up)
   const sourceOn = i => audible(i.id) && (
     i.type === 'blip' ? !!i.p.on.value && i.p.level.value > 0.05 :
@@ -126,7 +134,10 @@ export function snapshotRack(studio) {
     i.type === 'drums' ? !!i.p.on.value && i.p.level.value > 0.05 && TRACKS.some(t => i.p[t].value) :
     i.type === 'air' ? i.p.air.value > 0.05 : false);
   return {
-    cables: insts.filter(i => i.type === 'lfo' && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0), 0),
+    cables: insts.filter(i => isMover(i.type) && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0), 0),
+    ducking: insts.some(i => i.type === 'env' && i.p.on.value && [1, 2, 3, 4].includes(i.p.trigger.value) && i.opts.links?.some((l, s) => /\.(level|volume)$/.test(l ?? '') && i.p[`amt${s + 1}`].value < -0.2))
+      && insts.some(i => i.type === 'drums' && sourceOn(i)),
+    arping: Math.max(0, ...insts.filter(i => i.type === 'arp' && i.p.on.value && i.dev).map(i => i.dev.notes().length)),
     sampling: insts.some(i => i.type === 'sampler' && i.dev?.buf && i.dev.held.length > 0),
     voices,
     sounding: insts.filter(i => isSource(i.type) && sourceOn(i)).length,

@@ -93,3 +93,5 @@ hb-knob .span { fill: none; stroke: #ffd23f; stroke-width: 5; stroke-linecap: ro
 hb-knob .moving { fill: #fff; stroke: #1a1a22; stroke-width: 2; opacity: 0; }
 hb-knob.cabled .span { opacity: .65; }
 hb-knob.cabled .moving { opacity: 1; }
+[data-theme="env"]     { --plate: #f0d9a8; --glow: #ffb02e; --oled-acc: #ffd23f; --led-back: #1a1206; --led-gap: #0c0803; --tex: var(--tex-brushed); }
+[data-theme="arp"]     { --plate: #c9e3d3; --glow: #4fb3ff; --led-back: #0a1220; --led-gap: #04080f; --tex: var(--tex-gloss), var(--tex-powder); }

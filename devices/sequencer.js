@@ -21,9 +21,43 @@ export function randomTune(length = SEQ_STEPS) {
   });
 }
 
-export class Sequencer extends Device {
-  static type = 'seq';
+// a device that plays another one (host.seqTarget(id)): exact notes, just-in-time timers
+export class Player extends Device {
   static family = 'player';
+  constructor(host, p, opts) {
+    super(host, p, opts);
+    this.timers = new Set();
+    this.count = 0;                // numbers the notes
+    this.unsubs.push(p.on.on(v => { if (!v) this.silence(); }));
+  }
+  // run just before audio time t; the note itself is scheduled exactly at t
+  later(t, fn) {
+    const id = setTimeout(() => { this.timers.delete(id); fn(); }, Math.max(0, (t - this.ac.currentTime) * 1000 - 25));
+    this.timers.add(id);
+  }
+  // call just before t. end: when to let go, unless a newer note has taken over (null = tied)
+  play(hz, t, end) {
+    const target = this.host.seqTarget(this.id), note = ++this.count;
+    if (!target?.dev) return;
+    if (this.playing && this.playing !== target) this.playing.dev?.noteOff(this.id);
+    this.playing = target;
+    target.dev.noteOn(this.id, hz, t);
+    if (end != null) this.later(end, () => { if (this.count === note) target.dev?.noteOff(this.id, end); });
+  }
+  // let go of the current note and forget the ones lined up
+  drop() {
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
+    this.playing?.dev?.noteOff(this.id);
+    this.playing = null;
+  }
+  silence() { this.drop(); }
+  allNotesOff() { this.silence(); }
+  dispose() { this.silence(); super.dispose(); }
+}
+
+export class Sequencer extends Player {
+  static type = 'seq';
   static params() {
     return [
       { id: 'on', label: 'sequencer', options: ['off', 'on'], default: 1 },
@@ -37,10 +71,7 @@ export class Sequencer extends Device {
   }
   constructor(host, p, opts) {
     super(host, p, opts);
-    this.timers = new Set();
-    this.count = 0;                // numbers the notes
     this.now = -1;                 // step being heard (for the panel)
-    this.unsubs.push(p.on.on(v => { if (!v) this.silence(); }));
   }
   position(k, n) {                 // k: how many steps have passed since the start
     switch (this.p.order.value) {
@@ -57,28 +88,8 @@ export class Sequencer extends Device {
     this.later(t, () => { this.now = i; });
     const target = this.host.seqTarget(this.id);
     if (d < 0 || !target?.dev || Math.random() > p.chance.value) { this.later(t, () => target?.dev?.noteOff(this.id, t)); return; }
-    const note = ++this.count, end = t + dur * div * p.gate.value, hz = keyOf(this.host.home(), target.p).degreeHz(d);
-    this.later(t, () => {
-      if (!p.on.value) return;
-      this.sounding = note;
-      this.playing = target;
-      target.dev?.noteOn(this.id, hz, t);
-    });
-    // end the note, unless a newer one has taken over by then
-    if (p.gate.value <= 0.98) this.later(end, () => { if (this.sounding === note) target.dev?.noteOff(this.id, end); });
+    const end = p.gate.value > 0.98 ? null : t + dur * div * p.gate.value, hz = keyOf(this.host.home(), target.p).degreeHz(d);
+    this.later(t, () => { if (p.on.value) this.play(hz, t, end); });
   }
-  // run just before audio time t; the note itself is scheduled exactly at t
-  later(t, fn) {
-    const id = setTimeout(() => { this.timers.delete(id); fn(); }, Math.max(0, (t - this.ac.currentTime) * 1000 - 25));
-    this.timers.add(id);
-  }
-  silence() {
-    this.timers.forEach(clearTimeout);
-    this.timers.clear();
-    this.now = -1;
-    this.playing?.dev?.noteOff(this.id);
-    this.playing = null;
-  }
-  allNotesOff() { this.silence(); }
-  dispose() { this.silence(); super.dispose(); }
+  silence() { super.silence(); this.now = -1; }
 }

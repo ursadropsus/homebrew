@@ -25,6 +25,8 @@ export const ICONS = sprites({
   flame: ['....r....', '...rr....', '..rror...', '.rroorr..', '.royyor..', '.royyor..', '..rooor..', '...rrr...'],
   sliders: ['.k..k..k.', '.k..k.ggg', 'rrr.k..k.', '.k..k..k.', '.k.yyy.k.', '.k..k..k.', '.k..k..k.'],
   press: ['kkkkkkkkk', '...kk....', '..kkkk...', '...kk....', 'yyyyyyyyy', '...kk....', '..kkkk...', 'kkkkkkkkk'],
+  envelope: ['...y.....', '..yyy....', '..y.yy...', '.yy..yyyy', '.y......y', 'yy......y', 'y.......y', 'y.......y'],
+  arp: ['......bb.', '......bb.', '...bb....', '...bb...b', 'bb......b', 'bb...bb..', '.....bb..', '.........'],
   sampler: ['.kkkkkkk.', 'kwwwwwwwk', 'kwrwrwrwk', 'krrrrrrrk', 'kwrwrwrwk', 'kwwwwwwwk', 'kkykykykk', '.kkkkkkk.'],
   sparkle: ['....w....', '....w....', '..w.w.w..', '...www...', 'wwwwwwwww', '...www...', '..w.w.w..', '....w....'],
 });

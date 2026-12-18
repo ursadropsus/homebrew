@@ -1,13 +1,14 @@
-// Patch cables: from an LFO's sockets to knobs, drawn over the whole page.
+// Patch cables: from the sockets of an LFO or ENVELOPE to knobs, drawn over the whole page.
 //   drag from a socket to a knob    plug in
 //   drag off a plugged socket       move the cable, or drop it on nothing to unplug
 //   click a socket, then a knob     the same without dragging (works with Enter too); Esc cancels
 import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
+import { isMover } from './studio.js';
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NS = 'http://www.w3.org/2000/svg';
-export const cableColor = (n, slot) => COLORS[(slot + n - 1) % COLORS.length];
+export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + (inst.type === 'env' ? 2 : 0)) % COLORS.length];
 
 export function createCables({ studio, els, say, describe, save }) {
   const svg = document.createElementNS(NS, 'svg');
@@ -17,7 +18,7 @@ export function createCables({ studio, els, say, describe, save }) {
   const drawn = new Map();              // key → { g, d }
   let drag = null;                      // { inst, slot, x, y, moved, armed }
 
-  const lfos = () => [...studio.inst.values()].filter(i => i.type === 'lfo');
+  const movers = () => [...studio.inst.values()].filter(i => isMover(i.type));
   const jackOf = (inst, slot) => els.get(inst.id)?.querySelector(`.jack[data-slot="${slot}"]`);
   const knobOf = id => document.querySelector(`hb-knob[param="${id}"] .knob`);
   const target = el => {
@@ -94,11 +95,11 @@ export function createCables({ studio, els, say, describe, save }) {
 
   // ---------- panels: what each socket is plugged into ----------
   function render() {
-    for (const inst of lfos()) for (let s = 0; s < SLOTS; s++) {
+    for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
       const id = inst.opts.links?.[s], row = jackOf(inst, s)?.closest('.out');
       if (!row) continue;
       row.classList.toggle('plugged', !!id);
-      row.style.setProperty('--cable', cableColor(inst.n, s));
+      row.style.setProperty('--cable', cableColor(inst, s));
       row.querySelector('.to').textContent = id ? describe(id) : 'drag to a knob';
     }
   }
@@ -132,14 +133,14 @@ export function createCables({ studio, els, say, describe, save }) {
   function frame() {
     requestAnimationFrame(frame);
     const seen = new Set();
-    for (const inst of lfos()) for (let s = 0; s < SLOTS; s++) {
+    for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
       const id = inst.opts.links?.[s], mine = drag?.inst === inst && drag.slot === s;
       if (!id && !mine) continue;
       const jack = jackOf(inst, s), end = !mine && knobOf(id);
       if (!jack || (!mine && !end)) continue;
       const key = `${inst.id}.${s}`;
       seen.add(key);
-      put(key, centre(jack), mine ? { x: drag.x, y: drag.y } : foot(end), cableColor(inst.n, s));
+      put(key, centre(jack), mine ? { x: drag.x, y: drag.y } : foot(end), cableColor(inst, s));
     }
     for (const [k, c] of drawn) if (!seen.has(k)) { c.g.remove(); drawn.delete(k); }
   }
