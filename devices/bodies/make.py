@@ -132,7 +132,7 @@ M = {
     'black': material('black', '#0b0b0e', 0.3, 0, 0.5),
     'mark':  material('mark', '#ffffff', 0.5),
     'markdark': material('markdark', '#2a2833', 0.5),
-    'lamp':  material('lamp', '#5a2a12', 0.12, 0, 1),
+    'lamp':  material('lamp', COL.get('glass', '#5a2a12'), 0.12, 0, 1),
 }
 for c in {k['color'] for k in L['knobs']}: M[c] = material(c, COL[c], *L.get('finish', {}).get(c, (0.36, 0, 0.3)))
 
@@ -225,6 +225,12 @@ def knob(kind, color):
     if style == 'knurled':             # turned from solid steel, with a black top
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1, 2), M['black']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.045, 44, 352), 3, h, 2.4, 3), M[color], 25),
                 loft(f'cap_{kind}', edge(lambda i: circle(r * 0.72 - i, 96), h - 1, h + 0.8, 0.6, 2), M['black']), box(f'mark_{kind}_{color}', -r * 0.05, r * 0.05, r * 0.2, r * 0.93, h - 1, h + 1.4, M['mark']))
+    if style == 'dial':                # bakelite: a wide skirt that carries the line, a fluted grip, a metal disc on top
+        skirt = [(circle(r, 96), 0), (circle(r, 96), 1.5), (circle(r * 0.97, 96), 2.6), (circle(r * 0.74, 96), h * 0.42), (circle(r * 0.6, 96), h * 0.44)]
+        return (loft(f'skirt_{kind}_{color}', skirt, M[color], 30), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r * 0.66 - i, r * 0.05, 20, 240), h * 0.4, h, 2, 4), M[color], 40),
+                loft(f'cap_{kind}', edge(lambda i: circle(r * 0.42 - i, 72), h - 1, h + 0.7, 0.5, 2), M['satin']),
+                mesh(f'mark_{kind}_{color}', [(x * U, y * U, z * U) for x, y, z in ((-r * .045, r * .72, h * .42 + .8), (r * .045, r * .72, h * .42 + .8), (r * .045, r * .95, 3.6), (-r * .045, r * .95, 3.6))], [(0, 1, 2, 3)], M['mark']),
+                box(f'line_{kind}_{color}', -r * .045, r * .045, r * .44, r * .64, h - 1, h + .4, M['mark']))
     if style == 'smooth':              # a plain turned cylinder with a fine line
         return (loft(f'foot_{kind}', edge(lambda i: circle(r - i, 96), 0, 2.4, 0.8, 2), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: circle(r * 0.9 - i, 96), 2, h, 2, 5), M[color], 40),
                 box(f'mark_{kind}_{color}', -r * 0.06, r * 0.06, r * 0.28, r * 0.82, h - 1, h + 0.5, M['mark']))
@@ -249,13 +255,16 @@ if sw:
   part('switchnut', loft('washer', edge(lambda i: circle(R - i, 96), 0, 2, 0.8, 3), M['metal']), loft('switchnut', edge(lambda i: hexagon(R * 0.86 - i), 2, 8, 1.4, 4), M['satin'], 30))
   btn = [(circle(R * 0.56, 72), -12), (circle(R * 0.56, 72), -5)] + [(circle(R * 0.56 - 5 * (1 - math.cos(a)), 72), -5 + 5 * math.sin(a)) for a in [math.radians(15 * i) for i in range(1, 7)]] + [(circle(R * 0.2, 72), 0.5)]
   part('button', loft('button', btn, M['metal'], 80))   # its top is z = 0: placed at the height it stands
+if L.get('toggles'):                   # a bat switch: the nut is in the picture, the lever is drawn live (it tilts about z = 0)
+    part('togglenut', loft('togglewasher', edge(lambda i: circle(13 - i, 64), 0, 1.6, 0.6, 2), M['metal']), loft('togglehex', edge(lambda i: hexagon(11 - i), 1.4, 6, 1.2, 3), M['satin'], 30), loft('togglehole', [(circle(6.4, 48), 5.9), (circle(6.3, 48), 6.3)], M['black']))
+    part('lever', loft('lever', [(circle(2.9, 40), -2), (circle(3.2, 40), 4)] + [(circle(3.2 + 2 * k / 6, 40), 4 + 14 * k / 6) for k in range(1, 7)] + [(circle(5.2 * math.cos(a), 40), 18 + 5.2 * math.sin(a)) for a in [math.radians(15 * k) for k in range(1, 6)]], M['metal'], 80))
 exec(compile((HERE / 'parts.py').read_text(encoding='utf-8'), str(HERE / 'parts.py'), 'exec'))
 
 if 'glb' in ONLY:
     col = bpy.data.collections.new('export'); scene.collection.children.link(col)
     for name, ms in PARTS.items():
         # the rest is only in the picture (the lab's live version of DELAY needs everything)
-        if L.get('export') != 'all' and (not name.startswith(('knob_', 'lamp', 'button')) or name == 'lampring'): continue
+        if L.get('export') != 'all' and (not name.startswith(('knob_', 'lamp', 'button', 'lever')) or name == 'lampring'): continue
         for me in ms:
             o = bpy.data.objects.new(f'{name}.{me.name}', me); o['part'] = name; col.objects.link(o)
     bpy.ops.export_scene.gltf(filepath=str(HERE / 'shapes.glb'), export_format='GLB', export_yup=False, export_extras=True,
@@ -282,6 +291,7 @@ for i, (x, y) in enumerate(L.get('screws', [])):
 if 'lamp' in L: put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put('lamp', 'lamp', L['lamp']['x'], L['lamp']['y'])
 if sw: put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
 for k in L['knobs']: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
+for t in L.get('toggles', []): put('toggle_' + t['id'], 'togglenut', t['x'], t['y'])
 wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['black']))
 wall.is_shadow_catcher = True; scene.collection.objects.link(wall)
 

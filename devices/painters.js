@@ -503,20 +503,6 @@ export function reductionPainter(get) {
   };
 }
 
-// ---------- LFO: two cycles of its shape, and where it is now ----------
-export function lfoPainter(p, shapes, live, seed) {
-  return (cx, w, h, u, now, c) => {
-    const dev = live(), f = shapes[p.shape.option], on = dev && p.on.value, turns = dev?.turns ?? 0, n = Math.floor(turns), base = n - (n % 2);
-    const Y = v => Math.round(h / 2 - 0.5 - v * (h / 2 - 3)), at = x => { const t = x / w * 2, k = Math.floor(t); return f(t - k, base + k, seed); };
-    cx.fillStyle = '#24402a'; cx.fillRect(0, Math.round(h / 2), w, 1);
-    cx.fillStyle = on ? c.acc : c.dim; trace(cx, w, x => Y(at(x)));
-    if (!on) return;
-    const x = Math.round((turns - base) / 2 * w), y = Y(dev.value);
-    cx.fillStyle = '#ffffff'; cx.fillRect(x - 1, y - 1, 3, 3);
-    cx.globalAlpha = 0.3; cx.fillRect(x, 0, 1, h); cx.globalAlpha = 1;
-  };
-}
-
 // ---------- sampler: the recording, the part in use, and what is sounding ----------
 export function samplePainter(p, sizes, live) {
   return (cx, w, h, u, now, c) => {
@@ -546,13 +532,22 @@ export function samplePainter(p, sizes, live) {
 }
 
 // ---------- envelope: its shape (note held for a while, then let go), and how high it is now ----------
+function envCurve(p) {
+  const notes = p.trigger.value === 0, s = { attack: p.attack.value, decay: p.decay.value, sustain: p.sustain.value, release: p.release.value };
+  // square-root time: short attacks stay visible next to long tails
+  const hold = s.attack + s.decay * 1.1, total = notes ? hold + s.release : hold, top = rise(hold, 0, s, true);
+  return { notes, hold, total, at: x => (notes ? (x < hold ? rise(x, 0, s, true) : fall(x - hold, top, s.release)) : rise(x, 0, s, false)) };
+}
+const envY = h => v => Math.round(h - 3 - v * (h - 7));
+// the points you can pull, in a screen of w x h
+export function envHandles(p, w, h) {
+  const { notes, hold, total, at } = envCurve(p), X = t => Math.round(Math.sqrt(t / total) * (w - 12)), Y = envY(h), end = notes ? hold : hold * 0.55;
+  return [{ id: 'attack', x: X(p.attack.value), y: Y(1) }, { id: 'decay', x: X(end), y: Y(at(end)) }, ...(notes ? [{ id: 'release', x: w - 14, y: Y(0) }] : [])];
+}
 export function envPainter(p, live) {
   return (cx, w, h, u, now, c) => {
-    const dev = live(), notes = p.trigger.value === 0, s = { attack: p.attack.value, decay: p.decay.value, sustain: p.sustain.value, release: p.release.value };
-    // square-root time: short attacks stay visible next to long tails
-    const hold = s.attack + s.decay * 1.1, total = notes ? hold + s.release : hold, top = rise(hold, 0, s, true);
-    const at = x => (notes ? (x < hold ? rise(x, 0, s, true) : fall(x - hold, top, s.release)) : rise(x, 0, s, false));
-    const W = w - 12, Y = v => Math.round(h - 3 - v * (h - 7)), lit = dev && p.on.value;
+    const dev = live(), { notes, hold, total, at } = envCurve(p);
+    const W = w - 12, Y = envY(h), lit = dev && p.on.value;
     cx.fillStyle = '#24402a'; cx.fillRect(0, h - 2, w, 1);
     if (notes) { const x = Math.round(Math.sqrt(hold / total) * W); for (let y = 2; y < h - 2; y += 3) cx.fillRect(x, y, 1, 1); }
     cx.fillStyle = lit ? c.acc : c.dim;
@@ -602,19 +597,6 @@ export function pitchPainter(p) {
     const wave = (y, f, col, a) => { cx.globalAlpha = a; cx.fillStyle = col; for (let x = 0; x < w; x++) cx.fillRect(x, Math.round(y + Math.sin(x * 0.22 * f - t * 3) * 2), 1, 1); cx.globalAlpha = 1; };
     wave(Y(0), 1, '#8f8aff', 0.25 + 0.75 * (1 - m));
     wave(Y(st), 2 ** (st / 12), '#ff8a3d', 0.15 + 0.85 * m);
-  };
-}
-
-// ---------- volume follower: the last few seconds of what it hears ----------
-export function followPainter(live) {
-  const past = [];
-  return (cx, w, h, u, now, c) => {
-    const dev = live();
-    past.push(dev ? dev.value : 0);
-    while (past.length > w) past.shift();
-    cx.fillStyle = dev ? c.acc : c.dim;
-    past.forEach((v, i) => { const y = Math.round(v * (h - 5)); cx.fillRect(w - past.length + i, h - 2 - y, 1, y + 1); });
-    if (dev) { cx.fillStyle = '#ffffff'; cx.fillRect(w - 2, h - 2 - Math.round(dev.value * (h - 5)), 2, 2); }
   };
 }
 

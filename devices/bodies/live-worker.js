@@ -58,7 +58,7 @@ async function build(L, shapes, box) {
   const std = (color, roughness, metalness = 0, more = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness, ...more });
   const C = L.colors, coat = { clearcoat: 0.35, clearcoatRoughness: 0.12 };
   const mats = { metal: std(C.metal, 0.2, 1), satin: std(C.metal, 0.38, 1), black: std('#0b0b0e', 0.3, 0, coat), mark: std('#ffffff', 0.5), markdark: std('#2a2833', 0.5),
-    lamp: std('#5a2a12', 0.12, 0, { clearcoat: 1, emissive: C.lamp ?? '#000', emissiveIntensity: 0 }) };
+    lamp: std(C.glass ?? '#5a2a12', 0.12, 0, { clearcoat: 1, emissive: C.lamp ?? '#000', emissiveIntensity: 0 }) };
   for (const { color: c } of L.knobs) { const [rough, metal, shine] = L.finish?.[c] ?? [0.36, 0, 1]; mats[c] = std(C[c], rough, metal, shine ? coat : {}); }
   const scene = new THREE.Scene(), moving = new THREE.Group(), [w, h] = L.size;
   const setEnv = () => { scene.environment = env; scene.environmentIntensity = 0.85; };
@@ -78,6 +78,7 @@ async function build(L, shapes, box) {
   };
   const knobs = Object.fromEntries(L.knobs.map(k => [k.id, add(`knob_${k.kind}_${k.color}`, k)]));
   const button = L.switch && add('button', L.switch, L.switch.up);
+  const levers = Object.fromEntries((L.toggles ?? []).map(t => { const g = add('lever', t, 6); g.traverse(o => { o.castShadow = true; }); return [t.id, g]; }));
   if (L.lamp) add('lamp', L.lamp, 0, scene);
   // plugs throw a shadow on the picture; the shadows of everything else are already in it
   const plugs = Object.fromEntries(L.jacks.map(j => {
@@ -115,7 +116,8 @@ async function build(L, shapes, box) {
       for (const [id, g] of Object.entries(knobs)) g.rotation.z = -(L.sweep[0] + L.sweep[1] * (state.knobs[id] ?? 0)) * Math.PI / 180;
       if (button) button.position.z = state.down ? L.switch.down : L.switch.up;
       for (const [id, g] of Object.entries(plugs)) g.visible = !!state.plugs[id];
-      const key = Object.keys(plugs).map(id => +!!state.plugs[id]).join('');
+      for (const [id, g] of Object.entries(levers)) g.rotation.x = (state.toggles?.[id] ? -1 : 1) * 0.6;      // on is up
+      const key = [...Object.keys(plugs).map(id => +!!state.plugs[id]), ...Object.keys(levers).map(id => +!!state.toggles?.[id])].join('');
       if (key !== shadowOf) { shadowOf = key; renderer.shadowMap.needsUpdate = true; }
       shoot(canvas, box);
     },

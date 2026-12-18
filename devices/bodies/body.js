@@ -27,6 +27,8 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
   <div class="front" style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}
     ${extra(L, n)}
+    ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
+    ${L.jacks.filter(j => j.slot != null).map(j => `<div class="out" style="left:${j.x - 20}px;top:${j.y - 15}px;width:${L.out}px"><button class="jack" data-slot="${j.slot}" data-plug="${j.id}" data-dx="${lift(L.plug)[0].toFixed(1)}" data-dy="${lift(L.plug)[1].toFixed(1)}" aria-label="output ${j.slot + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><i>out ${j.slot + 1}</i><span class="to"></span></div>`).join('')}
     ${L.knobs.map(k => { const { r, h } = L.kinds[k.kind], [x, y] = lift(h); return `<hb-knob param="${q(k.id)}"${k.color === 'white' ? '' : ` color="${k.color === 'blue' ? 'blue' : 'dark'}"`} style="--d:${r * 2}px;--lift-x:${x}px;--lift-y:${y}px;left:${k.x - r}px;top:${k.y - r}px"></hb-knob>`; }).join('')}
     ${L.switch ? `<button class="stomp" data-toggle="${q('on')}" title="${helpFor(type, 'on')}" style="${at(L.switch, L.switch.r * 2)}"></button>` : ''}
   </div>`;
@@ -35,6 +37,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
     const { p } = inst, $ = s => el.querySelector(s);
     // sockets: where they are on this body, and how far a plug sticks out (cables.js ends the cable there)
     for (const j of L.jacks) {
+      if (j.slot != null) continue;                           // a knob cable's socket is already in place (html)
       const jack = $(`[data-port="${j.id}"]`), name = jack.parentElement.querySelector('i'), [dx, dy] = lift(L.plug);
       jack.style.cssText = `left:${LEFT + j.x - 15}px;top:${TOP + j.y - 15}px`;
       name.style.cssText = `left:${LEFT + j.label[0]}px;top:${TOP + j.label[1]}px`;
@@ -43,17 +46,18 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
     el.dataset.draw = 'waiting';
     let parts = null, gone = false;
     const state = { down: false, plugs: {} };
+    const flip = t => parts?.toggle(t.id, !!p[t.id].value), toggles = L.toggles ?? [];
     const turn = k => parts?.knob(k.id, p[k.id].norm);
     const press = down => { state.down = down; parts?.press(down); };
     preload().then(m => {
       if (gone) return;
       if (!m) { el.dataset.draw = 'flat'; return; }
       parts = m.attach(type, $('.parts'), $('.lit'), how => { el.dataset.draw = how; });
-      L.knobs.forEach(turn); press(state.down);
+      L.knobs.forEach(turn); toggles.forEach(flip); press(state.down);
       for (const [id, on] of Object.entries(state.plugs)) parts.plug(id, on);
     });
     el.addEventListener('hb-plug', e => { const id = e.target.dataset.plug; state.plugs[id] = e.detail; parts?.plug(id, e.detail); });
-    inst.unsubs.push(() => { gone = true; parts?.dispose(); }, ...L.knobs.map(k => p[k.id].on(() => turn(k))));
+    inst.unsubs.push(() => { gone = true; parts?.dispose(); }, ...L.knobs.map(k => p[k.id].on(() => turn(k))), ...toggles.map(t => p[t.id].on(() => flip(t))));
     const stomp = $('.stomp'), up = () => press(false);
     if (stomp) {
       stomp.setAttribute('aria-label', p.on.label);

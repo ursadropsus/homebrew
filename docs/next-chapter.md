@@ -98,9 +98,9 @@ to touch) and a **light** (what its screen or lamp does). The control layout sho
 | SAMPLER | MiniDisc recorder | Disc slides in and spins up when recording |
 | SEQUENCER | Grid toy with lit marbles | Press a marble into a hole |
 | ARPEGGIATOR | Handheld game console | Direction pad picks the order |
-| LFO | Lab signal generator | A needle or scope dot that really swings |
-| ENVELOPE | Patient monitor | Pull the curve itself |
-| VOLUME FOLLOWER | Old VU meter in a tin box | Watch the needle |
+| LFO | Signal generator with a round scope tube (built, section 14) | Big speed dial, the spot on the tube |
+| ENVELOPE | Monitor under a deep hood (built, section 14) | Pull the curve itself |
+| VOLUME FOLLOWER | Paper chart recorder (built, section 14) | Watch the pen |
 | REVERB | Deep blue games console with a glowing core | Open the lid to make the room bigger |
 | DELAY | Guitar pedal | Stomp to switch the echoes on and off |
 | FILTER | 1U rack unit from a Taiwanese factory | One huge, heavy cutoff knob |
@@ -445,3 +445,25 @@ The first version only played the video through: 21 s, and some pictures were wr
 
 Not there yet: cues from a SEQUENCER, the picture as a source for knob cables, choosing a part of a long video,
 blending two clips, a large view, recording picture and sound. HEVC clips were not tried.
+
+## 14. Institut K: LFO, ENVELOPE, VOLUME FOLLOWER (built 2026-12-18)
+The first whole family in one go. Pale chipped enamel on a dark steel case, a ruler along the bottom edge, bakelite
+dials, one red dial per module for the knob that matters most, bat switches, a red jewel lamp that glows with the
+movement. The lower half is the same on all three: four sockets on graph paper, each with its amount and the name of the knob it moves.
+Each shows its movement differently:
+- **LFO:** a round oscilloscope tube with a smooth green trace. SHAPE points at small drawings, the speed dial has a scale.
+- **ENVELOPE:** an LED monitor. Its curve can be pulled: the top for ATTACK, the bend for DECAY and SUSTAIN, the end for RELEASE.
+- **VOLUME FOLLOWER:** no screen. A pen writes the loudness on paper that runs between two rollers.
+
+All three are 13 cells high instead of 18, so racks have more room. Old racks keep every module where it was.
+
+New shared pieces: `toggles` (bat switches) and jacks with a `slot` (knob cables) in `layout.json`, the knob style `dial`,
+`bodies/institut.py` (case) and `bodies/institut.js` (names around a knob, lamp). A maker's second module now costs a
+layout, a few shapes and a short face file.
+
+22 modules, nine of them from this family, sound running, Chrome 1904 x 985 at 75 Hz, one run. Milliseconds between frames, median / p95:
+
+| | Radeon, before | Radeon, now | RTX, before | RTX, now |
+|---|---|---|---|---|
+| Everything running | 13.4 / 26.8 | 13.3 / 13.5 | 13.3 / 13.5 | 13.3 / 13.5 |
+| and every knob of the nine turning | 26.6 / 40 | 13.3 / 26.6 | 26.5 / 26.9 | 13.3 / 26.6 |

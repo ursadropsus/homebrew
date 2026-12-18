@@ -13,20 +13,20 @@ import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
 import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter, leadPainter,
-         creaturePainter, ladderPainter, eqPainter, reductionPainter, lfoPainter, polyPainter, pitchPainter, freezePainter, followPainter, envPainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+         creaturePainter, ladderPainter, eqPainter, reductionPainter, polyPainter, pitchPainter, freezePainter, arpPainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { TRACKS, TRACK_LABELS, STEPS, randomBeat } from './drums.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
-import { SHAPES, CYCLES, SLOTS } from './lfo.js';
 import { SIZES } from './sampler.js';
 import delayBody from './bodies/delay.js';
 import driveBody from './bodies/drive.js';
 import videoBody from './bodies/video.js';
+import lfoBody from './bodies/lfo.js';
+import envBody from './bodies/env.js';
+import followBody from './bodies/follow.js';
 
 const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? ` size="${size}"` : ''}${color ? ` color="${color}"` : ''}></hb-knob>`;
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
-// the sockets of anything that moves knobs (cables.js handles the dragging)
-const outs = q => `<div class="outs"><div class="outhead"><span>cable</span><span>moves</span><span>amount</span></div>${Array.from({ length: SLOTS }, (_, i) => `<div class="out"><button class="jack" data-slot="${i}" aria-label="output ${i + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><span class="to"></span>${k(q, `amt${i + 1}`, 's')}</div>`).join('')}</div>`;
 // a row of playable pads, matching the keys A to '
 const PADS = `<div class="pads">${'ASDFGHJKL;\''.split('').map((c, i) => `<button class="pad" data-i="${i}" tabindex="-1"><b></b><i>${c}</i></button>`).join('')}</div>`;
 // wires them up; returns a function that lights the sounding ones (call it while painting)
@@ -272,35 +272,17 @@ export const FACES = {
   },
 
   lfo: {
-    family: 'mover', label: 'lfo', size: [13, 12], model: 'LFO', icon: 'wave', jp: 'モジュレーション', deco: 'grille',
+    family: 'mover', label: 'lfo', model: 'LFO', icon: 'wave', jp: 'モジュレーション', deco: 'grille',
     theme: () => 'lfo',
     blurb: 'moves knobs by itself: plug its cables into them',
-    html: q => `<hb-screen px="2" led="vfd"></hb-screen>
-      <div class="row">${key(q, 'on')}${k(q, 'shape', '', 'orange')}${k(q, 'rate', 's')}${k(q, 'cycle', 's', 'dark')}${key(q, 'sync', 'sync')}</div>
-      ${outs(q)}`,
-    mount(el, inst) {
-      const { p } = inst, dim = () => {
-        el.querySelector(`hb-knob[param="${p.rate.id}"]`).classList.toggle('inactive', !!p.sync.value);
-        el.querySelector(`hb-knob[param="${p.cycle.id}"]`).classList.toggle('inactive', !p.sync.value);
-      };
-      p.sync.on(dim); dim();
-      el.querySelector('[data-toggle$=".sync"]').title = 'on: one cycle lasts a set number of beats · off: use the speed knob';
-      el.querySelector('hb-screen').paint = lfoPainter(p, SHAPES, () => (inst.on() ? inst.dev : null), inst.n);
-    },
+    ...lfoBody,
   },
 
   env: {
-    family: 'mover', label: 'envelope', size: [15, 12], model: 'ENVELOPE', icon: 'envelope', jp: 'エンベロープ', deco: 'vent',
+    family: 'mover', label: 'envelope', model: 'ENVELOPE', icon: 'envelope', jp: 'エンベロープ', deco: 'vent',
     theme: () => 'env',
     blurb: 'moves knobs on every note, drum hit or beat',
-    html: q => `<hb-screen px="2" led="vfd"></hb-screen>
-      <div class="row">${key(q, 'on')}${k(q, 'trigger', '', 'orange')}${k(q, 'attack', 's')}${k(q, 'decay', 's')}${k(q, 'sustain', 's', 'blue')}${k(q, 'release', 's')}</div>
-      ${outs(q)}`,
-    mount(el, inst) {
-      const { p } = inst, dim = () => { for (const x of ['sustain', 'release']) el.querySelector(`hb-knob[param="${p[x].id}"]`).classList.toggle('inactive', p.trigger.value !== 0); };
-      p.trigger.on(dim); dim();
-      el.querySelector('hb-screen').paint = envPainter(p, () => (inst.on() ? inst.dev : null));
-    },
+    ...envBody,
   },
 
   arp: {
@@ -359,13 +341,10 @@ export const FACES = {
   },
 
   follow: {
-    family: 'mover', label: 'volume follower', size: [14, 12], model: 'VOLUME FOLLOWER', icon: 'ear', jp: 'フォロワー', deco: 'grille',
+    family: 'mover', label: 'volume follower', model: 'VOLUME FOLLOWER', icon: 'ear', jp: 'フォロワー', deco: 'grille',
     theme: () => 'follow',
     blurb: 'moves knobs by how loud something is',
-    html: q => `<hb-screen px="2" led="vfd"></hb-screen>
-      <div class="row">${key(q, 'on')}${k(q, 'from', 's', 'dark')}${k(q, 'sens', '', 'orange')}${k(q, 'rise', 's')}${k(q, 'fall', 's')}</div>
-      ${outs(q)}`,
-    mount(el, inst) { el.querySelector('hb-screen').paint = followPainter(() => (inst.on() && inst.p.on.value ? inst.dev : null)); },
+    ...followBody,
   },
 
   video: {
@@ -424,7 +403,7 @@ export const FACES = {
 };
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
-export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody].map(b => b.preload()));
+export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;

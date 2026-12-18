@@ -33,7 +33,7 @@ function send() {
 // The live parts of one module on the rack. canvas covers its box, lamp the square around its lamp, if it has one.
 // tell('live' | 'flat') says whether the page has to draw plain knobs itself.
 export function attach(name, canvas, lamp, tell) {
-  const i = { id: ++count, state: { knobs: {}, plugs: {}, down: false }, dirty: true, seen: true, ok: false, status: () => tell(alive && i.ok ? 'live' : 'flat') };
+  const i = { id: ++count, state: { knobs: {}, plugs: {}, toggles: {}, down: false }, dirty: true, seen: true, ok: false, status: () => tell(alive && i.ok ? 'live' : 'flat') };
   const eye = new IntersectionObserver(es => { i.seen = es.at(-1).isIntersecting; if (i.seen && i.dirty) queue(); });
   eye.observe(canvas);
   items.add(i);
@@ -50,6 +50,7 @@ export function attach(name, canvas, lamp, tell) {
   return {
     knob: (id, norm) => change(i.state.knobs, id, norm),
     plug: (id, on) => change(i.state.plugs, id, on),
+    toggle: (id, on) => change(i.state.toggles, id, on),
     press: down => change(i.state, 'down', down),
     dispose() { eye.disconnect(); items.delete(i); if (i.ok) worker.postMessage({ detach: i.id }); },
   };

@@ -2,6 +2,7 @@
 @font-face { font-family: "sundvakt label"; src: url(../makers/sundvakt-label.ttf); font-display: block; }
 @font-face { font-family: "grundwerk label"; src: url(../makers/grundwerk-label.ttf); font-display: block; }
 @font-face { font-family: "vantis label"; src: url(../makers/vantis-label.ttf); font-display: block; }
+@font-face { font-family: "institut label"; src: url(../makers/institut-label.ttf); font-display: block; }
 
 /* Modules with a body of their own: a picture (.shell), the live parts (.parts), and on top of them the
    labels, the screen and the controls. data-draw on the module says who draws the knobs:
@@ -10,6 +11,7 @@
 .dev.sundvakt { border-radius: 28px; --led-back: #08201f; --led-gap: #031010; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); }
 .dev.grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
 .dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
+.dev.institut { border-radius: 9px; --ink: #23302f; --muted: #5d6b69; --letters: "institut label", var(--sans); }
 .case > .dev.modelled.dragging { transform: none; opacity: .95; }
 .modelled > .shell, .modelled > .parts, .modelled .front, .modelled .front > * { position: absolute; }
 .modelled > .shell, .modelled > .parts { pointer-events: none; user-select: none; max-width: none; }
@@ -65,6 +67,32 @@
 .vantis .clipname { font: 9px/1 var(--letters); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vantis hb-screen { cursor: ew-resize; touch-action: none; }
 .vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
+
+/* Institut K: dark print on pale enamel, red where it matters, bat switches, and cable outputs on graph paper */
+.dev.institut hb-knob .tick { stroke: var(--ink); opacity: .55; }
+.dev.institut hb-knob .track { stroke: rgba(35, 48, 47, .14); }
+.dev.institut hb-knob .fill { stroke: #d02f3c; } .dev.institut hb-knob .glow { display: none; }
+.dev.institut hb-knob .val { background: #23302f; color: #f3ecd9; }
+.institut .option, .institut .scale { font: 9px/1 var(--letters); color: var(--ink); opacity: .7; white-space: nowrap; pointer-events: none; }
+.institut .scale { transform: translate(-50%, -50%); font-size: 8px; }
+.institut .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+.institut .option.picked { opacity: 1; color: #c22a38; }
+.institut .lever { border: 0; padding: 0; background: none; cursor: pointer; }
+.institut .lever i { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); font: 10px/1 var(--letters); color: var(--ink); text-transform: uppercase; }
+.dev.modelled[data-draw="flat"] .lever::after { content: ""; position: absolute; left: 10px; top: 22px; width: 10px; height: 20px; border-radius: 5px; background: linear-gradient(90deg, #f3f4f6, #7d8087); }
+.dev.modelled[data-draw="flat"] .lever[aria-pressed="true"]::after { top: 2px; }
+.modelled .lever:focus-visible { outline: 2px dashed #c22a38; outline-offset: 1px; border-radius: 6px; }
+.modelled .out { height: 66px; pointer-events: none; }
+.modelled .out .jack { position: absolute; left: 5px; top: 0; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
+.modelled .out .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
+.modelled .out i { position: absolute; left: 20px; top: 33px; transform: translateX(-50%); font: 10px/1 var(--letters); color: var(--ink); text-transform: uppercase; white-space: nowrap; }
+.modelled .out .to { position: absolute; left: 4px; right: 0; top: 47px; max-height: 22px; overflow: hidden; font: 10px/11px var(--letters); color: var(--muted); }
+.modelled .out.plugged .to { color: var(--ink); } .modelled .out.plugged i { box-shadow: 0 2px 0 var(--cable); }
+.hw .rack .dev.institut hb-knob[param*=".amt"] .lbl { margin-top: 5px; }
+.dev.institut hb-screen.tube { border-radius: 50%; background: radial-gradient(circle at 50% 45%, #0d2a1c, #04120b 75%); box-shadow: inset 0 0 18px rgba(0, 0, 0, .8); }
+.dev.institut hb-screen.paper { border-radius: 0; background: #f3ecd9; box-shadow: inset 9px 0 8px -6px rgba(0, 0, 0, .35), inset -9px 0 8px -6px rgba(0, 0, 0, .35); }
+.powered .dev.institut hb-screen.paper, .dev.institut hb-screen.paper { filter: none; animation: none; } .institut hb-screen.paper::after { display: none; }        /* paper doesn't glow */
+.institut hb-screen[title] { cursor: grab; touch-action: none; } .institut hb-screen[title]:active { cursor: grabbing; }
 
 /* sockets */
 .dev.modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
