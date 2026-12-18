@@ -1,0 +1,21 @@
+{
+  "about": "COMPRESSOR, a cast iron slab whose needle ducks. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [334, 214],
+  "depth": 54,
+  "corner": 7,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "meter": {"x": 58, "y": 22, "w": 126, "h": 62},
+  "knobs": [{"id": "threshold", "label": "threshold", "x": 244, "y": 54, "kind": "big", "color": "steel"}, {"id": "ratio", "label": "ratio", "x": 54, "y": 126, "kind": "small", "color": "steel"}, {"id": "attack", "label": "attack", "x": 122, "y": 126, "kind": "small", "color": "steel"}, {"id": "release", "label": "release", "x": 190, "y": 126, "kind": "small", "color": "steel"}, {"id": "gain", "label": "level", "x": 290, "y": 126, "kind": "small", "color": "dark"}],
+  "kinds": {"big": {"r": 30, "h": 26, "style": "knurled"}, "small": {"r": 18, "h": 20, "style": "knurled"}},
+  "finish": {"steel": [0.3, 1, 0], "dark": [0.36, 0, 0.3]},
+  "jacks": [{"id": "in", "x": 28, "y": 50, "label": [28, 74]}, {"id": "out", "x": 306, "y": 50, "label": [306, 74]}],
+  "bolts": [[17, 17], [317, 17], [17, 197], [317, 197]],
+  "plug": 33,
+  "maker": "grundwerk",
+  "badge": {"text": "COMPRESSOR", "at": [36, 197], "cap": 18, "z": 4.5},
+  "inks": {"deep": "#384b41"},
+  "print": [{"ink": "deep", "rects": [[-60, 168, 454, 120]]}, {"ink": "accent", "rects": [[-60, 166, 454, 2]]}, {"ink": "ink", "text": "GRUNDWERK", "cut": "label", "at": [244, 188], "cap": 7}],
+  "colors": {"paint": "#4f6659", "steel": "#b9bbba", "dark": "#1c1c1e", "metal": "#c9ccd2"}
+}

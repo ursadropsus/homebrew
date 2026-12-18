@@ -489,3 +489,25 @@ typical / slowest 5%:
 | All their knobs turning | 13.4 / 26.8 | 13.3 / 13.5 | 13.4 / 26.7 | 13.3 / 13.4 |
 
 While all knobs turn there is a single gap of 120 to 190 ms, with the old panels as well; its cause was not looked into.
+
+## 16. Grundwerk: COMPRESSOR and EQ (built 2026-12-19)
+With DRIVE, the second whole family. Same casting, bolts and iron letters; COMPRESSOR in machine green, EQ in red
+primer. Neither has a screen: Grundwerk doesn't make them, so what the old screens showed had to move into the metal.
+Same size on the rack as before.
+- **COMPRESSOR:** the needle rests on 0 at the right and ducks to the left by the decibels it is turning down right
+  now. Small amounts get more room on the scale. Its number is on a strip of old label tape.
+- **EQ:** three heavy sliders, 78 px of travel, that move exactly with the mouse; where they stand is the curve. MID PITCH
+  is a knob. The bulb over each slider glows with how much sound there is in its part (the middle one follows MID PITCH).
+  The old screen's detailed picture of the sound is gone.
+- **Sliders** are ordinary knobs to everything else: cables, undo, wheel, keys, double click and lessons work as before.
+  Their shadow is drawn live, because it moves.
+
+Measured like the others: 22 modules, 6 EQ and 3 COMPRESSOR with sound going through them, 1904×985 at 75 Hz, one run.
+Milliseconds between frames, typical / slowest 5%:
+
+| | Radeon before | Radeon now | RTX before | RTX now |
+|---|---|---|---|---|
+| Playing | 13.3 / 13.4 | 13.3 / 13.5 | 13.4 / 26.8 | 13.3 / 13.5 |
+| All their knobs and sliders turning | 26.6 / 26.8 | 13.4 / 26.7 | 40 / 53.4 | 13.4 / 26.8 |
+
+A single gap of 160 to 280 ms while playing showed up before and after alike; its cause was not looked into.

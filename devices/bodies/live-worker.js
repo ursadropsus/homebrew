@@ -76,7 +76,8 @@ async function build(L, shapes, box) {
     g.scale.setScalar(100); g.position.set(at.x, -at.y, z); into.add(g);
     return g;
   };
-  const knobs = Object.fromEntries(L.knobs.map(k => [k.id, add(`knob_${k.kind}_${k.color}`, k)]));
+  const knobs = Object.fromEntries(L.knobs.map(k => [k.id, add(`knob_${k.kind}_${k.color}`, k)])), slides = L.knobs.filter(k => L.kinds[k.kind].travel);
+  for (const k of slides) knobs[k.id].traverse(o => { o.castShadow = true; });      // a slider's shadow moves with it
   const button = L.switch && add('button', L.switch, L.switch.up);
   const levers = Object.fromEntries((L.toggles ?? []).map(t => { const g = add('lever', t, 6); g.traverse(o => { o.castShadow = true; }); return [t.id, g]; }));
   if (L.lamp) add('lamp', L.lamp, 0, scene);
@@ -113,11 +114,12 @@ async function build(L, shapes, box) {
   const body = {
     setEnv() { setEnv(); shadowOf = null; },
     draw(canvas, state) {
-      for (const [id, g] of Object.entries(knobs)) g.rotation.z = -(L.sweep[0] + L.sweep[1] * (state.knobs[id] ?? 0)) * Math.PI / 180;
+      for (const [id, g] of Object.entries(knobs)) if (!slides.some(k => k.id === id)) g.rotation.z = -(L.sweep[0] + L.sweep[1] * (state.knobs[id] ?? 0)) * Math.PI / 180;
+      for (const k of slides) knobs[k.id].position.y = -k.y + L.kinds[k.kind].travel * ((state.knobs[k.id] ?? 0) - 0.5);
       if (button) button.position.z = state.down ? L.switch.down : L.switch.up;
       for (const [id, g] of Object.entries(plugs)) g.visible = !!state.plugs[id];
       for (const [id, g] of Object.entries(levers)) g.rotation.x = (state.toggles?.[id] ? -1 : 1) * 0.6;      // on is up
-      const key = [...Object.keys(plugs).map(id => +!!state.plugs[id]), ...Object.keys(levers).map(id => +!!state.toggles?.[id])].join('');
+      const key = [...Object.keys(plugs).map(id => +!!state.plugs[id]), ...Object.keys(levers).map(id => +!!state.toggles?.[id]), ...slides.map(k => state.knobs[k.id])].join();
       if (key !== shadowOf) { shadowOf = key; renderer.shadowMap.needsUpdate = true; }
       shoot(canvas, box);
     },

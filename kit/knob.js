@@ -6,6 +6,7 @@
 //   double-click      reset to default (Ctrl/Cmd-click too)
 //   mouse wheel       2% per notch, Shift = 0.2%; stepped knobs move one step
 //   arrow keys        same as wheel; PageUp/Down x5; Home/End = min/max
+// slide="78" cap="22": a slider instead. The cap (22 px long) travels 78 px up and down, exactly with the mouse.
 // The cursor hides while dragging so the eye stays on the knob and its readout.
 
 import { getParam } from './params.js';
@@ -37,12 +38,13 @@ function ticks(p) {
 class Knob extends HTMLElement {
   connectedCallback() {
     if (this.p) return;
+    this.slide = +this.getAttribute('slide') || 0; this.long = +this.getAttribute('cap') || 0;
     const p = (this.p = getParam(this.getAttribute('param')));
     if (!p) { this.textContent = `?${this.getAttribute('param')}`; return; }
     this.innerHTML = `
       <div class="knob" tabindex="0" role="slider" aria-label="${p.label}">
-        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-          ${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/><path class="glow"/><path class="fill"/><path class="span"/><circle class="moving" r="5"/>
+        <svg class="ring" viewBox="0 0 ${this.slide ? `30 ${this.slide + this.long}` : '100 100'}" aria-hidden="true">
+          ${this.slide ? '<path class="track"/>' : `${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/>`}<path class="glow"/><path class="fill"/><path class="span"/><circle class="moving" r="5"/>
         </svg>
         <div class="cap"><div class="rot"><span class="ind"></span></div></div>
       </div>
@@ -61,12 +63,17 @@ class Knob extends HTMLElement {
     this.bind();
   }
 
+  // a slider: how far down the middle of the cap is at n (0..1)
+  down(n) { return this.long / 2 + this.slide * (1 - n); }
   render() {
     const p = this.p, a = A0 + SWEEP * p.norm;
-    this.rot.style.transform = `rotate(${a}deg)`;
-    const d = p.bipolar ? arc(0, a, R_ARC) : arc(A0, a, R_ARC);
-    this.fill.setAttribute('d', d);
-    this.glow.setAttribute('d', d);
+    if (this.slide) this.el.style.setProperty('--y', `${this.slide * (1 - p.norm)}px`);
+    else {
+      this.rot.style.transform = `rotate(${a}deg)`;
+      const d = p.bipolar ? arc(0, a, R_ARC) : arc(A0, a, R_ARC);
+      this.fill.setAttribute('d', d);
+      this.glow.setAttribute('d', d);
+    }
     this.valEl.textContent = p.format();
     this.el.setAttribute('aria-valuenow', p.base);
     this.el.setAttribute('aria-valuetext', p.format());
@@ -77,13 +84,13 @@ class Knob extends HTMLElement {
     const p = this.p, n = p.norm, at = k => Math.min(1, Math.max(0, k));
     if (!!p.span !== !!this.cabled) { this.cabled = !!p.span; this.classList.toggle('cabled', this.cabled); reach = true; }
     if (!p.span) return;
-    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', arc(A0 + SWEEP * at(n - p.down), A0 + SWEEP * at(n + p.up), R_ARC)); }
-    const [x, y] = pt(A0 + SWEEP * at(n + p.offset), R_ARC);
+    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', this.slide ? `M27 ${f2(this.down(at(n - p.down)))}V${f2(this.down(at(n + p.up)))}` : arc(A0 + SWEEP * at(n - p.down), A0 + SWEEP * at(n + p.up), R_ARC)); }
+    const [x, y] = this.slide ? [27, this.down(at(n + p.offset))] : pt(A0 + SWEEP * at(n + p.offset), R_ARC);
     this.moving.setAttribute('cx', f2(x)); this.moving.setAttribute('cy', f2(y));
   }
 
   bind() {
-    const p = this.p, el = this.el;
+    const p = this.p, el = this.el, travel = this.slide || TRAVEL;
     let drag = null;
     const end = () => {
       if (!drag) return;
@@ -109,7 +116,7 @@ class Knob extends HTMLElement {
       if (!dy) return;
       drag.y = e.clientY;
       if (!drag.moved) { drag.moved = true; document.documentElement.classList.add('hb-dragging'); }
-      drag.n = Math.min(1, Math.max(0, drag.n - dy / (e.shiftKey ? TRAVEL * FINE : TRAVEL)));
+      drag.n = Math.min(1, Math.max(0, drag.n - dy / (e.shiftKey ? travel * FINE : travel)));
       // params with a detent (pitches) settle on it while dragging; Shift drags freely
       if (p.detent && !e.shiftKey) p.set(p.detent(p.fromNorm(drag.n)), 'ui');
       else p.setNorm(drag.n, 'ui');

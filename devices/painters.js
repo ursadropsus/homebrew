@@ -455,53 +455,6 @@ export function delayPainter(p, seconds, tempo) {
     }
   };
 }
-// a curve across the screen, with no gaps between columns
-function trace(cx, w, at) {
-  let prev = null;
-  for (let x = 0; x < w; x++) {
-    const y = at(x), a = Math.min(prev ?? y, y);
-    cx.fillRect(x, a, 1, Math.max(prev ?? y, y) - a + 1);
-    prev = y;
-  }
-}
-// drive: a sine before (dim) and after the distortion
-// eq: the curve over the live spectrum
-export function eqPainter(p, live) {
-  const ac = new OfflineAudioContext(1, 1, 44100), [lo, md, hi] = [0, 1, 2].map(() => ac.createBiquadFilter());
-  lo.type = 'lowshelf'; lo.frequency.value = 140; md.type = 'peaking'; md.Q.value = 0.9; hi.type = 'highshelf'; hi.frequency.value = 5000;
-  let freqs, mag, ph, spec;
-  return (cx, w, h, u, now, c) => {
-    if (freqs?.length !== w) { freqs = Float32Array.from({ length: w }, (_, x) => 30 * 600 ** (x / w)); mag = new Float32Array(w); ph = new Float32Array(w); }
-    const an = live();
-    if (an) {
-      spec ??= new Float32Array(an.frequencyBinCount);
-      an.getFloatFrequencyData(spec);
-      const hz = an.context.sampleRate / an.fftSize;
-      cx.fillStyle = '#31402f';
-      for (let x = 0; x < w; x += 2) {
-        const n = Math.round(clamp((spec[Math.min(spec.length - 1, Math.round(freqs[x] / hz))] + 100) / 80, 0, 1) * (h - 2));
-        cx.fillRect(x, h - n, 1, n);
-      }
-    }
-    lo.gain.value = p.low.value; md.gain.value = p.mid.value; md.frequency.value = p.midhz.value; hi.gain.value = p.high.value;
-    const sum = new Float32Array(w);
-    for (const b of [lo, md, hi]) { b.getFrequencyResponse(freqs, mag, ph); for (let x = 0; x < w; x++) sum[x] += 20 * Math.log10(mag[x]); }
-    cx.fillStyle = '#3a3a37'; cx.fillRect(0, Math.round(h / 2), w, 1);
-    cx.fillStyle = c.acc; trace(cx, w, x => Math.round(h / 2 - clamp(sum[x] / 18, -1, 1) * (h / 2 - 2)));
-  };
-}
-// compressor: how much it is turning things down right now
-export function reductionPainter(get) {
-  let show = 0;
-  return (cx, w, h, u, now, c) => {
-    const r = clamp(-get(), 0, 24);
-    show = r > show ? r : show - (show - r) * 0.12;
-    pixelText(cx, 'turning down', 2, 2, 1, '#8d8a80');
-    pixelText(cx, show.toFixed(1) + ' dB', w - 2, 2, 1, c.fg, 'right');
-    const n = Math.floor((w - 4) / 3), lit = Math.round(show / 24 * n);
-    for (let i = 0; i < n; i++) { cx.fillStyle = i < lit ? (i > n * 0.6 ? '#ff4f7b' : '#ffd23f') : '#2a2620'; cx.fillRect(w - 4 - i * 3, 10, 2, h - 12); }
-  };
-}
 
 // ---------- sampler: the recording, the part in use, and what is sounding ----------
 export function samplePainter(p, sizes, live) {

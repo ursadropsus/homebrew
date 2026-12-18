@@ -62,8 +62,8 @@
   --plate: #1f4d50; --glow: #6fe3ff; --ink: #eafcff; --muted: #9cc7c9; --rule: rgba(255, 255, 255, .2); --led-back: #08201f; --led-gap: #031010; --tex: var(--tex-powder);
 }
 [data-theme="drive"] { --plate: #f08d5c; --glow: #ff5f1f; --oled-acc: #ffb347; --led-back: #23140c; --tex: var(--tex-powder); }
-[data-theme="eq"]    { --plate: #eae5d6; --glow: #3fd28b; --oled-acc: #b6ffb0; --led-back: #0c160c; --led-gap: #040a04; --tex: var(--tex-brushed); }
-[data-theme="comp"]  { --plate: #c8ccd3; --glow: #ffd23f; --tex: var(--tex-brushed); }
+[data-theme="eq"]    { --plate: #cf7a66; --glow: #ffb347; --tex: var(--tex-powder); }
+[data-theme="comp"]  { --plate: #93ad9c; --glow: #ffd23f; --tex: var(--tex-powder); }
 
 /* step grids */
 hb-grid {

@@ -161,6 +161,14 @@ hb-knob .lbl { font: 700 10px var(--sans); letter-spacing: .12em; text-transform
 hb-knob .val { font: 500 11px var(--mono); color: var(--muted); white-space: nowrap; margin-inline: -100px; transition: color .15s; }
 hb-knob:is(.active, .touched) .val, hb-knob .knob:hover ~ .val { color: var(--ink); }
 
+/* a slider: the cap moves by --y; the ring is only there for what a cable does to it */
+hb-knob[slide] .knob { height: var(--tall); border-radius: 4px; }
+hb-knob[slide] .ring { inset: 0; width: 100%; height: 100%; }
+hb-knob[slide] .cap { inset: 0 0 auto; height: var(--long); border-radius: 4px; transform: translateY(var(--y)); transition: none; }
+hb-knob[slide].active .cap { transform: translateY(var(--y)); }
+hb-knob[slide] .ind { left: 12%; right: 12%; top: calc(50% - 1px); width: auto; height: 2px; transform: none; }
+hb-knob[slide] .knob:focus-visible::after { border-radius: 6px; }
+
 /* ---------- push key with LED (TE-style) ---------- */
 .key {
   display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px;

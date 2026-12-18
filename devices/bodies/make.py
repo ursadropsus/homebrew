@@ -236,6 +236,10 @@ def knob(kind, color):
     if style == 'smooth':              # a plain turned cylinder with a fine line
         return (loft(f'foot_{kind}', edge(lambda i: circle(r - i, 96), 0, 2.4, 0.8, 2), M['metal']), loft(f'grip_{kind}_{color}', edge(lambda i: circle(r * 0.9 - i, 96), 2, h, 2, 5), M[color], 40),
                 box(f'mark_{kind}_{color}', -r * 0.06, r * 0.06, r * 0.28, r * 0.82, h - 1, h + 0.5, M['mark']))
+    if style == 'fader':               # slides: a ribbed steel block on a stem, with a white line across its middle
+        long = k['long']; rib = lambda i, y: loft(f'rib{i}_{kind}_{color}', [([(px, py + y) for px, py in pts], z) for pts, z in edge(lambda q: rounded(r * 2 - 2, 2.2, .8, q, 3), h - 1, h + 1.2, .6, 2)], M[color], 30)
+        return (box(f'stem_{kind}', -2, 2, -5, 5, -6, 8, M['satin']), loft(f'grip_{kind}_{color}', [(rounded(r * 2, long, 2.5), 6), (rounded(r * 2, long, 2.5), 10)] + edge(lambda i: rounded(r * 2 - 2, long - 3, 2, i), 12, h, 1.5, 3), M[color], 25),
+                *[rib(i, y * long / 22) for i, y in enumerate((-7.6, -4.4, 4.4, 7.6))], box(f'mark_{kind}_{color}', -r + 1.5, r - 1.5, -.9, .9, h - 1, h + .5, M['mark']))
     if style == 'flower':              # a toy knob: eight soft petals on a white foot, a raised dot that points
         dot = [(x, y + r * .6) for x, y in circle(r * .13, 32)]
         return (loft(f'foot_{kind}', edge(lambda i: circle(r * 0.9 - i, 96), 0, 4, 1.6, 4), M['mark']), loft(f'grip_{kind}_{color}', edge(lambda i: fluted(r - i, r * 0.17, 8, 256), 3, h, min(6, h * .4), 7), M[color], 60),
@@ -301,7 +305,8 @@ for i, (x, y) in enumerate(L.get('screws', [])):
     for o in objs[f'screw{i}']: o.rotation_euler.z = [0.4, 1.9, 2.6, 0.9][i]
 if 'lamp' in L: put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put('lamp', 'lamp', L['lamp']['x'], L['lamp']['y'])
 if sw: put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
-for k in L['knobs']: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
+for k in L['knobs']:                   # sliders are not in the picture at all: their shadow moves with them
+  if 'travel' not in L['kinds'][k['kind']]: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
 for t in L.get('toggles', []): put('toggle_' + t['id'], 'togglenut', t['x'], t['y'])
 wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['black']))
 wall.is_shadow_catcher = True; scene.collection.objects.link(wall)

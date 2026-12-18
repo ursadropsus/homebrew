@@ -15,7 +15,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Easier cables: what fits glows, a tag says where it goes, drop anywhere on a panel, sounds plug into VOLUME FOLLOWER (2026-12-19)
 - [x] VIDEO: SYNC (clips share tempo and bars, whichever part they loop) and DUPLICATE (2026-12-19)
 - [x] DRUMS, LEAD and ARPEGGIATOR by Pokko: the whole toy family (2026-12-19, section 15)
-- [ ] The other 14 modules, maker by maker (DB-4 keeps today's look)
+- [x] COMPRESSOR and EQ by Grundwerk, with DRIVE the whole family; EQ has real sliders (2026-12-19, section 16)
+- [ ] The other 12 modules, maker by maker (DB-4 keeps today's look)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

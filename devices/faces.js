@@ -13,7 +13,7 @@ import { FX } from './fx.js';
 import { LIBRARY } from './textures.js';
 import { LEADS } from './leads.js';
 import { trackLevel, filterPainter, tailPainter, fxPainter, layerPainter,
-         creaturePainter, ladderPainter, eqPainter, reductionPainter, polyPainter, pitchPainter, freezePainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
+         creaturePainter, ladderPainter, polyPainter, pitchPainter, freezePainter, samplePainter, VOICE_LOOK, clamp, hash, ledColor } from './painters.js';
 import { keyOf, SCALES } from './melody.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, randomTune } from './sequencer.js';
 import { SIZES } from './sampler.js';
@@ -26,6 +26,8 @@ import followBody from './bodies/follow.js';
 import drumsBody from './bodies/drums.js';
 import melodyBody from './bodies/melody.js';
 import arpBody from './bodies/arp.js';
+import eqBody from './bodies/eq.js';
+import compBody from './bodies/comp.js';
 
 const k = (q, id, size = '', color = '') => `<hb-knob param="${q(id)}"${size ? ` size="${size}"` : ''}${color ? ` color="${color}"` : ''}></hb-knob>`;
 const key = (q, id, label = 'on') => `<button class="key" data-toggle="${q(id)}"><span class="led"></span>${label}</button>`;
@@ -220,19 +222,17 @@ export const FACES = {
   },
 
   eq: {
-    family: 'effect', label: 'eq', size: [10, 8], model: 'EQ', icon: 'sliders', jp: 'イコライザー', deco: 'grille',
+    family: 'effect', label: 'eq', model: 'EQ', icon: 'sliders', jp: 'イコライザー', deco: 'grille',
     theme: () => 'eq',
     blurb: 'more or less bass, middle and treble',
-    html: q => `<hb-screen px="2" led="vfd"></hb-screen><div class="row">${k(q, 'low', 's', 'orange')}${k(q, 'mid', 's', 'yellow')}${k(q, 'midhz', 's')}${k(q, 'high', 's', 'blue')}</div>`,
-    mount(el, inst) { el.querySelector('hb-screen').paint = eqPainter(inst.p, () => (inst.on() ? inst.dev.analyser : null)); },
+    ...eqBody,
   },
 
   comp: {
-    family: 'effect', label: 'compressor', size: [12, 7], model: 'COMPRESSOR', icon: 'press', jp: 'コンプ', deco: 'grille',
+    family: 'effect', label: 'compressor', model: 'COMPRESSOR', icon: 'press', jp: 'コンプ', deco: 'grille',
     theme: () => 'comp',
     blurb: 'evens out loud and quiet',
-    html: q => `<hb-screen px="2"></hb-screen><div class="row">${k(q, 'threshold', 's', 'dark')}${k(q, 'ratio', 's')}${k(q, 'attack', 's')}${k(q, 'release', 's')}${k(q, 'gain', 's')}</div>`,
-    mount(el, inst) { el.querySelector('hb-screen').paint = reductionPainter(() => (inst.on() ? inst.dev.comp.reduction : 0)); },
+    ...compBody,
   },
 
   lfo: {
@@ -354,7 +354,7 @@ export const FACES = {
 };
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
-export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody].map(b => b.preload()));
+export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
