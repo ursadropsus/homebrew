@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ears lab</title>
+<style>
+body { margin: 40px auto; max-width: 900px; background: #17161c; color: #e9e6f2; font: 15px/1.5 system-ui, sans-serif; }
+table { width: 100%; border-collapse: collapse; margin: 20px 0; } th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #3a3844; vertical-align: top; } td:first-child { color: #b9b5a8; }
+canvas { display: block; width: 100%; height: 40px; }
+</style>
+</head>
+<body>
+<h1>Ears</h1>
+<p>Pick or drop one or more recordings to compare how they feel. Everything stays on this computer. It measures feel and sound, not notes.</p>
+<input type="file" id="file" accept="audio/*,video/*" multiple aria-label="recordings">
+<p id="say" role="status"></p>
+<table id="out"></table>
+<script type="module">
+import { analyse } from './ears.js';
+const $ = id => document.getElementById(id), all = [];
+const ROWS = [['length', m => m.seconds + ' s'], ['tempo', m => m.tempo + ' bpm (or half, or double)'], ['swing: how late the off notes are', m => Math.round(m.swing * 100) + '% of a 16th'], ['attacks per second', m => m.hits],
+  ['brightness', m => m.bright + ' Hz'], ['lows · low mids · mids · highs · air', m => m.bands.join(' · ') + ' dB'], ['bass moves per second', m => m.bassMoves], ['loud parts over quiet parts', m => m.contrast + ' dB'], ['peaks over average', m => m.punch + ' dB']];
+function show() {
+  $('out').replaceChildren();
+  const row = (head, cells) => { const tr = $('out').insertRow(); tr.insertCell().textContent = head; for (const c of cells) tr.insertCell().append(c); };
+  row('', all.map(x => x.name));
+  for (const [head, f] of ROWS) row(head, all.map(x => String(f(x.m))));
+  row('loudness over time', all.map(({ m }) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = m.loud.length * 4; c.height = 40; g.fillStyle = '#ffb347'; m.loud.forEach((v, i) => { const h = Math.max(1, v + 42); g.fillRect(i * 4, 40 - h, 3, h); }); return c; }));
+}
+async function take(files) {
+  for (const f of files) {
+    $('say').textContent = `listening to ${f.name}…`;
+    try {
+      const b = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await f.arrayBuffer());
+      all.push({ name: f.name, m: analyse(b.getChannelData(0), b.getChannelData(b.numberOfChannels - 1), b.sampleRate) }); show(); $('say').textContent = '';
+    } catch (err) { $('say').textContent = `can't read ${f.name}: ${err.message}`; }
+  }
+}
+$('file').addEventListener('change', e => take(e.target.files));
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); take(e.dataTransfer.files); });
+</script>
+</body>
+</html>
