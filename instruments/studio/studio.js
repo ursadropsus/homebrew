@@ -82,6 +82,7 @@ export class Studio extends EventTarget {
     this.tempo = define({ id: 'tempo', label: 'tempo', min: 40, max: 200, step: 1, default: 84, fmt: v => v + ' bpm' });
     this.swing = define({ id: 'swing', label: 'swing', min: 0, max: 0.6, default: 0, fmt: v => Math.round(v * 100) + '%' });
     this.beat = { step: 0, next: null, heard: [] };
+    this.conductor = null;      // the demo's score (demo.js): gets every step just before the devices do
     this.keyHz.on(() => this.dispatchEvent(new Event('key')));
   }
 
@@ -104,6 +105,7 @@ export class Studio extends EventTarget {
     if (b.next == null || b.next < now - 0.1) b.next = now + 0.06;      // start, or catch up after a stall
     while (b.next < until) {
       const dur = 15 / this.tempo.value, t = b.next + (b.step % 2 ? this.swing.value * dur * 0.66 : 0), s = b.step;
+      this.conductor?.step(s, t, dur);
       for (const i of this.inst.values()) i.dev?.step?.(s, t, dur);
       b.heard.push({ s, t });
       if (b.heard.length > 32) b.heard.shift();
@@ -452,6 +454,9 @@ export class Studio extends EventTarget {
   async start() {
     this._init ??= this.init();
     await this._init;
+    // waking up while still falling asleep leaves the clock standing still: wait until it sleeps
+    clearTimeout(this.rest);
+    await this.asleep;
     await this.ac.resume();
     Object.assign(this.beat, { step: 0, next: null, heard: [] });
     this.running = true;
@@ -461,7 +466,8 @@ export class Studio extends EventTarget {
     this.running = false;
     for (const i of this.inst.values()) i.dev?.allNotesOff?.();
     this.master.dev?.apply();
-    setTimeout(() => !this.running && !this.recorder?.recording && this.ac.suspend(), 600);
+    clearTimeout(this.rest);
+    this.rest = setTimeout(() => { if (!this.running && !this.recorder?.recording) this.asleep = this.ac?.suspend(); }, 600);
   }
 
   // the cables the current layout needs: [fromObj, out, toObj, in]

@@ -16,6 +16,7 @@ import { LESSONS } from './lessons.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
+import { RACK, TITLE, createConductor } from './demo.js';
 import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
 
 const $ = id => document.getElementById(id);
@@ -29,6 +30,7 @@ studio.say = say;
 studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
+let demo = null;                // while the demo plays: { rack, on } = what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
 
 // stable pseudo-random per id
@@ -372,7 +374,7 @@ function finishLesson() {
 }
 function leaveLesson() { progress.lesson = null; progress.menu = 'open'; saveProgress(); renderQuest(); }
 // devices that arrive during a step join what it compares against
-studio.addEventListener('change', () => { const s = lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) memo = { ...s.start(lessonCtx()), ...memo }; });
+studio.addEventListener('change', () => { const s = !demo && lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) memo = { ...s.start(lessonCtx()), ...memo }; });
 $('lessons').addEventListener('click', () => {
   const open = !questEl.hidden && !questEl.classList.contains('folded');
   if (lesson()) questEl.classList.toggle('folded', open);
@@ -394,6 +396,7 @@ function senseLesson(list) {
 }
 // live part of the card: the checklist with current values, then a hold countdown
 function sense() {
+  if (demo) return;
   const g = news.length ? null : goalNow(), list = $('questchecks'), hold = $('questhold');
   if (!news.length && lesson() && list) { senseLesson(list); return; }
   if (!g || !list) return;
@@ -442,9 +445,9 @@ function beacon() {
 }
 // stages of the page: hidden things fade in as the path reaches them
 function stage() {
-  const c = ctx(), s = progress.sandbox;
+  const c = ctx(), s = progress.sandbox || !!demo;
   for (const what of ['shelf', 'display', 'mixer', 'tools', 'help']) document.body.classList.toggle('veil-' + what, !revealed(what, c, s));
-  document.body.classList.toggle('veil-rhythm', !unlocked().has('drums'));
+  document.body.classList.toggle('veil-rhythm', !demo && !unlocked().has('drums'));
   document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
 }
 function renderBrowser() {
@@ -521,8 +524,11 @@ function lamps() {
 requestAnimationFrame(pulse);
 
 // ---------- power ----------
+let wanted = false;             // on or off as last asked for: starting takes a moment
 async function setPower(on) {
-  if (on) { await studio.start(); display.analyser = studio.analyser; }
+  if (!on && demo) { endDemo(false); return; }
+  wanted = on;
+  if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
   else studio.stop();
   document.body.classList.toggle('powered', on);
   $('power').setAttribute('aria-pressed', on);
@@ -564,6 +570,7 @@ const playing = new Map();
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
     e.preventDefault();
+    if (demo) { endDemo(); return; }
     const redo = e.code === 'KeyY' || e.shiftKey, ok = redo ? history.redo() : history.undo();
     say(redo ? 'redo' : 'undo', ok ? '✓ ' + kindOf(ok) : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
     return;
@@ -611,7 +618,7 @@ addEventListener('drop', e => {
 for (const knob of document.querySelectorAll('.bar hb-knob, .scenebar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));
 const CURRENT = storeKey('homebrew.studio.current');
 let loading = false;
-function save() { if (!loading) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
+function save() { if (!loading && !demo) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
 function load(doc) {
   loading = true;
   els.forEach(el => el.remove()); els.clear();
@@ -623,6 +630,7 @@ function load(doc) {
 
 // clearing or loading a whole rack is one step back with ctrl+z, like anything else
 function replaceRack(doc) {
+  endDemo();
   select(null);
   load(doc);
   history.touch();
@@ -635,6 +643,7 @@ function clearKey() {
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
 }
 $('clear').addEventListener('click', () => {
+  endDemo();
   if (!studio.inst.size) { if (history.undo()) say('undo', 'your rack is back', 1800); return; }
   replaceRack(studio.blank());
   say('rack cleared', 'ctrl+z brings it back', 2600);
@@ -667,6 +676,45 @@ const DB4 = {
   spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
 };
 $('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 loaded', 'ctrl+z brings yours back', 2600); });
+
+// ---------- demo: the studio plays a track by itself (demo.js), then the player's rack comes back ----------
+// Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step of the tutorial.
+async function startDemo() {
+  if (demo) return;
+  history.hold(true);
+  const mine = demo = { rack: studio.doc(), on: wanted };
+  select(null);
+  load(RACK);
+  document.body.classList.add('demo');
+  $('demo').setAttribute('aria-pressed', true);
+  stage();
+  await setPower(true);                   // also starts counting at step 0
+  if (demo !== mine) return;              // stopped while the sound was starting
+  studio.conductor = createConductor(studio, { onPart: part => {
+    say(TITLE, part.name, 4000);
+    if (!mine.still) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  }, onEnd: () => endDemo() });
+}
+// on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
+function endDemo(on = demo?.on) {
+  if (!demo) return;
+  const { rack } = demo;
+  studio.conductor?.stop();
+  studio.conductor = null;
+  studio.stop();
+  select(null);
+  load(rack);
+  demo = null;
+  history.hold(false);
+  document.body.classList.remove('demo');
+  $('demo').setAttribute('aria-pressed', false);
+  setPower(on);
+  stage(); clearKey(); renderQuest();
+  say('demo over', 'your rack is back', 2600);
+}
+// the view follows the music until the player takes over
+for (const type of ['wheel', 'pointerdown']) $('rackwrap').addEventListener(type, () => { if (demo) demo.still = true; }, { passive: true });
+$('demo').addEventListener('click', () => { if (demo) endDemo(); else startDemo(); });
 
 // ---------- save code: the rack as a line of text (code.js) ----------
 const codeBox = $('codebox'), codeIn = $('codein');
@@ -781,6 +829,7 @@ let shelf = unlocked(), lastGoal = null;
 const saveProgress = () => writeProgress(progress);
 // steps (not phenomena) are checked here; a finished goal moves the card on
 setInterval(() => {
+  if (demo) return;
   if (progress.sandbox) { beacon(); return; }
   const g = currentGoal(ctx());
   if (g && !g.phenomenon && g.done(ctx())) {
@@ -812,6 +861,7 @@ function setSandbox(on) {
 // the big reset: back to the very first step, nothing found, one sleeping DRONE
 $('restart').addEventListener('click', () => {
   if (!confirm('Restart the tutorial?\n\nThis clears your rack and every discovery, and starts again from step 1.')) return;
+  endDemo();
   if (studio.running) $('power').click();
   for (const k of Object.keys(found)) delete found[k];
   try { localStorage.removeItem(storeKey('homebrew.discoveries')); } catch {}
@@ -828,7 +878,7 @@ $('restart').addEventListener('click', () => {
   questEl.classList.remove('folded');
   say('tutorial', 'back to step 1');
 });
-$('sandbox').addEventListener('click', () => setSandbox(!progress.sandbox));
+$('sandbox').addEventListener('click', () => { endDemo(); setSandbox(!progress.sandbox); });
 setSandbox(progress.sandbox);
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));

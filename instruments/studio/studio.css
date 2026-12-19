@@ -187,6 +187,7 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 /* ---------- the helper: a little printer with its own slot, top of the right-hand column ---------- */
 .side { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .side > .mixer.rack { flex: 1 1 auto; min-height: 0; }
+body.demo .quest { display: none; }      /* the demo plays: no goals, no lessons */
 .quest { flex: 0 0 auto; margin: 4px 14px 14px 8px; color: #23211d; position: relative; z-index: 3; }
 .quest::before {     /* the printer: a dark slot the paper comes out of */
   content: ""; display: block; height: 18px; border-radius: 6px 6px 3px 3px; position: relative; z-index: 2;

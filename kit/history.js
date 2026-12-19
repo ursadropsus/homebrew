@@ -53,6 +53,8 @@ export function createHistory({ exclude = [], limit = 100, onSettle, take, put =
     touch,
     undo: () => jump(past, future),
     redo: () => jump(future, past),
+    // while held nothing is recorded: for a state that comes and goes by itself (the studio's demo). Put the old state back before letting go
+    hold(on) { if (on) { commit(); if (timer) settle(); } muted = on; },
     reset() { past = []; future = []; queued = false; still(); stable = snap(); },
     get canUndo() { return past.length > 0 || !!timer; },
   };

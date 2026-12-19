@@ -171,7 +171,8 @@ export const sensing = {};
 export function watchPhenomena(studio, onFind) {
   const found = readFound(), since = {};
   setInterval(() => {
-    if (!studio.running || document.hidden) { for (const k in since) delete since[k]; for (const k in sensing) delete sensing[k]; return; }
+    // what the demo does is not the player's find
+    if (!studio.running || studio.conductor || document.hidden) { for (const k in since) delete since[k]; for (const k in sensing) delete sensing[k]; return; }
     const rack = snapshotRack(studio), now = performance.now();
     for (const ph of PHENOMENA) {
       if (found[ph.id]) continue;
