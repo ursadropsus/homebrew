@@ -1,0 +1,18 @@
+{
+  "about": "The top bar: a long steel plate. The page shows its left part and its right end. 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Read by ../make.py",
+  "size": [2400, 52],
+  "depth": 18,
+  "corner": 5,
+  "margin": {"left": 10, "top": 8, "right": 24, "bottom": 24},
+  "view": {"side": 0.26, "top": 0.17},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [],
+  "kinds": {},
+  "jacks": [],
+  "print": [{"ink": "deep", "rects": [[-40, -20, 203, 100]]}, {"ink": "accent", "rects": [[163, -20, 1.5, 100]]}],
+  "bolts": [[14, 26], [2386, 26]],
+  "badge": {"text": "HOMEBREW", "at": [32, 32.5], "cap": 14, "z": 4},
+  "inks": {"deep": "#363a3d", "accent": "#e0a92a"},
+  "colors": {"paint": "#565b5e", "metal": "#c9ccd2"}
+}

@@ -1,0 +1,15 @@
+{
+  "about": "One knob on the top bar, with its ring. 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Read by ../make.py",
+  "size": [44, 44],
+  "depth": 0,
+  "margin": {"left": 10, "top": 10, "right": 16, "bottom": 16},
+  "view": {"side": 0.26, "top": 0.17},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [{"id": "value", "label": "", "x": 22, "y": 22, "kind": "small", "color": "steel"}],
+  "kinds": {"small": {"r": 15, "h": 16, "style": "knurled"}},
+  "jacks": [],
+  "print": [],
+  "finish": {"steel": [0.3, 1, 0]},
+  "colors": {"paint": "#565b5e", "steel": "#b9bbba", "metal": "#c9ccd2"}
+}

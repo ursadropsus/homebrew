@@ -1,0 +1,15 @@
+{
+  "about": "A key of the page itself (top bar, module list). The page stretches its middle to any size (instruments/studio/bar.css). 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Read by ../make.py",
+  "size": [120, 32],
+  "depth": 10,
+  "margin": {"left": 4, "top": 6, "right": 6, "bottom": 4},
+  "view": {"side": 0.26, "top": 0.17},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [],
+  "kinds": {},
+  "jacks": [],
+  "print": [],
+  "variants": [{"name": "cream", "paint": "#e6dcc3", "inks": {}}, {"name": "red", "paint": "#c8402c", "inks": {}}, {"name": "yellow", "paint": "#e6b02e", "inks": {}}, {"name": "steel", "paint": "#4a4f52", "inks": {}}],
+  "colors": {"paint": "#e6dcc3", "metal": "#c9ccd2"}
+}

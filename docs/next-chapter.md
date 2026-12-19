@@ -583,3 +583,9 @@ New: the cable in a channel's socket can be dragged off, to another channel, an 
 
 The master's needles show loudness with 0 at about -12 dB, CLIP lights when the output passes 0.98.
 Cost: under 0.01 ms per frame on the page, with 16 channels.
+
+## 22. The top bar and the module list (built 2026-12-19)
+The bar is one long Grundwerk plate with raised letters; the window shows as much of it as fits, plus its right end as a second plate. Keys sit in
+openings with a steel rim: down under a finger, halfway while they're on, with a small lamp. KEY, TEMPO, SWING and the scene's sound are modelled knobs.
+The list shows every module as a steel front with a small picture of the real thing (rendered from its body, knobs included). Category names are
+embossed label tape; what's still locked is a blank front, screwed shut. The bar now fits windows down to 1280 px wide.

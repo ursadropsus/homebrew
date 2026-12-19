@@ -7,14 +7,15 @@
 <link rel="stylesheet" href="../../devices/devices.css">
 <link rel="stylesheet" href="../../devices/bodies/bodies.css">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="bar.css">
 </head>
 <body class="studio hw">
 <header class="bar section" data-theme="brain">
-  <div class="brand"><b>HOMEBREW</b><span>studio · rack</span></div>
+  <div class="brand">HOMEBREW</div>
   <button class="key" id="power" aria-pressed="false"><span class="led"></span><span>start</span><kbd>space</kbd></button>
-  <hb-knob param="key" size="s" color="orange" class="tool"></hb-knob>
-  <hb-knob param="tempo" size="s" class="tool rhythm"></hb-knob>
-  <hb-knob param="swing" size="s" color="dark" class="tool rhythm"></hb-knob>
+  <div class="tool" data-knob="key"></div>
+  <div class="tool rhythm" data-knob="tempo"></div>
+  <div class="tool rhythm" data-knob="swing"></div>
   <hb-display id="display"></hb-display>
   <button class="key rhythm" id="cables" title="show or hide the cables (C)"><span class="led"></span>cables</button>
   <button class="key log" id="logkey" title="what you have discovered so far"><span class="led"></span><span>discoveries</span><b id="logcount">0/0</b></button>
@@ -67,8 +68,7 @@
 <aside class="mixer rack" id="mixer" aria-label="mixer"></aside>
 <div class="scenebar" aria-label="scene">
   <button class="key" id="scene" title="the place behind the rack: click for the next one">scene: <b id="scenename"></b></button>
-  <span>sound</span>
-  <hb-knob param="scene.level" size="s" color="dark"></hb-knob>
+  <div data-knob="scene.level"></div>
 </div>
 </div>
 

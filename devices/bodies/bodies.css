@@ -23,7 +23,7 @@
 /* REVERB's porthole is round; its light stays inside */
 .dev.sundvakt hb-screen.sonar { border-radius: 50%; --led-back: #061a1c; --led-gap: #020a0c; } .sundvakt hb-screen.sonar::after { border-radius: 50%; }
 .dev.sundvakt:is([data-type="blip"], [data-type="nebula"], [data-type="repeat"]) .number { color: var(--ink); opacity: .8; }
-:is(.dev, .strip).grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
+:is(.dev, .strip, .dial).grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
 .dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
 .dev.institut { border-radius: 9px; --ink: #23302f; --muted: #5d6b69; --letters: "institut label", var(--sans); }
 .dev.pokko { border-radius: 36px; --ink: #3a1a2e; --muted: #7a3f55; --letters: "pokko label", var(--sans); }
@@ -38,32 +38,32 @@
 .modelled > .parts { inset: 0; width: 100%; height: 100%; }
 .modelled .lit { pointer-events: none; opacity: 0; }
 .modelled .number { font: 10px/1 var(--letters); color: var(--muted); white-space: nowrap; }        /* the name itself is printed on the body */
-:is(.dev, .strip).modelled hb-screen { margin: 0; min-height: 0; border-radius: 5px; box-shadow: none; overflow: hidden; }
+:is(.dev, .strip, .dial).modelled hb-screen { margin: 0; min-height: 0; border-radius: 5px; box-shadow: none; overflow: hidden; }
 
 /* the knob you grab: its printed scale, label and readout show; the live drawing shows the cap */
-:is(.dev, .strip).modelled .front > hb-knob { position: absolute; width: var(--d); min-width: 0; gap: 0; }
-:is(.dev, .strip).modelled hb-knob .knob { margin: 0; cursor: grab; }
-:is(.dev, .strip).modelled hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
-:is(.dev, .strip).modelled hb-knob .tick { stroke: #e9f4ef; opacity: .6; }
-:is(.dev, .strip).modelled hb-knob .tick.major { opacity: 1; }
-:is(.dev, .strip).modelled hb-knob .track { stroke: rgba(0, 0, 0, .28); }
-.hw .rack :is(.dev, .strip).modelled hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 10px/1 var(--letters); letter-spacing: 0; white-space: nowrap; }
-:is(.dev, .strip).modelled hb-knob .val { position: absolute; top: calc(100% + 2px); z-index: 2; }
-:is(.dev, .strip).modelled:not([data-draw="flat"]) hb-knob .cap { visibility: hidden; }
-:is(.dev, .strip).modelled:not([data-draw="flat"]) hb-knob .knob::before { inset: 0; background: none; box-shadow: none; transform: translate(var(--lift-x), var(--lift-y)); }
+:is(.dev, .strip, .dial).modelled .front > hb-knob { position: absolute; width: var(--d); min-width: 0; gap: 0; }
+:is(.dev, .strip, .dial).modelled hb-knob .knob { margin: 0; cursor: grab; }
+:is(.dev, .strip, .dial).modelled hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
+:is(.dev, .strip, .dial).modelled hb-knob .tick { stroke: #e9f4ef; opacity: .6; }
+:is(.dev, .strip, .dial).modelled hb-knob .tick.major { opacity: 1; }
+:is(.dev, .strip, .dial).modelled hb-knob .track { stroke: rgba(0, 0, 0, .28); }
+.hw .rack :is(.dev, .strip, .dial).modelled hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 10px/1 var(--letters); letter-spacing: 0; white-space: nowrap; }
+:is(.dev, .strip, .dial).modelled hb-knob .val { position: absolute; top: calc(100% + 2px); z-index: 2; }
+:is(.dev, .strip, .dial).modelled:not([data-draw="flat"]) hb-knob .cap { visibility: hidden; }
+:is(.dev, .strip, .dial).modelled:not([data-draw="flat"]) hb-knob .knob::before { inset: 0; background: none; box-shadow: none; transform: translate(var(--lift-x), var(--lift-y)); }
 .modelled .stomp { border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
-:is(.dev, .strip).modelled[data-draw="flat"] .stomp { background: radial-gradient(circle at 42% 38%, #f3f4f6 0 8%, #b4b7be 34%, #7d8087 54%, transparent 56%); }
-:is(.dev, .strip).modelled[data-draw="flat"] .stomp:active { transform: scale(.95); }
-:is(.dev, .strip).modelled[data-draw="flat"] .parts { display: none; }
-:is(.dev, .strip).modelled[data-draw="flat"] .lit { background: radial-gradient(circle, #ff8a3d 0 4%, rgba(255, 106, 26, .5) 6%, transparent 40%); }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] .stomp { background: radial-gradient(circle at 42% 38%, #f3f4f6 0 8%, #b4b7be 34%, #7d8087 54%, transparent 56%); }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] .stomp:active { transform: scale(.95); }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] .parts { display: none; }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] .lit { background: radial-gradient(circle, #ff8a3d 0 4%, rgba(255, 106, 26, .5) 6%, transparent 40%); }
 .modelled .stomp:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
-:is(.dev, .strip).modelled hb-knob .knob:focus-visible::after { inset: -14%; border-color: #ffd23f; opacity: 1; }
+:is(.dev, .strip, .dial).modelled hb-knob .knob:focus-visible::after { inset: -14%; border-color: #ffd23f; opacity: 1; }
 
 /* Grundwerk is analogue: no glowing rings, only printed marks (what a cable does to a knob still shows) */
-:is(.dev, .strip).grundwerk hb-knob :is(.track, .fill, .glow) { display: none; }
-.hw .rack :is(.dev, .strip).grundwerk hb-knob .lbl { margin-top: calc(var(--d) * .08 + 4px); }
-:is(.dev, .strip).grundwerk hb-knob .tick { stroke: var(--ink); stroke-width: 2; }
-:is(.dev, .strip).grundwerk hb-knob .val { background: #17181a; color: #f1d27a; }
+:is(.dev, .strip, .dial).grundwerk hb-knob :is(.track, .fill, .glow) { display: none; }
+.hw .rack :is(.dev, .strip, .dial).grundwerk hb-knob .lbl { margin-top: calc(var(--d) * .08 + 4px); }
+:is(.dev, .strip, .dial).grundwerk hb-knob .tick { stroke: var(--ink); stroke-width: 2; }
+:is(.dev, .strip, .dial).grundwerk hb-knob .val { background: #17181a; color: #f1d27a; }
 .grundwerk .option { position: absolute; transform: translateY(-50%); font: 9px/1 var(--letters); color: var(--ink); opacity: .85; pointer-events: none; }
 .grundwerk .option.picked { opacity: 1; color: #ecb92f; }
 .grundwerk .meter { position: absolute; fill: none; pointer-events: none; }
@@ -71,9 +71,9 @@
 .grundwerk .meter .hot { fill: #b3321f; }
 
 .grundwerk .bulb { width: 40px; height: 40px; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-1px, 1px); background: radial-gradient(circle, #fff3c4 0 5%, #ffb52e 13%, rgba(255, 140, 20, .45) 18%, transparent 68%); }
-:is(.dev, .strip).modelled[data-draw="flat"] hb-knob[slide] :is(.knob, .rot)::before { display: none; }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] hb-knob[slide] :is(.knob, .rot)::before { display: none; }
 .grundwerk[data-type="cross"] .number { margin: 13px 0 0; }
-.hw .rack :is(.dev, .strip).grundwerk hb-knob[across] .lbl { margin-top: 3px; } :is(.dev, .strip).modelled hb-knob[across] .ring { inset: 0; width: 100%; height: 100%; } :is(.dev, .strip).modelled hb-knob[across] .track { display: none; }
+.hw .rack :is(.dev, .strip, .dial).grundwerk hb-knob[across] .lbl { margin-top: 3px; } :is(.dev, .strip, .dial).modelled hb-knob[across] .ring { inset: 0; width: 100%; height: 100%; } :is(.dev, .strip, .dial).modelled hb-knob[across] .track { display: none; }
 /* CROSSFADER's two keys: the iron letter is in the picture, here is only the light around it */
 .grundwerk .endkey { border: 0; padding: 0; border-radius: 5px; background: none; cursor: pointer; transform: translate(var(--up)); }
 .grundwerk .endkey::before { content: ""; position: absolute; inset: 1px; border-radius: 4px; pointer-events: none; opacity: var(--lit, 0); background: radial-gradient(circle, rgba(255, 190, 70, .75), rgba(255, 130, 20, .35) 60%, rgba(255, 120, 10, .15)); box-shadow: 0 0 14px 2px rgba(255, 150, 40, .6); mix-blend-mode: screen; }
@@ -112,8 +112,8 @@
 .institut .option.picked { opacity: 1; color: #c22a38; }
 .modelled .lever { border: 0; padding: 0; background: none; cursor: pointer; }
 .modelled .lever i { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); font: 10px/1 var(--letters); color: var(--ink); text-transform: uppercase; }
-:is(.dev, .strip).modelled[data-draw="flat"] .lever::after { content: ""; position: absolute; left: 10px; top: 22px; width: 10px; height: 20px; border-radius: 5px; background: linear-gradient(90deg, #f3f4f6, #7d8087); }
-:is(.dev, .strip).modelled[data-draw="flat"] .lever[aria-pressed="true"]::after { top: 2px; }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] .lever::after { content: ""; position: absolute; left: 10px; top: 22px; width: 10px; height: 20px; border-radius: 5px; background: linear-gradient(90deg, #f3f4f6, #7d8087); }
+:is(.dev, .strip, .dial).modelled[data-draw="flat"] .lever[aria-pressed="true"]::after { top: 2px; }
 .modelled .lever:focus-visible { outline: 2px dashed #c22a38; outline-offset: 1px; border-radius: 6px; }
 .modelled .out { height: 66px; pointer-events: none; }
 .modelled .out .jack { position: absolute; left: 5px; top: 0; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
@@ -228,16 +228,16 @@
 .vantis .pad2d { cursor: crosshair; touch-action: none; }
 
 /* sockets */
-:is(.dev, .strip).modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
-:is(.dev, .strip).modelled .ports span { display: contents; }
-:is(.dev, .strip).modelled .ports .jack { position: absolute; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
-:is(.dev, .strip).modelled .ports .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
-:is(.dev, .strip).modelled .ports i { position: absolute; transform: translate(-50%, -50%); font: 10px/1 var(--letters); letter-spacing: 0; opacity: 1; }
-:is(.dev, .strip).modelled .ports .dest { display: none; }        /* the cable shows where it goes */
-:is(.dev, .strip).modelled .x { top: 14px; background: rgba(0, 0, 0, .4); }
+:is(.dev, .strip, .dial).modelled > .ports { inset: 0; top: 0; left: 0; display: block; pointer-events: none; z-index: 1; }
+:is(.dev, .strip, .dial).modelled .ports span { display: contents; }
+:is(.dev, .strip, .dial).modelled .ports .jack { position: absolute; width: 30px; height: 30px; background: none; box-shadow: none; pointer-events: auto; }
+:is(.dev, .strip, .dial).modelled .ports .jack:hover { box-shadow: 0 0 0 3px var(--cable, #ffd23f); }
+:is(.dev, .strip, .dial).modelled .ports i { position: absolute; transform: translate(-50%, -50%); font: 10px/1 var(--letters); letter-spacing: 0; opacity: 1; }
+:is(.dev, .strip, .dial).modelled .ports .dest { display: none; }        /* the cable shows where it goes */
+:is(.dev, .strip, .dial).modelled .x { top: 14px; background: rgba(0, 0, 0, .4); }
 
 /* the tutorial's pointer must not move what it points at */
-:is(.dev, .strip).modelled .front > hb-knob.beacon, :is(.dev, .strip).modelled .ports .jack.beacon { position: absolute; }
+:is(.dev, .strip, .dial).modelled .front > hb-knob.beacon, :is(.dev, .strip, .dial).modelled .ports .jack.beacon { position: absolute; }
 @media (prefers-reduced-motion: reduce) { .modelled .lit { transition: none; } }
 
 /* a key that sinks in: its print moves with it */

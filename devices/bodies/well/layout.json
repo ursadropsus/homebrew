@@ -1,0 +1,14 @@
+{
+  "about": "The opening a key or the display sits in: a steel rim around black. Stretched like the key. 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Read by ../make.py",
+  "size": [128, 40],
+  "depth": 0,
+  "margin": {"left": 4, "top": 4, "right": 6, "bottom": 6},
+  "view": {"side": 0.26, "top": 0.17},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [],
+  "kinds": {},
+  "jacks": [],
+  "print": [],
+  "colors": {"paint": "#565b5e", "metal": "#7f8486"}
+}

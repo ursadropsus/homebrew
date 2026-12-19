@@ -1,13 +1,13 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
-import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
+import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText } from '../../kit/kit.js';
 import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createDesk, preloadDesk } from './desk.js';
+import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
-import { PAL, ICONS } from '../../devices/sprites.js';
 import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
@@ -20,6 +20,7 @@ import { createBackdrop, LEVEL } from '../../scenes/scenes.js';
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
 const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), key: storeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
+mountDials(document, studio);
 mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
 const say = (a, b, ms = 1400) => display.show(a, b, null, ms);
@@ -448,11 +449,11 @@ function stage() {
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
-  b.innerHTML = `<header class="specimens"><b>Devices</b><small class="jp">機材</small></header>`;
+  b.innerHTML = '';
   for (const [title, types] of GROUPS) {
     sealed += types.filter(t => !open.has(t)).length;
     if (!types.some(t => open.has(t))) continue;
-    b.insertAdjacentHTML('beforeend', `<h4>${title}</h4>`);
+    b.insertAdjacentHTML('beforeend', `<h4 class="tape">${title}</h4>`);
     for (const type of types) {
       const face = FACES[type];
       if (!open.has(type)) continue;
@@ -461,8 +462,7 @@ function renderBrowser() {
       if (freshTypes.has(type)) it.classList.add('fresh');
       it.classList.add('item');
       it.dataset.theme = face.theme(1);
-      it.append(spriteCanvas(ICONS[face.icon], PAL, 2));
-      it.insertAdjacentHTML('beforeend', `<b>${face.model}</b><small>${face.blurb}</small><span class="order">+ add</span>`);
+      it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b><small>${face.blurb}</small><span class="order">+ add</span>`);
       it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
       b.append(it);
     }
@@ -821,5 +821,5 @@ try {
 history.reset();
 clearKey();
 if (lesson()) beginStep();
-Promise.all([preloadBodies(), preloadDesk()]);
+Promise.all([preloadBodies(), preloadDesk(), preloadDials()]);
 window.studio = { studio, backdrop, select, load, DB4, discover };

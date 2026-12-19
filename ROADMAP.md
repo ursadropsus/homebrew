@@ -28,7 +28,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] BEAT REPEAT (stutters by hand or as a fill) and CROSSFADER (two inputs, sweep, swaps on the beat) (2026-12-19)
 - [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
 - [x] Mixer as a real desk: upright channels with a fader, a key for MUTE and a level meter, two needle meters on the master (2026-12-19)
-- [ ] Tactile pass, the rest: the top bar and module list, keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
+- [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)
+- [ ] Tactile pass, the rest: keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

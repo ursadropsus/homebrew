@@ -7,6 +7,7 @@ Writes into that folder:
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P devices\\bodies\\make.py -- delay [options]
       --samples 128    render quality      --only body,glb    which ones; for DELAY in lab/pedal.html also knobs,switch,glow
       --scale 2        picture pixels per CSS pixel
+      --only thumb     the whole module, knobs and all, as the small picture in the module list (thumb.webp)
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
 
 parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
@@ -316,7 +317,7 @@ for i, (x, y) in enumerate(L.get('screws', [])):
 if 'lamp' in L: put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put('lamp', 'lamp', L['lamp']['x'], L['lamp']['y'])
 if sw: put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
 for k in L['knobs']:                   # sliders are not in the picture at all: their shadow moves with them
-  if 'travel' not in L['kinds'][k['kind']]: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
+  if 'travel' not in L['kinds'][k['kind']] or 'thumb' in ONLY: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
 for q in L.get('pushes', []): put('well_' + q['id'], 'well_' + q['id'], q['x'], q['y'])
 for t in L.get('toggles', []): put('toggle_' + t['id'], 'togglenut', t['x'], t['y'])
 wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['black']))
@@ -387,7 +388,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith('body') else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb')) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -396,6 +397,14 @@ def see(*keys):
 fixed = [k for k in objs if not k.startswith('knob_') and k != 'button']
 g = L['margin']; FULL = (-g['left'], -g['top'], W + g['right'], H + g['bottom'])
 
+if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pixel
+    THUMB = (58, 44)
+    for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
+    for k in L['knobs']:
+        for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
+    x0, y0, x1, y1 = -2, -2, W + D * L['view']['side'] + 4, H + 4
+    SCALE, SS = 2 * min(THUMB[0] / (x1 - x0), THUMB[1] / (y1 - y0)), 3
+    see(*objs); save('thumb', shoot(x0, y0, x1, y1))
 if 'body' in ONLY:
     see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', shoot(*FULL))
 wall.hide_render = True

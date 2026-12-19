@@ -1,0 +1,111 @@
+/* The top bar, the keys of the page and the module list as hardware: steel plates, keys that sink in, small pictures of the
+   modules. The pictures are made like any body (devices/bodies: bar, key, well, dial); keys and openings are stretched in
+   their middle only (border-image), so they fit any text. */
+
+/* ---------- top bar ---------- */
+.bar.section {
+  grid-column: 1 / -1; margin: 5px 10px 7px; height: 52px; padding: 0 14px 0 0 !important; border: 0; border-radius: 5px;
+  display: flex; align-items: center; gap: 13px; position: relative; z-index: 4; background: none; box-shadow: none; color: #d9d5c8;
+  --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); --plate: #565b5e;
+}
+/* one long picture: its left part as far as the window goes, and its right end */
+.bar.section::before, .bar.section::after {
+  content: ""; position: absolute; top: -8px; bottom: -24px; z-index: -1; pointer-events: none;
+  background: url(../../devices/bodies/bar/body.webp) left top / 2434px 84px no-repeat;
+}
+.bar.section::before { left: -10px; right: 170px; }
+.bar.section::after { right: -24px; width: 194px;      /* a second plate: the line is the joint */
+  background: linear-gradient(90deg, #15171a 60%, rgba(255, 255, 255, .28) 60%) 0 9px / 2.5px 50px no-repeat, url(../../devices/bodies/bar/body.webp) right top / 2434px 84px no-repeat; }
+.bar .brand { flex: 0 0 163px; height: 100%; overflow: hidden; text-indent: -999px; }      /* the name is on the plate */
+.bar .presets { margin-left: auto; flex: 0 0 auto; display: flex; gap: 13px; align-items: center; }
+.bar hb-display { flex: 0 1 400px; min-width: 150px; height: 34px; margin: 0 4px; border-radius: 3px; }
+.studio .bar hb-display, .studio.powered .bar hb-display { box-shadow: none; overflow: visible; border: 0 solid transparent; background: none;
+  border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
+
+/* ---------- keys: the cap moves, the opening it sits in stays ---------- */
+:is(.bar, .scenebar, .codecard) .key {
+  position: relative; z-index: 0; flex: 0 0 auto; height: 30px; padding: 0 11px; gap: 7px; border-radius: 4px; background: none; box-shadow: none; white-space: nowrap;
+  font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .02em; color: #23211d; transform: none; transition: none;
+  --cap: url(../../devices/bodies/key/body-0.webp); --x: 2.6px; --y: -1.7px;      /* where the opening is, seen from the cap: the further, the higher the cap */
+}
+:is(.bar, .scenebar, .codecard) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
+  border-image: var(--cap) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
+:is(.bar, .scenebar, .codecard) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
+  border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
+/* on: it stays in. under a finger: deeper */
+:is(.bar, .scenebar, .codecard) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
+:is(.bar, .scenebar, .codecard) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
+:is(.bar, .scenebar, .codecard) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
+:is(.bar, .scenebar, .codecard) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+:is(.bar, .scenebar, .codecard) .key:hover::before { filter: brightness(1.07); }
+.codecard .key:disabled { opacity: .5; cursor: default; }
+.bar #power { --cap: url(../../devices/bodies/key/body-1.webp); color: #fff3e6; padding: 0 13px; }
+.bar #power kbd { color: inherit; border-color: rgba(255, 255, 255, .35); opacity: .8; }
+.studio .bar .restart { --cap: url(../../devices/bodies/key/body-2.webp); background: none; box-shadow: none; }
+.bar #clear { min-width: 87px; justify-content: center; }      /* it says UNDO after clearing; its neighbours stay put */
+.bar .log b { font: inherit; }
+/* a small lamp with a steel rim */
+:is(.bar, .scenebar) .key .led { width: 9px; height: 9px; background: radial-gradient(circle at 38% 32%, #a56a58 0 12%, #4a1d12 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 0 2.5px rgba(0, 0, 0, .45); }
+:is(.bar, .scenebar) .key:is([aria-pressed="true"], .on) .led, :is(.bar, .scenebar) .key .led.on { background: radial-gradient(circle at 40% 35%, #fff2d8 0 18%, #ff7a2e 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 8px 2px #ff6a1a; }
+
+/* ---------- knobs on the page ---------- */
+.dial.modelled { position: relative; flex: 0 0 auto; width: 104px; height: 44px; }
+.dial > .parts { width: 44px !important; height: 44px !important; right: auto !important; bottom: auto !important; }
+.dial hb-knob .ring { display: none; }
+.hw .dial.modelled hb-knob :is(.lbl, .val) { position: absolute; left: calc(100% + 9px); margin: 0; white-space: nowrap; text-align: left; letter-spacing: 0; opacity: 1; }
+.hw .dial.modelled hb-knob .lbl { top: 1px; font: 9px/1 var(--letters); text-transform: uppercase; color: var(--muted); }
+.hw .dial.modelled hb-knob .val { top: 14px; padding: 0; background: none; color: #f1d27a; font: 12px/1.2 "grundwerk label", var(--sans); }
+hb-knob.beacon { border-radius: 50%; }
+
+/* ---------- the scene's plate ---------- */
+.scenebar {
+  flex: 0 0 auto; margin: 6px 14px 12px auto; height: 48px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 14px; color: #d9d5c8; position: relative; z-index: 2;
+  border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px;
+}
+.scenebar .dial { width: 118px; }
+.no-scene .scenebar .dial { display: none; }
+
+/* ---------- the module list: steel fronts with a picture of what's inside ---------- */
+.browser { overflow: hidden auto; scrollbar-width: thin; padding: 6px 12px 30px 14px; color: #e9e6f2; }
+.browser .tape { display: inline-block; margin: 14px 0 8px; padding: 3px 8px 4px; border-radius: 1px; color: #f1ece0; background: linear-gradient(#2e2e33, #17171a 30%, #17171a 75%, #26262b);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .6); font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 0 1px #fff; }      /* embossed label tape */
+.browser .tape:first-child { margin-top: 4px; }
+.browser .item {
+  position: relative; z-index: 0; display: grid; grid-template-columns: 62px 1fr; grid-template-rows: auto 1fr; column-gap: 9px; width: 100%; min-height: 56px; margin: 0 0 9px; padding: 5px 8px 5px 5px;
+  border: 0; border-radius: 4px; background: none; color: #e6e1d3; text-align: left; cursor: pointer; --x: 2.6px; --y: -1.7px;
+}
+.browser .item::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
+  border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
+.browser .item::after { content: ""; position: absolute; inset: -2px; z-index: -2; border-radius: 6px; background: #0b0b0e; box-shadow: 0 2px 5px rgba(0, 0, 0, .55); transform: translate(var(--x), var(--y)); }
+.browser .item:hover::before { filter: brightness(1.16); }
+.browser .item:active { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; } .browser .item:active::before { filter: brightness(.86); }
+.browser .item:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.browser .item .look { grid-row: 1 / -1; display: grid; place-items: center; align-self: center; height: 48px; border-radius: 3px;
+  background: color-mix(in oklab, var(--plate), #3a3d40 45%); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65), inset 0 -1px 0 rgba(255, 255, 255, .12); }
+.browser .item img { display: block; max-width: 58px; max-height: 44px; }
+.browser .item b { align-self: end; margin-top: 2px; font: 12px/1.1 "grundwerk label", var(--sans); letter-spacing: .02em; text-transform: uppercase; }
+.browser .item small { font: 500 10.5px/1.25 var(--sans); letter-spacing: .01em; color: #b9b5a8; }
+.browser .item .order { position: absolute; left: 5px; bottom: 5px; width: 62px; padding: 2px 0; border-radius: 0 0 3px 3px; background: rgba(10, 10, 12, .82); color: #ffd23f;
+  font: 9px/1 "grundwerk label", var(--sans); text-align: center; text-transform: uppercase; opacity: 0; transition: opacity .15s; }
+.browser .item:is(:hover, :focus-visible, .beacon) .order { opacity: 1; }
+.browser .item.beacon { z-index: 1; border-radius: 6px; }
+.browser .item.fresh { animation: hb-fresh 1.2s ease-in-out infinite alternate; }
+@keyframes hb-fresh { to { box-shadow: 0 0 0 3px #ffd23f, 0 0 22px #ffd23f; } }
+/* what's still locked: a blank front, screwed shut */
+.browser .crate { position: relative; margin: 14px 0 9px; padding: 10px 26px; color: #b9b5a8; text-align: center; border: 0 solid transparent;
+  border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
+.browser .crate::before, .browser .crate::after { content: ""; position: absolute; top: calc(50% - 5px); left: 9px; width: 10px; height: 10px; border-radius: 50%; transform: rotate(35deg);
+  background: linear-gradient(transparent 42%, #1c1d20 42% 58%, transparent 58%), radial-gradient(circle at 35% 30%, #e3e5e8, #7d8087); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.browser .crate::after { left: auto; right: 9px; transform: rotate(-20deg); }
+.browser .crate b { display: block; font: 11px/1.3 "grundwerk label", var(--sans); text-transform: uppercase; } .browser .crate small { font: 500 10px var(--sans); }
+.browser .hint { margin: 14px 4px; font: 500 10px/1.5 var(--sans); letter-spacing: .04em; color: #9d99ae; }
+@media (prefers-reduced-motion: reduce) { .browser .item.fresh { animation: none; box-shadow: 0 0 0 3px #ffd23f; } }
+
+/* narrower windows: less air, then shorter keys */
+@media (max-width: 1800px) {
+  .bar.section, .bar .presets { gap: 10px; } .bar .key { padding: 0 8px; } .bar .dial.modelled { width: 94px; }
+}
+@media (max-width: 1540px) {
+  .bar.section, .bar .presets { gap: 9px; } .bar .key { padding: 0 6px; font-size: 10px; gap: 5px; } .bar #power kbd { display: none; } .bar .dial.modelled { width: 84px; } .bar hb-display { min-width: 90px; }
+}
+@media (min-width: 2560px) { .bar.section { width: 2500px; margin-inline: auto; } }      /* the plate is no longer than that */
