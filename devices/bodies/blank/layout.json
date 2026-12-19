@@ -1,0 +1,19 @@
+{
+  "about": "The cover over an unused place in the mixer. Only a picture. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py.",
+  "size": [61, 350],
+  "depth": 26,
+  "corner": 3,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 20, "top": 20, "right": 40, "bottom": 40},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [],
+  "kinds": {},
+  "finish": {"steel": [0.3, 1, 0], "dark": [0.36, 0, 0.3], "purple": [0.36, 0, 0.3], "cream": [0.45, 0, 0.2]},
+  "jacks": [],
+  "plug": 33,
+  "inks": {"deep": "#363a3d", "accent": "#e0a92a"},
+  "print": [{"ink": "deep", "rects": [[-20, 38, 100, 104]]}, {"ink": "accent", "rects": [[-20, 37, 100, 1.2]]}],
+  "colors": {"paint": "#565b5e", "steel": "#b9bbba", "dark": "#1c1c1e", "purple": "#8a63d8", "cream": "#e6dcc3", "metal": "#c9ccd2"},
+  "screws": [[30, 18], [30, 332]]
+}

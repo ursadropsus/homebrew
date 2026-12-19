@@ -7,7 +7,7 @@ export class Follower extends Mover {
   static params() {
     return [
       { id: 'on', label: 'follower', options: ['off', 'on'], default: 1 },
-      { id: 'from', label: 'listens to', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'mixer row ' + v : 'whole mix') },
+      { id: 'from', label: 'listens to', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'channel ' + v : 'whole mix') },
       { id: 'sens', label: 'sensitivity', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'rise', label: 'rise', min: 0.005, max: 2, curve: 'log', default: 0.02, fmt: fmt.sec },
       { id: 'fall', label: 'fall', min: 0.02, max: 5, curve: 'log', default: 0.25, fmt: fmt.sec },

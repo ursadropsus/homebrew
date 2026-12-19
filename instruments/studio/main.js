@@ -3,11 +3,12 @@
 import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
 import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
+import { createDesk, preloadDesk } from './desk.js';
 import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { PAL, ICONS } from '../../devices/sprites.js';
-import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/painters.js';
+import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { LESSONS } from './lessons.js';
@@ -234,7 +235,7 @@ function addDevice(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer row ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -467,62 +468,15 @@ function renderBrowser() {
     }
   }
   if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
-  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer row; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
+  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
 
 // ---------- mixer ----------
 const chipColor = inst => getComputedStyle(els.get(inst.id) ?? document.body).getPropertyValue('--glow').trim() || '#ccc';
-function chip(id, fx) {
-  const inst = studio.inst.get(id);
-  if (!inst) return '';
-  return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" style="--c:${fx ? '' : chipColor(inst)}">${nameOf(inst)}</button>`;
-}
-function stripLevel(ch) { return ch.level ??= trackLevel(() => (studio.running ? ch.dev?.meter : null)); }
-function barPainter(level, col = '#3fd28b') {
-  return (cx, w, h) => {
-    const n = Math.floor(w / 2), lit = Math.round(level() * n);
-    for (let i = 0; i < n; i++) { cx.fillStyle = i < lit ? ledColor(i / n) : '#1c2a1c'; cx.fillRect(i * 2, 0, 1, h); }
-  };
-}
-function renderMixer() {
-  mixerEl.innerHTML = '';
-  // one console with a row per channel, not a stack of cards
-  const desk = document.createElement('div');
-  desk.className = 'section console';
-  desk.dataset.theme = 'mega';
-  desk.innerHTML = `<h3>mixer<small class="jp">ミキサー</small></h3><div class="legend"><span></span><span></span><span>level</span><span>pan</span><span>reverb</span><span></span></div>`;
-  mixerEl.append(desk);
-  for (const ch of studio.channels) {
-    const el = document.createElement('div'), feed = studio.upstream(ch.id), src = feed.filter(i => isSource(studio.inst.get(i).type)), fx = feed.filter(i => !src.includes(i));
-    el.className = 'strip' + (src.length ? '' : ' unfed');
-    el.dataset.row = ch.id;
-    el.innerHTML = `<span class="num">${ch.id.slice(2)}</span>
-      <div class="name">${src.map(s => chip(s)).join('+')}${fx.map((f, i) => (i || src.length ? '→ ' : '') + chip(f, true)).join(' ')}${src.length ? '' : '<span class="caption">nothing plugged in</span>'}</div>
-      <div class="ctl"><hb-knob param="${ch.p.level.id}" size="s"></hb-knob><hb-knob param="${ch.p.pan.id}" size="s" color="dark"></hb-knob><hb-knob param="${ch.p.send.id}" size="s" color="purple"></hb-knob>
-      <button class="key" data-mute><span class="led"></span>mute</button></div>
-      <hb-screen class="bar" px="2"></hb-screen>`;
-    desk.append(el);
-    const mute = el.querySelector('[data-mute]');
-    bindToggle(mute, ch.p.mute);
-    el.querySelector('.bar').paint = barPainter(stripLevel(ch));
-  }
-  const busses = document.createElement('div');
-  busses.className = 'busses';
-  busses.innerHTML = `
-    <div class="section strip" data-theme="nebula" data-bus="space"><h3><i>aux</i>reverb bus</h3>
-      <div class="name">${studio.spaceFx.map(f => chip(f, true)).join(' → ') || '<span class="caption">click here, then add an effect</span>'}</div></div>
-    <div class="section strip master" data-theme="pip" data-bus="master"><h3><i>out</i>master</h3>
-      <div class="name">${studio.masterFx.map(f => chip(f, true)).join(' → ') || '<span class="caption">master inserts</span>'}</div>
-      <div class="ctl"><hb-knob param="master.tone"></hb-knob><hb-knob param="master.volume" color="dark"></hb-knob><hb-screen class="meter" px="2"></hb-screen></div></div>`;
-  mixerEl.append(busses);
-  for (const knob of mixerEl.querySelectorAll('hb-knob')) { const [dev, local] = knob.getAttribute('param').split('.'); knob.title = helpFor(dev === 'master' ? 'master' : 'channel', local); }
-  busses.querySelector('.meter').paint = meterPainter(() => ({ running: studio.running, meters: studio.meters }));
-  mixerEl.querySelectorAll('[data-bus]').forEach(b => b.addEventListener('click', e => { if (!e.target.closest('hb-knob, .chip')) select({ kind: 'bus', id: b.dataset.bus }); }));
-  mixerEl.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { select({ kind: 'dev', id: c.dataset.id }); els.get(c.dataset.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }));
-  if (selected) select(selected);
-}
+const desk = createDesk({ studio, el: mixerEl, nameOf, color: chipColor, select, show: id => els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) });
+function renderMixer() { desk.render(); if (selected) select(selected); }
 
 // ---------- sound-reactive glow (as in DB-4): sources by their level, effects by their channel ----------
 let outLvl = 0, lastPulse = 0;
@@ -539,7 +493,7 @@ function pulse(now) {
   } else outLvl = 0;
   for (const [id, el] of els) {
     const inst = studio.inst.get(id), ch = studio.channelOf(id);
-    const v = inst.level ? inst.level() : ch ? stripLevel(ch)() : outLvl * 0.7;
+    const v = inst.level ? inst.level() : ch ? desk.levelOf(ch)() : outLvl * 0.7;
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
@@ -738,7 +692,7 @@ addEventListener('paste', e => {
 // a knob's full name: "FILTER 1 cutoff", "mixer 2 level"
 function describe(id) {
   const [dev, local] = id.split('.'), inst = studio.inst.get(dev), name = getParam(id)?.label.replace(/ \d+$/, '') ?? local;
-  return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer row ${dev.slice(2)} ${name}` : name;
+  return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 createCables({ studio, els, say, describe, nameOf });
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
@@ -867,5 +821,5 @@ try {
 history.reset();
 clearKey();
 if (lesson()) beginStep();
-preloadBodies();
+Promise.all([preloadBodies(), preloadDesk()]);
 window.studio = { studio, backdrop, select, load, DB4, discover };

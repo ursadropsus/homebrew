@@ -1,5 +1,5 @@
 // Patch cables, drawn over the whole page. Three kinds, and a cable only fits its own kind:
-//   audio  OUT of a sound or effect → IN of an effect, or a mixer row
+//   audio  OUT of a sound or effect → IN of an effect, or a mixer channel
 //   notes  SEQUENCER / ARPEGGIATOR → a device that plays notes
 //   knob   LFO / ENVELOPE / VOLUME FOLLOWER → any knob that can move
 // A sound's OUT also fits the IN of a VOLUME FOLLOWER. That one only listens: the sound keeps its own way, and the
@@ -10,7 +10,7 @@
 //   drag from a socket, drop on the other end    plug in (the whole panel counts: a knob cable takes the nearest knob that fits)
 //   the same with Shift held                     audio: add a cable, keep the ones already there
 //   drag from a plugged IN                       pick that cable up again
-//   drop on nothing                              unplug (a sound then gets its own mixer row)
+//   drop on nothing                              unplug (a sound then gets its own mixer channel)
 //   click a socket, then click the other end     the same without dragging (Enter works too); Esc cancels
 import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
@@ -31,7 +31,7 @@ export function portsFor(type) {
   const audio = isSource(type) || isEffect(type);
   const html = (hasTwo(type) ? ['in', 'b'].map((k, i) => port(k, 'ab'[i], `sound ${'AB'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
     + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER or ARPEGGIATOR plugs in here') : '')
-    + (audio ? port('out', 'out', 'drag this to an effect or a mixer row · shift: keep the other cables too · drop on nothing: its own mixer row') : '')
+    + (audio ? port('out', 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type]) : '')
     + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, SAMPLER or TEXTURE') : '');
   return html && `<div class="ports">${html}${audio ? '<em class="dest"></em>' : ''}</div>`;
@@ -54,7 +54,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   const movers = () => all().filter(i => isMover(i.type));
   const jackOf = (inst, slot) => els.get(inst.id)?.querySelector(`.jack[data-slot="${slot}"]`);
   const portOf = (id, kind) => els.get(id)?.querySelector(`.jack[data-port="${kind}"]`);
-  const rowOf = id => document.querySelector(`.strip[data-row="${id}"] .num`);
+  const rowOf = id => document.querySelector(`.strip[data-row="${id}"] .jack`);
   // a knob that is put away (another drum of DRUMS is picked) has a stand-in on its panel
   const knobOf = id => { const k = document.querySelector(`hb-knob[param="${id}"]`); return k?.hidden ? k.closest('.dev').querySelector(k.dataset.standin) : k?.querySelector('.knob'); };
   // which input of this device a cable is at: its left half is A, its right half B
@@ -64,10 +64,10 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     return jack === 'b' || (jack !== 'in' && drag.x > r.x + r.width / 2) ? 'b' : null;
   };
   const ended = (inst, port) => `${nameOf(inst)}${hasTwo(inst.type) ? (port ? ' B' : ' A') : ''}`;
-  const nameOfEnd = id => (studio.inst.has(id) ? nameOf(studio.inst.get(id)) : `mixer row ${id.slice(2)}`);
+  const nameOfEnd = id => (studio.inst.has(id) ? nameOf(studio.inst.get(id)) : `mixer channel ${id.slice(2)}`);
 
-  // a VOLUME FOLLOWER hears the whole mixer row a sound is on
-  const hear = (follower, id, n = studio.rowNumber(id)) => ({ why: n ? '' : 'this sound has no mixer row of its own', go: () => studio.hear(follower.id, id, n), done: follower.type === 'sprout' ? `${id ? nameOf(studio.inst.get(id)) : `mixer row ${n}`} sets off ${nameOf(follower)}` : grabs(follower.type) ? `${nameOf(follower)} can grab ${id ? nameOf(studio.inst.get(id)) : `mixer row ${n}`}` : `${nameOf(follower)} follows mixer row ${n}` });
+  // a VOLUME FOLLOWER hears the whole mixer channel a sound is on
+  const hear = (follower, id, n = studio.rowNumber(id)) => ({ why: n ? '' : 'this sound has no mixer channel of its own', go: () => studio.hear(follower.id, id, n), done: follower.type === 'sprout' ? `${id ? nameOf(studio.inst.get(id)) : `mixer channel ${n}`} sets off ${nameOf(follower)}` : grabs(follower.type) ? `${nameOf(follower)} can grab ${id ? nameOf(studio.inst.get(id)) : `mixer channel ${n}`}` : `${nameOf(follower)} follows mixer channel ${n}` });
   // the knob of this panel that a knob cable dropped anywhere on it goes to
   function nearest(panel, { x, y }) {
     let best = null, d = Infinity;
@@ -125,6 +125,8 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   // ---------- plugging ----------
   // what a socket starts: its own cable, or (a plugged input) the one already in it
   function grab(jack) {
+    const row = jack.closest('.strip')?.dataset.row;      // a channel of the mixer: the cable that is in it
+    if (row) return { kind: 'audio', inst: studio.inst.get(studio.insOf(row).at(-1)), end: 'to', only: row };
     const inst = studio.inst.get(jack.closest('.dev').dataset.id), { slot, port } = jack.dataset;
     if (slot != null) return { kind: 'knob', inst, slot: +slot, end: 'to' };
     if (port === 'play') return { kind: 'notes', inst, end: 'to' };
@@ -159,7 +161,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
   const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER or TEXTURE' : 'drop on a SEQUENCER or ARPEGGIATOR')
-    : drag.end === 'to' ? 'drop on an effect, a mixer row, DRUMS, TEXTURE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
+    : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;
     document.body.classList.remove('patching');
@@ -187,7 +189,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     else if (kind === 'notes') studio.aim(inst.id, null);
     else {
       if (!studio.unplug(inst.id, only)) return;
-      if (!studio.outsOf(inst.id).some(o => studio.inst.has(o))) where = `${nameOf(inst)} is on mixer row ${studio.channelOf(inst.id).id.slice(2)}`;
+      if (!studio.outsOf(inst.id).some(o => studio.inst.has(o))) where = `${nameOf(inst)} is on mixer channel ${studio.channelOf(inst.id).id.slice(2)}`;
     }
     say('unplugged', where, 2000);
   }
@@ -226,7 +228,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   function arm() {
     const { kind, end } = drag;
     drag.armed = true;
-    say('now click ' + (kind === 'knob' ? 'a glowing knob' : kind === 'audio' ? (end === 'to' ? 'an effect or mixer row' : 'a sound') : end === 'to' ? 'a LEAD or other synth' : 'a SEQUENCER'), 'esc to cancel', 4000);
+    say('now click ' + (kind === 'knob' ? 'a glowing knob' : kind === 'audio' ? (end === 'to' ? 'an effect or mixer channel' : 'a sound') : end === 'to' ? 'a LEAD or other synth' : 'a SEQUENCER'), 'esc to cancel', 4000);
   }
   document.addEventListener('keydown', e => {
     if (drag && e.code === 'Escape') { finish(); e.stopImmediatePropagation(); return; }
@@ -309,7 +311,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
       if (drag?.kind === 'audio' && drag.inst.id === a && drag.only === b) continue;       // in hand
       draw(`${a}>${b}`, portOf(a, 'out'), row ? rowOf(b) : portOf(b, port ?? 'in'), colorOf(a), row ? 'audio row' : 'audio');
     }
-    // what a VOLUME FOLLOWER listens to: everything plugged into that mixer row
+    // what a VOLUME FOLLOWER listens to: everything plugged into that mixer channel
     for (const f of all()) if (listens(f.type) && f.p.from.base && !(drag?.inst === f && drag.end === 'from')) {
       for (const a of studio.insOf('ch' + f.p.from.base)) draw(`${a}~${f.id}`, portOf(a, 'out'), portOf(f.id, 'listen'), colorOf(a), 'audio listen');
     }

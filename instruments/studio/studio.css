@@ -121,23 +121,29 @@ body.studio {
 }
 
 /* ---------- mixer: wide low strips ---------- */
-.mixer.rack { overflow-y: auto; padding: 6px 12px 30px 8px; display: flex; flex-direction: column; gap: 10px; }
-.mixer .strip.section {
-  padding: 26px 12px 10px !important; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center;
-}
-.strip .name { font: 800 11px var(--mono); letter-spacing: .08em; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.strip .chip { padding: 2px 6px; border-radius: 4px; font: 700 9px var(--mono); letter-spacing: .1em; cursor: pointer; border: 0;
-  background: color-mix(in oklab, var(--c, #ccc), #fff 30%); color: #1a1a22; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
-.strip .chip.fx { background: #2a2733; color: #f3f0ff; }
-.strip .chip.selected { outline: 2px solid #fff; }
-.strip .ctl { display: flex; gap: 2px; align-items: center; grid-row: span 2; }
-.strip .ctl hb-knob { --d: 32px; min-width: 50px; width: auto; }
-.strip .key { height: 26px; padding: 0 8px; }
-.strip hb-screen.bar { height: 10px; grid-column: 1; }
-.strip.selected-target { outline: 2px dashed rgba(255, 255, 255, .8); outline-offset: 3px; }
-.mixer .busses { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
-.mixer .master .ctl hb-knob { --d: 44px; }
-.mixer .master hb-screen.meter { width: 34px; height: 70px; grid-row: span 2; }
+.mixer.rack { overflow: hidden auto; scrollbar-width: thin; padding: 6px 0 46px 8px; }
+.mixer .console { display: flex; flex-wrap: wrap; row-gap: 6px; width: 450px; } .mixer .busses { padding-top: 6px; }
+.mixer .strip { position: relative; flex: 0 0 auto; width: 64px; height: 353px; color: var(--ink); } .mixer .strip.plate { width: 450px; height: 154px; } .mixer .strip[data-bus="space"] { height: 52px; }
+.strip.selected-target .front { outline: 2px dashed #ffd23f; outline-offset: 2px; border-radius: 6px; }
+.strip.unfed .front { opacity: .55; }
+/* the names: printed tape. Four fit; the rest shows while you point at it */
+.strip .name { display: flex; flex-direction: column; gap: 1px; padding: 2px; box-sizing: border-box; overflow: hidden; }
+.strip .chip { flex: 0 0 auto; height: 10px; padding: 0 2px; border: 0; border-radius: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; cursor: pointer;
+  background: var(--c); color: #17171a; font: 700 8.5px/10px var(--sans); font-stretch: 75%; letter-spacing: .02em; }
+.strip .chip.fx { background: #2a2733; color: #f3f0ff; } .strip .chip:hover { filter: brightness(1.15); } .strip .chip.selected { box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px #17171a; }
+.strip .name.more .chip:nth-child(n+4) { display: none; } .strip .name .rest { height: 10px; font: 700 8.5px/10px var(--sans); color: #4a463c; padding-left: 2px; }
+.strip .name.more:is(:hover, :focus-within) { height: auto !important; top: auto !important; bottom: 7px; z-index: 3; background: #d9d2bd; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.strip .name.more:is(:hover, :focus-within) .chip { display: block; } .strip .name.more:is(:hover, :focus-within) .rest { display: none; }
+.plate .name { flex-direction: row; align-items: center; gap: 4px; padding: 0; } .plate .name > span { font: 9px/1 var(--letters); color: var(--ink); opacity: .7; }
+.plate .chip { height: 18px; padding: 0 6px; flex: 0 1 auto; font: 700 10px/18px var(--sans); font-stretch: 75%; }
+/* a strip's own small things */
+.strip .edge { position: absolute; overflow: hidden; pointer-events: none; background: linear-gradient(#b3321f, #b3321f) 0 0 / 3px 17px no-repeat, repeating-linear-gradient(#2b2924 0 1px, transparent 1px 8.6px) 0 0 / 4px 100% no-repeat; }
+.strip .edge b { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #16150f; box-shadow: 0 2px 1px rgba(0, 0, 0, .25); transform: translateY(94px); }
+.strip .edge::after, .strip .vu::after { content: ""; }
+.powered .strip .edge, .powered .strip .meter { background-color: rgba(255, 190, 80, .3); box-shadow: 0 0 10px rgba(255, 190, 80, .22); }
+.hw .rack .strip.modelled[data-row] hb-knob .lbl { font-size: 8px; } .strip.modelled .ports i { font-size: 13px; }
+.strip .print { position: absolute; font: 8px/1 var(--letters); color: var(--ink); text-transform: uppercase; }
+.strip.plate[data-bus="master"] .bulb { background: radial-gradient(circle, #fff 0 5%, #ff5a3c 13%, rgba(255, 60, 30, .45) 18%, transparent 68%); } .strip[data-bus="space"] .bulb { background: radial-gradient(circle, #fff 0 5%, #b79aff 13%, rgba(150, 110, 255, .5) 18%, transparent 68%); }
 
 /* ---------- discoveries ---------- */
 .bar .log { gap: 8px; }
@@ -249,20 +255,6 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 .studio .browser .crate b { font: 600 10px var(--sans); letter-spacing: .16em; text-transform: uppercase; }
 .studio .browser .hint { font: 500 10px/1.5 var(--sans); letter-spacing: .06em; }
 
-/* the mixer: one console, a row per channel */
-.studio .mixer .console.section { padding: 40px 14px 10px !important; }
-.studio .mixer .console > h3 { display: block; position: absolute; top: 12px; left: 18px; font: 700 12px var(--sans); letter-spacing: .24em; text-transform: uppercase; }
-.studio .mixer .console .legend { display: grid; grid-template-columns: 30px 1fr 50px 50px 50px 64px; font: 600 8.5px var(--sans); letter-spacing: .18em; text-transform: uppercase; color: rgba(0, 0, 0, .45); text-align: center; padding-bottom: 4px; }
-.studio .mixer .console .strip {
-  display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 0;
-  border-top: 1px solid rgba(0, 0, 0, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
-}
-.studio .mixer .console .strip .num { grid-row: span 2; font: 700 22px var(--sans); color: rgba(0, 0, 0, .55); text-align: center; }
-.studio .mixer .console .strip .ctl { grid-row: span 2; }
-.studio .mixer .console .strip .ctl hb-knob .lbl { display: none; }
-.studio .mixer .console .strip hb-screen.bar { grid-column: 2; }
-.studio .mixer .strip .chip { border-radius: 2px; box-shadow: none; }
-
 /* ---------- the helper: a little printer with its own slot, top of the right-hand column ---------- */
 .side { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .side > .mixer.rack { flex: 1 1 auto; min-height: 0; }
@@ -367,7 +359,7 @@ body:not(.patching) .dev.unplugged .jack[data-slot="0"] { --held: #ffd23f; anima
 .dev hb-knob.inactive { opacity: .4; }
 
 /* audio and note sockets, at the top left of a panel */
-.dev > .ports { position: absolute !important; top: 7px; left: 10px; z-index: 4; display: flex; gap: 5px; align-items: flex-start; }
+:is(.dev, .strip) > .ports { position: absolute !important; top: 7px; left: 10px; z-index: 4; display: flex; gap: 5px; align-items: flex-start; }
 .ports span { display: grid; justify-items: center; gap: 2px; min-width: 22px; }
 .ports i { font: 700 8px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink, #1a1a22); opacity: .75; }
 .ports .jack { width: 22px; height: 22px; }
@@ -382,7 +374,6 @@ svg.cables .audio .shade { stroke-width: 8; }
 svg.cables .row { opacity: .6; }
 svg.cables .listen .wire { stroke-width: 4; }
 svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
-.studio .mixer .console .strip.unfed { opacity: .6; }
 
 /* ---------- lessons on the card ---------- */
 .quest .lessons { list-style: none; margin: 10px 0 0; padding: 0; }

@@ -22,7 +22,7 @@ export class Sampler extends Voices {
   static type = 'sampler';
   static params() {
     return [
-      { id: 'from', label: 'record from', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'mixer row ' + v : 'whole mix') },
+      { id: 'from', label: 'record from', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'channel ' + v : 'whole mix') },
       { id: 'bars', label: 'how long', options: Object.keys(BARS), default: 2 },
       { id: 'mode', label: 'playback', options: MODES, default: 0 },
       { id: 'start', label: 'position', min: 0, max: 1, default: 0.25, fmt: fmt.pct },

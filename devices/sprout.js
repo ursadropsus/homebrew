@@ -27,7 +27,7 @@ export class Sprout extends Device {
       { id: 'tone', label: 'tone', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'speed', label: 'speed', min: 0.25, max: 4, curve: 'log', default: 1, detent: v => (Math.abs(Math.log2(v)) < 0.06 ? 1 : v), fmt: v => v.toFixed(2) + '×' },
       { id: 'plays', label: 'plays', options: PLAYS, default: ALWAYS },
-      { id: 'from', label: 'in', min: 0, max: 24, step: 1, mod: false, default: 0, fmt: v => (v ? 'mixer row ' + v : 'nothing') },
+      { id: 'from', label: 'in', min: 0, max: 24, step: 1, mod: false, default: 0, fmt: v => (v ? 'channel ' + v : 'nothing') },
       { id: 'rise', label: 'rise', min: 0.002, max: 4, curve: 'log', default: 0.02, fmt: fmt.sec },
       { id: 'fall', label: 'fall', min: 0.05, max: 8, curve: 'log', default: 1, fmt: fmt.sec },
       { id: 'chop', label: 'chop', options: Object.keys(CHOPS), mod: true, default: 0 },

@@ -59,7 +59,7 @@ async function build(L, shapes, box) {
   const C = L.colors, coat = { clearcoat: 0.35, clearcoatRoughness: 0.12 };
   const mats = { metal: std(C.metal, 0.2, 1), satin: std(C.metal, 0.38, 1), black: std('#0b0b0e', 0.3, 0, coat), mark: std('#ffffff', 0.5), markdark: std('#2a2833', 0.5),
     lamp: std(C.glass ?? '#5a2a12', 0.12, 0, { clearcoat: 1, emissive: C.lamp ?? '#000', emissiveIntensity: 0 }) };
-  for (const { color: c } of [...L.knobs, ...L.toggles ?? []]) { if (!c) continue; const [rough, metal, shine] = L.finish?.[c] ?? [0.36, 0, 1]; mats[c] = std(C[c], rough, metal, shine ? coat : {}); }
+  for (const { color: c } of [...L.knobs, ...L.toggles ?? [], ...L.pushes ?? []]) { if (!c) continue; const [rough, metal, shine] = L.finish?.[c] ?? [0.36, 0, 1]; mats[c] = std(C[c], rough, metal, shine ? coat : {}); }
   const scene = new THREE.Scene(), moving = new THREE.Group(), [w, h] = L.size;
   const setEnv = () => { scene.environment = env; scene.environmentIntensity = 0.85; };
   setEnv();
@@ -80,6 +80,7 @@ async function build(L, shapes, box) {
   for (const k of slides) knobs[k.id].traverse(o => { o.castShadow = true; });      // a slider's shadow moves with it
   const button = L.switch && add('button', L.switch, L.switch.up);
   const levers = Object.fromEntries((L.toggles ?? []).map(t => { const g = add('lever', t, 6); g.traverse(o => { o.castShadow = true; }); return [t.id, g]; }));
+  const keys = (L.pushes ?? []).map(q => { const g = add(`push_${q.id}`, q, q.up); g.traverse(o => { o.castShadow = true; }); return { q, g }; });
   if (L.lamp) add('lamp', L.lamp, 0, scene);
   // plugs throw a shadow on the picture; the shadows of everything else are already in it
   const plugs = Object.fromEntries(L.jacks.map(j => {
@@ -119,7 +120,8 @@ async function build(L, shapes, box) {
       if (button) button.position.z = state.down ? L.switch.down : L.switch.up;
       for (const [id, g] of Object.entries(plugs)) g.visible = !!state.plugs[id];
       for (const [id, g] of Object.entries(levers)) g.rotation.x = (state.toggles?.[id] ? -1 : 1) * 0.6;      // on is up
-      const key = [...Object.keys(plugs).map(id => +!!state.plugs[id]), ...Object.keys(levers).map(id => +!!state.toggles?.[id]), ...slides.map(k => state.knobs[k.id])].join();
+      for (const { q, g } of keys) g.position.z = state.toggles?.[`!${q.id}`] ? q.down : state.toggles?.[q.id] ? q.low : q.up;      // on: it stays in; under a finger: deeper
+      const key = [...keys.map(({ g }) => g.position.z), ...Object.keys(plugs).map(id => +!!state.plugs[id]), ...Object.keys(levers).map(id => +!!state.toggles?.[id]), ...slides.map(k => state.knobs[k.id])].join();
       if (key !== shadowOf) { shadowOf = key; renderer.shadowMap.needsUpdate = true; }
       shoot(canvas, box);
     },

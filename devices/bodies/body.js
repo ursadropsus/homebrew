@@ -7,13 +7,13 @@
 // and mount(..., pick) gets pick(i) to change that.
 import { helpFor } from '../help.js';
 
-const LEFT = 4, TOP = 11;                                    // where the front sits in its box on the rack
 const at = (o, w, h = w) => `left:${o.x - w / 2}px;top:${o.y - h / 2}px;width:${w}px;height:${h}px`;
 
-export async function makeBody(type, size, { extra = () => '', mount = () => {} } = {}) {
+// box: its space in px, and where its front is in there, for something that isn't on the rack (the mixer's strips)
+export async function makeBody(type, size, { extra = () => '', mount = () => {}, box = null } = {}) {
   const here = f => new URL(`${type}/${f}`, import.meta.url).href;
   const L = await (await fetch(here('layout.json'))).json();
-  const [W, H] = L.size, M = L.margin, BOX = size.map(c => c * 30 - 6);
+  const [W, H] = L.size, M = L.margin, BOX = box?.size ?? size.map(c => c * 30 - 6), [LEFT, TOP] = box?.front ?? [4, 11];      // front: where it sits in its box
   // modules of one kind can differ in paint ("variants" in the layout): number 1 gets the first, and so on
   const pictures = L.variants ? L.variants.map((_, i) => here(`body-${i}.webp`)) : [here('body.webp')];
   const lift = h => [-L.view.side * h, L.view.top * h];      // how far something this high moves in the picture
@@ -33,6 +33,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}
     ${extra(L, n, q)}
     ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
+    ${(L.pushes ?? []).map(t => `<button class="push" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${helpFor(type, t.id)}" style="${at(t, t.w, t.h)};--up:${lift(t.up).map(v => v + 'px')};--low:${lift(t.low).map(v => v + 'px')};--down:${lift(t.down).map(v => v + 'px')}"><i>${t.label}</i></button>`).join('')}
     ${L.jacks.filter(j => j.slot != null).map(j => `<div class="out" style="left:${j.x - 20}px;top:${j.y - 15}px;width:${L.out}px"><button class="jack" data-slot="${j.slot}" data-plug="${j.id}" data-dx="${lift(L.plug)[0].toFixed(1)}" data-dy="${lift(L.plug)[1].toFixed(1)}" aria-label="output ${j.slot + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><i>out ${j.slot + 1}</i><span class="to"></span></div>`).join('')}
     ${L.knobs.flatMap(k => (k.each ?? ['']).map((name, i) => ({ ...k, id: name + k.id, away: i > 0 }))).map(k => { const { r, h, travel = 0, long = 0, across } = L.kinds[k.kind], [x, y] = lift(h), run = travel ? travel + long : r * 2, tall = across ? r * 2 : run, wide = across ? run : r * 2; return `<hb-knob param="${q(k.id)}"${travel ? ` slide="${travel}" cap="${long}"${across ? ' across' : ''}` : ''}${k.color === 'white' ? '' : ` color="${k.color === 'blue' ? 'blue' : 'dark'}"`} style="--d:${wide}px;--lift-x:${x}px;--lift-y:${y}px;${travel ? `--long:${long}px;--tall:${tall}px;` : ''}left:${k.x - wide / 2}px;top:${k.y - tall / 2}px"${k.away ? ' hidden' : ''}></hb-knob>`; }).join('')}
     ${L.switch ? `<button class="stomp" data-toggle="${q(L.switch.id ?? 'on')}" title="${helpFor(type, L.switch.id ?? 'on')}" style="${at(L.switch, L.switch.r * 2)}"></button>` : ''}
@@ -51,7 +52,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
     el.dataset.draw = 'waiting';
     let parts = null, gone = false;
     const state = { down: false, plugs: {} };
-    const flip = t => parts?.toggle(t.id, !!p[t.id].value), toggles = L.toggles ?? [];
+    const flip = t => parts?.toggle(t.id, !!p[t.id].value), toggles = [...L.toggles ?? [], ...L.pushes ?? []];
     let out = 0;                                              // which of its settings a knob with `each` shows
     const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => parts?.knob(k.id, p[local(k)].norm);
     const shared = L.knobs.filter(k => k.each), knobFor = (k, i) => $(`hb-knob[param="${p[local(k, i)].id}"]`);
@@ -76,7 +77,12 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
       addEventListener('pointerup', up); addEventListener('pointercancel', up);
       inst.unsubs.push(() => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
     }
+    for (const t of L.pushes ?? []) {                        // the key goes down with the finger, and stays in while it's on
+      const b = $(`.push[data-toggle="${p[t.id].id}"]`), sink = on => parts?.toggle('!' + t.id, on);
+      b.addEventListener('pointerdown', e => { if (!e.button) sink(true); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, () => sink(false));
+    }
     mount(el, inst, host, L, pick);
   }
-  return { size, body: `modelled ${L.maker}`, html, mount: mountBody, preload };
+  return { size, L, body: `modelled ${L.maker}`, html, mount: mountBody, preload };
 }

@@ -1,0 +1,19 @@
+{
+  "about": "The reverb bus: a low purple plate that effects go on. Only a picture. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and instruments/studio/desk.js.",
+  "size": [440, 46],
+  "depth": 26,
+  "corner": 5,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 20, "top": 20, "right": 40, "bottom": 40},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [],
+  "kinds": {},
+  "jacks": [],
+  "bolts": [[16, 23], [424, 23]],
+  "bulb": [396, 23],
+  "badge": {"text": "REVERB BUS", "at": [34, 30.5], "cap": 15, "z": 4},
+  "inks": {"deep": "#3a2f66", "accent": "#b79aff"},
+  "print": [{"ink": "deep", "rects": [[190, -20, 186, 90]]}, {"ink": "accent", "rects": [[188.5, -20, 1.5, 90]]}],
+  "colors": {"paint": "#54468c", "metal": "#c9ccd2", "glass": "#3b2a6b"}
+}

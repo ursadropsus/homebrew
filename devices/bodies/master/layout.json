@@ -1,0 +1,23 @@
+{
+  "about": "The end of the mixer: two needle meters, tone and the volume slider. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and instruments/studio/desk.js.",
+  "size": [440, 150],
+  "depth": 26,
+  "corner": 5,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 20, "top": 20, "right": 40, "bottom": 40},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "meter": {"x": 34, "y": 16, "w": 116, "h": 64},
+  "second": 164,
+  "bulb": [322, 22],
+  "knobs": [{"id": "tone", "label": "tone", "x": 322, "y": 62, "kind": "small", "color": "steel"}, {"id": "volume", "label": "volume", "x": 392, "y": 60, "kind": "fader", "color": "red"}],
+  "kinds": {"small": {"r": 18, "h": 20, "style": "knurled"}, "fader": {"r": 15, "h": 19, "style": "fader", "travel": 72, "long": 28}},
+  "finish": {"steel": [0.3, 1, 0], "red": [0.36, 0, 0.3]},
+  "jacks": [],
+  "bolts": [[16, 16], [424, 16], [16, 134], [424, 134]],
+  "plug": 33,
+  "badge": {"text": "MASTER", "at": [34, 139], "cap": 16, "z": 4},
+  "inks": {"deep": "#363a3d", "accent": "#e0a92a"},
+  "print": [{"ink": "deep", "rects": [[-60, 114, 560, 90]]}, {"ink": "accent", "rects": [[-60, 112.5, 560, 1.6]]}, {"ink": "ink", "rects": [[410, 95.5, 8, 1], [410, 77.5, 5, 1], [410, 59.5, 8, 1], [410, 41.5, 5, 1], [410, 23.5, 8, 1]]}],
+  "colors": {"paint": "#565b5e", "steel": "#b9bbba", "red": "#c8402c", "metal": "#c9ccd2", "glass": "#6b1a12"}
+}

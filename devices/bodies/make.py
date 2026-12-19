@@ -138,7 +138,7 @@ M = {
     'markdark': material('markdark', '#2a2833', 0.5),
     'lamp':  material('lamp', COL.get('glass', '#5a2a12'), 0.12, 0, 1),
 }
-for c in {k['color'] for k in L['knobs'] + L.get('toggles', []) if 'color' in k}: M[c] = material(c, COL[c], *L.get('finish', {}).get(c, (0.36, 0, 0.3)))
+for c in {k['color'] for k in L['knobs'] + L.get('toggles', []) + L.get('pushes', []) if 'color' in k}: M[c] = material(c, COL[c], *L.get('finish', {}).get(c, (0.36, 0, 0.3)))
 
 def printed():
     """what is printed on the front (layout.json, "print") as a picture: how much of each ink is where"""
@@ -280,13 +280,16 @@ if sw:
 if L.get('toggles'):                   # a bat switch: the nut is in the picture, the lever is drawn live (it tilts about z = 0)
     part('togglenut', loft('togglewasher', edge(lambda i: circle(13 - i, 64), 0, 1.6, 0.6, 2), M['metal']), loft('togglehex', edge(lambda i: hexagon(11 - i), 1.4, 6, 1.2, 3), M['satin'], 30), loft('togglehole', [(circle(6.4, 48), 5.9), (circle(6.3, 48), 6.3)], M['black']))
     part('lever', loft('lever', [(circle(2.9, 40), -2), (circle(3.2, 40), 4)] + [(circle(3.2 + 2 * k / 6, 40), 4 + 14 * k / 6) for k in range(1, 7)] + [(circle(5.2 * math.cos(a), 40), 18 + 5.2 * math.sin(a)) for a in [math.radians(15 * k) for k in range(1, 6)]], M['metal'], 80))
+for q in L.get('pushes', []):         # a key that sinks in: its frame is in the picture, the key itself is drawn live
+    part('well_' + q['id'], frame('well', q['w'] + 7, q['h'] + 7, 4, 3, 2.2, .8, M['black']), box('wellfloor', -q['w']/2 - .6, q['w']/2 + .6, -q['h']/2 - .6, q['h']/2 + .6, 0, .3, M['black']))
+    part('push_' + q['id'], loft('push', edge(lambda i: rounded(q['w'], q['h'], 2.5, i, 6), -6, 0, 2, 4), M[q['color']], 40))      # its top is z = 0
 exec(compile((HERE / 'parts.py').read_text(encoding='utf-8'), str(HERE / 'parts.py'), 'exec'))
 
 if 'glb' in ONLY:
     col = bpy.data.collections.new('export'); scene.collection.children.link(col)
     for name, ms in PARTS.items():
         # the rest is only in the picture (the lab's live version of DELAY needs everything)
-        if L.get('export') != 'all' and (not name.startswith(('knob_', 'lamp', 'button', 'lever')) or name == 'lampring'): continue
+        if L.get('export') != 'all' and (not name.startswith(('knob_', 'lamp', 'button', 'lever', 'push_')) or name == 'lampring'): continue
         for me in ms:
             o = bpy.data.objects.new(f'{name}.{me.name}', me); o['part'] = name; col.objects.link(o)
     bpy.ops.export_scene.gltf(filepath=str(HERE / 'shapes.glb'), export_format='GLB', export_yup=False, export_extras=True,
@@ -314,6 +317,7 @@ if 'lamp' in L: put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put
 if sw: put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
 for k in L['knobs']:                   # sliders are not in the picture at all: their shadow moves with them
   if 'travel' not in L['kinds'][k['kind']]: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
+for q in L.get('pushes', []): put('well_' + q['id'], 'well_' + q['id'], q['x'], q['y'])
 for t in L.get('toggles', []): put('toggle_' + t['id'], 'togglenut', t['x'], t['y'])
 wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['black']))
 wall.is_shadow_catcher = True; scene.collection.objects.link(wall)

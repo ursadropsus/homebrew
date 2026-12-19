@@ -74,11 +74,14 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `links` after structural edits so they're recorded. Several `changed()` in one action: wrap in `batch()`.
   Cables (`cables.js`) draws and handles audio, note and knob cables; a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
   A cable in hand lights up what it fits (`canplug`, colour `--held`) and a tag at its end says what letting go does; `target()` decides both.
-  A knob cable dropped anywhere on a panel takes the nearest knob that fits. VOLUME FOLLOWER's IN sets LISTENS TO (a mixer row);
+  A knob cable dropped anywhere on a panel takes the nearest knob that fits. VOLUME FOLLOWER's IN sets LISTENS TO (a mixer channel);
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
   SAVE CODE (`code.js`): the rack doc minus everything at its default, deflated, as text. So never change a param's default, and a new key
   in a device's `opts` that isn't a number or boolean must be added to `OPTS` there, or codes drop it. Codes come from strangers: `rebuild()` checks all of it.
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
+  Mixer (`desk.js`): an upright strip per channel, seven in a bank, covers over unused places; below them the reverb bus and master. `render()` keeps
+  the strips it has and only rewrites the names on the tape. Volumes are vertical faders. "Row" in code = a channel; the page always says channel.
+  Bodies: `channel`, `master`, `bus` and `blank` (the last two are only pictures). A channel's socket holds its cable: drag it off to move the sound.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that
   module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
   = picture, live parts, HTML knobs, sockets, footswitch), `bodies.css` (one class per maker). Per module: `<name>/layout.json`
@@ -90,6 +93,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `sundvakt.py` (steel box, brass rims, rivets; DELAY is older and has its own), `rattle.py` (tin, patches, tape), `lumen.py` (walnut, lacquer, brass),
   `depot.py` (army steel, rubber keys, `rod`), `vantis.py` (black glass; VIDEO is older and has its own).
   Keys you play (POLY SYNTH, SAMPLER) = `devices/pads.js`: keys in the picture, names and light in HTML (`raised()` in `names.js` moves them to the key's top).
+  `pushes` in a layout = keys that travel (MUTE): up, low (on) and down (under a finger) are heights; `makeBody`'s `box` is for a body that isn't on the rack.
   `variants` in a layout = the same body in other paint: one picture each (`make.py -- blip --only body --variant 1`), picked by the module's number.
   A slider is an `hb-knob` with `slide` (travel) and `cap` (length) in px; in a layout: a kind with `style: fader`, `travel`, `long`;
   `across` lays it on its side. `switch.id` = the setting a footswitch turns (default `on`).

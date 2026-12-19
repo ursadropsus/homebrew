@@ -66,7 +66,7 @@ export class Drums extends Device {
       { id: 'pump', label: 'pump', min: 0, max: 1, default: 0, fmt: fmt.pct },
       { id: 'which', label: 'beat', options: BEATS, mod: true, default: 0 },
       { id: 'order', label: 'order', options: Object.keys(ORDERS), default: 0 },
-      { id: 'from', label: 'grab from', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'mixer row ' + v : 'whole mix') },
+      { id: 'from', label: 'grab from', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'channel ' + v : 'whole mix') },
       ...TRACKS.flatMap((t, i) => { const name = TRACK_LABELS[i]; return [
         { id: t + 'Sound', label: name + ' sound', options: SOUND_NAMES, mod: true, default: 0 },
         { id: t + 'Hit', label: name + ' grabbed hit', min: 1, max: 32, step: 1, mod: true, default: 1 },

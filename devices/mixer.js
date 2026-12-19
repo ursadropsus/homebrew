@@ -46,6 +46,7 @@ export class Bus extends Device {
   constructor(host, p, opts) {
     super(host, p, opts);
     const g = this.gain(1);
+    this.meter = this.ac.createAnalyser(); this.meter.fftSize = 512; g.connect(this.meter);
     this.ins.in = { kind: 'audio', node: g };
     this.outs.out = { kind: 'audio', node: g };
   }

@@ -27,7 +27,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] SAVE CODE: the whole rack as one line of text to copy, paste and send (2026-12-19)
 - [x] BEAT REPEAT (stutters by hand or as a fill) and CROSSFADER (two inputs, sweep, swaps on the beat) (2026-12-19)
 - [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
-- [ ] Tactile pass: the mixer as a real desk (faders, buttons, needle meters), then the top bar and module list, keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
+- [x] Mixer as a real desk: upright channels with a fader, a key for MUTE and a level meter, two needle meters on the master (2026-12-19)
+- [ ] Tactile pass, the rest: the top bar and module list, keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

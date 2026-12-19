@@ -197,7 +197,7 @@ seizures, so it should be on by default.
 Parked until there is something to look at:
 - How much side and top shows, and where the light comes from: try it in the draw test.
 - What replaces the rails behind loose gear (a wall, a board, cloth), and whether objects may overlap.
-- Whether the mixer and master get a body too: after the first few modules.
+- Whether the mixer and master get a body too: yes, see section 21.
 
 ## 8. References to look at (for feel rather than copying)
 Found by search and not tried out yet.
@@ -574,3 +574,12 @@ The pattern is always 16 steps: tapping sets how long they last, not how many th
   needed: Shift-dragging an OUT already sends a sound to several places.
 
 Checked offline, sample by sample: repeats land within a sample of the grid, also when the slice size changes halfway, and cuts make no clicks.
+
+## 21. The mixer desk (built 2026-12-19)
+A desk by Grundwerk instead of the flat white card. Upright channels side by side, because volume wants to go up and down: socket, reverb, pan,
+MUTE (a key that sinks in and lights up), fader, level meter, and white tape with the names of what's plugged in. Seven fit next to each other;
+the eighth starts a second bank. Below: the reverb bus and the master, with two needle meters, a CLIP lamp, TONE and a red volume fader.
+New: the cable in a channel's socket can be dragged off, to another channel, an effect, or nothing.
+
+The master's needles show loudness with 0 at about -12 dB, CLIP lights when the output passes 0.98.
+Cost: under 0.01 ms per frame on the page, with 16 channels.
