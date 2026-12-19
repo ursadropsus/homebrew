@@ -87,7 +87,10 @@
 .vantis .cue.on { box-shadow: 0 0 0 2px #39d7ff, 0 0 12px #39d7ff88; } .vantis .cue.waits { box-shadow: 0 0 0 2px #ffd23f; }
 .vantis :is(.slim, .cue, hb-screen):focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .vantis .clipname { font: 9px/1 var(--letters); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vantis[data-type="video"] hb-screen { cursor: ew-resize; touch-action: none; }
+.vantis[data-type="video"] hb-screen { cursor: ew-resize; touch-action: none; } .vantis[data-type="video"] hb-screen.onflag { cursor: grab; }
+.vantis .flags { pointer-events: none; height: 0; } .vantis .flags i { position: absolute; top: 0; width: 14px; height: 14px; display: grid; place-items: center; background: #ffd23f; color: #0b0c11; font: 700 11px/1 var(--sans); } .vantis .flags i[hidden] { display: none; }
+.vantis .flags .end { background: #39d7ff; } .vantis .flags .dim { background: #5b87a0; } .vantis .flags .held { background: #fff; }
+.vantis .cue.unset canvas { opacity: 0; } .vantis .cue.unset::before { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font: 12px/1 var(--letters); color: #55657a; } .vantis .cue.unset:hover::before { color: #39d7ff; }
 .hw .rack .dev.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
 
 /* Institut K: dark print on pale enamel, red where it matters, bat switches, and cable outputs on graph paper */

@@ -8,8 +8,8 @@
   "pads": { "x": 24, "y": 250, "w": 36, "h": 24, "step": 40.57 },
   "knobs": [
     { "id": "speed",  "label": "speed",   "x": 398, "y": 88,  "kind": "big",   "color": "cyan" },
-    { "id": "start",  "label": "start",   "x": 466, "y": 88,  "kind": "small", "color": "dark" },
-    { "id": "length", "label": "length",  "x": 530, "y": 88,  "kind": "small", "color": "dark" },
+    { "id": "from",  "label": "loop from",   "x": 466, "y": 88,  "kind": "small", "color": "dark" },
+    { "id": "to", "label": "loop to",  "x": 530, "y": 88,  "kind": "small", "color": "dark" },
     { "id": "fit",    "label": "fit to",  "x": 398, "y": 158, "kind": "small", "color": "dark" },
     { "id": "jumps",  "label": "jumps",   "x": 466, "y": 158, "kind": "small", "color": "dark" },
     { "id": "when",   "label": "jump on", "x": 530, "y": 158, "kind": "small", "color": "dark" },

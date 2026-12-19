@@ -516,11 +516,12 @@ export class Studio extends EventTarget {
         if (!i) { this.add(d.type, plain(d)); continue; }
         put(i.p, d.params);
         Object.assign(i, { x: d.x, y: d.y });
-        const { sample, beat } = i.opts;
+        const { sample, beat, cues } = i.opts;
         for (const k of Object.keys(i.opts)) if (k !== 'shape' && !(k in (d.opts ?? {}))) delete i.opts[k];
         Object.assign(i.opts, plain(d.opts ?? {}));
         if (i.opts.sample !== sample) i.dev?.recall();
         if (JSON.stringify(i.opts.beat) !== JSON.stringify(beat)) i.dev?.apply();
+        if (JSON.stringify(i.opts.cues) !== JSON.stringify(cues)) i.dev?.recue?.();
       }
       // links last: removing a device clears the cables that went to it
       for (const d of doc.devices) if (d.opts?.links) this.inst.get(d.id).opts.links = [...d.opts.links];

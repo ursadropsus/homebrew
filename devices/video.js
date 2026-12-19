@@ -11,7 +11,16 @@ import { LOOKS, MIRRORS } from '../kit/picture.js';
 export const FITS = { 'own speed': 0, '1 beat': 4, '2 beats': 8, '1 bar': 16, '2 bars': 32, '4 bars': 64 };
 export const WHENS = { 'at once': 0, 'half beat': 2, beat: 4, bar: 16 };
 export const JUMPS = ['by hand', 'in order', 'random'];
-const FULL = 0.999;
+// Cues: up to eight places in the clip, A to H, in opts.cues (seconds; null = not there). The loop runs between two of them.
+export const CUES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const SHORT = 0.04;
+// where the loop's two cues are, in either order. some: is there a loop at all, or is it the whole clip
+export function ends(p, cues, body) {
+  let a = cues[p.from.value - 1] ?? 0, b = cues[p.to.value - 1] ?? body;
+  if (a > b) [a, b] = [b, a];
+  if (b - a < SHORT) b = body;
+  return { a, b, some: a > 0 || b < body };
+}
 // settles on halves while dragging; notches of the wheel go in tenths
 const speedDetent = (v, zone = 0.06) => { if (zone === Infinity) return Math.round(v * 10) / 10; const n = Math.round(v * 2) / 2; return Math.abs(v - n) < zone ? n : v; };
 
@@ -37,8 +46,9 @@ export class Video extends Device {
     return [
       { id: 'play', label: 'play', options: ['off', 'on'], default: 1 },
       { id: 'speed', label: 'speed', min: -2, max: 2, default: 1, bipolar: true, coarse: 0.025, detent: speedDetent, fmt: v => (Math.abs(v) < 0.005 ? 'still' : `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}×`) },
-      { id: 'start', label: 'start', min: 0, max: 1, default: 0, fmt: fmt.pct },
-      { id: 'length', label: 'length', min: 0.002, max: 1, curve: 'log', default: 1, fmt: v => (v >= FULL ? 'to the end' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%') },
+      // the loop as it was before cues: only read to turn old loops into cues (bodies/video.js)
+      { id: 'start', label: 'start', min: 0, max: 1, mod: false, default: 0 },
+      { id: 'length', label: 'length', min: 0.002, max: 1, curve: 'log', mod: false, default: 1 },
       { id: 'fit', label: 'fit to', options: Object.keys(FITS), default: 0 },
       { id: 'jumps', label: 'jumps', options: JUMPS, default: 0 },
       { id: 'when', label: 'jump on', options: Object.keys(WHENS), default: 0 },
@@ -48,9 +58,11 @@ export class Video extends Device {
       { id: 'mirror', label: 'mirror', options: MIRRORS, mod: true, default: 0 },
       { id: 'trails', label: 'trails', min: 0, max: 1, default: 0, fmt: fmt.pct },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
-      // off: the whole clip plays, START and LENGTH are kept for later
+      // off: the whole clip plays, FROM and TO are kept for later
       { id: 'loop', label: 'loop', options: ['off', 'on'], default: 1 },
       { id: 'sync', label: 'sync', options: ['off', 'on'], default: 0 },
+      { id: 'from', label: 'loop from', options: ['start', ...CUES], mod: true, default: 0 },
+      { id: 'to', label: 'loop to', options: ['end', ...CUES], mod: true, default: 0 },
     ];
   }
   constructor(host, p, opts) {
@@ -61,16 +73,16 @@ export class Video extends Device {
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.clip = null;
     this.head = { pos: 0, t: 0, speed: 0 };
-    this.base = null;            // where the loop starts after a jump, instead of at START (s)
+    this.base = null;            // where the loop starts after a jump to a cue outside it, instead of at FROM (s)
     this.due = [];               // the same for jumps that are scheduled but not heard yet: [{ t, base, i }]
     this.hit = -1;               // the cue heard last
     this.anchor = null;          // SYNC: at which beat of the rack the clip is where, { beat, pos, key }
     this.turn = -1;
     this.node.port.onmessage = ({ data }) => { this.head = data; };
-    this.unsubs.push(p.start.on((v, _, src) => { if (src !== 'mod') { this.base = null; this.due = []; this.hit = -1; } }), host.tempo.on(() => this.apply()));
-    // turning START or LENGTH by hand means wanting to hear the loop
-    for (const q of [p.start, p.length]) this.unsubs.push(q.on((v, _, src) => { if (!src || src === 'ui') p.loop.set(1, 'ui'); }));
-    this.watch([p.play, p.speed, p.start, p.length, p.fit, p.level, p.loop, p.sync]);
+    this.unsubs.push(host.tempo.on(() => this.apply()));
+    // turning FROM or TO by hand means wanting to hear the loop
+    for (const q of [p.from, p.to]) this.unsubs.push(q.on((v, _, src) => { this.base = null; this.due = []; this.hit = -1; if (!src || src === 'ui') p.loop.set(1, 'ui'); }));
+    this.watch([p.play, p.speed, p.from, p.to, p.fit, p.level, p.loop, p.sync]);
     this.recall();
   }
   // the clip named in opts (after loading one, a rack, or an undo)
@@ -88,29 +100,32 @@ export class Video extends Device {
     this.apply();
   }
   get cues() { return this.opts.cues ?? this.clip?.marks ?? []; }
-  get looped() { return !!this.p.loop.value && this.p.length.value < FULL; }
+  get ends() { return ends(this.p, this.cues, this.clip.body); }
+  get looped() { return !!this.p.loop.value && !!this.clip && this.ends.some; }
+  // a cue was dropped, moved or taken away
+  recue() { this.base = null; this.due = []; this.apply(); }
 
   get beat() { return this.p.sync.value ? this.opts.beat ?? null : null; }
 
   // the part that plays, and how fast. base: where a jump put the loop
   region(base = this.base) {
-    const { start, length, fit, speed, loop: on } = this.p, end = this.clip.body;
+    const { fit, speed, loop: on } = this.p, end = this.clip.body;
     if (this.beat) return this.onBeat(base);
     if (!on.value) return { a: 0, b: end, tight: false, play: this.p.play.value, speed: speed.value };
-    const a = Math.max(0, Math.min(end - 0.04, (base ?? start.base * end) + (start.value - start.base) * end)), b = this.looped ? Math.min(end, a + Math.max(0.04, length.value * end)) : end;
+    const e = this.ends, a = Math.max(0, Math.min(end - SHORT, base ?? e.a)), b = Math.min(end, a + e.b - e.a);
     const steps = FITS[fit.option];
-    return { a, b, tight: this.looped, play: this.p.play.value, speed: speed.value * (steps ? (b - a) / (steps * 15 / this.host.tempo.value) : 1) };
+    return { a, b, tight: e.some, play: this.p.play.value, speed: speed.value * (steps ? (b - a) / (steps * 15 / this.host.tempo.value) : 1) };
   }
   // the same with SYNC on. beats: how long it is; from: its first beat, counted from beat.at
   onBeat(base) {
-    const { bpm, at } = this.beat, { start, length, speed, play } = this.p, end = this.clip.body, per = 60 / bpm, m = synced(speed.value);
+    const { bpm, at } = this.beat, { speed, play } = this.p, end = this.clip.body, per = 60 / bpm, m = synced(speed.value);
     const rest = { play: play.value, speed: m * this.host.tempo.value / bpm, m, per };
     if (!this.looped) {                                     // the whole clip: its whole bars
       const a = mod(at, 4 * per), bars = Math.floor((end - a + 0.02) / (4 * per));
       return bars ? { a, b: Math.min(end, a + bars * 4 * per), tight: false, beats: bars * 4, from: Math.round((a - at) / per), ...rest } : { a: 0, b: end, tight: false, beats: end / per, from: -at / per, ...rest };
     }
-    const want = (base ?? start.base * end) + (start.value - start.base) * end;
-    for (let beats = wholeBeats(Math.max(0.04, length.value * end) / per); ; beats = beats > 4 ? beats - 4 : beats / 2) {
+    const e = this.ends, want = base ?? e.a;
+    for (let beats = wholeBeats((e.b - e.a) / per); ; beats = beats > 4 ? beats - 4 : beats / 2) {
       const unit = Math.min(1, beats);
       let from = Math.round((want - at) / per / unit) * unit;
       while (at + from * per < -0.001) from += unit;
@@ -122,7 +137,7 @@ export class Video extends Device {
   }
   // put the playhead where it belongs on this beat of the rack; nothing happens if it's there already
   hold(s, t) {
-    const last = this.due.at(-1), r = this.region(last?.base ?? this.base), key = `${r.a} ${r.b} ${r.m}`, beat = s / 4;
+    const last = this.due.at(-1), r = this.region(last ? last.base : this.base), key = `${r.a} ${r.b} ${r.m}`, beat = s / 4;
     if (!r.m || this.held != null) return;
     let k = last ? last.anchor : this.anchor;
     if (k?.key !== key) {
@@ -162,7 +177,7 @@ export class Video extends Device {
     this.node.port.postMessage({ set: this.region() });
   }
   // jumps whose time has come
-  settle() { let n = 0; while (this.due[0]?.t <= this.ac.currentTime) { const d = this.due.shift(); this.hit = d.i; if (d.base != null) this.base = d.base; this.anchor = d.anchor ?? null; n++; } return n; }
+  settle() { let n = 0; while (this.due[0]?.t <= this.ac.currentTime) { const d = this.due.shift(); this.hit = d.i; this.base = d.base; this.anchor = d.anchor ?? null; n++; } return n; }
   tick() { if (this.settle()) this.apply(); }
 
   // where the playhead is now (s)
@@ -171,25 +186,10 @@ export class Video extends Device {
     const { pos, t, speed } = this.head;
     return Math.max(0, Math.min(this.clip.body, pos + speed * Math.min(0.1, Math.max(0, this.ac.currentTime - t))));
   }
-  // ---- setting the loop while it plays ----
   // what the ear hears now: the sound reaches it a little after the playhead
   heard() {
     if (this.held != null || !this.p.play.value) return this.position();
     return Math.max(0, Math.min(this.clip.body, this.position() - this.head.speed * (this.ac.outputLatency || 0)));
-  }
-  // one end of the loop goes where the clip is now. A start alone lets the clip run on until the end is set;
-  // the two ends may come in either order (backwards play). Returns the loop's length (s), or 0 while it has no end.
-  mark(which) {
-    const { start, length, loop: on } = this.p, end = this.clip.body, at = this.heard(), r = this.region();
-    let a = this.looped ? r.a : start.base * end, b = this.looped ? r.b : null;
-    if (which === 'start') { a = at; if (b != null && b - a < 0.05) b = null; }
-    else { b = at; if (b < a) [a, b] = [b, a]; if (b - a < 0.05) return 0; }
-    this.base = null; this.due = []; this.hit = -1; this.wait = null;
-    start.set(a / end, 'mark');
-    length.set(b == null ? 1 : (b - a) / end, 'mark');
-    on.set(b == null ? 0 : 1, 'mark');
-    this.apply();
-    return b == null ? 0 : b - a;
   }
   // Tempos at which the loop, as it sounds now, is a whole number of beats: [{ bpm, fit }], the likeliest first
   tempos() {
@@ -255,11 +255,12 @@ export class Video extends Device {
     return true;
   }
   go(i, t, s) {
-    const at = this.cues[i], base = this.looped ? at : null, set = this.region(base ?? this.base);
-    let jump = set.speed < 0 && this.looped ? set.b : at, anchor = null;
+    // a cue inside the loop: just go there. Outside: a loop of the same length starts at the cue, until FROM or TO change
+    const at = this.cues[i], e = this.ends, inside = this.looped && at > e.a - 0.001 && at < e.b - 0.02, base = !this.looped || inside ? null : at, set = this.region(base);
+    let jump = set.speed < 0 && base != null ? set.b : at, anchor = null;
     if (this.beat && s != null) {                           // to the cue's beat, but as far into it as the rack is: so it stays in time
       const q = ((s + 2) % 4 - 2) / 4 * set.m;
-      if (this.looped) { const x = mod(q, set.beats); jump = set.m < 0 && !x ? set.b : set.a + x * set.per; }
+      if (this.looped) { const x = mod((inside ? Math.round((at - set.a) / set.per) : 0) + q, set.beats); jump = set.m < 0 && !x ? set.b : set.a + x * set.per; }
       else jump = Math.max(0, this.beat.at + (Math.round((at - this.beat.at) / set.per) + q) * set.per);
       anchor = { beat: s / 4, pos: jump, key: `${set.a} ${set.b} ${set.m}` };
     }
@@ -269,21 +270,20 @@ export class Video extends Device {
   }
   step(s, t) {
     if (!this.clip || !this.p.play.value && this.wait == null) return;
-    const every = WHENS[this.p.when.option] || 4, auto = this.p.jumps.value, fit = FITS[this.p.fit.option], n = this.cues.length;
+    const every = WHENS[this.p.when.option] || 4, auto = this.p.jumps.value, fit = FITS[this.p.fit.option], have = this.cues.flatMap((c, i) => (c == null ? [] : i)), n = have.length;
     // in SYNC a cue pressed 'at once' waits for the next 16th
     if (this.wait != null && s % (WHENS[this.p.when.option] || (this.beat ? 1 : 4)) === 0) { this.go(this.wait, t, s); this.wait = null; return; }
     if (s % every === 0) {
-      if (auto && n) { this.go(auto === 1 ? (this.turn + 1) % n : (this.turn + 1 + Math.floor(Math.random() * (n - 1))) % n, t, s); return; }
+      if (auto && n) { const others = n > 1 ? have.filter(i => i !== this.turn) : have; this.go(auto === 1 ? have.find(i => i > this.turn) ?? have[0] : others[Math.floor(Math.random() * others.length)], t, s); return; }
     }
     if (this.beat) { if (s % 4 === 0) this.hold(s, t); return; }
     // a loop that fits the beat starts again exactly on it
-    if (fit && this.p.loop.value && !auto && s % fit === 0) { const set = this.region(this.due.at(-1)?.base ?? this.base); this.node.port.postMessage({ jump: set.speed < 0 ? set.b : set.a, at: t, set: loop(set), soft: true }); }
+    if (fit && this.p.loop.value && !auto && s % fit === 0) { const last = this.due.at(-1), set = this.region(last ? last.base : this.base); this.node.port.postMessage({ jump: set.speed < 0 ? set.b : set.a, at: t, set: loop(set), soft: true }); }
   }
   // ---- by hand: drag the playhead (s), null lets go ----
   scrub(pos) {
     if (!this.clip) return;
-    if (pos == null && this.looped && this.held != null) this.base = this.held;        // the loop goes on from here
-    this.held = pos; this.anchor = null;
+    this.held = pos; this.anchor = null;                    // let go outside the loop, it goes back to the loop's start
     this.hit = -1;
     if (pos == null) this.apply();
     this.node.port.postMessage({ scrub: pos });

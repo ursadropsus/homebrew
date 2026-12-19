@@ -423,11 +423,13 @@ under it, eight pads with little pictures.
 - **Playing:** one playhead for picture and sound in `kit/worklets/clip.js`: any speed from −2 to 2, loops, jumps at an
   exact time, scratching. Each jump is a short crossfade. Pitch follows the speed, like tape.
 - **FIT TO** changes the speed so one loop lasts 1 beat to 4 bars, and starts it again on the beat.
-- **Loop buttons:** LOOP START and LOOP END set the ends while the clip plays, in either order; LOOP switches between the
-  loop and the whole clip. SET TEMPO gives the rack the loop's tempo (4 beats, 2 bars…, whichever is nearest 100 bpm;
+- **Loop:** runs between two cues, picked with LOOP FROM and LOOP TO, in either order; a knob cable can switch them. Moving
+  a cue moves the loop. LOOP switches between the loop and the whole clip. SET TEMPO gives the rack the loop's tempo (4 beats, 2 bars…, whichever is nearest 100 bpm;
   pressed again: half or double time) and turns FIT TO on, so the loop stays exactly on the beat.
-- **Cues:** set by themselves to the strongest start of a sound in each eighth of the clip. Pads or keys 1 to 8 jump,
-  Shift + click (or Shift + key) moves a cue to where you are. JUMPS lets the beat do it, in order or at random.
+- **Cues:** A to H, flags on the sound in the screen. DROP CUE (or a double click on the sound) adds one, and the first two
+  become the loop; FIND CUES puts the free ones on the strongest start of a sound in each eighth of the clip. Drag a flag to
+  move it, right click takes it away. Pads or keys 1 to 8 jump, Shift + click (or Shift + key) moves a cue to where you are.
+  A jump inside the loop stays in it; outside, a loop of the same length plays from there. JUMPS lets the beat do it, in order or at random.
 - **Picture:** light, pixel size, seven colour looks, mirror, trails. After three strong flashes in a second the
   picture may only change slowly: fast flashing can trigger seizures. Always on. Tried with full black/white
   flashing at 2 to 25 a second: up to 3 a second passes, anything faster is steady after the first second.

@@ -93,6 +93,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Keys of a step grid are in the picture; `kit/grid.js` lies over them and only draws the light (`hb-grid` rules in `bodies.css`).
 - VIDEO: `devices/video.js` (device: region, cues, jumps), `kit/worklets/clip.js` (the playhead), `kit/clips.js` + `kit/clip-worker.js`
   (file → small pictures + sound), `kit/picture.js` (pixel size, looks, mirror, trails, flash limit; keep the limit on).
+  Cues A to H are `opts.cues` (8 places, null = not there), changed only by `put()` in `bodies/video.js`. The loop runs between the cues in `from` and `to`
+  (`ends()` in `devices/video.js`); `start` and `length` are the old loop, kept only so `convert()` can turn older racks into cues.
+  Never call a class `empty` inside a module: the page removes `.empty` from the rack.
   A jump scheduled ahead carries only its loop (a, b), never speed or play, or it undoes what the player did meanwhile.
   SYNC: `opts.beat` = { bpm, at } is the clip's own tempo at 1× and where a bar starts, refined from a loop by `trueBeat` (clips.js).
   With it on, the loop snaps to whole beats (`onBeat`) and `hold()` puts the playhead where it belongs on every beat of the rack,
