@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loops lab</title>
+<style>
+body { margin: 32px auto; max-width: 1000px; padding: 0 20px; background: #17161c; color: #e9e6f2; font: 15px/1.5 system-ui, sans-serif; }
+h1 { margin: 0; } h2 { font-size: 14px; margin: 22px 0 8px; color: #b9b5a8; }
+button { font: inherit; color: inherit; background: #2a2833; border: 2px solid #3f3c4c; border-radius: 10px; padding: 8px 12px; cursor: pointer; text-align: left; }
+button:hover { border-color: #77728c; } button:focus-visible { outline: 3px solid #7cc7ff; outline-offset: 2px; }
+button[aria-pressed=true] { background: #ffb347; border-color: #ffb347; color: #1c1a14; }
+button b { display: block; } button span { font-size: 13px; opacity: .85; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+#play { font-size: 18px; font-weight: 700; padding: 12px 26px; margin: 14px 12px 0 0; }
+#steps { display: inline-flex; gap: 4px; vertical-align: middle; } #steps i { width: 14px; height: 14px; border-radius: 4px; background: #2a2833; } #steps i:nth-child(4n+1) { background: #3f3c4c; } #steps i.on { background: #ffb347; }
+#pick { font-size: 17px; font-weight: 600; background: #22202a; border-radius: 10px; padding: 12px 16px; margin-top: 24px; user-select: all; }
+</style>
+</head>
+<body>
+<h1>Loops</h1>
+<p>Which of these is heading the right way? Start with the six loops, then swap parts until it feels right. It keeps playing while you switch.</p>
+<button id="play" aria-pressed="false">play</button><span id="steps" aria-hidden="true"></span>
+<h2>LOOPS (keys 1 to 6, space plays)</h2><div class="row" id="loops"></div>
+<div id="parts"></div>
+<p id="pick" role="status"></p>
+<script type="module">
+import { BASS, LINES, BEATS, TOPS, BPM, Player } from './loops.js';
+const $ = id => document.getElementById(id);
+const PARTS = [['bass', 'BASS SOUND', BASS], ['line', 'BASS NOTES', LINES], ['beat', 'BEAT', BEATS], ['top', 'ON TOP', TOPS]];
+const LOOPS = [
+  { bass: 'rubber', line: 'swagger', beat: 'pairs', top: 'nothing' }, { bass: 'rubber', line: 'bounce', beat: 'pairs', top: 'clips' },
+  { bass: 'talking', line: 'strut', beat: 'skippy', top: 'brass' }, { bass: 'acid', line: 'bounce', beat: 'electro', top: 'squiggle' },
+  { bass: 'boing', line: 'hop', beat: 'bop', top: 'clips' }, { bass: 'clonk', line: 'strut', beat: 'garage', top: 'clav' },
+];
+let state = { ...LOOPS[0] }, ac = null, player = null;
+const button = (head, say, act) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = head; s.textContent = say; b.append(n, s); b.onclick = act; return b; };
+const same = l => PARTS.every(([k]) => l[k] === state[k]);
+LOOPS.forEach((l, i) => $('loops').append(button(`loop ${i + 1}`, PARTS.map(([k]) => l[k]).join(' · '), () => { state = { ...l }; show(); start(); })));
+for (const [k, title, all] of PARTS) {
+  const h = document.createElement('h2'), row = document.createElement('div'); h.textContent = title; row.className = 'row'; row.id = k;
+  for (const [name, x] of Object.entries(all)) row.append(button(name, x.say, () => { state = { ...state, [k]: name }; show(); start(); }));
+  $('parts').append(h, row);
+}
+$('steps').append(...Array.from({ length: 16 }, () => document.createElement('i')));
+function show() {
+  [...$('loops').children].forEach((b, i) => b.setAttribute('aria-pressed', same(LOOPS[i])));
+  for (const [k, , all] of PARTS) Object.keys(all).forEach((name, i) => $(k).children[i].setAttribute('aria-pressed', state[k] === name));
+  const n = LOOPS.findIndex(same);
+  $('pick').textContent = `${n < 0 ? 'my mix' : `loop ${n + 1}`}: ${PARTS.map(([k]) => `${k} ${state[k]}`).join(', ')}`;
+  $('play').setAttribute('aria-pressed', !!player); $('play').textContent = player ? 'stop' : 'play';
+}
+function start() {
+  if (player) return;
+  ac ??= new AudioContext(); ac.resume();
+  player = new Player(ac, ac.destination);
+  player.run(() => state, (i, t) => setTimeout(() => [...$('steps').children].forEach((d, k) => d.classList.toggle('on', !!player && k === i)), Math.max(0, (t - ac.currentTime) * 1000)));
+  show();
+}
+function stop() { player?.halt(); player = null; show(); }
+$('play').onclick = () => (player ? stop() : start());
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === ' ') { e.preventDefault(); if (!e.repeat) (player ? stop() : start()); }
+  else if (LOOPS[e.key - 1]) $('loops').children[e.key - 1].click();
+});
+window.lab = { LOOPS, BPM, get state() { return state; }, get player() { return player; }, get ac() { return ac; } };
+show();
+</script>
+</body>
+</html>
