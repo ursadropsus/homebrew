@@ -19,14 +19,15 @@ export class Channel extends Device {
     const inp = this.gain(1), pan = this.ac.createStereoPanner();
     this.lvl = this.gain(0);
     this.sendG = this.gain(0);
-    inp.connect(pan).connect(this.lvl);
-    this.lvl.connect(this.sendG);          // post-fader send
+    this.dip = this.gain(1);               // DRUMS' PUMP pulls this down for a moment (studio.duck)
+    inp.connect(pan).connect(this.lvl).connect(this.dip);
+    this.dip.connect(this.sendG);          // post-fader send
     this.meter = this.ac.createAnalyser();
     this.meter.fftSize = 512;
-    this.lvl.connect(this.meter);
+    this.dip.connect(this.meter);
     this.pan = pan;
     this.ins.in = { kind: 'audio', node: inp };
-    this.outs.out = { kind: 'audio', node: this.lvl };
+    this.outs.out = { kind: 'audio', node: this.dip };
     this.outs.send = { kind: 'audio', node: this.sendG };
     this.watch();
   }

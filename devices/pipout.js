@@ -30,7 +30,10 @@ export class PipOut extends Device {
     const split = ac.createChannelSplitter(2);
     this.comp.connect(split);
     this.meters = [0, 1].map(ch => { const a = ac.createAnalyser(); a.fftSize = 1024; split.connect(a, ch); return a; });
+    this.dip = this.gain(1);                  // what comes back from the reverb bus: DRUMS' PUMP pulls it down too
+    this.dip.connect(this.master);
     this.ins.in = { kind: 'audio', node: this.master };
+    this.ins.space = { kind: 'audio', node: this.dip };
     this.outs.send = { kind: 'audio', node: this.master };
     this.ins.return = { kind: 'audio', node: ret, normal };
     this.outs.rec = { kind: 'audio', node: this.comp };

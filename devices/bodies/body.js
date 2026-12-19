@@ -3,6 +3,8 @@
 // parameters, cables, tooltips, undo and the keyboard work as on any other panel.
 // A module gives: its folder, its size in rack cells, and what is special about it (extra HTML, mount).
 // extra(layout, number, q): q(id) is the full name of a setting, for buttons with data-toggle.
+// A knob with `each` (a list of names) is one knob for several settings, name + id: only one of them is out at a time,
+// and mount(..., pick) gets pick(i) to change that.
 import { helpFor } from '../help.js';
 
 const LEFT = 4, TOP = 11;                                    // where the front sits in its box on the rack
@@ -32,7 +34,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
     ${extra(L, n, q)}
     ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
     ${L.jacks.filter(j => j.slot != null).map(j => `<div class="out" style="left:${j.x - 20}px;top:${j.y - 15}px;width:${L.out}px"><button class="jack" data-slot="${j.slot}" data-plug="${j.id}" data-dx="${lift(L.plug)[0].toFixed(1)}" data-dy="${lift(L.plug)[1].toFixed(1)}" aria-label="output ${j.slot + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><i>out ${j.slot + 1}</i><span class="to"></span></div>`).join('')}
-    ${L.knobs.map(k => { const { r, h, travel = 0, long = 0 } = L.kinds[k.kind], [x, y] = lift(h), tall = travel ? travel + long : r * 2; return `<hb-knob param="${q(k.id)}"${travel ? ` slide="${travel}" cap="${long}"` : ''}${k.color === 'white' ? '' : ` color="${k.color === 'blue' ? 'blue' : 'dark'}"`} style="--d:${r * 2}px;--lift-x:${x}px;--lift-y:${y}px;${travel ? `--long:${long}px;--tall:${tall}px;` : ''}left:${k.x - r}px;top:${k.y - tall / 2}px"></hb-knob>`; }).join('')}
+    ${L.knobs.flatMap(k => (k.each ?? ['']).map((name, i) => ({ ...k, id: name + k.id, away: i > 0 }))).map(k => { const { r, h, travel = 0, long = 0 } = L.kinds[k.kind], [x, y] = lift(h), tall = travel ? travel + long : r * 2; return `<hb-knob param="${q(k.id)}"${travel ? ` slide="${travel}" cap="${long}"` : ''}${k.color === 'white' ? '' : ` color="${k.color === 'blue' ? 'blue' : 'dark'}"`} style="--d:${r * 2}px;--lift-x:${x}px;--lift-y:${y}px;${travel ? `--long:${long}px;--tall:${tall}px;` : ''}left:${k.x - r}px;top:${k.y - tall / 2}px"${k.away ? ' hidden' : ''}></hb-knob>`; }).join('')}
     ${L.switch ? `<button class="stomp" data-toggle="${q('on')}" title="${helpFor(type, 'on')}" style="${at(L.switch, L.switch.r * 2)}"></button>` : ''}
   </div>`;
 
@@ -50,7 +52,11 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
     let parts = null, gone = false;
     const state = { down: false, plugs: {} };
     const flip = t => parts?.toggle(t.id, !!p[t.id].value), toggles = L.toggles ?? [];
-    const turn = k => parts?.knob(k.id, p[k.id].norm);
+    let out = 0;                                              // which of its settings a knob with `each` shows
+    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => parts?.knob(k.id, p[local(k)].norm);
+    const shared = L.knobs.filter(k => k.each), knobFor = (k, i) => $(`hb-knob[param="${p[local(k, i)].id}"]`);
+    for (const k of shared) k.each.forEach((_, i) => { knobFor(k, i).querySelector('.lbl').textContent = k.label; });
+    const pick = to => { out = to; for (const k of shared) { k.each.forEach((_, i) => { knobFor(k, i).hidden = i !== to; }); turn(k); } };
     const press = down => { state.down = down; parts?.press(down); };
     preload().then(m => {
       if (gone) return;
@@ -60,7 +66,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
       for (const [id, on] of Object.entries(state.plugs)) parts.plug(id, on);
     });
     el.addEventListener('hb-plug', e => { const id = e.target.dataset.plug; state.plugs[id] = e.detail; parts?.plug(id, e.detail); });
-    inst.unsubs.push(() => { gone = true; parts?.dispose(); }, ...L.knobs.map(k => p[k.id].on(() => turn(k))), ...toggles.map(t => p[t.id].on(() => flip(t))));
+    inst.unsubs.push(() => { gone = true; parts?.dispose(); }, ...L.knobs.flatMap(k => (k.each ?? ['']).map((_, i) => p[local(k, i)].on(() => turn(k)))), ...toggles.map(t => p[t.id].on(() => flip(t))));
     const stomp = $('.stomp'), up = () => press(false);
     if (stomp) {
       stomp.setAttribute('aria-label', p.on.label);
@@ -70,7 +76,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {} 
       addEventListener('pointerup', up); addEventListener('pointercancel', up);
       inst.unsubs.push(() => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
     }
-    mount(el, inst, host, L);
+    mount(el, inst, host, L, pick);
   }
   return { size, body: `modelled ${L.maker}`, html, mount: mountBody, preload };
 }

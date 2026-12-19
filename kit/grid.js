@@ -1,13 +1,14 @@
 // <hb-grid>: step buttons for patterns. Click a step to switch it, drag to paint several.
 // Keyboard: tab into it, arrows move, Enter or Space switches.
 // setup({ cols, rows: [label], value(r, c) → bool, set(r, c, on), playhead() → col or -1,
-//         active(c) → is this column in use, hit(r) → optional: clicking a row's label })
+//         active(c) → is this column in use, hit(r) → optional: clicking a row's label,
+//         feel(r, c) → 0 | 1 hard | 2 soft and shade(r, c) → optional: a right click (or H) changes how a step is played })
 // Call render() after the data changes.
 class Grid extends HTMLElement {
   setup(o) {
     this.o = o;
     this.style.setProperty('--cols', o.cols);
-    this.innerHTML = o.rows.map((name, r) => `<button class="name" tabindex="-1" data-r="${r}"${o.hit ? ` title="hear the ${name}"` : ''}></button>`
+    this.innerHTML = o.rows.map((name, r) => `<button class="name" tabindex="${o.hit ? 0 : -1}" data-r="${r}"${o.hit ? ` title="hear the ${name}"` : ''}></button>`
       + Array.from({ length: o.cols }, (_, c) => `<button class="cell${c % 4 === 0 ? ' beat' : ''}" data-r="${r}" data-c="${c}" tabindex="${r || c ? -1 : 0}"></button>`).join('')).join('');
     this.names = [...this.querySelectorAll('.name')];
     this.cells = [...this.querySelectorAll('.cell')];
@@ -31,8 +32,10 @@ class Grid extends HTMLElement {
     this.names.forEach((el, r) => { el.textContent = o.rows[r]; });
     for (const el of this.cells) {
       const r = +el.dataset.r, c = +el.dataset.c, on = !!o.value(r, c);
+      const feel = on && o.feel ? o.feel(r, c) : 0;
       el.setAttribute('aria-pressed', on);
-      el.setAttribute('aria-label', `${o.rows[r]}, step ${c + 1}`);
+      el.setAttribute('aria-label', `${o.rows[r]}, step ${c + 1}${['', ', hard', ', soft'][feel]}`);
+      el.classList.toggle('hard', feel === 1); el.classList.toggle('soft', feel === 2);
       el.classList.toggle('unused', o.active ? !o.active(c) : false);
     }
   }
@@ -58,6 +61,10 @@ class Grid extends HTMLElement {
       put(cell);
     });
     this.addEventListener('mousedown', e => e.preventDefault());
+    this.addEventListener('contextmenu', e => {
+      const cell = this.o.shade && e.target.closest('.cell');
+      if (cell) { e.preventDefault(); this.o.shade(+cell.dataset.r, +cell.dataset.c); }
+    });
     this.addEventListener('pointermove', e => {
       if (paint == null) return;
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.cell');
@@ -69,9 +76,12 @@ class Grid extends HTMLElement {
     this.addEventListener('click', e => {       // keyboard presses only: the mouse is handled above
       const el = e.detail === 0 && e.target.closest('.cell');
       if (el) this.o.set(+el.dataset.r, +el.dataset.c, el.getAttribute('aria-pressed') !== 'true');
+      const name = e.detail === 0 && e.target.closest('.name');
+      if (name) this.o.hit?.(+name.dataset.r);
     });
     this.addEventListener('keydown', e => {
       const move = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key], el = e.target.closest('.cell');
+      if (e.code === 'KeyH' && el && this.o.shade && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); this.o.shade(+el.dataset.r, +el.dataset.c); return; }
       if (!move || !el) return;
       e.preventDefault();
       const to = this.at(+el.dataset.r + move[0], +el.dataset.c + move[1]);

@@ -92,7 +92,7 @@ export const FACES = {
   drums: {
     family: 'instrument', label: 'drums', model: 'DRUMS', icon: 'drum', jp: 'ドラム', deco: 'vent',
     theme: () => 'drums',
-    blurb: 'a drum machine: click steps to make a beat',
+    blurb: 'a drum machine: make beats, or grab one',
     ...drumsBody,
   },
 

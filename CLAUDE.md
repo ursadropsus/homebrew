@@ -100,6 +100,12 @@ Engineering aesthetic with Reason-style tactile embodiment.
   TAP (`devices/tap.js`, the button is on DRUMS): taps → tempo and where the "one" is. With a VIDEO playing the clip learns it
   (`tapped`) and the rack's clock moves to the clip (`studio.align`), never the other way round. `align` only counts steps up.
   The face shows the clip without a device (before the first start); clips are stored and cleaned up like samples (`opts.sample`).
+- DRUMS: `devices/drums.js` (beats A to D, play order, hard / soft steps, GRAB), `devices/drumkit.js` (`SOUNDS` and `KITS`: both lists only grow
+  at the END; a kit names one sound per drum, and a drum's own SOUND overrules it), `kit/hits.js` (finds hits in a piece of sound and says kick, snare or hi-hat).
+  Beat A keeps the old ids (`kick`), the others add a letter (`kickB`), `…Feel` holds hard and soft. Defaults must keep older racks sounding the same;
+  how a newly added module starts is `FRESH` in `studio.js`. PUMP = `studio.duck()`: the `dip` gain of every other mixer row and of the reverb's return.
+  IN works like VOLUME FOLLOWER's (`opts.hears` + `from`). GRAB reads a VIDEO's loop straight from the clip, anything else is recorded for a bar.
+  In a layout, a knob with `each` is one knob for several settings (one drum at a time); the others are hidden.
 - `scenes/` the place behind the rack: CAMPFIRE, BALCONY (city at night), BEACH. `scenes.js` = the `SCENES` list and the page side (choice and
   level in `homebrew.studio.scene`); `stage-worker.js` draws in its own thread at 30 fps and holds the shader code all share. A scene is a folder:
   `make.py` (Blender, with the shared `blend.py`) → layers as webp + `place.json` (camera, brightness, positions), `look.js` (its shader and

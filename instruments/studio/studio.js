@@ -54,6 +54,9 @@ const DEFAULT_OPTS = {
   sprout: n => ({ tex: ['glass', 'waves', 'choir', 'stars', 'bowl', 'radio'][(n - 1) % 6] }),
 };
 
+// how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
+const FRESH = { drums: { kit: 3, punch: 0.35 } };
+
 export class Studio extends EventTarget {
   constructor({ space = '' } = {}) {
     super();
@@ -155,6 +158,16 @@ export class Studio extends EventTarget {
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
   struck(track, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.hit(track, t); }
 
+  // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note
+  duck(id, t, depth, dur) {
+    const own = this.rowsOf(id);
+    if (own.length && own.every(c => c.p.mute.value)) return;
+    for (const { gain } of [...this.channels.filter(c => !own.includes(c)), this.master].map(c => c.dev?.dip).filter(Boolean)) {
+      gain.setTargetAtTime(1 - 0.94 * depth, t, 0.006);
+      gain.setTargetAtTime(1, t + 0.05, dur * 0.7);
+    }
+  }
+
   // ---------- cables from LFOs and ENVELOPEs to knobs ----------
   link(id, slot, param) {
     const inst = this.inst.get(id);
@@ -247,7 +260,7 @@ export class Studio extends EventTarget {
     while (this.inst.has(id)) id = `${type}${(n = this.nextN(type))}`;
     opts = { ...DEFAULT_OPTS[type]?.(n), ...(type === 'nebula' && where?.bus === 'space' ? { wetOnly: true } : {}), ...opts, n, index: n - 1 };
     const inst = { id, type, prefix: id, n, opts, p: declare(cls, id, opts), dev: null, x, y, unsubs: [] };
-    if (params) for (const [k, v] of Object.entries(params)) inst.p[k]?.set(v, 'restore');
+    for (const [k, v] of Object.entries(params ?? FRESH[type] ?? {})) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
     if (where?.bus) this.busFx(where.bus).push(id);
     else if (where?.after && this.inst.has(where.after)) {
@@ -438,7 +451,7 @@ export class Studio extends EventTarget {
     const M = this.master.dev, S = this.space.dev;
     for (const ch of this.channels) if (ch.dev) out.push([ch.dev, 'out', M, 'in'], [ch.dev, 'send', S, 'in']);
     for (const [a, b] of this.wires) { const to = D(b) ?? this.channels.find(c => c.id === b)?.dev; if (D(a) && to) out.push([D(a), 'out', to, 'in']); }
-    chain([S, 'out'], this.spaceFx, M);
+    chain([S, 'out'], this.spaceFx, M, 'space');
     if (this.masterFx.some(D)) chain([M, 'send'], this.masterFx, M, 'return');
     return out;
   }

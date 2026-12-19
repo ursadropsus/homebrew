@@ -1,7 +1,7 @@
-# DRUMS: gum step keys in a dark window, a round pad per drum, a face. Runs inside ../make.py
+# DRUMS: gum step keys in a dark window, a round pad per drum, a face, a small window for the picked drum. Runs inside ../make.py
 exec(compile((HERE.parent / 'pokko.py').read_text(encoding='utf-8'), 'pokko.py', 'exec'))
 g, s = L['grid'], L['screen']
-part('grid', *window({'w': g['w'], 'h': g['h']}, 6, 16)); part('screen', *window(s, 5, 18))
+part('grid', *window({'w': g['w'], 'h': g['h']}, 6, 16)); part('screen', *window(s, 5, 18)); part('edit', *window(L['edit'], 5, 14))
 for name, c in (('key', COL['key']), ('beat', COL['beat'])):
     M[name] = material(name, c, 0.5, 0, 0.25)
     part(name, loft(name, soft(g['step'] - 5, g['row'] - 5, 7, 0, g['lift'], 2.4, 5), M[name], 70))
@@ -13,7 +13,7 @@ for q in L['buttons']:
     part('b_' + q['id'], loft('button', soft(q['w'], q['h'], q['h'] / 2 - .5, 0, 7, 4.5, 7), M['b_' + q['id']], 70))
 
 def assemble():
-    stand(); place('grid', g); place('screen', s)
+    stand(); place('grid', g); place('screen', s); place('edit', L['edit'])
     for r in range(6):
         y = g['top'] + r * g['row']
         put(f'p{r}', f'pad{r}', g['padx'], y)

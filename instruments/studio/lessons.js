@@ -1,4 +1,4 @@
-import { TRACKS } from '../../devices/drums.js';
+import { ALL_STEPS } from '../../devices/drums.js';
 import { isSource } from './studio.js';
 
 // Short lessons to pick after the tutorial, in any order. They work on whatever is on the rack and
@@ -27,8 +27,8 @@ export const LESSONS = [
     steps: [
       add('drums', 'DRUMS', 'Add drums', 'A drum machine runs through 16 steps, over and over.'),
       { title: 'Change the beat', aim: ['sel', '.dev[data-type="drums"] hb-grid'], text: 'Each row is a drum, each column a moment. Click squares to add or remove hits, or press NEW BEAT.',
-        start: c => keep(c, ['drums'], TRACKS),
-        checks: c => { const n = all(c, 'drums').reduce((s, i) => s + TRACKS.reduce((k, t) => k + bits(i.p[t].base ^ (c.m[`${i.id}.${t}`] ?? i.p[t].base)), 0), 0); return [running(c), { label: `steps changed: ${Math.min(n, 3)} of 3`, ok: n >= 3 }]; } },
+        start: c => keep(c, ['drums'], ALL_STEPS),
+        checks: c => { const n = all(c, 'drums').reduce((s, i) => s + ALL_STEPS.reduce((k, t) => k + bits(i.p[t].base ^ (c.m[`${i.id}.${t}`] ?? i.p[t].base)), 0), 0); return [running(c), { label: `steps changed: ${Math.min(n, 3)} of 3`, ok: n >= 3 }]; } },
       { title: 'Set the tempo', aim: ['sel', 'hb-knob[param="tempo"]'], text: 'TEMPO is at the top, in beats per minute. Slow (60 to 80) feels heavy, 120 feels like dancing.',
         start: c => c.studio.tempo.base, checks: c => [{ label: `tempo: ${Math.round(c.studio.tempo.base)} (turn it by 8 or more)`, ok: Math.abs(c.studio.tempo.base - c.m) >= 8 }] },
       { title: 'Swing it', aim: ['sel', 'hb-knob[param="swing"]'], text: 'SWING, next to the tempo, makes every second step late. A little of it makes a stiff beat feel played.',

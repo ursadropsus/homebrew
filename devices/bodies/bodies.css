@@ -145,7 +145,14 @@
 .pokko hb-grid .cell.now::before { background: rgba(255, 255, 255, .2); }
 .pokko hb-grid .cell[aria-pressed="true"]::before { background: radial-gradient(circle at 50% 42%, #ffffffb0, transparent 62%), var(--row); box-shadow: 0 0 9px color-mix(in srgb, var(--row), transparent 45%), inset 0 -2px 3px rgba(0, 0, 0, .22), inset 0 1px 1px rgba(255, 255, 255, .7); }
 .pokko hb-grid .cell.now[aria-pressed="true"]::before { background: #fff; box-shadow: 0 0 16px 3px var(--row); }
-.pokko :is(.pill, .cell, hb-screen):focus-visible { outline: 2px dashed #fff; outline-offset: -1px; }
+.pokko hb-grid .cell.hard[aria-pressed="true"]::before { background: radial-gradient(circle, #fff 0 24%, transparent 30%), var(--row); box-shadow: 0 0 14px 2px var(--row), inset 0 0 0 2px #fff; }
+.pokko hb-grid .cell.soft[aria-pressed="true"]::before { background: color-mix(in srgb, var(--row), transparent 45%); box-shadow: none; }
+.pokko hb-grid .name { cursor: pointer; } .pokko hb-grid .name.picked { color: #fff; text-decoration: underline 2px var(--row); text-underline-offset: 4px; }
+.pokko .pill[aria-pressed="true"] { background: var(--ink); color: #fff4e4; } .pokko .pill.plays-now { box-shadow: 0 0 0 2px #fff, 0 0 12px 3px #ffd23f; }
+.pokko .pill:is(.armed, .rec) { background: #fff; box-shadow: 0 0 12px 3px #fff; }
+.modelled hb-knob[hidden] { display: none; }
+.dev.pokko[data-type="drums"].ungrabbed hb-knob[param$="Hit"] { opacity: .45; }
+.pokko :is(.pill, .cell, .name, hb-screen):focus-visible { outline: 2px dashed #fff; outline-offset: -1px; }
 
 /* Rattle & Son: hand-painted letters on old paint; the number is on masking tape */
 .dev.rattle hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.rattle hb-knob .track { stroke: rgba(0, 0, 0, .2); }

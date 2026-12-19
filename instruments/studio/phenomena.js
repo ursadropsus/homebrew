@@ -1,6 +1,6 @@
 import { storeKey } from './progress.js';
 import { isSource, isEffect, isMover } from './studio.js';
-import { TRACKS } from '../../devices/drums.js';
+import { ALL_STEPS } from '../../devices/drums.js';
 // Phenomena: things the machine can notice you doing. Each is a pure check over the rack
 // (params + routing), never a judgement of taste. A phenomenon is discovered when its check
 // holds for `hold` seconds while the machine is running; discoveries persist across sessions.
@@ -113,7 +113,7 @@ export const PHENOMENA = [
     test: r => r.arping >= 3 },
   { id: 'ducking', name: 'Pumping', jp: 'ダッキング', tag: 'PUMPING', color: '#ffb02e', hold: 4,
     lore: 'Every drum hit pushes a sound down for a moment, so the beat breathes through it.',
-    hint: 'set an ENVELOPE to KICK, plug it into a mixer LEVEL knob and turn the amount left',
+    hint: 'turn up PUMP on DRUMS while something else plays, or set an ENVELOPE to KICK and plug it into a mixer LEVEL knob, amount left',
     test: r => r.ducking },
   { id: 'split', name: 'Two paths', jp: '分岐', tag: 'SPLIT', color: '#6fe3ff', hold: 3,
     lore: 'One sound going two ways at once, so you can treat each copy differently and mix them.',
@@ -142,12 +142,12 @@ export function snapshotRack(studio) {
     i.type === 'melody' ? (i.dev?.held.length > 0 || !!i.p.hold.value || sequenced.has(i.id)) :
     i.type === 'poly' ? (i.dev?.held.length > 0 || (!!i.p.hold.value && i.dev?.voices.length > 0) || sequenced.has(i.id)) :
     i.type === 'sampler' ? !!i.dev?.buf && (i.dev.held.length > 0 || !!i.p.hold.value || sequenced.has(i.id)) :
-    i.type === 'drums' ? !!i.p.on.value && i.p.level.value > 0.05 && TRACKS.some(t => i.p[t].value) :
+    i.type === 'drums' ? !!i.p.on.value && i.p.level.value > 0.05 && ALL_STEPS.some(t => i.p[t].value) :
     i.type === 'video' ? !!i.dev?.clip && !i.dev.clip.silent && !!i.p.play.value && i.p.level.value > 0.05 :
     i.type === 'air' ? i.p.air.value > 0.05 : false);
   return {
     cables: insts.filter(i => isMover(i.type) && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0), 0),
-    ducking: insts.some(i => i.type === 'env' && i.p.on.value && [1, 2, 3, 4].includes(i.p.trigger.value) && i.opts.links?.some((l, s) => /\.(level|volume)$/.test(l ?? '') && i.p[`amt${s + 1}`].value < -0.2))
+    ducking: insts.some(i => i.type === 'drums' && i.p.pump.value > 0.25 && i.p.kick.value && sourceOn(i)) && insts.some(i => i.type !== 'drums' && isSource(i.type) && sourceOn(i)) || insts.some(i => i.type === 'env' && i.p.on.value && [1, 2, 3, 4].includes(i.p.trigger.value) && i.opts.links?.some((l, s) => /\.(level|volume)$/.test(l ?? '') && i.p[`amt${s + 1}`].value < -0.2))
       && insts.some(i => i.type === 'drums' && sourceOn(i)),
     arping: Math.max(0, ...insts.filter(i => i.type === 'arp' && i.p.on.value && i.dev).map(i => i.dev.notes().length)),
     sampling: insts.some(i => i.type === 'sampler' && i.dev?.buf && i.dev.held.length > 0),

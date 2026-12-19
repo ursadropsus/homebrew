@@ -21,6 +21,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] DRUMS: TAP the beat along with a VIDEO; the 16 steps then last four taps and start on the "one" (2026-12-19)
 - [x] Scenes behind the rack instead of black, with their own sound: campfire under the stars (2026-12-19). The rails stay; devices may cover the scene, it only sets the mood
 - [x] Scenes: a balcony over a city at night (live traffic, windows, rarely a siren) and a beach at sunset (each wave you hear is the one you see) (2026-12-19)
+- [x] DRUMS, much bigger: 31 sounds to swap per drum, 6 kits, PUNCH and PUMP, four beats with a play order, hard and soft steps, and GRAB: a beat out of a VIDEO or any other sound (2026-12-19)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making
