@@ -1,4 +1,5 @@
 // CAMPFIRE: a clearing at night. The fire burns a little to the left and to the right of itself, so shadows dance.
+export const steady = ['fire'];
 export const pictures = { sky: 'sky', far: 'far', trees: 'trees', treesA: 'trees-a', treesB: 'trees-b', ground: 'ground', groundA: 'ground-a', groundB: 'ground-b', near: 'near', nearA: 'near-a', nearB: 'near-b' };
 
 export const frag = `

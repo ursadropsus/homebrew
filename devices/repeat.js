@@ -33,8 +33,8 @@ export class BeatRepeat extends Device {
     this.ins.in = { kind: 'audio', node: this.node };
     this.outs.out = { kind: 'audio', node: this.node };
     this.tap = this.ac.createAnalyser(); this.tap.fftSize = 1024; this.node.connect(this.tap);      // for the screen
-    this.heard = [];                             // the last repeats: [{ t, size, n }] or { end }
-    this.node.port.onmessage = ({ data }) => { this.heard.push(data); if (this.heard.length > 80) this.heard.shift(); };
+    this.heard = [];                             // the last repeats: [{ t, size, n, … }] or { end }
+    this.node.port.onmessage = ({ data }) => { this.heard.push(data); if (this.heard.length > 80) this.heard.shift(); host.repeated?.(this, data); };
     this.unsubs.push(p.hold.on(v => this.byHand(v)), p.size.on(() => this.send({ size: this.size() })), p.style.on(v => this.send({ style: v })));
     this.send({ style: p.style.value });
     this.wants = !!p.hold.value;                 // saved while held: from the first beat on

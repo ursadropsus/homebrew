@@ -32,6 +32,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)
 - [x] Keys that travel on VIDEO, MULTI-FX, FREEZE and PITCH SHIFTER, and small switch sounds with an off switch (2026-12-19)
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)
+- [x] BEAT REPEAT in the light: the place replays the moments that are heard again, and every repeat leaves a ring of light (2026-12-20)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

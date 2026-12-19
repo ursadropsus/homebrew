@@ -85,6 +85,13 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes }, text = JSON.stringify([room.size, room.rack, walls]) + boxes.join();
     if (text !== told) { told = text; worker.postMessage({ room }); }
   }
+  // a BEAT REPEAT plays a slice again: the place and the light do too (replay.js), at the moment it comes out of the speakers
+  function repeat({ t, end, from, ...m }) {
+    if (!worker || calm.matches || !(bright.value > 0)) return;
+    const { ac } = host, o = ac.getOutputTimestamp?.(), rough = performance.now() / 1000 - ac.currentTime + (ac.outputLatency || 0);
+    const exact = o?.performanceTime ? o.performanceTime / 1000 - o.contextTime : rough, shift = performance.timeOrigin / 1000 + (Math.abs(exact - rough) < 0.5 ? exact : rough);
+    worker.postMessage({ repeat: end != null ? { id: m.id, end: end + shift } : { ...m, slice: from, at: t + shift, from: from + shift } });
+  }
   scroller.addEventListener('scroll', scrolled, { passive: true });
   addEventListener('resize', () => worker?.postMessage({ resize: area() }));
   let moved = 0;
@@ -116,7 +123,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
 
   const api = {
     get scene() { return scene; },
-    light, get ear() { return ear; },
+    light, repeat, get ear() { return ear; },
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
     next() { api.set(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length].id); return scene; },
     power: listen,                                                                     // after the rack is started or stopped

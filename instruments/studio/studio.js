@@ -170,6 +170,12 @@ export class Studio extends EventTarget {
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
+  // a BEAT REPEAT plays its slice again (or stops): for the light. Only what can be heard counts
+  repeated(dev, m) {
+    const inst = [...this.inst.values()].find(i => i.dev === dev);
+    if (!inst || (m.end == null && (m.peak * m.gain < 0.003 || this.channelOf(inst.id)?.p.mute.value))) return;
+    this.dispatchEvent(new CustomEvent('repeat', { detail: { ...m, id: inst.id } }));
+  }
   struck(track, t, from) { for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from); }
 
   // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note

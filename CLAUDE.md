@@ -142,6 +142,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   scene's `lamp` (returned by `frame()`), `flare` lies over the window. Strokes = `dabs()`, the harmony's colour = `tone()`, both also usable in a `look.js`.
   `ear.js` listens to the mix (bands, hits, harmony, `unfold` = minutes of music); shaders get it as `music` and `mood`, `frame()` as `m`. Keep it subtle and at most
   three hits a second. Set `studio.backdrop.ear.unfold = 1` in the console to see a late state. Knob LIGHT = `scene.light` (0 = off, stored with the scene).
+  BEAT REPEAT reaches the place through `host.repeated()` → `backdrop.repeat()` → `replay.js` (in the worker): what the scene drew in the last seconds is kept as
+  numbers, and each repeat shows the moments its sound came from, plus one ring of light per repeat (gap = slice length). So `frame()` must return fresh
+  objects, never ones it changes later. Slices under 0.34 s repeat movement only: brightness is held (a look's `steady` names its brightness values), or it would strobe.
   After changing a shader open `lab/light-shaders.html`: one bad shader can take WebGL away from the whole browser (a vec2 `?:` did).
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by

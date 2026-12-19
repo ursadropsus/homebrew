@@ -4,6 +4,8 @@
 // Light is laid down in dabs, as a painter would: separate strokes of unmixed colour, warm towards the lamp, blue and
 // violet away from it, and the lows, middles and highs of the music each move their own strokes.
 
+import { RINGS } from './replay.js';
+
 // shared with the scenes. dabs(): strokes on a grid, p in cells, along = which way they run → how much paint, two numbers of its own
 export const PAINT = `
 uniform vec4 music, mood;                    // low, mid, high, hit · level, unfold, harmony x, y
@@ -19,13 +21,18 @@ vec3 dabs(vec2 p, vec2 along, float seed) {
 // the colour of a harmony: round the circle of fifths once is round the colour wheel once; unclear harmony is nearly white
 vec3 tone(vec2 h) { float a = atan(h.y, h.x + 1e-5); return mix(vec3(.75), .5 + .5 * cos(a - vec3(.4, 2.5, 4.6)), clamp(length(h) * 1.7, 0., .85)); }
 `;
+// one ring of light per repeat of a BEAT REPEAT (replay.js), far = px from the lamp
+const ECHO = `
+uniform vec2 rings[${RINGS}]; uniform float ringing;                  // radius, strength · the strongest of them
+float echoes(float far, float wide) { float s = 0.; if (ringing > .01) for (int i = 0; i < ${RINGS}; i++) { float k = (far - rings[i].x) / wide; s += rings[i].y * exp(-k * k); } return min(s, 1.); }
+`;
 const HEAD = '#version 300 es\nprecision highp float;\n';
 // a box in the rack's own pixels
 const BOX_V = `${HEAD}in vec2 p; out vec2 P; uniform vec4 box; uniform vec2 size;
 void main() { P = box.xy + (p * .5 + .5) * box.zw; vec2 q = P / size * 2. - 1.; gl_Position = vec4(q.x, -q.y, 0, 1); }`;
 // the lamp on one module
 const BODY_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade; uniform float t, amount;       // lamp: x, y, reach, how much of it there is
-${PAINT}
+${PAINT}${ECHO}
 void main() {
   vec2 half_ = box.zw * .5, c = P - box.xy - half_, e = half_ - abs(c); float in_ = smoothstep(0., 7., min(e.x, e.y)); if (in_ <= 0.) discard;
   vec2 to = lamp.xy - P; float far = length(to), fall = 1. / (1. + pow(far / lamp.z, 2.) * 2.2); to /= far + 1.;
@@ -42,6 +49,7 @@ void main() {
   l += color * lit * max(0., dot(n, to)) * .55 * exp(-m * m / 60.);
   // a hit runs across the rack like a ripple: wave = radius, strength
   float k = (far - wave.x) / 70.; l += color * wave.y * .20 * exp(-k * k) * fall * (.4 + .6 * d.x);
+  l += mix(color, vec3(1., .90, .72), .5) * echoes(far, 10.) * (.30 + .60 * d.x) * (.65 + .35 * fall);                               // repeats
   // glints: a few spots of metal that twinkle with the highs
   vec2 g = P / 74., gi = floor(g), gr = (g - gi - .2 - .6 * vec2(hash(gi + 5.), hash(gi + 9.))) * 74.; float gh = hash(gi + floor(t * .9 + hash(gi) * 7.) * 3.1);
   float star = exp(-abs(gr.x) * .9 - abs(gr.y) * .16) + exp(-abs(gr.y) * .9 - abs(gr.x) * .16); l += mix(color, vec3(1), .6) * star * step(.80, gh) * lit * music.z * sin(3.14 * fract(t * .9 + hash(gi) * 7.)) * .8;
@@ -57,7 +65,7 @@ void main() {
 }`;
 const FULL_V = `${HEAD}in vec2 p; out vec2 P; uniform vec2 size; void main() { P = (p * vec2(.5, -.5) + .5) * size; gl_Position = vec4(p, 0, 1); }`;
 const FLARE_F = `${HEAD}in vec2 P; out vec4 o; uniform vec2 size, axis; uniform vec4 lamp; uniform vec3 color; uniform float t, seen, amount;
-${PAINT}
+${PAINT}${ECHO}
 // a ghost: a pale disc somewhere on the line from the lamp through the middle of the lens, its colours slightly apart, painted in strokes
 vec3 ghost(float k, float r, vec3 c, vec3 d) {
   vec2 q = P - mix(lamp.xy, axis, k); r *= size.y; vec3 a = length(q) / (r * vec3(1.05, 1., .955));
@@ -73,7 +81,8 @@ void main() {
   vec3 h = tone(mood.zw);
   c += (ghost(.52, .028, color, d) * .22 + ghost(.80, .060, mix(color, h, .6), d) * .13 + ghost(1.28, .038, h, d) * .19 + ghost(1.55, .105, mix(vec3(.45, .50, 1), h, .5), d) * .10 + ghost(1.86, .050, mix(vec3(1, .5, .6), h, .4), d) * .14)
      * (.55 + .55 * music.y + .35 * music.z) * (.6 + .4 * mood.x);
-  o = vec4(c * seen * amount + (hash(P + fract(t)) - .5) / 255., 1);
+  c = c * seen + mix(color, vec3(1., .90, .72), .4) * echoes(length(q), 7.) * (.16 + .42 * d.x);                       // the same rings, out in the place
+  o = vec4(c * amount + (hash(P + fract(t)) - .5) / 255., 1);
 }`;
 
 function painter(canvas, shaders) {
@@ -88,7 +97,7 @@ function painter(canvas, shaders) {
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
       }
       gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
-      const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) ?? 0; i--;) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
+      const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) ?? 0; i--;) { const { name } = gl.getActiveUniform(p, i); u[name.replace('[0]', '')] = gl.getUniformLocation(p, name); }
       return { p, u };
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -100,7 +109,7 @@ function painter(canvas, shaders) {
     gl,
     size(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
     use(i, values) { gl.useProgram(progs[i].p); this.set(i, values); },
-    set(i, values) { for (const [k, v] of Object.entries(values)) { const at = progs[i].u[k]; if (at) { if (typeof v === 'number') gl.uniform1f(at, v); else gl[`uniform${v.length}fv`](at, v); } } },
+    set(i, values) { for (const [k, v] of Object.entries(values)) { const at = progs[i].u[k]; if (at) { if (typeof v === 'number') gl.uniform1f(at, v); else gl[`uniform${v.length > 4 ? 2 : v.length}fv`](at, v); } } },
     draw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
   };
 }
@@ -112,8 +121,8 @@ export function createLight(cast, flare) {
   let seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
   // room: { size: window, rack: [x, y, w, h] in it, covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
-  return (dt, t, room, lamp, music, mood, amount, mouse) => {
-    const { size: [W, H], rack: [rx, ry, rw, rh], boxes } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t };
+  return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }) => {
+    const { size: [W, H], rack: [rx, ry, rw, rh], boxes } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing };
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
     if (rw > 0 && rh > 0) {

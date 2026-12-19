@@ -5,11 +5,13 @@
 //   frag       GLSL main(): the place, ending in o = finish(light, exposure)
 //   top        optional GLSL main(), drawn after the dots: what stands in front of them (o.a = how much it covers)
 //   discs      dots are out-of-focus discs instead of soft sparks
+//   steady     optional: names of the values that are brightness (held while a short slice repeats, see replay.js)
 //   create(place) → { frame(dt, t, at, m) → { values for the shader, dots, glow, lamp }, pop(v) }, at = eased [scroll, mouse x, mouse y],
 //              m = the music (ear.js): low, mid, high, hit, level, unfold, x, y; lamp = what lights the gear (light.js): x, y in the picture, depth,
 //              c: colour, power, reach, flare, shade: the colour of shadows
 // See scenes.js for the page's side.
 import { PAINT, createLight } from './light.js';
+import { Replay } from './replay.js';
 
 const FPS = 30, WIDEST = 1920;
 let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
@@ -121,13 +123,17 @@ function fill(prog, values) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-const now = new Float32Array(8); let lit = null;
+const now = new Float32Array(8), replay = new Replay(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
   const m = { low: now[0], mid: now[1], high: now[2], hit: now[3], level: now[4], unfold: now[5], x: now[6], y: now[7] };
-  const { cw, ch, x, y } = frameOf(), { values, dots: list = [], glow, lamp } = scene.frame(dt, time, at, m), music = now.slice(0, 4), mood = now.slice(4);
-  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, t: time, scroll: at[0], mouse: [at[1], at[2]], music, mood });
+  const { cw, ch, x, y } = frameOf(), live = { ...scene.frame(dt, time, at, m), music: now.slice(0, 4), mood: now.slice(4), time }, when = clock();
+  // while a BEAT REPEAT repeats, what's seen is the moment that's heard again
+  if (!still) replay.keep(when, live);
+  const { values: own, dots: list = [], glow, lamp, music, mood, time: t } = (!still && replay.look(when, dt, look.steady)) || live;
+  const values = { ...own };
+  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, t, scroll: at[0], mouse: [at[1], at[2]], music, mood });
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
   fill(main, values);
@@ -145,7 +151,7 @@ function draw(dt) {
     gl.drawArrays(gl.POINTS, 0, list.length);
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
-  if (shine && room && amount > 0) lit = shine(dt, time, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]]);
+  if (shine && room && amount > 0) lit = shine(dt, t, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]], replay);
   return glow;
 }
 function loop(now) {
@@ -177,6 +183,7 @@ onmessage = async ({ data: m }) => {
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
     if (m.heard) heard = m.heard;
+    if (m.repeat) replay.tell(m.repeat);
     if (m.room) room = { ...room, ...m.room };
     if (m.amount != null) amount = m.amount;
     if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }
@@ -186,6 +193,6 @@ onmessage = async ({ data: m }) => {
       const d = gl.getExtension('WEBGL_debug_renderer_info');
       postMessage({ cost: (performance.now() - t0) / m.time, size: [canvas.width, canvas.height], on: d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL) });
     }
-    if (m.test && ready && m.test.skip) { for (let i = 0; i < m.test.skip * FPS; i++) { time += 1 / FPS; scene.frame(1 / FPS, time, at); } draw(0); }      // jump ahead
+    if (m.test && ready && m.test.skip) { for (let i = 0; i < m.test.skip * FPS; i++) { time += 1 / FPS; scene.frame(1 / FPS, time, at, { low: 0, mid: 0, high: 0, hit: 0, level: 0, unfold: 0, x: 0, y: 0 }); } draw(0); }      // jump ahead
   } catch (err) { postMessage({ error: err.message }); }
 };

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>light shaders</title><pre id="log"></pre><script type="module">
 // each shader in a context of its own: compiles, draws once, waits for the graphics chip
 const src = await (await fetch('../scenes/light.js')).text();
-const code = src.replace(/export /g, '').split('function painter')[0];
+const code = src.replace(/^import.*$/m, 'const RINGS = 24;').replace(/export /g, '').split('function painter')[0];
 const { BOX_V, BODY_F, HALO_F, FULL_V, FLARE_F } = new Function(code + 'return { BOX_V, BODY_F, HALO_F, FULL_V, FLARE_F };')();
 window.run = (v, f) => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
@@ -17,7 +17,7 @@ window.run = (v, f) => {
 };
 const all_ = { body: [BOX_V, BODY_F], halo: [BOX_V, HALO_F], flare: [FULL_V, FLARE_F] };
 // and the scenes' own, with the code they share
-const stage = (await (await fetch('../scenes/stage-worker.js')).text()).replace(/^import.*$/m, '').split('// a dot: x')[0].replace(/^let .*$/gm, '');
+const stage = (await (await fetch('../scenes/stage-worker.js')).text()).replace(/^import.*$/gm, '').split('// a dot: x')[0].replace(/^let .*$/gm, '');
 const { VERT, COMMON } = new Function('PAINT', stage + 'return { VERT, COMMON };')((await import('../scenes/light.js')).PAINT);
 for (const name of ['campfire', 'balcony', 'beach']) {
   const look = await import(`../scenes/${name}/look.js`), heads = COMMON + Object.keys(look.pictures).map(n => `uniform sampler2D ${n}; uniform float g_${n};\n`).join('');

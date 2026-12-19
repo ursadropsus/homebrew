@@ -3,7 +3,8 @@
 //                                  It is heard live first, then repeated until at + length (null: until { end })
 //   message { size } / { style }   change while it runs; the repeats stay on the grid that starts at `at`
 //   message { end: t }             let go at t
-// It reports every repeat as { t, size, n } and { end: t }, for the screen.
+// It reports every repeat as { t, size, n, from, rate, back, gain, peak } and { end: t }, for the screen and the light:
+// from = where in time the slice was taken, peak = the loudest sample in it.
 const KEEP = 4, TAKE = 3.4, IN = 8, OUT = 130, SWITCH = 60;      // s, s, then samples: fades that keep every cut free of clicks
 const STYLES = ['steady', 'faster', 'slower', 'backwards'];
 
@@ -39,10 +40,10 @@ class Repeat extends AudioWorkletProcessor {
     for (const k of this.takes) k.over = true;
     const buf = this.spare.find(b => !this.takes.some(k => k.buf === b));
     if (!buf) return;
-    const k = { ...w, buf, have: 0, n: 0, w: 0, over: false }, len = this.ring[0].length;
+    const k = { ...w, buf, have: 0, n: 0, w: 0, peak: 0, over: false }, len = this.ring[0].length;
     k.g = Math.max(k.g, now - len + 256);
     // what has already been heard of it
-    for (let i = k.g; i < now && k.have < buf[0].length; i++, k.have++) for (const c of [0, 1]) buf[c][k.have] = this.ring[c][i % len];
+    for (let i = k.g; i < now && k.have < buf[0].length; i++, k.have++) for (const c of [0, 1]) { const v = buf[c][k.have] = this.ring[c][i % len]; k.peak = Math.max(k.peak, Math.abs(v)); }
     k.next = this.after(k, now);
     this.takes.push(k);
   }
@@ -58,12 +59,12 @@ class Repeat extends AudioWorkletProcessor {
       for (const k of this.takes) {
         if (!k.over && now >= k.until) { k.over = true; if (k.n) this.port.postMessage({ end: now / sampleRate }); }
         if (!k.over) {
-          if (k.have < k.buf[0].length) { k.buf[0][k.have] = l; k.buf[1][k.have++] = r; }
+          if (k.have < k.buf[0].length) { k.buf[0][k.have] = l; k.buf[1][k.have++] = r; k.peak = Math.max(k.peak, Math.abs(l), Math.abs(r)); }
           if (now >= k.next) {
             const d = this.part(k, now);
             Object.assign(k, { from: now, next: this.after(k, now), n: k.n + 1, d, rate: 2 ** (Math.max(-36, Math.min(24, pitch * (k.n + 1))) / 12), back: this.style === 'backwards', gain: keep ** k.n });
             k.next = Math.min(k.next, k.until);
-            this.port.postMessage({ t: now / sampleRate, size: d / sampleRate, n: k.n });
+            this.port.postMessage({ t: now / sampleRate, size: d / sampleRate, n: k.n, from: k.g / sampleRate, rate: k.rate, back: k.back, gain: k.gain, peak: k.peak });
           }
         }
         k.w = k.over || !k.n ? Math.max(0, k.w - 1 / SWITCH) : Math.min(1, k.w + 1 / SWITCH);
