@@ -146,8 +146,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
-- `lab/` test benches for kit components. `loops.html` + `loops.js`: short loops (bass sound, bass notes, beat, top) to choose a direction by ear
-  before building it; its sounds are sketches of their own, not devices. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
+- `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
 - `prototypes/` frozen sketches.
 

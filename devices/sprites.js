@@ -48,6 +48,8 @@ export const LEAD_SPRITES = sprites({
   glass: ['y.........y.', '..cccccccc..', '..cwcccccc..', '..cccccccc..', '...cccccc...', '....cccc....', '.....cc.....', '.....cc.....', '...cccccc...'],
   kalimba: ['....l...l...', '..l.l.l.l.l.', '..l.l.l.l.l.', 'kkkkkkkkkkkk', 'kttttttttttk', 'kttttkkttttk', 'kttttkkttttk', 'kttttttttttk', 'kkkkkkkkkkkk'],
   whale: ['........c.c.', '.........c..', '...bbbbb.c..', '..bbbbbbbb.b', '.bbkbbbbbbbb', '.bbbbbbbbbb.', '.bpwwwwwwbb.', '..bwwwwwbb..', '...bbbbbb...'],
+  rubber: ['............', '...yyyyyy...', '..yyyyyyyyk.', '.yykyyyykyk.', '.yykyyyykyk.', '.ypyyyyyypk.', '.yyykkkkyyk.', '..yyyyyyyk..', '...ooooook..', '.oooooooooo.'],
+  toy: ['rrrrrrrrrrrr', 'rwwwwwwwwwwr', 'rrrrrrrrrrrr', 'kwkwkwwkwkwk', 'kwkwkwwkwkwk', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', '.rr......rr.', '.rr......rr.'],
 });
 
 // voice-card creatures. B = body (the voice's colour), e = eye, q = mouth, p = blush

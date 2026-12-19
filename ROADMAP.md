@@ -118,7 +118,7 @@ The first prototype already sounds good; what's missing is the feel and the dept
       overtones, waves, radio, crackle, data), each with level/motion/tone, kept in key
       by the drone's home note and the lead scale (`devices/textures.js`)
 - [x] Lead sound library: classic, theremin, flute, strings, vox, synth, glass, kalimba,
-      whale, with a per-patch colour macro; [ ] cycles (`leads.js`)
+      whale, rubber, toy, with a per-patch colour macro; [ ] cycles (`leads.js`)
 - [x] Global FX: two master-chain slots (phaser, flanger, tape, resonator, ring, crush,
       orbit) with mix/motion/tone; keys 8-9 (`fx.js`, `kit/worklets/crusher.js`)
 - [ ] More textures (ideas: whale song, rain on glass, pulsar ticks, distant engine hum,

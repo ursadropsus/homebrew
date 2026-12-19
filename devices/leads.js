@@ -307,6 +307,51 @@ class Whale extends Lead {
   }
 }
 
+// 10. Rubber: a deep, hollow bass that opens and closes on every note, with a quick bright edge. Made for tied notes: it
+// slides on and squelches again, and a tied note of the same pitch just goes on. Colour = how far it opens
+class Rubber extends Lead {
+  build() {
+    const body = this.gain(0.5), hp = this.filter('highpass', 500, -3);
+    this.lp = this.filter('lowpass', 260, 15);
+    this.lp.connect(body).connect(this.amp);
+    this.osc('sine', 1, this.amp, { level: 0.6 });
+    this.osc('square', 1, this.lp, { level: 0.5 });
+    this.tip = this.filter('lowpass', 900, 9);
+    this.edge = this.gain(0);
+    hp.connect(this.tip).connect(this.edge).connect(this.amp);
+    this.osc('sawtooth', 1, hp);
+    this.osc('square', 2.003, hp, { level: 0.5 });
+  }
+  onPlay(hz, t, legato) {
+    if (legato && Math.abs(12 * Math.log2(hz / this.hz)) < 0.5) return;
+    const c = this.c, f = this.lp.frequency, tip = this.tip.frequency, e = this.edge.gain, bite = (0.5 + 1.5 * c) * (legato ? 0.6 : 1);
+    for (const p of [f, tip, e]) this.freeze(p, t);
+    f.setTargetAtTime(legato ? 260 : 130, t, 0.003);
+    f.setTargetAtTime(700 + 1700 * c, t + 0.012, 0.022);
+    f.setTargetAtTime(260, t + 0.078, 0.05);
+    e.setTargetAtTime(bite, t, 0.002);
+    e.setTargetAtTime(bite * 0.12, t + 0.015, 0.035);
+    tip.setTargetAtTime(2200 + 4200 * c, t, 0.002);
+    tip.setTargetAtTime(700, t + 0.012, 0.04);
+  }
+}
+
+// 11. Toy: a tiny struck toy piano, over in a blink. Colour makes it brighter and a little longer
+class Toy extends Percussive {
+  strike(hz, t) {
+    const ac = this.ac, c = ac.createOscillator(), m = ac.createOscillator(), mod = this.gain(0), g = this.gain(0), end = t + 0.35 + this.c * 0.5;
+    c.frequency.value = hz; m.frequency.value = hz * 2;
+    mod.gain.setValueAtTime(hz * (1 + 5 * this.c), t);
+    mod.gain.setTargetAtTime(0, t, 0.015 + 0.02 * this.c);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.6, t + 0.002);
+    g.gain.setTargetAtTime(0, t + 0.02, 0.014 + 0.05 * this.c ** 2);
+    m.connect(mod).connect(c.frequency);
+    c.connect(g).connect(this.out);
+    for (const o of [c, m]) { this.e.vibG.connect(o.detune); o.start(t); o.stop(end); o.onended = () => { try { this.e.vibG.disconnect(o.detune); } catch {} if (o === c) { g.disconnect(); mod.disconnect(); } }; }
+  }
+}
+
 // name → [class, description, level trim]. Trims measured against classic (RMS for
 // sustained patches, peaks for percussive ones) at 330 Hz, colour 50%.
 export const LEADS = {
@@ -319,5 +364,7 @@ export const LEADS = {
   glass: [Glass, 'struck glass', 2.2],
   kalimba: [Kalimba, 'thumb piano', 3],
   whale: [Whale, 'whale song', 1],
+  rubber: [Rubber, 'squelchy sliding bass', 1],
+  toy: [Toy, 'tiny toy piano', 4.5],
 };
 export const LEAD_NAMES = Object.keys(LEADS);
