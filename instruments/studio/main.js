@@ -16,11 +16,11 @@ import { LESSONS } from './lessons.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
-import { createBackdrop, LEVEL } from '../../scenes/scenes.js';
+import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
-const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), key: storeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
+const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), rack: $('case'), covers: [...document.querySelectorAll('.bar, .scenebar, #mixer')], key: storeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
 mountDials(document, studio);
 mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
@@ -498,6 +498,25 @@ function pulse(now) {
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
+  backdrop.light(lamps(), now);
+}
+// for the light on the rack: where every module and its screen is, the colour it glows in, and how bright
+const screens = new WeakMap();
+function lamps() {
+  const list = new Float32Array(els.size * 12);
+  let i = 0;
+  for (const [id, el] of els) {
+    const inst = studio.inst.get(id);
+    if (!inst) continue;
+    let s = screens.get(el);
+    if (!s) {
+      const r = el.getBoundingClientRect(), b = el.querySelector('hb-screen')?.getBoundingClientRect(), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
+      screens.set(el, s = [...(b ? [b.left - r.left, b.top - r.top, b.width, b.height] : [0, 0, 0, 0]), ...[1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2)]);
+    }
+    const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;
+    list.set([x, y, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0, x + s[0], y + s[1], ...s.slice(2), on ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) : 0], i++ * 12);
+  }
+  return list.subarray(0, i * 12);
 }
 requestAnimationFrame(pulse);
 
@@ -530,7 +549,7 @@ function keyHz(code, lead) {
   return i >= 0 ? K.degreeHz(s.length + i) : null;
 }
 // one undo for everything: knobs, cables, adding, removing and moving devices, whole racks
-const history = createHistory({ exclude: [LEVEL], take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => save() });
+const history = createHistory({ exclude: [LEVEL, LIGHT], take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => save() });
 const edited = () => { if (!loading) history.touch(); };
 // what an undo step was about
 function kindOf([a, b]) {

@@ -5,11 +5,16 @@
 //   frag       GLSL main(): the place, ending in o = finish(light, exposure)
 //   top        optional GLSL main(), drawn after the dots: what stands in front of them (o.a = how much it covers)
 //   discs      dots are out-of-focus discs instead of soft sparks
-//   create(place) → { frame(dt, t, at) → { values for the shader, dots, glow }, pop(v) }, at = eased [scroll, mouse x, mouse y]
+//   create(place) → { frame(dt, t, at, m) → { values for the shader, dots, glow, lamp }, pop(v) }, at = eased [scroll, mouse x, mouse y],
+//              m = the music (ear.js): low, mid, high, hit, level, unfold, x, y; lamp = what lights the gear (light.js): x, y in the picture, depth,
+//              c: colour, power, reach, flare, shade: the colour of shadows
 // See scenes.js for the page's side.
+import { PAINT, createLight } from './light.js';
+
 const FPS = 30, WIDEST = 1920;
 let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
 let size = [1, 1], goal = [0, 0, 0], at = [0, 0, 0], last = 0, time = 0, reportAt = 0;
+let shine = null, room = null, amount = 0, heard = new Float32Array(8);        // the light in front, and the music
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 uv; void main() { uv = p * vec2(.5, -.5) + .5; gl_Position = vec4(p, 0, 1); }`;
@@ -18,7 +23,7 @@ precision highp float;
 in vec2 uv; out vec4 o;
 uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px; uniform vec3 camera;      // camera: height, pitch, width seen at 1 m
 
-float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${PAINT}
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 float fbm(vec2 p) { return noise(p) * .53 + noise(p * 2.03 + 7.) * .27 + noise(p * 4.1 + 3.) * .13 + noise(p * 8.3) * .07; }
@@ -116,9 +121,13 @@ function fill(prog, values) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
+const now = new Float32Array(8); let lit = null;
 function draw(dt) {
-  const { cw, ch, x, y } = frameOf(), { values, dots: list = [], glow } = scene.frame(dt, time, at);
-  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, t: time, scroll: at[0], mouse: [at[1], at[2]] });
+  // the music, eased once more: light is slower than sound
+  heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
+  const m = { low: now[0], mid: now[1], high: now[2], hit: now[3], level: now[4], unfold: now[5], x: now[6], y: now[7] };
+  const { cw, ch, x, y } = frameOf(), { values, dots: list = [], glow, lamp } = scene.frame(dt, time, at, m), music = now.slice(0, 4), mood = now.slice(4);
+  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, t: time, scroll: at[0], mouse: [at[1], at[2]], music, mood });
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
   fill(main, values);
@@ -136,6 +145,7 @@ function draw(dt) {
     gl.drawArrays(gl.POINTS, 0, list.length);
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
+  if (shine && room && amount > 0) lit = shine(dt, time, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]]);
   return glow;
 }
 function loop(now) {
@@ -156,6 +166,7 @@ onmessage = async ({ data: m }) => {
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
       const pics = await load(m.base); build(pics);
+      try { shine = createLight(m.cast, m.flare); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
       canvas.addEventListener('webglcontextrestored', () => { build(pics); ready = true; });
       ready = true; time = 40;
@@ -165,9 +176,13 @@ onmessage = async ({ data: m }) => {
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && still) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
+    if (m.heard) heard = m.heard;
+    if (m.room) room = { ...room, ...m.room };
+    if (m.amount != null) amount = m.amount;
+    if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }
     if (m.pop && scene && !still) scene.pop?.(m.pop);       // something was heard
     if (m.time && ready) {                                // for measuring: the cost of n frames, waiting for the graphics chip
-      const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { time += 1 / FPS; draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+      const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { time += 1 / FPS; draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); lit?.wait(); }
       const d = gl.getExtension('WEBGL_debug_renderer_info');
       postMessage({ cost: (performance.now() - t0) / m.time, size: [canvas.width, canvas.height], on: d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL) });
     }

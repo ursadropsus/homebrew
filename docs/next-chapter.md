@@ -596,3 +596,18 @@ embossed label tape; what's still locked is a blank front, screwed shut. The bar
 - **Switch sounds**: a knock for keys, a deeper one for footswitches and the module list, two quick touches for levers, a plug going in and out, a faint tick
   for every position of a stepped knob. Cue pads, drum names and the keys of POLY SYNTH and SAMPLER stay silent: they play something themselves.
   SWITCH SOUNDS next to the scene turns them off.
+
+## 24. Light (built 2026-12-19)
+From the impressionists: light is laid down in separate strokes of unmixed colour, shadows are blue and violet instead of black, and the same place looks
+different as the light goes on (Monet's haystacks).
+- **On the gear:** the fire, the bulbs or the sun light every module from where they are: strokes run round the lamp and get fewer with distance, edges that
+  face it shine. Screens throw their own colour on their surroundings. A siren on the street passes over the rack in red and blue.
+- **In the lens:** rays, a streak, a bit of rainbow and pale ghosts on the line through the middle; fainter while a module covers the lamp.
+- **Music:** lows, middles and highs each move their own strokes, a hit runs over the rack as a ripple, highs make metal glint. Harmony sets a colour: related
+  chords (circle of fifths) get related colours. Measured against the last ten seconds, so quiet pieces count as much as loud ones.
+- **Over minutes:** after about four minutes of music the place has changed: northern lights over the camp, coloured clouds and more lit windows in the city,
+  deeper colour over the sea. It fades after about a minute of silence.
+- LIGHT next to the scene sets how much, 0% turns it off. Reduced motion: the light stands still.
+
+Cost per picture (30 a second, RTX 5060, 22 modules): 1.5 to 2.7 ms without, 2.5 to 4.3 ms with light. The page's own frames stayed the same (12 ms typical,
+22 to 24 ms slowest 5%). The Radeon has not been measured.

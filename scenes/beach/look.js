@@ -2,6 +2,8 @@
 // flat ground (P, in metres), and is sea, a wave, foam, wet sand or the picture of dry sand.
 // A wave's life, by its age in seconds: it comes in (0–6), breaks, runs up the sand (6–8.4) and slides back (to 14.5).
 // The sound tells when a wave starts (pop), so what you hear is what you see; without sound they come by themselves.
+import { projector } from '../project.js';
+
 export const pictures = { far: 'far', sand: 'sand', things: 'things', near: 'near' };
 
 export const frag = `
@@ -10,13 +12,15 @@ const float SHORE = 13.;
 vec3 air(vec3 d) {
   float e = max(d.z, 0.), s = max(dot(d, sun), 0.);
   vec3 c = mix(vec3(.66, .215, .070), vec3(.220, .085, .135), smoothstep(0., .18, e)); c = mix(c, vec3(.030, .040, .115), smoothstep(.08, .44, e));
-  return c + vec3(1., .36, .09) * (pow(s, 7.) * .22 + pow(s, 70.) * .55); }
+  return c + vec3(1., .36, .09) * (pow(s, 7.) * (.22 + .06 * music.x) + pow(s, 70.) * (.55 + .20 * music.x + .14 * music.w)); }
 vec3 sky(vec3 d) {
   vec3 c = air(d); float e = max(d.z, 0.), s = dot(d, sun);
   c += vec3(5., 2.5, .85) * smoothstep(.99976, .99984, s) + vec3(1., .45, .14) * .9 * exp(-(1. - max(s, 0.)) * 900.);
   vec2 p = d.xy / (e + .10) * vec2(.55, .50) + vec2(t * .004, 0.); float n = fbm(p + 1.7), m = fbm(p + 1.7 + vec2(.05, -.16));
+  vec3 b = dabs(vec2(atan(d.x, d.y), e) * vec2(16., 34.), vec2(1, .12), 5.); float bloom_ = smoothstep(.05, .85, mood.y) * (.45 + .55 * mood.x);
   float thick = smoothstep(.47, .70, n), lit = clamp(.45 + (n - m) * 5., 0., 1.);               // lit from where the sun is
   vec3 k = mix(vec3(.105, .060, .105), vec3(1., .36, .17), lit * (1. - .55 * smoothstep(.1, .5, e)));
+  k += mix(vec3(1., .42, .34), tone(mood.zw), .45) * bloom_ * .34 * (.25 + b.x * (.5 + .6 * (b.y < .5 ? music.x : music.y))) * (.35 + .65 * lit);       // clouds catch more and more colour, in strokes
   return mix(c, k, thick * .80 * smoothstep(.015, .09, e)); }
 float ripple(vec2 p) { return noise(p * vec2(.55, 1.5) + vec2(t * .25, t * .55)) + .5 * noise(p * vec2(1.7, 3.6) - vec2(t * .35, -t * .8)); }
 float lace(vec2 p) { vec2 w = p + .35 * vec2(noise(p * 2.1 + t * .12), noise(p * 2.3 + 9. - t * .1)); return 1. - smoothstep(.02, .15, abs(noise(w * 4.2) - .5)) * (.55 + .45 * smoothstep(.02, .2, abs(noise(w * 9.) - .5))); }
@@ -59,7 +63,7 @@ void main() {
     sea = mix(sea, vec3(.050, .080, .075) + vec3(.30, .12, .04) * pow(max(dot(normalize(d.xy), normalize(sun.xy)), 0.), 6.), clamp(face, 0., 1.) * .55);        // light through the crest
     // the sun's path: glitter that gets denser towards the horizon, wider towards us
     float az = d.x / d.y - sun.x / sun.y, path = exp(-az * az / (.0016 + .05 / D)), gl = noise(P * vec2(2.2, 6.) / (1. + D * .045) + t * vec2(.9, 1.9)) * .6 + noise(P * vec2(5.1, 13.) / (1. + D * .07) - t * vec2(1.3, -2.6)) * .4;
-    sea += vec3(1., .42, .13) * path * (.14 + 3.4 * smoothstep(.60 - .16 * smoothstep(20., 200., D), .78, gl)) * (1. - .6 * face);
+    sea += vec3(1., .42, .13) * path * (.14 + (2.9 + 1.7 * music.z + .8 * music.w) * smoothstep(.60 - .16 * smoothstep(20., 200., D), .78, gl)) * (1. - .6 * face);
     float deep = 1. - exp(-max(0., P.y - Y) * .30); vec3 g2 = mix(s * .42 + mirror * shine * .9, sea, clamp(deep + .10, 0., 1.));
     s = mix(s, g2, water);
     s = mix(s, vec3(.64, .40, .34) + vec3(.55, .24, .10) * pow(max(dot(normalize(d.xy), normalize(sun.xy)), 0.), 8.), clamp(foam, 0., 1.) * .88);
@@ -72,12 +76,13 @@ void main() {
 }`;
 
 export function create(place) {
+  const [sx, sy] = projector(place)(...place.sun.map((v, i) => v * 1e6 + (i === 2 ? place.camera.height : 0)));
   const waves = [{ age: 2.6, v: .8, id: 3 }, { age: 9.0, v: .6, id: 11 }];
   let wet = 8.9, quiet = 5, count = 20;
   const start = v => { if (waves.length >= 4) waves.sort((a, b) => a.age - b.age).pop(); waves.push({ age: 0, v, id: (count += 7.3) }); };
   return {
     pop(v) { start(v); quiet = 16; },                        // heard: so the next ones are announced too
-    frame(dt) {
+    frame(dt, t, at, m) {
       if ((quiet -= dt) < 0) { start(.35 + Math.random() * .65); quiet = 6.5 + Math.random() * 4; }
       for (const w of waves) {
         w.age += dt;
@@ -86,7 +91,8 @@ export function create(place) {
       wet += dt * .07;                                       // the sand dries, slowly
       for (let i = waves.length; i--;) if (waves[i].age > 14.5) waves.splice(i, 1);
       const list = [0, 1, 2, 3].flatMap(i => { const w = waves[i]; return w ? [w.age, w.v, w.id] : [0, 0, 0]; });
-      return { values: { waves: list, wet, sun: place.sun, horizon: place.horizon, lamp: place.lamp } };
+      return { values: { waves: list, wet, sun: place.sun, horizon: place.horizon, lamp: place.lamp }, glow: .85 + .25 * m.low + .2 * m.hit,
+        lamp: { x: sx, y: sy, depth: .04, c: [1, .48, .22], power: .92 + .10 * m.low + .08 * m.hit, reach: .42, flare: 1, shade: [.42, .24, .58] } };
     },
   };
 }

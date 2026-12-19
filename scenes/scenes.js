@@ -3,6 +3,7 @@
 // A scene = an entry here + a folder with its pictures (make.py), place.json, look.js (what moves)
 // and sound.js. The drawing is in stage-worker.js.
 import { define, fmt } from '../kit/params.js';
+import { Ear } from './ear.js';
 import { campfire } from './campfire/sound.js';
 import { balcony } from './balcony/sound.js';
 import { beach } from './beach/sound.js';
@@ -14,22 +15,25 @@ export const SCENES = [
   { id: 'balcony', name: 'city balcony', folder: 'balcony/', sound: balcony, gear: 'radial-gradient(ellipse 80% 45% at 45% 0%, rgba(255, 170, 90, .10), transparent)' },
   { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
 ];
-export const LEVEL = 'scene.level';
+export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
-// { host: the studio, scroller: what scrolls, key: where to remember the choice }
-export function createBackdrop({ host, scroller, key }) {
+// { host: the studio, scroller: what scrolls, rack: what the light falls on, covers: elements a lamp can't be seen through,
+//   key: where to remember the choice }. The light in front (light.js) also needs to know the modules: light(boxes), about 20 times a second
+export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) ?? {}; } catch {}
   const level = define({ id: LEVEL, label: 'scene sound', mod: false, min: 0, max: 1, default: 0.55, fmt: fmt.pct });
+  const bright = define({ id: LIGHT, label: 'light', mod: false, min: 0, max: 1, default: 0.6, fmt: fmt.pct });
+  if (saved.light != null) bright.set(saved.light, 'restore');
   if (saved.level != null) level.set(saved.level, 'restore');
-  let scene = SCENES.find(s => s.id === saved.scene) ?? SCENES[1], worker = null, canvas = null, glow = null, out = null, sound = null;
+  let scene = SCENES.find(s => s.id === saved.scene) ?? SCENES[1], worker = null, canvas = null, glow = null, cast = null, flare = null, ear = null, out = null, sound = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const remember = () => { try { localStorage.setItem(key, JSON.stringify({ scene: scene.id, level: level.base })); } catch {} };
+  const remember = () => { try { localStorage.setItem(key, JSON.stringify({ scene: scene.id, level: level.base, light: bright.base })); } catch {} };
 
   // ---------- picture ----------
   function hide() {
-    worker?.terminate(); canvas?.remove(); glow?.remove();
-    worker = canvas = glow = null;
+    worker?.terminate(); canvas?.remove(); glow?.remove(); cast?.remove(); flare?.remove();
+    worker = canvas = glow = cast = flare = null;
     document.body.classList.remove('in-scene');
   }
   function show() {
@@ -38,8 +42,10 @@ export function createBackdrop({ host, scroller, key }) {
     canvas = Object.assign(document.createElement('canvas'), { className: 'backdrop' });
     glow = Object.assign(document.createElement('div'), { className: 'sceneglow' });
     if (scene.gear) glow.style.background = scene.gear;
-    for (const el of [canvas, glow]) el.setAttribute('aria-hidden', 'true');
-    document.body.prepend(canvas); document.body.append(glow);
+    cast = Object.assign(document.createElement('canvas'), { className: 'castlight' });
+    flare = Object.assign(document.createElement('canvas'), { className: 'flare' });
+    for (const el of [canvas, glow, cast, flare]) el.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas); document.body.append(glow, flare); rack.append(cast);
     const mine = canvas, light = glow;
     try {
       worker = new Worker(new URL('stage-worker.js', import.meta.url), { type: 'module' });
@@ -48,17 +54,37 @@ export function createBackdrop({ host, scroller, key }) {
         if (canvas !== mine) return;
         if (m.error) { console.warn('no scene:', m.error); hide(); }                  // the plain dark room
         if (m.ready) { mine.classList.add('on'); if (scene.gear) light.style.opacity = 1; document.body.classList.add('in-scene'); }
+        if (m.dull) { console.warn('no light in front:', m.dull); cast.remove(); flare.remove(); }
         if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
         if (m.cost) api.measured?.(m);
       };
-      const off = canvas.transferControlToOffscreen();
-      worker.postMessage({ canvas: off, size: area(), still: calm.matches, base: new URL(scene.folder, import.meta.url).href }, [off]);
-      scrolled();
+      const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
+      worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
+      told = ''; scrolled(); lit();
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
   const area = () => [innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio));
   // a tall rack can be scrolled a long way: the place moves less and less, and never runs out of picture
-  const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400) });
+  const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]] } }) });
+
+  // ---------- light in front: what the worker needs to know about the rack and the music ----------
+  let where = null, walls = [], lookAt = 0, told = '';
+  const lit = () => { const on = bright.value > 0; for (const c of [cast, flare]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5 }); };
+  bright.on(() => { lit(); remember(); });
+  function light(boxes, now) {
+    if (!worker || !(bright.value > 0)) return;
+    if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
+    if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
+    if (ear && !calm.matches) worker.postMessage({ heard: ear.hear(now, host.running) });
+    if (!where || now - lookAt > 400) {                                                           // the window's layout changes rarely
+      lookAt = now;
+      const r = rack.getBoundingClientRect();
+      where = [r.left, r.top + scroller.scrollTop, r.width, r.height];
+      walls = covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
+    }
+    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes }, text = JSON.stringify([room.size, room.rack, walls]) + boxes.join();
+    if (text !== told) { told = text; worker.postMessage({ room }); }
+  }
   scroller.addEventListener('scroll', scrolled, { passive: true });
   addEventListener('resize', () => worker?.postMessage({ resize: area() }));
   let moved = 0;
@@ -90,6 +116,7 @@ export function createBackdrop({ host, scroller, key }) {
 
   const api = {
     get scene() { return scene; },
+    light, get ear() { return ear; },
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
     next() { api.set(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length].id); return scene; },
     power: listen,                                                                     // after the rack is started or stopped

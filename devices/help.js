@@ -55,6 +55,7 @@ export const HELP = {
   channel: { mute: 'Silences this channel', level: 'How loud this channel is', pan: 'Left or right', send: 'How much goes to the reverb bus' },
   master: { tone: 'The whole mix: darker or brighter', volume: 'Overall volume' },
   top: { key: 'The note the lead, textures and toms are tuned to', tempo: 'Speed of drums, sequencers and delays', swing: 'Delays every second step for a looser, shuffled beat',
-    'scene.level': 'How loud the place behind the rack is; it is never in your recordings' },
+    'scene.level': 'How loud the place behind the rack is; it is never in your recordings',
+    'scene.light': 'How much light falls on the modules and into the lens. It moves with the music; 0% turns it off' },
 };
 export const helpFor = (type, local) => HELP[type]?.[local] ?? '';

@@ -11,6 +11,15 @@ void main() {
   if (meteor.w > 0.) {                                     // a shooting star: from meteor.xy, w = how far along
     vec2 d = normalize(vec2(meteor.z, .42)), p = (q - meteor.xy) * vec2(aspect, 1); float along = dot(p, d), off = abs(dot(p, vec2(-d.y, d.x)));
     float head = meteor.w * .42; c += vec3(.8, .9, 1) * .8 * exp(-off * off / (px * px * 1.1)) * smoothstep(head - .16, head, along) * step(along, head) * sin(min(1., meteor.w) * 3.14) * low; }
+  // when the music has been going for a while: northern lights, in strokes, in the colour of the harmony
+  float north = smoothstep(.12, .85, mood.y) * (.35 + .65 * mood.x);
+  if (north > .01 && q.y < .5) {
+    float x = q.x * 3.1 + (noise(vec2(q.x * 2.2, t * .035)) - .5) * 1.6, foot = .33 + .07 * sin(x * 1.3 + t * .03) + .05 * sin(x * 2.9 - t * .05), up = foot - q.y;
+    foot += .05;  up += .05;
+    float folds = .35 + .65 * noise(vec2(x * 5. + t * .10, t * .16)), ray_ = .55 + .45 * noise(vec2(x * 22., t * .5));
+    vec3 d = dabs(vec2(q.x * aspect, q.y) * vec2(30., 13.), normalize(vec2(.10 + .30 * sin(x * 2. + t * .1), 1.)), 5.);
+    float veil = smoothstep(-.015, .02, up) * exp(-max(0., up) * 13.) * smoothstep(.30, .85, folds) * ray_, band = d.y < .5 ? music.y : music.z;
+    c += (mix(vec3(.10, .75, .42), tone(mood.zw), .25 + .5 * smoothstep(.02, .22, up)) * (.30 + 1.35 * d.x * (.45 + .55 * band))) * veil * north * .20; }
   over(c, far, look(.08), g_far, vec3(0));
   q = look(.28); over(c, trees, q, g_trees * 2.2, add(treesA, treesB, q, 2.5 * vec2(g_treesA, g_treesB)));
   q = look(.62); over(c, ground, q, g_ground * 2.2, add(groundA, groundB, q, vec2(g_groundA, g_groundB)));
@@ -33,18 +42,20 @@ void main() {
 
 export function create(place) {
   const F = place.fire, A = place.size[0] / place.size[1], tall = F.at[1] - F.top[1];
-  let sparks = [], shoot = null, nextShoot = 12, burst = 0;
+  let sparks = [], shoot = null, nextShoot = 12, burst = 0, was = 0;
   const spark = (n, strong = 0) => { for (let i = 0; i < n && sparks.length < 90; i++) sparks.push({ x: (Math.random() - .5) * .35, y: .15 + Math.random() * .3, vx: (Math.random() - .5) * (.5 + strong), vy: .8 + Math.random() * (1.1 + strong), age: 0, life: 1 + Math.random() * 2.4, w: Math.random() * 9, s: .6 + Math.random() }); };
   return {
     pop(v) { spark(2 + Math.round(v * 9), v); burst = Math.max(burst, v); },
-    frame(dt, t) {
+    frame(dt, t, at, m) {
       const wave = (a, s) => Math.sin(t * a + s);
       burst *= Math.exp(-dt * 7);
-      if (Math.random() < dt * 1.6) spark(1);
+      if (m.hit > was + .2) spark(1 + Math.round(m.hit * 4), m.hit * .5);             // the wood cracks in time
+      was = m.hit;
+      if (Math.random() < dt * (1.6 + 2.5 * m.high)) spark(1);
       if (shoot) { shoot.k += dt * 1.5; if (shoot.k > 1.15) shoot = null; }
       else if ((nextShoot -= dt) < 0) { nextShoot = 35 + Math.random() * 70; shoot = { x: .15 + Math.random() * .6, y: .03 + Math.random() * .12, d: Math.random() < .5 ? 1 : -1, k: 0.001 }; }
       // how bright the fire burns, and how much of it on each side
-      const breathe = 1 + 0.10 * wave(1.3, 0) * wave(0.37, 2) + 0.07 * wave(5.1, 1) * wave(2.3, 4) + 0.05 * wave(11.7, 3) * wave(3.9, 0) + burst * 0.35;
+      const breathe = 1 + 0.10 * wave(1.3, 0) * wave(0.37, 2) + 0.07 * wave(5.1, 1) * wave(2.3, 4) + 0.05 * wave(11.7, 3) * wave(3.9, 0) + burst * 0.35 + 0.16 * m.low + 0.14 * m.hit + 0.10 * m.unfold;
       const side = 0.5 + 0.24 * wave(1.9, 1) * wave(0.83, 5) + 0.12 * wave(7.3, 2) * wave(2.9, 1);
       // sparks, in metres around the fire
       const dots = sparks.map(s => {
@@ -53,7 +64,8 @@ export function create(place) {
         return { x: F.at[0] + s.x * tall / A, y: F.at[1] - s.y * tall, depth: .62, size: s.s * .0034, c: [k, .5 * k, .16 * k] };
       });
       sparks = sparks.filter(s => s.age < s.life);
-      return { values: { fireAt: F.at, fireTop: F.top, fire: [breathe * (1 - side), breathe * side], meteor: shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0] }, dots, glow: breathe };
+      return { values: { fireAt: F.at, fireTop: F.top, fire: [breathe * (1 - side), breathe * side], meteor: shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0] }, dots, glow: breathe,
+        lamp: { x: F.at[0] + (side - .5) * .02, y: F.at[1] - tall * .4, depth: .62, c: [1, .50, .17], power: Math.min(1.25, breathe * .85), reach: .34, flare: .8, shade: [.22, .26, .62] } };
     },
   };
 }

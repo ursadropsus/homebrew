@@ -135,6 +135,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Pure atmosphere: the sound goes straight to the speakers, never into recordings, and a scene is not part of the rack doc or undo.
   Lights that change are separate pictures added on top (fire left / right, windows a / b, signs). `projector()` (JS) and `ray()` (shader) use
   Blender's camera, so live things (cars, waves) sit right in the picture. Sound leads, picture follows: `onPop` starts a spark, siren or wave.
+  Light in front (`light.js`, same worker, two canvases of its own): `cast` lies in the rack (`color-dodge`, scrolls with it) and lights each module from the
+  scene's `lamp` (returned by `frame()`), `flare` lies over the window. Strokes = `dabs()`, the harmony's colour = `tone()`, both also usable in a `look.js`.
+  `ear.js` listens to the mix (bands, hits, harmony, `unfold` = minutes of music); shaders get it as `music` and `mood`, `frame()` as `m`. Keep it subtle and at most
+  three hits a second. Set `studio.backdrop.ear.unfold = 1` in the console to see a late state. Knob LIGHT = `scene.light` (0 = off, stored with the scene).
+  After changing a shader open `lab/light-shaders.html`: one bad shader can take WebGL away from the whole browser (a vec2 `?:` did).
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).

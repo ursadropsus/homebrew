@@ -6,20 +6,23 @@ export const discs = true;
 
 export const frag = `
 // half of the windows: somebody switches a light on or off now and then
-float on(vec2 i) { float h = hash(i), k = t / (50. + 90. * h) + h * 9.; return mix(step(.35, hash(i + floor(k) * 7.3)), step(.35, hash(i + floor(k + 1.) * 7.3)), smoothstep(.985, 1., fract(k))); }
+float on(vec2 i) { float dark = .42 - .30 * mood.y, h = hash(i), k = t / (50. + 90. * h) + h * 9.; return mix(step(dark, hash(i + floor(k) * 7.3)), step(dark, hash(i + floor(k + 1.) * 7.3)), smoothstep(.985, 1., fract(k))); }
 float windows(vec2 q) { vec2 p = q * vec2(80, 52), i = floor(p), f = smoothstep(.25, .75, fract(p)); return mix(mix(on(i), on(i + vec2(1, 0)), f.x), mix(on(i + vec2(0, 1)), on(i + 1.), f.x), f.y); }
 void main() {
   vec2 q = look(.02); vec3 d = ray(q); float e = max(0., d.z);
   vec3 c = mix(vec3(.050, .025, .030), vec3(.0040, .0050, .015), smoothstep(-.02, .42, e));
   vec2 p = d.xy / (e + .16) * .9 + vec2(t * .006, 0); float n = fbm(p * vec2(1., .8) + 3.);          // low clouds, lit by the city
   c = mix(c, vec3(.050, .027, .031) * (1.2 - 1.8 * e), smoothstep(.44, .76, n) * .7);
+  // the city's light on the clouds takes on the colour of the harmony, in strokes, the longer the music goes on
+  vec3 b = dabs(vec2(q.x * aspect, q.y) * vec2(13., 24.), vec2(1, .10), 5.); float lift = smoothstep(.05, .8, mood.y) * (.4 + .6 * mood.x);
+  c += tone(mood.zw) * smoothstep(.40, .74, n) * exp(-e * 2.6) * lift * .075 * (.30 + b.x * (.5 + .7 * (b.y < .5 ? music.x : music.y)));
   c += stars(q, 110., .10, .10, .1) * smoothstep(.1, .4, e) * (1. - smoothstep(.40, .58, n));
   q = look(.05); vec3 l = light(farA, q) * g_farA * (.80 + .40 * noise(q * vec2(420, 300) + t * 1.3)) + light(farB, q) * g_farB * windows(q + .3);
-  over(c, far, q, g_far * 2.5, l + bloom(farA, q) * g_farA * .22);
+  over(c, far, q, g_far * 2.5, l + bloom(farA, q) * g_farA * (.22 + .14 * music.y));
   q = look(.12);
   float buzz = 1. - .55 * step(.955, noise(vec2(t * 8., floor(q.x * 13.) * 5.)));
   l = light(cityA, q) * g_cityA + light(cityB, q) * g_cityB * windows(q) + light(cityS, q) * g_cityS * buzz;
-  over(c, city, q, g_city * 2.5, l + bloom(cityA, q) * g_cityA * .20 + bloom(cityS, q) * g_cityS * .3 * buzz);
+  over(c, city, q, g_city * 2.5, l + bloom(cityA, q) * g_cityA * (.20 + .16 * music.x + .10 * music.w) + bloom(cityS, q) * g_cityS * .3 * buzz);
   o = finish(c, 2.3);
 }`;
 
@@ -30,7 +33,7 @@ void main() {
   vec2 q = look(1.); vec4 k = texture(near, q); float a = k.a;
   float sway = 1. + .03 * sin(t * 1.1 + q.x * 20.); vec3 l = (a > .003 ? k.rgb * k.rgb / a : vec3(0)) * g_near * 1.5 + light(nearB, q) * g_nearB * .5 * sway;
   float halo = 0.; for (int i = 0; i < 16; i++) { vec2 b = (q - bulbs[i]) * vec2(aspect, 1); halo += exp(-length(b) * 34.); }
-  vec3 glow = vec3(1, .56, .24) * halo * .16 * sway;
+  vec3 glow = vec3(1, .56, .24) * halo * (.15 + .08 * music.y + .07 * music.w) * sway;
   vec2 p = (q - mug) * vec2(aspect, -1) / .075; float y = p.y;                   // steam: 1 = a hand high
   if (y > 0. && y < 2.6 && abs(p.x) < 1.2) {
     float x = p.x - (fbm(vec2(y * 1.3 - t * .42, 2.)) - .5) * 1.1 * y, w = .16 + .20 * y, s = exp(-x * x / (w * w)) * smoothstep(0., .25, y) * smoothstep(2.6, .6, y);
@@ -60,7 +63,8 @@ export function create(place) {
   }
   return {
     pop() { siren = { y: FAR * .8, age: 0 }; },                 // a siren was heard: there it comes
-    frame(dt, t) {
+    frame(dt, t, at_, m) {
+      let flash = [0, 0, 0];
       const dots = [], dot = (x, y, z, c, k, depth = 0.12, size = DISC) => { const [X, Y] = at(x, y, z); dots.push({ x: X, y: Y, depth: depth - 0.07 * Math.min(1, y / 900), size, c: c.map(v => v * k) }); };
       for (const l of lanes) {
         drive(l, dt, t);
@@ -73,7 +77,8 @@ export function create(place) {
       (place.tops ?? []).forEach(([x, y, z], i) => dot(x, y, z, [1, .06, .05], .5 * Math.max(0, Math.sin(t * 1.9 + i * 1.7)) ** 3, .12, DISC * .8));
       if (siren) {
         siren.age += dt; siren.y -= 21 * dt;
-        const b = Math.sin(siren.age * 11);                     // under two flashes a second of each colour, and small
+        const b = Math.sin(siren.age * 11), near = Math.min(1, 170 / siren.y) * .22; flash = [Math.max(0, b) * near, 0, Math.max(0, -b) * near * 1.2];
+                           // under two flashes a second of each colour, and small
         dot(-6.4 - .8, siren.y, 1.7, [1, .05, .08], Math.max(0, b) * .9); dot(-6.4 + .8, siren.y, 1.7, [.10, .25, 1], Math.max(0, -b) * .9);
         for (const w of [-.8, .8]) dot(-6.4 + w, siren.y, .7, [1, .92, .8], Math.min(.8, (190 / siren.y) * .7));
         if (siren.y < NEAR) siren = null;
@@ -83,7 +88,9 @@ export function create(place) {
         dots.push({ x: X, y: Y, depth: .02, size: DISC * .6, c: [.28, .03, .03] }, { x: X + .006 * Math.sign(plane.v), y: Y, depth: .02, size: DISC * .6, c: [.30 + .6 * f, .30 + .6 * f, .28 + .6 * f] });
         if (X < -.05 || X > 1.05) plane = null;
       } else if ((nextPlane -= dt) < 0) { const v = Math.random() < .5 ? 1 : -1; plane = { x: v > 0 ? -.04 : 1.04, y: .10 + Math.random() * .12, v: v * .016 }; nextPlane = 30 + Math.random() * 60; }
-      return { values: { mug: place.mug, bulbs: place.bulbs.flat() }, dots };
+      return { values: { mug: place.mug, bulbs: place.bulbs.flat() }, dots, glow: .8 + .3 * m.mid + .2 * m.hit,
+        // the string of bulbs lights the gear from above; a siren down in the street passes over it
+        lamp: { x: place.bulbs[8][0], y: place.bulbs[8][1], depth: 1, c: [1 + flash[0], .62, .30 + flash[2]], power: .80 + .10 * m.mid + .10 * m.hit, reach: .36, flare: .55, shade: [.30 + flash[0] * 2, .22, .60 + flash[2] * 2] } };
     },
   };
 }
