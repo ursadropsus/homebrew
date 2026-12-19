@@ -424,7 +424,7 @@ $('questfold').addEventListener('click', () => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
-  if (!g?.aim) return null;
+  if (!g?.aim || demo) return null;
   const [kind, type, local, which] = g.aim;
   if (kind === 'power') return $('power');
   if (kind === 'sel') return document.querySelector(type);
@@ -687,7 +687,7 @@ async function startDemo() {
   load(RACK);
   document.body.classList.add('demo');
   $('demo').setAttribute('aria-pressed', true);
-  stage();
+  stage(); beacon();
   await setPower(true);                   // also starts counting at step 0
   if (demo !== mine) return;              // stopped while the sound was starting
   studio.conductor = createConductor(studio, { onPart: part => {
