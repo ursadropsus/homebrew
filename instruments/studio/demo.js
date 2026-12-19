@@ -1,41 +1,31 @@
-// DEMO: a track the studio plays by itself, "Wrong Foot Forward". Two things, no DOM: a rack, and a score that turns its knobs
+// DEMO: a track the studio plays by itself, "Elbow Grease". Two things, no DOM: a rack, and a score that turns its knobs
 // and writes its SEQUENCERs' steps while it plays. Every sound comes from modules you can see; nothing is played back.
 //
-// An original piece in the spirit of Plaid's "Squance", which reviewers describe as a bombastic square dance: stomps and claps, an
-// oompah bass, a cheeky tune, sudden stops, and the whole band jumping to another key together.
-// Only the style is borrowed. Notes, chords, beats and sounds were written for this rack: nothing was sampled, transcribed or
-// copied, and it should stay that way when you change it.
+// An original piece in the spirit of Plaid's "Squance". Only how that track behaves was studied (tempo, balance, where the hits
+// fall, how busy its lines are, how it builds): a squelching bassline that never lets go, a light skipping beat, squiggly old
+// keyboards, brassy chords, and one long swell instead of sections. Notes, chords, beats and sounds were written for this rack:
+// nothing was sampled, transcribed or copied, and it should stay that way when you change it.
 import { getParam } from '../../kit/params.js';
 import { stepsId, feelId, SOUND_NAMES } from '../../devices/drums.js';
-import { FX_NAMES } from '../../devices/fx.js';
 import { SEQ_STEPS, REST } from '../../devices/sequencer.js';
+import { WAVES } from '../../devices/blip.js';
 
-export const TITLE = 'Wrong Foot Forward';
+export const TITLE = 'Elbow Grease';
 const BAR = 16;
 
 // ---------- notes: steps of the scale, 0 = the key note. A dot is a rest, ! an accent, ~ slides into the next note ----------
 const tokens = text => text.split(/\s+/).filter(c => c !== '|');
 const steps = (seq, text) => { const x = tokens(text); return Object.fromEntries(Array.from({ length: SEQ_STEPS }, (_, i) => [`${seq}.s${i + 1}`, x[i] == null || x[i] === '.' ? REST : parseInt(x[i])])); };
-const SILENT = '. . . . . . . . . . . . . . . .', HIT = '0! . . . . . . . . . . . . . . .', STOP = '0! . . 0! . . 0! . . . . . . . . .';
+const SILENT = '. . . . . . . . . . . . . . . .', HIT = '0! . . . . . . . . . . . . . . .';
 
-// the chant: five notes, the same rhythm every bar, and a hole at the end to shout into. Keep it this simple: it has to stick
-const CHANT = ['5! . 5 . 7! . . 5 . . 3! . . . . .', '5! . 5 . 7! . . 8!~ 7 . 5! . . . . .', '3! . 3 . 5! . . 3 . . 2! . 0! . . .'];
-const HOOK = [0, 1, 0, 2, 0, 1, 0].map(i => CHANT[i]).concat('5! . . 7! . . 5! . . . . . . . . .');
-// the second one hammers on one note
-const HAMMER = ['7! . 7 7 . 6! . 5 . . 6! . . . . .', '7! . 7 7 . 8! . 7 . . 5! . . . . .'];
-const TURN = [0, 1, 0, 1, 0, 1, 0].map(i => HAMMER[i]).concat('9! . . 8! . . 7! . . . . . . . . .');
-const BASS = ['0! . . 0 3! . . . 0! . 0 . 3!~ 5 3 .', '0! . . 0 3! . . . 0! . 0 . 5!~ 3 2 .'];
-const PAH = ['. . 0! . . . 0! . . . 0! . . . 0! .', '. . 0! . . . 0! . . . 0! . . 0 0! .'];
-// what is shouted into the hole
-const YELP = ['', '3!~ 8 .', '', '5!~ 9 .'];
-// lines that are not 16 steps long drift against the bar
-const DRIFT = '5 . 3 7 . 5 . 8 . 3 . 2', DRIFT10 = '7 . 5 . 8 . . 5 . 3';
-// the quiet part: the chant again, slow, a note a beat, over a chord a bar
-const CHORDS = [0, 5, 3, 4], CALM = '5~ 7~ 5 3 5~ 7~ 8~ 7 5~ 7~ 5 3 3~ 5~ 3 .';
-
-// ---------- which key each bar is in: everything moves along with it ----------
-const D = 146.8324, semi = n => D * 2 ** (n / 12);          // all between C and B: there the octave stays put
-const HOOK_KEYS = [0, 0, 0, 0, 3, 3, -2, -2], TURN_KEYS = [5, 5, 5, 5, 3, 3, -2, -2], CLIMB = [-2, -1, 0, 1];
+// all in dorian, 7 = an octave up. The bass is the hook: two bars, round and round, and a run every eighth bar
+const BASS = ['0! . . 0 7!~ 6 . 4 . . 0 . 3!~ 4 . 6', '0! . . 0 7!~ 6 . 4 . 2~ 3 . 0! . 6~ 7'];
+const RUN = '0! 0 7~ 0 3!~ 4 0 6~ 7 . 9!~ 7 6~ 4 3~ 1';
+// brass: the tune on top, in chords. It counts in threes over the beat
+const BRASS = ['3! . . 3 . . 2~ 3 . . . . . . . .', '3! . . 3 . . 6! . . 4 . . . . . .', '3! . . 3 . . 2~ 3 . . . . . . . .', '6! . . 4 . . 3! . . 2 . . 3 . . .'];
+// an old keyboard, running up and down in leaps, never quite the same bar twice
+const SQUIGGLE = ['0! 7 4 . 9! 7 . 4 0 7! . 3 8 6 4 .', '2! 9 6 . 4! 8 . 6 2 7! 4 . 9 7 2 4', '0! 7 4 . 9! 7 . 4 3 8! . 5 9 7 3 .', '6! 1 8 4 . 9! 6 . 8 3! 7 . 4 9! 8 7'];
+const PLINK = '7 . 4 9 . 6 . 8 4 . 7 2';               // twelve steps long: it drifts against the bar
 
 // ---------- beats: X hard, x as it comes, o soft ----------
 const TRACKS = ['kick', 'snare', 'clap', 'hat', 'open', 'tom'];
@@ -43,127 +33,109 @@ const beat = (b, rows) => Object.fromEntries(TRACKS.flatMap(track => {
   const s = [...(rows[track] ?? '').replace(/ /g, '')], mask = ch => s.reduce((m, c, i) => (c === ch ? m + 2 ** i : m), 0);
   return [[`drums1.${stepsId(track, b)}`, mask('X') + mask('x') + mask('o')], [`drums1.${feelId(track, b)}`, mask('X') + mask('o') * 65536]];
 }));
-const [VERSE, CHORUS, STOPS, STOMP] = [0, 1, 2, 3];
-const CLAPS = '.... X... .... X.x.';
-const STOMPING = { kick: 'X... ..X. X.x. ....', clap: CLAPS, tom: '..x. ..x. ..x. .x.x' };
+const [VERSE, CHORUS, FILL, CLAPS] = [0, 1, 2, 3];
 const beats = {
-  ...beat(VERSE, { kick: 'X..x ..X. X.x. ....', snare: '.... X..o .o.. X..x', clap: CLAPS, hat: 'x.x. x.x. x.x. x.xx' }),
-  ...beat(CHORUS, { kick: 'X.Xx ..X. X.Xx ..x.', snare: '.o.. X..x .xo. X.xx', clap: CLAPS, hat: 'X.x. X.x. X.x. X.xx', open: '..X. ..X. ..X. ..X.', tom: 'x..x ..x. .x.. x.x.' }),
-  ...beat(STOPS, { kick: 'X..X ..X. .... ....', snare: 'X..X ..X. .... ...x', clap: '.... .... X.X. XX..' }),
-  ...beat(STOMP, STOMPING),
+  ...beat(VERSE, { kick: 'X... ..X. .xX. ....', snare: '.... X..o .o.. X..o', hat: 'x.oo x.o. x.oo x.o.', open: '.... .... .... ..x.' }),
+  ...beat(CHORUS, { kick: 'X..x ..X. .xX. ..x.', snare: '.... X..o .o.. X.oo', clap: '.... X... .... X...', hat: 'xoxo xoxo xoxo xo.o', open: '.... ..x. .... ..x.', tom: '...x .... ..x. .x..' }),
+  ...beat(FILL, { kick: 'X... ..X. X... ....', snare: '.... X..o .x.o XxXX', clap: '.... X... .... ....', hat: 'xoxo xoxo x.x. ....' }),
+  ...beat(CLAPS, { clap: '.... X... .... X...', hat: 'x.o. x.o. x.o. x.o.', tom: '...x .... ..x. .x..' }),
 };
-// the roll before the last big part gets fuller bar by bar, and leaves a hole at the end
-const ROLL = ['x... x... x... x...', 'x.x. x.x. x.x. x.x.', 'xoxo xoxo xoxo xoxo', 'XxXx XxXx XXXX ....'].map((snare, i) => beat(STOMP, { kick: i < 3 ? 'X... X... X... X...' : 'X.X. X.X. X.X. ....', snare }));
-const LAST = beat(STOMP, { kick: 'X...', snare: 'X...', clap: 'X...', open: 'X...' });
+const LAST = beat(CLAPS, { kick: 'X...', snare: 'X...', clap: 'X...', open: 'X...' });
 
 // ---------- the rack ----------
-const PENT = 2, MAJOR = 5, S16 = 2, S4 = 0, S2 = 3;          // scales, and step sizes of a SEQUENCER
+const G = 195.9977, DORIAN = 3, S16 = 2;                    // the key, the scale and the step size of a SEQUENCER
 const local = (id, set) => Object.fromEntries(Object.entries(set).map(([k, v]) => [k.slice(id.length + 1), v]));
 const seq = (n, target, params, text = SILENT) => ({ id: `seq${n}`, type: 'seq', n, opts: { target }, params: { on: 0, rate: S16, ...local(`seq${n}`, steps(`seq${n}`, text)), ...params } });
-const lead = (n, params) => ({ id: `melody${n}`, type: 'melody', n, params: { scale: PENT, ...params } });
-const GATE = { seq1: 0.5, seq3: 0.55, seq5: 0.4, seq6: 0.8 };
+const lead = (n, params) => ({ id: `melody${n}`, type: 'melody', n, params: { scale: DORIAN, ...params } });
+const GATE = { seq1: 0.4, seq3: 0.6, seq4: 0.7, seq5: 0.45, seq6: 0.6 };
 export const RACK = {
   format: 'homebrew-rack', version: 2, instrument: 'studio',
   devices: [
-    { id: 'drums1', type: 'drums', n: 1, params: { kit: 4, punch: 1, pump: 0.5, tone: 0.8, level: 0.7, decay: 1, clapSound: SOUND_NAMES.indexOf('big clap'), which: STOMP, tomSound: SOUND_NAMES.indexOf('cowbell'), tomLevel: 0.6, tomLength: 0.6, clapLevel: 1.1, ...local('drums1', beats) } },
+    { id: 'drums1', type: 'drums', n: 1, params: { kit: 2, punch: 0.7, pump: 0.25, tone: 1, level: 0.7, hatLevel: 1.5, openLevel: 1.4, snareLevel: 1.15, decay: 0.8, which: VERSE, kickSound: SOUND_NAMES.indexOf('thick kick'), tomSound: SOUND_NAMES.indexOf('conga'), ...local('drums1', beats) } },
     { id: 'repeat1', type: 'repeat', n: 1, params: { chance: 0, every: 5, size: 3, length: 1 } },
-    { id: 'drive2', type: 'drive', n: 2, params: { shape: 2, drive: 0.5, tone: 0.75, level: 1.5 } },                 // the drums, into the red
-    seq(1, 'melody1', { gate: GATE.seq1 }, HOOK[0]),
-    lead(1, { patch: 5, oct: 1, colour: 0.4, glide: 0.06, attack: 0.004, release: 0.1, level: 1 }),       // the tune
-    { id: 'zap1', type: 'zap', n: 1, params: { on: 1, type: FX_NAMES.indexOf('crush'), mix: 0.6, motion: 0.3, tone: 0.5 } },      // the tune, chewed up
-    { id: 'delay1', type: 'delay', n: 1, params: { time: 2, repeats: 0.25, tone: 0.5, width: 0.9, mix: 0.14 } },
-    seq(2, 'melody2', { length: 12, gate: 0.5 }, DRIFT),
-    lead(2, { patch: 7, oct: 1, colour: 0.4, level: 0.7 }),                                                  // thumb piano: the drifting line
-    { id: 'lfo1', type: 'lfo', n: 1, params: { sync: 1, cycle: 2, amt1: 0.5, amt2: 0.2 }, opts: { links: ['ch3.pan', 'melody2.colour', null, null] } },
     seq(3, 'melody3', { gate: GATE.seq3 }, BASS[0]),
-    lead(3, { patch: 5, oct: -1, colour: 0.15, glide: 0.1, attack: 0.004, release: 0.08, level: 1 }),        // oompah
-    { id: 'drive1', type: 'drive', n: 1, params: { shape: 2, drive: 0.72, tone: 0.62, level: 1.4 } },
-    seq(5, 'poly2', { gate: GATE.seq5 }, PAH[0]),
-    { id: 'poly2', type: 'poly', n: 2, params: { sound: 3, scale: MAJOR, chord: 3, oct: 1, tone: 0.65, pluck: 0.3, detune: 0.6, attack: 0.005, decay: 0.3, sustain: 0.6, release: 0.08, level: 1 } },      // pah: a squeezebox
-    seq(6, 'melody4', { gate: GATE.seq6 }),
-    lead(4, { patch: 4, oct: 1, colour: 0.5, glide: 0.22, attack: 0.02, release: 0.15, level: 1 }),        // a voice: yelps, and the quiet song
-    { id: 'delay2', type: 'delay', n: 2, params: { time: 3, repeats: 0.35, tone: 0.45, mix: 0.25 } },
-    seq(4, 'poly1', { rate: S2, gate: 0.95 }, Array(16).fill(0).join(' ')),
-    { id: 'poly1', type: 'poly', n: 1, params: { sound: 1, scale: MAJOR, chord: 3, tone: 0.5, pluck: 0.1, detune: 0.6, attack: 0.12, decay: 2, sustain: 0.8, release: 0.6, level: 0.7 } },
-    { id: 'puff1', type: 'puff', n: 1, params: { cutoff: 1200, res: 3, depth: 0.2, breath: 0.2 } },
-    { id: 'ensemble1', type: 'ensemble', n: 1, params: { ensemble: 0.6 } },
-    { id: 'nebula1', type: 'nebula', n: 1, opts: { wetOnly: true }, params: { reverb: 0.7, decay: 1.8, shimmer: 0.05, echo: 0 } },
-    { id: 'comp1', type: 'comp', n: 1, params: { threshold: -20, ratio: 2.5, attack: 0.02, release: 0.15, gain: 8 } },      // on the master: glue, and the level back
+    lead(3, { patch: 5, oct: -1, colour: 0.3, glide: 0.09, attack: 0.004, release: 0.06, level: 1 }),        // the bass...
+    { id: 'puff2', type: 'puff', n: 2, params: { cutoff: 400, res: 14, depth: 0, breath: 0.1 } },            // ...and its squelch: moved on every note
+    { id: 'drive1', type: 'drive', n: 1, params: { shape: 1, drive: 0.5, tone: 0.95, level: 1.5 } },
+    seq(4, 'melody5', { gate: GATE.seq4 }, BASS[0]),
+    lead(5, { patch: 1, oct: -2, colour: 0.1, glide: 0.06, attack: 0.006, release: 0.06, level: 1 }),        // the same notes an octave lower: the floor
+    seq(2, 'melody2', { length: 12, gate: 0.5, on: 1 }, PLINK),
+    lead(2, { patch: 7, oct: 1, colour: 0.4, level: 0.7 }),                                                  // thumb piano
+    { id: 'lfo1', type: 'lfo', n: 1, params: { sync: 1, cycle: 2, amt1: 0.5, amt2: 0.2 }, opts: { links: ['ch3.pan', 'melody2.colour', null, null] } },
+    seq(1, 'melody1', { gate: GATE.seq1 }, SQUIGGLE[0]),
+    lead(1, { patch: 0, wave: WAVES.indexOf('square'), oct: 1, colour: 0.1, glide: 0.04, attack: 0.004, release: 0.05, level: 0.7 }),      // the old keyboard
+    { id: 'delay1', type: 'delay', n: 1, params: { time: 2, repeats: 0.3, tone: 0.5, width: 0.9, mix: 0.18 } },
+    seq(5, 'poly2', { gate: GATE.seq5 }, BRASS[0]),
+    { id: 'poly2', type: 'poly', n: 2, params: { sound: 1, scale: DORIAN, chord: 3, oct: 0, tone: 0.75, pluck: 0.45, detune: 0.55, attack: 0.012, decay: 0.5, sustain: 0.7, release: 0.09, level: 1 } },      // brass
+    { id: 'puff1', type: 'puff', n: 1, params: { cutoff: 700, res: 2, depth: 0, breath: 0.2 } },             // opens over the whole swell
+    { id: 'ensemble1', type: 'ensemble', n: 1, params: { ensemble: 0.4 } },
+    seq(6, 'melody4', { gate: GATE.seq6 }, BRASS[0]),
+    lead(4, { patch: 5, oct: 1, colour: 0.4, glide: 0.08, attack: 0.008, release: 0.08, level: 1 }),         // a trumpet of sorts, over the brass
+    { id: 'nebula1', type: 'nebula', n: 1, opts: { wetOnly: true }, params: { reverb: 0.7, decay: 1.4, shimmer: 0, echo: 0 } },
+    { id: 'comp1', type: 'comp', n: 1, params: { threshold: -18, ratio: 2, attack: 0.02, release: 0.12, gain: 7 } },      // on the master: glue, and the level back
   ],
   channels: [
-    { id: 'ch1', params: { level: 0.6, send: 0.04 } },
-    { id: 'ch2', params: { level: 1.25, send: 0.05 } },
-    { id: 'ch3', params: { level: 0.6, pan: 0.1, send: 0.35 } },
-    { id: 'ch4', params: { level: 1.25, send: 0 } },
-    { id: 'ch5', params: { level: 0.9, send: 0.35 } },
-    { id: 'ch6', params: { level: 1.2, pan: -0.25, send: 0.06 } },
-    { id: 'ch7', params: { level: 0.75, pan: 0.2, send: 0.15 } },
+    { id: 'ch1', params: { level: 0.42, send: 0.05 } },
+    { id: 'ch2', params: { level: 0.5, pan: -0.15, send: 0.12 } },
+    { id: 'ch3', params: { level: 0.42, pan: 0.1, send: 0.3 } },
+    { id: 'ch4', params: { level: 0.9, send: 0 } },
+    { id: 'ch5', params: { level: 1.15, send: 0 } },
+    { id: 'ch6', params: { level: 0.75, send: 0.15 } },
+    { id: 'ch7', params: { level: 0.95, pan: 0.2, send: 0.2 } },
   ],
-  wires: [['drums1', 'repeat1'], ['repeat1', 'drive2'], ['drive2', 'ch1'], ['melody1', 'zap1'], ['zap1', 'delay1'], ['delay1', 'ch2'], ['melody2', 'ch3'], ['melody3', 'drive1'], ['drive1', 'ch4'],
-    ['poly1', 'puff1'], ['puff1', 'ensemble1'], ['ensemble1', 'ch5'], ['poly2', 'ch6'], ['melody4', 'delay2'], ['delay2', 'ch7']],
+  wires: [['drums1', 'repeat1'], ['repeat1', 'ch1'], ['melody1', 'delay1'], ['delay1', 'ch2'], ['melody2', 'ch3'], ['melody3', 'puff2'], ['puff2', 'drive1'], ['drive1', 'ch4'],
+    ['melody5', 'ch5'], ['poly2', 'puff1'], ['puff1', 'ensemble1'], ['ensemble1', 'ch6'], ['melody4', 'ch7']],
   spaceFx: ['nebula1'], masterFx: ['comp1'],
-  master: { volume: 0.42, tone: 0.1 },
-  panel: { key: D, tempo: 124, swing: 0.26 },
+  master: { volume: 0.8, tone: 0.1 },
+  panel: { key: G, tempo: 129, swing: 0.1 },
 };
 
 // ---------- the score ----------
-// at: bar; show: the module to look at; the master's volume makes the quiet parts quiet; set: knobs that jump; turn: { knob: [to, over how many bars] }; tune: what the LEAD plays from here;
-// sung: the voice joins in; up: semitones added to the key; from: where its eight bars are counted from (the last one stops dead)
+// at: bar; show: the module to look at; set: knobs that jump; turn: { knob: [to, over how many bars] }
+// wah: how far the bass' filter opens, for a plain and an accented note. The bass hardly stops: what grows is everything above it
 const ALL_OFF = Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => [`seq${n}.on`, 0]));
+const BOTTOM = { 'seq3.on': 1, 'seq4.on': 1, 'drums1.on': 1 };
 export const SCORE = [
-  { at: 0, name: 'stomp', show: 'drums1', set: {}, turn: {} },
-  { at: 2, name: 'oompah', show: 'seq3', set: { 'seq3.on': 1 }, turn: {} },
-  { at: 4, from: 4, name: 'the chant', show: 'seq1', tune: HOOK, set: { 'master.volume': 0.66, 'seq1.on': 1, 'drums1.which': VERSE }, turn: {} },
-  { at: 12, from: 12, name: 'all together', show: 'seq6', tune: HOOK, sung: true, set: { 'master.volume': 0.8, 'seq6.on': 1, 'seq5.on': 1, 'drums1.which': CHORUS }, turn: {} },
-  { at: 20, from: 20, name: 'hammer', show: 'seq1', tune: TURN, set: { 'seq4.on': 1, 'seq2.on': 1 }, turn: { 'puff1.cutoff': [3500, 8] } },
-  { at: 28, from: 28, name: 'all together', show: 'drums1', tune: HOOK, sung: true, set: { 'seq4.on': 0 }, turn: {} },
-  { at: 36, name: 'out of breath', show: 'seq6', calm: true, set: { ...ALL_OFF, 'master.volume': 0.32, 'drums1.on': 0, 'seq2.on': 1, 'seq2.length': 10, ...steps('seq2', DRIFT10), 'seq4.on': 1, 'seq6.on': 1, 'seq6.rate': S4,
-    'melody4.level': 0.6, 'nebula1.reverb': 1, 'poly1.attack': 0.4, 'puff1.cutoff': 900 }, turn: { 'puff1.cutoff': [2200, 4] } },
-  { at: 40, name: 'everybody back', show: 'drums1', roll: true, tune: HOOK, set: { 'drums1.on': 1, 'drums1.which': STOMP, 'seq2.length': 12, ...steps('seq2', DRIFT), 'seq6.on': 0, 'seq6.rate': S16, 'melody4.level': 1, 'seq3.on': 1,
-    'nebula1.reverb': 0.7, 'poly1.attack': 0.12, 'puff1.cutoff': 400 }, turn: { 'puff1.cutoff': [6000, 4], 'master.volume': [0.6, 4] } },
-  { at: 44, from: 44, name: 'wrong foot', show: 'seq1', tune: HOOK, sung: true, up: 2, set: { 'master.volume': 0.9, 'seq1.on': 1, 'seq5.on': 1, 'seq6.on': 1, 'drums1.which': CHORUS }, turn: { 'puff1.cutoff': [3500, 4] } },
-  { at: 52, from: 52, name: 'hammer', show: 'seq5', tune: TURN, up: 2, set: {}, turn: { 'zap1.mix': [0.9, 8] } },
-  { at: 60, from: 60, name: 'just us', show: 'seq6', tune: HOOK, sung: true, set: { 'master.volume': 0.62, 'seq1.on': 0, 'seq2.on': 0, 'seq3.on': 0, 'seq4.on': 0, 'seq5.on': 0, 'drums1.which': STOMP, ...beat(STOMP, STOMPING) }, turn: { 'zap1.mix': [0.6, 2] } },
-  { at: 64, from: 64, name: 'last time round', show: 'seq1', tune: HOOK, sung: true, up: 2, set: { 'master.volume': 0.9, ...Object.fromEntries([1, 2, 3, 4, 5].map(n => [`seq${n}.on`, 1])), 'drums1.which': CHORUS }, turn: {} },
-  { at: 72, name: 'and bow', show: 'drums1', last: true, set: { 'drums1.which': STOMP, ...LAST, 'seq2.on': 0 }, turn: {} },
-  { at: 73, name: 'and bow', show: 'nebula1', last: true, set: { ...ALL_OFF, 'drums1.on': 0 }, turn: {} },
+  { at: 0, name: 'plinks', show: 'seq2', wah: [200, 600], set: { 'drums1.on': 0 }, turn: {} },
+  { at: 2, name: 'something stirs', show: 'puff2', wah: [140, 380], set: { 'seq3.on': 1 }, turn: {} },
+  { at: 4, name: 'elbow', show: 'seq3', wah: [260, 1100], set: { ...BOTTOM, 'drums1.which': VERSE }, turn: {} },
+  { at: 12, name: 'old keyboard', show: 'seq1', wah: [280, 1400], set: { 'seq1.on': 1 }, turn: { 'ch2.level': [1, 16], 'melody1.colour': [0.6, 24] } },
+  { at: 20, name: 'brass', show: 'poly2', wah: [300, 1700], set: { 'seq5.on': 1, 'drums1.which': CHORUS }, turn: { 'ch4.level': [1.15, 20], 'puff1.cutoff': [6500, 20], 'ch6.level': [1.25, 20] } },
+  { at: 32, name: 'grease', show: 'puff2', wah: [340, 2400], set: { 'seq6.on': 1 }, turn: { 'ch7.level': [1.15, 10] } },
+  { at: 44, name: 'slip', show: 'seq2', wah: [140, 420], set: { 'seq1.on': 0, 'seq5.on': 0, 'seq6.on': 0, 'seq4.on': 0, 'drums1.which': CLAPS, 'puff1.cutoff': 700, 'ch4.level': 1, 'ch2.level': 0.6, 'ch6.level': 0.8 }, turn: {} },
+  { at: 48, name: 'elbow', show: 'seq3', wah: [280, 1500], set: { ...BOTTOM, 'drums1.which': CHORUS, 'seq1.on': 1 }, turn: { 'ch2.level': [1, 16] } },
+  { at: 56, name: 'brass', show: 'poly2', wah: [320, 2000], set: { 'seq5.on': 1 }, turn: { 'puff1.cutoff': [9000, 16], 'ch4.level': [1.25, 16], 'ch6.level': [1.25, 12] } },
+  { at: 64, name: 'more grease', show: 'seq6', wah: [380, 3000], set: { 'seq6.on': 1 }, turn: { 'ch7.level': [1.25, 12], 'ch2.level': [1.25, 12], 'melody1.colour': [0.85, 16] } },
+  { at: 80, name: 'just the elbow', show: 'seq3', wah: [300, 2600], set: { 'seq1.on': 0, 'seq2.on': 0, 'seq5.on': 0, 'seq6.on': 0, 'drums1.which': CLAPS }, turn: {} },
+  { at: 84, name: 'done', show: 'drums1', wah: [300, 2600], last: true, set: { 'drums1.which': CLAPS, ...LAST, 'seq5.on': 1 }, turn: {} },
+  { at: 85, name: 'done', show: 'nebula1', wah: [200, 200], last: true, set: { ...ALL_OFF, 'drums1.on': 0 }, turn: {} },
 ];
-export const BARS = 75;                  // the last two let the echoes ring
+export const BARS = 87;                  // the last two let the echoes ring
 
-// what a bar needs written: → { set: knobs, lines: the text each SEQUENCER plays (for its accents and slides) }
+// what a bar needs written: → { set: knobs, lines: the text each SEQUENCER plays (for its accents and slides), wah }
 function page(bar) {
-  const part = SCORE.findLast(c => c.at <= bar), i = (bar - (part.from ?? 0)) % 8, ending = !part.roll && !part.calm && !part.last && i === 7;
-  const tune = SCORE.findLast(c => c.at <= bar && 'tune' in c)?.tune, set = { 'repeat1.chance': 0 }, lines = {};
-  if (part.calm) {
-    Object.assign(set, steps('seq6', CALM), steps('seq4', [...CHORDS, ...CHORDS].flatMap(c => [c, c]).join(' ')));
-    set.key = D;
-    return { set, lines };
-  }
-  if (part.last) Object.assign(lines, { seq1: HIT, seq3: HIT, seq5: HIT, seq6: SILENT });
-  else if (ending) Object.assign(lines, { seq1: (tune ?? HOOK)[7], seq3: STOP, seq5: STOP, seq6: part.sung ? (tune ?? HOOK)[7] : SILENT });
-  else Object.assign(lines, { seq1: (tune ?? HOOK)[i], seq3: BASS[i % 2], seq5: PAH[i % 2], seq6: [...(part.sung ? tokens((tune ?? HOOK)[i]).slice(0, 12) : Array(12).fill('.')), '.', ...tokens(YELP[i % 4] || '. . .')].join(' ') });
+  const part = SCORE.findLast(c => c.at <= bar), run = !part.last && bar >= 8 && bar % 8 === 3, bass = part.last ? HIT : run ? RUN : BASS[bar % 2];
+  const lines = { seq1: SQUIGGLE[bar % 4], seq3: bass, seq4: bass, seq5: part.last ? '3! . . . . . . . . . . . . . . .' : BRASS[bar % 4], seq6: BRASS[bar % 4] };
+  const set = { 'repeat1.chance': 0 };
   for (const [id, text] of Object.entries(lines)) Object.assign(set, steps(id, text));
-  Object.assign(set, steps('seq4', ending ? '0 . 0 . 0 . 0 . 0 . 0 . 0 . 0 .' : Array(16).fill(0).join(' ')));
-  set.key = part.last || bar < 4 ? D : part.roll ? semi(CLIMB[bar - part.at]) : semi((tune === TURN ? TURN_KEYS : HOOK_KEYS)[i] + (part.up ?? 0));
-  if (part.roll) Object.assign(set, ROLL[bar - part.at]);
-  else if (!part.last) {
-    set['drums1.which'] = ending ? STOPS : SCORE.findLast(c => c.at <= bar && 'drums1.which' in c.set)?.set['drums1.which'] ?? STOMP;
-    // a stutter in the middle of every eight bars, never the same one twice running
-    if (bar >= 12 && i === 3) Object.assign(set, { 'repeat1.chance': 1, 'repeat1.size': [3, 2, 5][(bar >> 2) % 3] });
+  if (!part.last) {
+    const beat = SCORE.findLast(c => c.at <= bar && 'drums1.which' in c.set)?.set['drums1.which'] ?? VERSE;
+    set['drums1.which'] = run && beat !== CLAPS ? FILL : beat;
+    if (bar >= 20 && bar % 8 === 7) Object.assign(set, { 'repeat1.chance': 1, 'repeat1.size': [3, 5][(bar >> 3) % 2] });      // a stutter, now and then
   }
-  return { set, lines };
+  return { set, lines, wah: part.wah };
 }
-// accents: how bright a LEAD plays a plain and an accented note
-const BITE = { seq1: ['melody1.colour', 0.35, 0.9], seq3: ['melody3.colour', 0.2, 0.6], seq6: ['melody4.colour', 0.3, 0.6] };
+// accents: how bright a LEAD plays a plain and an accented note. The bass has its filter for that as well (wah)
+const BITE = { seq3: ['melody3.colour', 0.3, 0.7], seq6: ['melody4.colour', 0.35, 0.65] }, WAH = 'puff2.cutoff';
 
 // Plays the score on a studio that holds RACK. The studio's clock calls step() just before its devices get the same step, so
 // what is written here is what they play. onPart(part), onEnd() come when that moment is heard. A hand on a knob wins.
 export function createConductor(studio, { onPart, onEnd } = {}) {
   const hands = new Set(), turns = new Map(), timers = new Set(), offs = [];
-  const ids = new Set([...SCORE.flatMap(c => [...Object.keys(c.set), ...Object.keys(c.turn)]), ...Object.values(BITE).map(b => b[0]), ...Object.keys(GATE).map(id => `${id}.gate`)]);
+  const ids = new Set([...SCORE.flatMap(c => [...Object.keys(c.set), ...Object.keys(c.turn)]), ...Object.values(BITE).map(b => b[0]), ...Object.keys(GATE).map(id => `${id}.gate`), WAH]);
   for (let b = 0; b < BARS; b++) Object.keys(page(b).set).forEach(id => ids.add(id));
   for (const id of ids) offs.push(getParam(id).on((v, p, src) => { if (src !== 'demo' && src !== 'mod') { hands.add(id); turns.delete(id); } }));
-  let lines = {};
+  let lines = {}, wah = [400, 400];
   const put = (id, v) => {
     const p = getParam(id);
     if (!p || hands.has(id)) return;
@@ -183,7 +155,7 @@ export function createConductor(studio, { onPart, onEnd } = {}) {
   }, 40);
   function turnPage(bar, t, dur) {
     const part = SCORE.find(c => c.at === bar), now = page(bar);
-    lines = now.lines;
+    ({ lines, wah } = now);
     for (const id in part?.set) turns.delete(id);      // a turn that ends right here would undo the jump
     for (const [id, v] of Object.entries({ ...part?.set, ...now.set })) put(id, v);
     if (!part) return;
@@ -202,6 +174,10 @@ export function createConductor(studio, { onPart, onEnd } = {}) {
         put(`${id}.gate`, note.includes('~') ? 1 : gate);
         const bite = lines[id] && BITE[id];
         if (bite) heard(t - 0.045, () => put(bite[0], bite[note.includes('!') ? 2 : 1]));
+        // the squelch: it snaps open on an accent, half open on a slide, and has closed again by the next step
+        const [shut, open] = wah;
+        if (id === 'seq3') heard(t - 0.02, () => put(WAH, note.includes('!') ? open : note.includes('~') ? Math.sqrt(shut * open) : shut));
+        if (id === 'seq3' && note.includes('!')) heard(t + dur * 0.8, () => put(WAH, shut));
       }
     },
     stop() { clearInterval(turning); timers.forEach(clearTimeout); offs.forEach(f => f()); turns.clear(); },
