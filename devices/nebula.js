@@ -80,7 +80,7 @@ export class Nebula extends Device {
       .connect(clip).connect(this.shimG).connect(loopDelay).connect(this.verbIn);
 
     this.delay = ac.createDelay(2);
-    const fb = gain(0.5), dlp = biquad('lowpass', 2600);
+    const fb = gain(0.5), dlp = this.dlp = biquad('lowpass', 2600);
     this.dlyG = gain(0);
     fx.connect(this.delay).connect(dlp).connect(fb).connect(this.delay);
     dlp.connect(this.dlyG).connect(out);
@@ -104,6 +104,12 @@ export class Nebula extends Device {
     next.g.gain.setTargetAtTime(1, t, tc);
     cur.g.gain.setTargetAtTime(0, t, tc);
     this.activeConv = 1 - this.activeConv;
+  }
+  // a worklet keeps running (and everything that feeds it) even when it leads nowhere: take the loops apart, or every
+  // removed REVERB goes on costing two convolvers
+  dispose() {
+    super.dispose();
+    for (const n of [this.verbIn, this.verbOut, this.dlp, this.delay, this.dlyG, this.shimG, ...this.convs.flatMap(v => [v.c, v.g])]) n.disconnect();
   }
   apply() {
     const { p } = this, r = p.reverb.value, sh = p.shimmer.value;
