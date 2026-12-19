@@ -204,7 +204,7 @@ export class Drums extends Device {
   soundOf(track) { const n = this.p[TRACKS[track] + 'Sound'].value; return n ? SOUND_NAMES[n] : KITS[this.p.kit.option][track]; }
   hit(track, t = this.ac.currentTime + 0.005, v = 1, dur = 15 / this.host.tempo.value) {
     const tr = TRACKS[track], { p } = this, name = this.soundOf(track);
-    this.host.struck?.(tr, t);
+    this.host.struck?.(tr, t, this.id);
     if (tr === 'kick' && p.pump.value) this.host.duck?.(this.id, t, p.pump.value * Math.min(1, v), dur);
     this.now = track; this.made = [];
     const how = { v, r: 2 ** ((p.tune.value + p[tr + 'Pitch'].value) / 12), len: p.decay.value * p[tr + 'Length'].value, home: this.host.home() };

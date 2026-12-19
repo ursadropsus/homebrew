@@ -21,7 +21,7 @@ export default await makeBody('seq', [20, 13], {
     pick(el, inst, 'order');
     const names = () => {
       const lead = host.seqTarget(inst.id);
-      return Array.from({ length: SEQ_ROWS }, (_, r) => (lead ? fmt.note(keyOf(host.home(), lead.p).degreeHz(rowOf(r))).split(' ')[0] : '·'));
+      return Array.from({ length: SEQ_ROWS }, (_, r) => (lead ? fmt.note(keyOf(host.home(), host.tuning(lead)).degreeHz(rowOf(r))).split(' ')[0] : '·'));
     };
     grid.setup({ cols: SEQ_STEPS, rows: names(),
       value: (r, c) => steps[c].value === rowOf(r),
@@ -37,7 +37,7 @@ export default await makeBody('seq', [20, 13], {
       plays.classList.toggle('lost', !lead);
       if (lead !== following) {
         offs.forEach(f => f());
-        offs = lead ? [lead.p.scale.on(relabel), lead.p.oct.on(relabel)] : [];
+        offs = lead ? ['scale', 'oct'].map(k => host.tuning(lead)[k].on(relabel)) : [];
         following = lead;
       }
       relabel();

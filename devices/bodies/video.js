@@ -57,7 +57,11 @@ export default await makeBody('video', [20, 14], {
         let kept = true;
         try { await host.samples.put(id, c); } catch { kept = false; }
         if (gone) return;
-        inst.opts.sample = id; inst.opts.cues = []; delete inst.opts.beat; p.sync.set(0, 'mark'); for (const k of ['from', 'to', 'start', 'length']) p[k].set(p[k].default, 'mark');
+        inst.opts.sample = id;
+        // the clip a save code asked for: its cues and loop are waiting for it
+        const back = inst.opts.wants && !clip && cues().every(q => q == null || q < c.body);
+        delete inst.opts.wants;
+        if (!back) { inst.opts.cues = []; delete inst.opts.beat; p.sync.set(0, 'mark'); for (const k of ['from', 'to', 'start', 'length']) p[k].set(p[k].default, 'mark'); }
         inst.dev?.recall();
         host.changed();
         host.say(...(!kept ? ['not saved', 'storage is full: it is gone after a reload'] : [c.cut ? 'first minute loaded' : 'video loaded', inst.on() ? 'press drop cue twice to make a loop' : 'press space to start']), 2800);
@@ -287,7 +291,8 @@ export default await makeBody('video', [20, 14], {
         return;
       }
       if (!clip) {
-        pixelText(cx, 'no video', w / 2, 38, 1, c.dim, 'center'); pixelText(cx, 'drop a file here or press open', w / 2, 48, 1, c.fg, 'center');
+        const wants = inst.opts.wants;
+        pixelText(cx, wants ? 'needs its video' : 'no video', w / 2, 38, 1, c.dim, 'center'); pixelText(cx, wants ? (wants.length > 38 ? wants.slice(0, 36) + '..' : wants) : 'drop a file here or press open', w / 2, 48, 1, c.fg, 'center');
         return;
       }
       if (!inst.opts.cues || p.start.base > 0 || p.length.base < 0.999) convert();

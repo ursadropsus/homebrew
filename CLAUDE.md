@@ -75,6 +75,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   A cable in hand lights up what it fits (`canplug`, colour `--held`) and a tag at its end says what letting go does; `target()` decides both.
   A knob cable dropped anywhere on a panel takes the nearest knob that fits. VOLUME FOLLOWER's IN sets LISTENS TO (a mixer row);
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
+  SAVE CODE (`code.js`): the rack doc minus everything at its default, deflated, as text. So never change a param's default, and a new key
+  in a device's `opts` that isn't a number or boolean must be added to `OPTS` there, or codes drop it. Codes come from strangers: `rebuild()` checks all of it.
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that
   module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
@@ -91,6 +93,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   A slider is an `hb-knob` with `slide` (travel) and `cap` (length) in px; in a layout: a kind with `style: fader`, `travel`, `long`.
   `names.js` is for every maker: names around a stepped knob, the module's number, `place()` for a layout rectangle.
   Keys of a step grid are in the picture; `kit/grid.js` lies over them and only draws the light (`hb-grid` rules in `bodies.css`).
+- TEXTURE: `devices/sprout.js` (texture → gate → chop → out) over `devices/textures.js`. Textures are made live, not played back: SPEED and notes
+  bend every node through `Tape` (wired only once used). A node made in a texture goes through `osc()` / `filter()` / `noise()` (follow speed and notes)
+  or `bent()` (an event: follows speed; its note comes from `hz()`). Its IN works like VOLUME FOLLOWER's (`opts.hears` + `from`); a cable sets PLAYS (`studio.suits`).
+  It's playable but never picked by itself (`isSynth`), so older racks keep their LEAD. Use `host.tuning(inst)` for scale and octave: a TEXTURE has none.
 - VIDEO: `devices/video.js` (device: region, cues, jumps), `kit/worklets/clip.js` (the playhead), `kit/clips.js` + `kit/clip-worker.js`
   (file → small pictures + sound), `kit/picture.js` (pixel size, looks, mirror, trails, flash limit; keep the limit on).
   Cues A to H are `opts.cues` (8 places, null = not there), changed only by `put()` in `bodies/video.js`. The loop runs between the cues in `from` and `to`

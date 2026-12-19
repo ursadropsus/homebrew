@@ -21,7 +21,8 @@
   <div class="presets">
     <button class="key" id="lessons" hidden title="short lessons to pick from: beats, playing, cables, sampling, effects, mixing">lessons</button>
     <button class="key" id="clear" hidden title="empty the rack and reset the mixer, key and tempo · keeps your discoveries and devices · ctrl+z brings it back">clear rack</button>
-    <button class="key restart" id="restart" title="wipe this rack and every discovery, and start the tutorial from step 1">↺ restart tutorial</button>
+    <button class="key" id="codekey" hidden title="this rack as a line of text: copy it to keep or send it, paste one to load it">save code</button>
+    <button class="key restart" id="restart" title="wipe this rack and every discovery, and start the tutorial from step 1">↺ tutorial</button>
     <button class="key" id="sandbox" title="everything unlocked, no goals"><span class="led"></span>sandbox</button>
     <button class="key" id="preset-db4" hidden>DB-4 rack</button>
   </div>
@@ -40,6 +41,21 @@
     <h2>Discoveries <small>発見</small></h2>
     <div class="caption">optional things to try · each one earns a sticker on your rack · esc to close</div>
     <ol id="loglist"></ol>
+  </div>
+</div>
+
+<div class="overlay" id="codebox" hidden>
+  <div class="card codecard" role="dialog" aria-label="save code">
+    <h2>Save code</h2>
+    <div class="caption">your whole rack as text: modules, cables, knobs and mixer · esc to close</div>
+    <label for="codeout">this rack <span id="codesize"></span></label>
+    <textarea id="codeout" readonly rows="5" spellcheck="false"></textarea>
+    <p id="codenote"></p>
+    <button class="key" id="codecopy">copy</button>
+    <label for="codein">load a code</label>
+    <textarea id="codein" rows="3" spellcheck="false" autocomplete="off" placeholder="paste a code here: HB1…"></textarea>
+    <p id="codewhy" role="alert"></p>
+    <button class="key" id="codeload" disabled>load this rack</button>
   </div>
 </div>
 

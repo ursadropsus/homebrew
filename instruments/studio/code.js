@@ -1,0 +1,100 @@
+// SAVE CODE: the whole rack as one line of text, to keep, paste and send. HB1.<rack>.<check>
+// The rack doc without everything that is at its default, as JSON, deflated, in letters that survive chats and mails.
+// So a param's default may never change: codes (like older racks) leave it out.
+// Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
+// A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
+import { TYPES, isSource, isEffect } from './studio.js';
+import { Channel } from '../../devices/mixer.js';
+
+const VERSION = 1, LONGEST = 200_000, BIGGEST = 2_000_000;
+const round = v => (typeof v === 'number' ? +v.toPrecision(7) : v);
+const changed = (vals, p) => Object.fromEntries(Object.entries(vals).filter(([k, v]) => v !== p[k].default).map(([k, v]) => [k, round(v)]));
+const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36).slice(-4).padStart(4, '0'); };
+const pipe = (bytes, how) => new Blob([bytes]).stream().pipeThrough(how);
+
+export async function toCode(studio) {
+  const doc = studio.doc(), slim = {
+    d: doc.devices.map(({ id, type, n, opts, params, x, y }) => {
+      const { n: _, index, ...rest } = opts, inst = studio.inst.get(id), wants = type === 'video' && (inst.dev?.clip?.name ?? opts.wants);
+      return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
+    }),
+    c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
+    w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
+    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing].map(round),
+  };
+  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim), new CompressionStream('deflate-raw'))).arrayBuffer());
+  let raw = ''; for (const b of packed) raw += String.fromCharCode(b);
+  const body = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `HB${VERSION}.${body}.${check(body)}`;
+}
+
+export const looksLikeCode = text => /^\s*HB\d+\./.test(text);
+
+// → a rack doc, or an Error whose message can be shown
+export async function fromCode(text, studio) {
+  const clean = text.replace(/\s+/g, ''), [, version, body, sum] = clean.match(/^HB(\d+)\.([\w-]+)(?:\.(\w{4}))?$/) ?? [];
+  if (!body || clean.length > LONGEST) throw new Error('a save code starts with HB1.');
+  if (+version > VERSION) throw new Error('this code is from a newer version');
+  if (sum !== check(body)) throw new Error('part of the code is missing');
+  let slim;
+  try { slim = JSON.parse(await unpack(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch { throw new Error('this code is damaged'); }
+  if (!Array.isArray(slim?.d)) throw new Error('this code is damaged');
+  return rebuild(slim, studio);
+}
+async function unpack(bytes) {
+  const reader = pipe(bytes, new DecompressionStream('deflate-raw')).getReader(), parts = [];
+  for (let size = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.length) > BIGGEST) { reader.cancel(); throw new Error('too big'); }
+    parts.push(value);
+  }
+  return new Blob(parts).text();
+}
+
+const list = (x, max = 300) => (Array.isArray(x) ? x.slice(0, max) : []);
+const num = x => typeof x === 'number' && Number.isFinite(x);
+const ID = /^[a-z]{1,12}\d{1,4}$/, ROW = /^ch\d{1,3}$/;
+const numbers = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => /^\w{1,24}$/.test(k) && num(v)));
+// what a module may remember besides its knobs
+const OPTS = {
+  sample: v => typeof v === 'string' && /^[\w]{1,40}$/.test(v),
+  wants: v => typeof v === 'string' && v.length <= 120,
+  target: v => v === 'none' || ID.test(v),
+  links: v => Array.isArray(v) && v.length <= 8 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),
+  hears: v => v === null || (Array.isArray(v) && v.length === 2 && ID.test(v[0]) && num(v[1])),
+  cues: v => Array.isArray(v) && v.length <= 8 && v.every(x => x === null || (num(x) && x >= 0)),
+  beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),
+  tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
+};
+const options = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => (Object.hasOwn(OPTS, k) ? OPTS[k](v) : /^\w{1,20}$/.test(k) && (num(v) || typeof v === 'boolean'))));
+
+function rebuild(s, studio) {
+  const devices = [], known = new Map();
+  for (const d of list(s.d)) {
+    if (!d || !Object.hasOwn(TYPES, d.t) || !ID.test(d.id) || known.has(d.id)) continue;
+    const spot = num(d.x) && num(d.y) ? { x: Math.max(0, Math.min(100, Math.round(d.x))), y: Math.max(0, Math.min(5000, Math.round(d.y))) } : {};
+    known.set(d.id, d.t);
+    devices.push({ id: d.id, type: d.t, n: Math.max(1, Math.min(9999, Math.round(num(d.n) ? d.n : 1))), opts: options(d.o), params: numbers(d.p), ...spot });
+  }
+  if (!devices.length && s.d.length) throw new Error('this code is damaged');
+  const base = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.default])), row = Object.fromEntries(Channel.params().map(q => [q.id, q.default ?? q.min ?? 0]));
+  const channels = []; for (const c of list(s.c)) if (Array.isArray(c) && ROW.test(c[0]) && !channels.some(x => x.id === c[0])) channels.push({ id: c[0], params: { ...row, ...numbers(c[1]) } });
+  const bus = new Set(), onBus = x => list(x).filter(id => isEffect(known.get(id) ?? 'lfo') && !bus.has(id) && bus.add(id)), spaceFx = onBus(s.s), masterFx = onBus(s.m);
+  // cables: from a sound or effect to an effect or row, never round in a circle
+  const wires = [], leads = (a, b) => a === b || wires.some(w => w[0] === a && leads(w[1], b)), sounds = t => t && (isSource(t) || isEffect(t));
+  for (const w of list(s.w, 1000)) {
+    const [a, b] = list(w), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
+    if (sounds(known.get(a)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push([a, b]);
+  }
+  const [key, tempo, swing] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
+  return { devices, channels, wires, spaceFx, masterFx, master: { ...base(studio.master.p), ...numbers(s.o) },
+    panel: { key: or(key, studio.keyHz), tempo: or(tempo, studio.tempo), swing: or(swing, studio.swing) } };
+}
+
+// modules whose recording or clip isn't on this computer: [{ id, wants: the file's name, if known }]
+export async function missing(studio) {
+  const out = [];
+  for (const i of studio.inst.values()) if (i.opts.sample && !(await studio.samples.has(i.opts.sample).catch(() => true))) out.push({ id: i.id, wants: i.opts.wants });
+  return out;
+}

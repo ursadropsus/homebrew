@@ -4,23 +4,56 @@
 //   motion 0..1  how busy / how fast it moves (event density, sweep speed)
 //   tone   0..1  register / brightness
 //
-// Interface: new T(engine, out) builds persistent nodes into `out`;
-// set(motion, tone); tick(now, horizon) schedules events ahead of time;
+// Interface: new T(engine, out, tape) builds persistent nodes into `out`;
+// set(motion, tone); tick(now, horizon) schedules events ahead of time; speak(t) makes it heard at time t;
 // dispose() stops persistent nodes (event nodes clean themselves up).
 
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const irand = (a, b) => Math.floor(rand(a, b + 1));
 const NYQ_SAFE = 16000;
+const cents = ratio => 1200 * Math.log2(ratio);
+
+// What the textures "run on": a speed that bends everything they sound (like tape: slower is lower), and a note that
+// moves the whole texture to another pitch. Nothing is wired until one of them is used, so an untouched texture
+// costs and sounds the same as ever.
+export class Tape {
+  constructor(ac) {
+    this.ac = ac;
+    this.speed = 1;
+    this.nodes = new Map();      // AudioParam (cents) → does it follow the notes too?
+    this.notes = [];             // [{ t, ratio }] in time order; ratio: how far from the home note, null = back home
+  }
+  source() { const s = this.ac.createConstantSource(); s.offset.value = 0; s.start(); return s; }
+  add(param, notes) { if (!param) return; this.nodes.set(param, notes); this.bend?.connect(param); if (notes) this.pitch?.connect(param); }
+  drop(param) { if (!this.nodes.has(param)) return; if (this.nodes.get(param)) this.pitch?.disconnect(param); this.bend?.disconnect(param); this.nodes.delete(param); }
+  set(speed) {
+    if (speed === this.speed) return;
+    this.speed = speed;
+    if (!this.bend) { this.bend = this.source(); for (const p of this.nodes.keys()) this.bend.connect(p); }
+    this.bend.offset.setTargetAtTime(cents(speed), this.ac.currentTime, 0.03);
+  }
+  play(ratio, t, glide = 0.006) {
+    if (!this.pitch) { this.pitch = this.source(); for (const [p, notes] of this.nodes) if (notes) this.pitch.connect(p); }
+    while (this.notes.length > 1 && this.notes[1].t < this.ac.currentTime) this.notes.shift();
+    this.notes = [...this.notes.filter(n => n.t < t), { t, ratio }];
+    this.pitch.offset.cancelScheduledValues(t);
+    this.pitch.offset.setTargetAtTime(ratio ? cents(ratio) : 0, t, glide);
+  }
+  at(t) { return this.notes.findLast(n => n.t <= t + 1e-4)?.ratio ?? null; }
+  dispose() { for (const s of [this.bend, this.pitch]) if (s) { s.stop(); s.disconnect(); } this.nodes.clear(); }
+}
 
 class Texture {
-  constructor(e, out) {
+  constructor(e, out, tape = new Tape(e.ac)) {
     this.e = e;
+    this.tape = tape;
     this.ac = e.ac;
     this.out = out;
     this.motion = 0.4;
     this.tone = 0.5;
     this.next = 0;
     this.persist = [];
+    this.follow = [];            // pitches of the nodes that are always there
   }
   set(motion, tone) { this.motion = motion; this.tone = tone; this.update?.(); }
   // Poisson-ish event clock: rate() events per second
@@ -29,17 +62,24 @@ class Texture {
     if (!this.event) return;
     if (this.next < now) this.next = now + rand(0, 0.2);
     while (this.next < horizon) {
-      this.event(this.next);
-      this.next += -Math.log(1 - Math.random()) / this.rate();
+      this.fire(this.next);
+      this.next += -Math.log(1 - Math.random()) / (this.rate() * this.tape.speed);
     }
   }
+  fire(t) { this.note = this.tape.at(t); this.event(t); this.note = null; }
+  // speak up now: a note, a drum hit or a beat set it off
+  speak(t) { if (this.event) this.fire(t); }
+  // an event's node follows the speed while it sounds (its note was chosen when it started)
+  bent(node) { this.tape.add(node.detune, false); node.addEventListener('ended', () => this.tape.drop(node.detune)); return node; }
   dispose() {
+    for (const p of this.follow) this.tape.drop(p);
     for (const n of this.persist) { try { n.stop?.(); } catch {} n.disconnect(); }
   }
   // helpers
   gain(v = 1) { const g = this.ac.createGain(); g.gain.value = v; return g; }
-  filter(type, f, q = 0.7) { const b = this.ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
-  osc(type, hz) { const o = this.ac.createOscillator(); o.type = type; o.frequency.value = hz; o.start(); this.persist.push(o); return o; }
+  filter(type, f, q = 0.7) { const b = this.ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return this.held(b); }
+  held(node) { if (node.detune) { this.tape.add(node.detune, true); this.follow.push(node.detune); } return node; }
+  osc(type, hz) { const o = this.ac.createOscillator(); o.type = type; o.frequency.value = hz; o.start(); this.persist.push(o); return this.held(o); }
   pan(v) { const p = this.ac.createStereoPanner(); p.pan.value = v; return p; }
   noise(sec = 6, pink = false) {
     const ac = this.ac, b = ac.createBuffer(1, (ac.sampleRate * sec) | 0, ac.sampleRate), x = b.getChannelData(0);
@@ -53,17 +93,18 @@ class Texture {
     const s = ac.createBufferSource();
     s.buffer = b; s.loop = true; s.loopStart = rand(0, sec / 2); s.start(0, rand(0, sec));
     this.persist.push(s);
-    return s;
+    return this.held(s);
   }
   // a one-shot note: sines at partial ratios with their own decays, cleaned up after
   ping(t, hz, amp, decay, partials, panPos, dest = this.out) {
+    decay = Math.min(14, decay / this.tape.speed);
     const p = this.pan(panPos);
     p.connect(dest);
     let end = t;
     for (const [ratio, a, dk] of partials) {
       const f = hz * ratio;
       if (f > NYQ_SAFE) continue;
-      const o = this.ac.createOscillator(), g = this.ac.createGain();
+      const o = this.bent(this.ac.createOscillator()), g = this.ac.createGain();
       o.frequency.value = f;
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(amp * a, t + 0.004);
@@ -77,7 +118,8 @@ class Texture {
     setTimeout(() => p.disconnect(), (end - this.ac.currentTime + 0.5) * 1000);
   }
   // scale degree → Hz, `oct` octaves above the home note (home = voice 1 folded to 130–260 Hz)
-  hz(deg, oct = 0) { return this.e.textureHz(deg, oct); }
+  // an event that plays a note keeps to that note, in the octaves it would have picked
+  hz(deg, oct = 0) { return this.note ? this.e.textureHz(0, oct + Math.floor(deg / this.span())) * this.note : this.e.textureHz(deg, oct); }
   span() { return this.e.textureScale().length; }
 }
 
@@ -97,7 +139,7 @@ class Stars extends Texture {
   event(t) {
     const n = this.span(), hz = this.hz(irand(0, n * 2), 1 + Math.floor(this.tone * 2.99));
     const len = rand(0.04, 0.2) * (1 - this.motion * 0.5);
-    const o = this.ac.createOscillator(), g = this.ac.createGain(), p = this.pan(rand(-1, 1));
+    const o = this.bent(this.ac.createOscillator()), g = this.ac.createGain(), p = this.pan(rand(-1, 1));
     o.frequency.value = Math.min(hz, NYQ_SAFE);
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(rand(0.3, 1) * 0.03, t + len / 2);
@@ -106,6 +148,7 @@ class Stars extends Texture {
     o.start(t); o.stop(t + len + 0.02);
     o.onended = () => p.disconnect();
   }
+  speak(t) { for (let i = 0; i < 9; i++) this.fire(t + i * 0.018); }
 }
 
 // 3. Choir: sawtooth voices through a formant bank that drifts between vowels
@@ -113,8 +156,8 @@ const VOWELS = [ // u o a e i : F1 F2 F3
   [325, 700, 2530], [450, 800, 2830], [800, 1150, 2900], [400, 1700, 2600], [300, 2100, 3000],
 ];
 class Choir extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.vib = this.osc('sine', 4.7);
     const vibD = this.gain(7);
     this.vib.connect(vibD);
@@ -133,7 +176,7 @@ class Choir extends Texture {
     this.target = this.pos;
   }
   control(now) {
-    const dt = 0.05, lo = this.tone * 2, speed = 0.03 + this.motion * 0.5;
+    const dt = 0.05, lo = this.tone * 2, speed = (0.03 + this.motion * 0.5) * this.tape.speed;
     if (Math.abs(this.target - this.pos) < 0.02) this.target = rand(lo, lo + 2);
     this.pos += Math.sign(this.target - this.pos) * Math.min(Math.abs(this.target - this.pos), speed * dt);
     const i = Math.min(3, Math.floor(this.pos)), f = this.pos - i;
@@ -145,8 +188,8 @@ class Choir extends Texture {
 
 // 4. Bowl: a singing bowl, beating partial pairs, rubbed with occasional strikes
 class Bowl extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.rub = this.gain(0.3);
     this.strike = this.gain(0.4);
     this.rub.connect(this.strike).connect(this.out);
@@ -177,8 +220,8 @@ class Bowl extends Texture {
 
 // 5. Overtones: throat-singing whistle, resonant filters gliding between harmonics
 class Overtones extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.src = this.osc('sawtooth', 100);
     this.body = this.filter('lowpass', 300);
     this.src.connect(this.body).connect(this.gain(0.12)).connect(this.out);
@@ -206,8 +249,8 @@ class Overtones extends Texture {
 
 // 6. Waves: two independent streams of pink-noise surf, left and right
 class Waves extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.streams = [-0.6, 0.6].map(pos => {
       const lp = this.filter('lowpass', 400, 0.5), g = this.gain(0.1);
       this.noise(10, true).connect(lp).connect(g).connect(this.pan(pos)).connect(this.out);
@@ -217,7 +260,7 @@ class Waves extends Texture {
   control(now) {
     for (const s of this.streams) {
       if (s.next > now + 0.2) continue;
-      const t = Math.max(now, s.next), period = (14 - this.motion * 9) * rand(0.7, 1.3), rise = period * rand(0.3, 0.45);
+      const t = Math.max(now, s.next), period = (14 - this.motion * 9) * rand(0.7, 1.3) / this.tape.speed, rise = period * rand(0.3, 0.45);
       const peak = rand(0.5, 1) * 0.9, bright = 700 + this.tone * 4500;
       s.g.gain.setTargetAtTime(peak, t, rise / 2.5);
       s.lp.frequency.setTargetAtTime(bright * rand(0.7, 1.2), t, rise / 2.5);
@@ -226,12 +269,20 @@ class Waves extends Texture {
       s.next = t + period;
     }
   }
+  speak(t) {                                               // a wave breaks here
+    for (const s of this.streams) {
+      for (const [p, high, low] of [[s.g.gain, 0.8, 0.12], [s.lp.frequency, 900 + this.tone * 4500, 250 + this.tone * 500]]) {
+        p.cancelScheduledValues(t); p.setTargetAtTime(high, t, 0.05); p.setTargetAtTime(low, t + 0.3, 0.8 / this.tape.speed);
+      }
+      s.next = t + 3 / this.tape.speed;
+    }
+  }
 }
 
 // 7. Radio: shortwave noise wandering the band, a drifting heterodyne whistle, distant morse
 class Radio extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.bp = this.filter('bandpass', 1200, 5);
     this.fade = this.gain(0.6);
     this.noise(6).connect(this.bp).connect(this.fade).connect(this.gain(0.9)).connect(this.out);
@@ -244,7 +295,7 @@ class Radio extends Texture {
   }
   rate() { return 0.05 + this.motion * 0.4; }
   event(t) {
-    const hz = rand(620, 820), unit = rand(0.05, 0.08), o = this.ac.createOscillator(), g = this.ac.createGain();
+    const hz = rand(620, 820) * (this.note ?? 1), unit = rand(0.05, 0.08) / this.tape.speed, o = this.bent(this.ac.createOscillator()), g = this.ac.createGain();
     o.frequency.value = hz;
     g.gain.value = 0;
     let at = t;
@@ -270,8 +321,8 @@ class Radio extends Texture {
 
 // 8. Crackle: tape hiss and vinyl crackle
 class Crackle extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.hissLp = this.filter('lowpass', 6000);
     this.noise(5).connect(this.filter('highpass', 1800)).connect(this.hissLp).connect(this.gain(0.035)).connect(this.out);
     this.clicks = [0.002, 0.004, 0.009].map(len => {
@@ -283,32 +334,33 @@ class Crackle extends Texture {
   update() { this.hissLp?.frequency.setTargetAtTime(2500 + this.tone * 9000, this.ac.currentTime, 0.1); }
   rate() { return 2 + this.motion ** 2 * 60; }
   event(t) {
-    const s = this.ac.createBufferSource(), g = this.ac.createGain(), p = this.pan(rand(-0.6, 0.6));
+    const s = this.bent(this.ac.createBufferSource()), g = this.ac.createGain(), p = this.pan(rand(-0.6, 0.6));
     const pop = Math.random() < 0.08;
     s.buffer = this.clicks[pop ? 2 : irand(0, 1)];
-    s.playbackRate.value = pop ? rand(0.3, 0.6) : rand(0.6, 1.6);
+    s.playbackRate.value = (pop ? rand(0.3, 0.6) : rand(0.6, 1.6)) * (this.note ?? 1);
     g.gain.value = (pop ? 0.35 : 0.25) * Math.random() ** 2.5;
     s.connect(g).connect(p).connect(this.out);
     s.start(t);
     s.onended = () => p.disconnect();
   }
+  speak(t) { for (let i = 0; i < 6; i++) this.fire(t + rand(0, 0.05)); }
 }
 
 // 9. Data: bursts of computer bleeps in key
 class Data extends Texture {
-  constructor(e, out) {
-    super(e, out);
+  constructor(...a) {
+    super(...a);
     this.lp = this.filter('lowpass', 2600);
     this.lp.connect(this.out);
     this.persist.push(this.lp);
   }
   rate() { return 0.15 + this.motion * 0.9; }
   event(t) {
-    const n = this.span(), step = rand(0.05, 0.11), count = irand(3, 10), oct = 1 + Math.floor(this.tone * 2.2);
+    const n = this.span(), step = rand(0.05, 0.11) / this.tape.speed, count = irand(3, 10), oct = 1 + Math.floor(this.tone * 2.2);
     const p = this.pan(rand(-0.7, 0.7)), type = Math.random() < 0.5 ? 'square' : 'triangle';
     p.connect(this.lp);
     for (let i = 0; i < count; i++) {
-      const at = t + i * step, o = this.ac.createOscillator(), g = this.ac.createGain();
+      const at = t + i * step, o = this.bent(this.ac.createOscillator()), g = this.ac.createGain();
       o.type = type;
       o.frequency.value = this.hz(irand(0, n * 2), oct);
       if (Math.random() < 0.15) o.frequency.exponentialRampToValueAtTime(o.frequency.value * rand(1.5, 3), at + step * 0.7);
@@ -352,6 +404,7 @@ export class Layer {
     this.bus.connect(this.meter);
     this.name = null;
     this.tex = null;
+    this.tape = new Tape(e.ac);
   }
   update(on, name, level, motion, tone) {
     const t = this.e.ac.currentTime, want = on ? name : null;
@@ -367,7 +420,7 @@ export class Layer {
         out.gain.value = 0;
         out.gain.setTargetAtTime(LIBRARY[want][2], t, 0.6);
         out.connect(this.bus);
-        this.tex = new LIBRARY[want][0](this.e, out);
+        this.tex = new LIBRARY[want][0](this.e, out, this.tape);
       }
       this.name = want;
     }
@@ -375,4 +428,5 @@ export class Layer {
     this.bus.gain.setTargetAtTime(level * level * 1.6, t, 0.1);
   }
   tick(now, horizon) { this.tex?.tick(now, horizon); }
+  speak(t) { this.tex?.speak(t); }
 }

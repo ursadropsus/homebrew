@@ -3,7 +3,8 @@
 //   notes  SEQUENCER / ARPEGGIATOR → a device that plays notes
 //   knob   LFO / ENVELOPE / VOLUME FOLLOWER → any knob that can move
 // A sound's OUT also fits the IN of a VOLUME FOLLOWER. That one only listens: the sound keeps its own way, and the
-// cable is another way to set LISTENS TO. The IN of DRUMS is the same: it says where GRAB takes a beat from.
+// cable is another way to set LISTENS TO. The IN of DRUMS is the same: it says where GRAB takes a beat from. So is the IN
+// of a TEXTURE: that sound, or that DRUMS' hits, set it off.
 // How to handle them:
 //   drag from a socket, drop on the other end    plug in (the whole panel counts: a knob cable takes the nearest knob that fits)
 //   the same with Shift held                     audio: add a cable, keep the ones already there
@@ -19,8 +20,9 @@ const NOTES = '#4fb3ff';
 const NS = 'http://www.w3.org/2000/svg';
 export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + ({ env: 2, follow: 1 }[inst.type] ?? 0)) % COLORS.length];
 const isPlayer = type => TYPES[type].family === 'player';
-const listens = type => type === 'follow' || type === 'drums';
+const listens = type => type === 'follow' || type === 'drums' || type === 'sprout';
 const grabs = type => type === 'drums';
+const listenTip = { drums: 'plug the OUT of a VIDEO or any other sound in here, then press GRAB · empty: grabs the whole mix', follow: 'plug the OUT of a sound in here to follow only that · empty: follows the whole mix', sprout: 'plug in DRUMS and the hits set this texture off · any other sound: it plays as loud as that' };
 
 // the sockets at the top left of a panel
 const port = (kind, label, title) => `<span><button class="jack" data-port="${kind}" aria-label="${title}" title="${title}"></button><i>${label}</i></span>`;
@@ -29,8 +31,8 @@ export function portsFor(type) {
   const html = (isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
     + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER or ARPEGGIATOR plugs in here') : '')
     + (audio ? port('out', 'out', 'drag this to an effect or a mixer row · shift: keep the other cables too · drop on nothing: its own mixer row') : '')
-    + (listens(type) ? port('listen', 'in', grabs(type) ? 'plug the OUT of a VIDEO or any other sound in here, then press GRAB · empty: grabs the whole mix' : 'plug the OUT of a sound in here to follow only that · empty: follows the whole mix') : '')
-    + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH or SAMPLER') : '');
+    + (listens(type) ? port('listen', 'in', listenTip[type]) : '')
+    + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, SAMPLER or TEXTURE') : '');
   return html && `<div class="ports">${html}${audio ? '<em class="dest"></em>' : ''}</div>`;
 }
 
@@ -57,7 +59,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   const nameOfEnd = id => (studio.inst.has(id) ? nameOf(studio.inst.get(id)) : `mixer row ${id.slice(2)}`);
 
   // a VOLUME FOLLOWER hears the whole mixer row a sound is on
-  const hear = (follower, id, n = studio.rowNumber(id)) => ({ why: n ? '' : 'this sound has no mixer row of its own', go: () => studio.hear(follower.id, id, n), done: grabs(follower.type) ? `${nameOf(follower)} can grab ${id ? nameOf(studio.inst.get(id)) : `mixer row ${n}`}` : `${nameOf(follower)} follows mixer row ${n}` });
+  const hear = (follower, id, n = studio.rowNumber(id)) => ({ why: n ? '' : 'this sound has no mixer row of its own', go: () => studio.hear(follower.id, id, n), done: follower.type === 'sprout' ? `${id ? nameOf(studio.inst.get(id)) : `mixer row ${n}`} sets off ${nameOf(follower)}` : grabs(follower.type) ? `${nameOf(follower)} can grab ${id ? nameOf(studio.inst.get(id)) : `mixer row ${n}`}` : `${nameOf(follower)} follows mixer row ${n}` });
   // the knob of this panel that a knob cable dropped anywhere on it goes to
   function nearest(panel, { x, y }) {
     let best = null, d = Infinity;
@@ -147,8 +149,8 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     tag.textContent = fits ? t.done : t && !t.same ? t.why : hint();
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
-  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth or SAMPLER' : 'drop on a SEQUENCER or ARPEGGIATOR')
-    : drag.end === 'to' ? 'drop on an effect, a mixer row, DRUMS or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
+  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER or TEXTURE' : 'drop on a SEQUENCER or ARPEGGIATOR')
+    : drag.end === 'to' ? 'drop on an effect, a mixer row, DRUMS, TEXTURE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;
     document.body.classList.remove('patching');
@@ -169,7 +171,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     const missed = () => say('not plugged in', hint(), 3200);
     if (end === 'from') {
       if (!listens(inst.type) || !inst.p.from.base) return missed();
-      studio.hear(inst.id, null); say('unplugged', `${nameOf(inst)} ${grabs(inst.type) ? 'grabs' : 'listens to'} the whole mix`, 2200); return;
+      studio.hear(inst.id, null); say('unplugged', inst.type === 'sprout' ? `${nameOf(inst)} plays by itself` : `${nameOf(inst)} ${grabs(inst.type) ? 'grabs' : 'listens to'} the whole mix`, 2200); return;
     }
     let where = '';
     if (kind === 'knob') { if (!inst.opts.links?.[slot]) return missed(); studio.link(inst.id, slot, null); }

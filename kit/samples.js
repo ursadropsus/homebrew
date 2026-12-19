@@ -19,6 +19,7 @@ async function run(mode, fn) {
 }
 export const sampleStore = space => ({
   put: (id, s) => run('readwrite', o => o.put(s, space + id)),
+  has: id => run('readonly', o => o.getKey(space + id)).then(k => k !== undefined),
   get: id => run('readonly', o => o.get(space + id)),
   // forget samples no rack uses any more
   async keepOnly(ids) {

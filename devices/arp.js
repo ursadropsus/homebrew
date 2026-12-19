@@ -51,7 +51,7 @@ export class Arpeggiator extends Player {
   notes() {
     const target = this.host.seqTarget(this.id);
     if (!target) return [];
-    const base = [...this.keys.values()].flatMap(x => chordHz(this.p.chord.option, x.hz, this.host.home(), target.p));
+    const base = [...this.keys.values()].flatMap(x => chordHz(this.p.chord.option, x.hz, this.host.home(), this.host.tuning(target)));
     const same = (a, b) => Math.abs(Math.log2(a / b)) < 0.002, list = [];
     for (let o = 0; o < this.p.octaves.value; o++) for (const hz of base) if (!list.some(x => same(x, hz * 2 ** o))) list.push(hz * 2 ** o);
     return this.p.order.value === 3 ? list : list.sort((a, b) => a - b);

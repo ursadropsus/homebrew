@@ -1,7 +1,7 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
 import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
-import { Studio, TYPES, isSource, isEffect, isPlayable } from './studio.js';
+import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
@@ -11,7 +11,9 @@ import { meterPainter, trackLevel, ledColor, celebrate } from '../../devices/pai
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { LESSONS } from './lessons.js';
+import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
+import { NOTES } from '../../devices/sprout.js';
 import { createBackdrop, LEVEL } from '../../scenes/scenes.js';
 
 const $ = id => document.getElementById(id);
@@ -206,7 +208,7 @@ function addDevice(type) {
   let where, opts;
   if (FACES[type].family === 'player') {
     // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
-    const all = [...studio.inst.values()], leads = all.filter(i => isPlayable(i.type));
+    const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
     const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
     const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? studio.add('melody');
     opts = { target: lead.id };
@@ -221,6 +223,7 @@ function addDevice(type) {
     else if (last) where = { after: studio.endOf(last) };
   }
   const inst = studio.add(type, { where, opts });
+  if (opts?.target) studio.suits(opts.target, NOTES);
   // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
   // something you do rather than something that's already true
   if (type === 'blip' && currentGoal(ctx())?.id === 'company') {
@@ -560,10 +563,10 @@ const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', '
 const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
 const leadTarget = () => {
   const s = selected?.kind === 'dev' && studio.inst.get(selected.id);
-  return s && isPlayable(s.type) ? s : [...studio.inst.values()].find(i => isPlayable(i.type));
+  return s && isPlayable(s.type) ? s : [...studio.inst.values()].find(i => isSynth(i.type));
 };
 function keyHz(code, lead) {
-  const K = keyOf(studio.home(), lead.p), s = SCALES[lead.p.scale.option];
+  const T = studio.tuning(lead), K = keyOf(studio.home(), T), s = SCALES[T.scale.option];
   if (!s) return code in PIANO ? K.semiHz(PIANO[code]) : null;
   let i = HOME.indexOf(code);
   if (i >= 0) return K.degreeHz(i);
@@ -652,7 +655,7 @@ function replaceRack(doc) {
 }
 function clearKey() {
   const empty = !studio.inst.size;
-  $('clear').hidden = $('lessons').hidden = !!goalNow();
+  $('clear').hidden = $('lessons').hidden = $('codekey').hidden = !!goalNow();
   $('clear').disabled = empty && !history.canUndo;
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
 }
@@ -689,6 +692,46 @@ const DB4 = {
   spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
 };
 $('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 loaded', 'ctrl+z brings yours back', 2600); });
+
+// ---------- save code: the rack as a line of text (code.js) ----------
+const codeBox = $('codebox'), codeIn = $('codein');
+async function openCode() {
+  codeBox.hidden = false;
+  codeIn.value = $('codewhy').textContent = ''; $('codeload').disabled = true;
+  const code = await toCode(studio), files = [...studio.inst.values()].filter(i => i.opts.sample).map(nameOf);
+  $('codeout').value = code; $('codesize').textContent = `${code.length} characters`;
+  $('codenote').textContent = files.length ? `Not in the code: what ${files.join(', ')} recorded or loaded. Sound and video are too big for text. The settings and cues are in it, and the names of video files.` : '';
+  $('codeout').focus(); $('codeout').select(); $('codeout').scrollTop = 0;
+}
+function closeCode() { codeBox.hidden = true; $('codekey').focus(); }
+async function loadCode(text) {
+  const doc = await fromCode(text, studio);
+  replaceRack(doc);
+  const gone = await missing(studio), first = gone[0] && studio.inst.get(gone[0].id);
+  if (first) say(`${nameOf(first)} needs its ${first.type === 'video' ? 'video' : 'recording'}`, gone[0].wants ? `open ${gone[0].wants}` : 'it is not on this computer', 5000);
+  else say('rack loaded', 'ctrl+z brings yours back', 2600);
+}
+$('codekey').addEventListener('click', openCode);
+$('codecopy').addEventListener('click', async () => {
+  $('codeout').select();
+  try { await navigator.clipboard.writeText($('codeout').value); } catch { document.execCommand('copy'); }
+  $('codecopy').textContent = 'copied'; setTimeout(() => { $('codecopy').textContent = 'copy'; }, 1500);
+});
+codeIn.addEventListener('input', () => { $('codewhy').textContent = ''; $('codeload').disabled = !codeIn.value.trim(); });
+$('codeload').addEventListener('click', async () => { try { await loadCode(codeIn.value); closeCode(); } catch (err) { $('codewhy').textContent = `Can't load this: ${err.message}.`; } });
+codeBox.addEventListener('click', e => { if (e.target === codeBox) closeCode(); });
+codeBox.addEventListener('keydown', e => {                 // typing here plays no notes and undoes no knobs
+  e.stopPropagation();
+  if (e.code === 'Escape') closeCode();
+  if (e.code === 'Enter' && e.target === codeIn) { e.preventDefault(); if (codeIn.value.trim()) $('codeload').click(); }
+});
+// a code pasted anywhere on the page
+addEventListener('paste', e => {
+  const text = e.clipboardData?.getData('text') ?? '';
+  if (e.target.closest?.('textarea, input') || !looksLikeCode(text) || goalNow()) return;
+  e.preventDefault();
+  loadCode(text).catch(err => say("can't load this code", err.message, 3500));
+});
 
 // ---------- cables ----------
 // a knob's full name: "FILTER 1 cutoff", "mixer 2 level"

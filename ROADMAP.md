@@ -23,6 +23,10 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Scenes: a balcony over a city at night (live traffic, windows, rarely a siren) and a beach at sunset (each wave you hear is the one you see) (2026-12-19)
 - [x] DRUMS, much bigger: 31 sounds to swap per drum, 6 kits, PUNCH and PUMP, four beats with a play order, hard and soft steps, and GRAB: a beat out of a VIDEO or any other sound (2026-12-19)
 - [x] VIDEO: cues A to H are flags on the waveform you can drag, and the loop runs from one cue to another (2026-12-19)
+- [x] TEXTURE you can cable into: SPEED like tape, PLAYS on drums, beats, notes or a plugged sound, RISE and FALL, CHOP; SEQUENCER and the keyboard play it (2026-12-19)
+- [x] SAVE CODE: the whole rack as one line of text to copy, paste and send (2026-12-19)
+- [ ] More effects: BEAT REPEAT, SPLITTER / CROSSFADER, then VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
+- [ ] Tactile pass: the mixer as a real desk (faders, buttons, needle meters), then the top bar and module list, keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making
@@ -192,7 +196,7 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
 - [x] Record to WAV (24-bit stereo, `kit/recorder.js`)
 - [x] Memory slots (store + slot, localStorage)
 - [x] Undo/redo of any change (`kit/history.js`), autosave of the current sound, init
-- [ ] Preset files: export/import JSON, factory preset bank
+- [ ] Factory preset bank (as save codes); a word that always builds the same random rack
 - [ ] Installable/offline (PWA)
 
 ## Modular rack plan (agreed 2026-12-17)

@@ -19,7 +19,7 @@ import { Ensemble } from '../../devices/ensemble.js';
 import { Nebula } from '../../devices/nebula.js';
 import { PipOut } from '../../devices/pipout.js';
 import { Melody, SCALES } from '../../devices/melody.js';
-import { Sprout } from '../../devices/sprout.js';
+import { Sprout, ALWAYS, NOTES, WITH_IN, ANY_DRUM } from '../../devices/sprout.js';
 import { Zap } from '../../devices/zap.js';
 import { Drums } from '../../devices/drums.js';
 import { Sequencer } from '../../devices/sequencer.js';
@@ -42,7 +42,9 @@ export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puf
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly'];
-export const isPlayable = type => PLAYABLE.includes(type);
+export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout';
+// the ones that get notes without being asked: a TEXTURE only plays along when it's plugged in or selected
+export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 export const isEffect = type => TYPES[type].family === 'effect';
@@ -142,8 +144,14 @@ export class Studio extends EventTarget {
   seqTarget(id) {
     if (this.inst.get(id)?.opts.target === 'none') return null;      // unplugged by hand
     const want = this.inst.get(this.inst.get(id)?.opts.target);
-    return want && isPlayable(want.type) ? want : [...this.inst.values()].find(i => isPlayable(i.type)) ?? null;
+    return want && isPlayable(want.type) ? want : [...this.inst.values()].find(i => isSynth(i.type)) ?? null;
   }
+  // does a SEQUENCER or ARPEGGIATOR play this one?
+  played(id) { return [...this.inst.values()].some(i => TYPES[i.type].family === 'player' && i.p.on.value && this.seqTarget(i.id)?.id === id); }
+  // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale
+  tuning(inst) { return inst.p.scale ? inst.p : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
+  // a TEXTURE that gets a cable (or loses it) starts to play with it
+  suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
   // position in 16th notes since the start, without swing
   position(now) { const b = this.beat; return b.next == null ? 0 : b.step - (b.next - now) * this.tempo.value / 15; }
 
@@ -156,7 +164,7 @@ export class Studio extends EventTarget {
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
-  struck(track, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.hit(track, t); }
+  struck(track, t, from) { for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from); }
 
   // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note
   duck(id, t, depth, dur) {
@@ -177,9 +185,11 @@ export class Studio extends EventTarget {
   }
   // a SEQUENCER's or ARPEGGIATOR's notes: which device they play (null = none)
   aim(id, target) {
-    const inst = this.inst.get(id);
+    const inst = this.inst.get(id), was = this.seqTarget(id);
     inst.dev?.drop();
     inst.opts.target = target ?? 'none';
+    if (was && was.id !== target && was.p.plays?.base === NOTES && !this.played(was.id)) this.suits(was.id, ALWAYS);
+    if (target) this.suits(target, NOTES);
     this.changed();
   }
   // the mixer row a sound ends up on, as a VOLUME FOLLOWER counts them (0 = none)
@@ -189,6 +199,11 @@ export class Studio extends EventTarget {
     const i = this.inst.get(id);
     i.opts.hears = source ? [source, row] : null;
     i.p.from.set(row, 'ui');
+    if (i.p.plays) {
+      const kind = this.inst.get(source)?.type;
+      if (row) this.suits(id, kind === 'drums' ? ANY_DRUM : WITH_IN);
+      else if (i.p.plays.base === WITH_IN || i.p.plays.base <= ANY_DRUM) this.suits(id, ALWAYS);
+    }
     this.changed();
   }
   keepHearing() {
@@ -197,7 +212,7 @@ export class Studio extends EventTarget {
       const [source, row] = i.opts.hears;
       if (i.p.from.base !== row) { i.opts.hears = null; continue; }        // LISTENS TO was turned by hand since
       const now = this.inst.has(source) ? this.rowNumber(source) : 0;
-      if (now !== row) { i.opts.hears = this.inst.has(source) ? [source, now] : null; i.p.from.set(now, 'restore'); }
+      if (now !== row) { i.opts.hears = this.inst.has(source) ? [source, now] : null; i.p.from.set(now, 'restore'); if (!now) this.suits(i.id, ALWAYS); }
     }
   }
   // add up what every LFO and ENVELOPE does to every linked knob
@@ -297,7 +312,9 @@ export class Studio extends EventTarget {
     const inst = this.inst.get(id);
     if (!inst) return;
     this.detach(id);
+    const plays = TYPES[inst.type].family === 'player' ? this.seqTarget(id) : null;
     this.inst.delete(id);
+    if (plays?.p.plays?.base === NOTES && !this.played(plays.id)) this.suits(plays.id, ALWAYS);      // a TEXTURE goes on by itself
     this.retire(inst);
     this.changed();
   }
@@ -562,6 +579,7 @@ function modern(doc) {
 
 // a copy that can be saved, without the live voice shape a drone may hold (settings called 'shape' are numbers: keep them)
 const plain = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'shape' && typeof v === 'object' ? undefined : v)));
+const FIXED = v => ({ value: v, option: v, on: () => () => {} });
 const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const fmt0 = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NOTE[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };
 export { fullId };

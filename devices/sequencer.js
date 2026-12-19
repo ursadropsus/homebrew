@@ -88,7 +88,7 @@ export class Sequencer extends Player {
     this.later(t, () => { this.now = i; });
     const target = this.host.seqTarget(this.id);
     if (d < 0 || !target?.dev || Math.random() > p.chance.value) { this.later(t, () => target?.dev?.noteOff(this.id, t)); return; }
-    const end = p.gate.value > 0.98 ? null : t + dur * div * p.gate.value, hz = keyOf(this.host.home(), target.p).degreeHz(d);
+    const end = p.gate.value > 0.98 ? null : t + dur * div * p.gate.value, hz = keyOf(this.host.home(), this.host.tuning(target)).degreeHz(d);
     this.later(t, () => { if (p.on.value) this.play(hz, t, end); });
   }
   silence() { super.silence(); this.now = -1; }

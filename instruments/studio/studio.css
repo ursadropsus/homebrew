@@ -395,3 +395,16 @@ svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
 .quest .foot { display: flex; justify-content: space-between; }
 .quest .foot .tear { margin-left: 0; }
 .quest .body > :first-child { padding-right: 24px; }      /* clear of the fold button */
+
+/* save code */
+.codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.codecard label { margin-top: 10px; font-weight: 700; } .codecard label span { font-weight: 400; opacity: .6; margin-left: 8px; }
+.codecard textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #0003; border-radius: 6px; background: #fff; color: #222; font: 12px/1.45 ui-monospace, Consolas, monospace; word-break: break-all; resize: vertical; }
+.codecard p { margin: 0; font-size: 13px; } .codecard p:empty { display: none; } #codewhy { color: #b3261e; }
+
+/* a narrower window: the whole top bar still fits */
+@media (max-width: 1800px) {
+  .studio .bar .brand span { display: none; }
+  .studio .bar .key { padding-left: 9px; padding-right: 9px; }
+  .studio .bar hb-display { min-width: 150px; }
+}
