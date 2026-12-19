@@ -15,7 +15,7 @@ export default await makeBody('video', [20, 14], {
     <hb-screen px="2" tabindex="0" role="slider" aria-label="position in the clip" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="drag the picture to scratch · click the sound to go there · double click the sound: drop a cue · drag a flag: move it (shift: finer, wheel: 10 ms) · right click a flag: take it away" style="left:${L.screen.x}px;top:${L.screen.y}px;width:${L.screen.w}px;height:${L.screen.h}px"></hb-screen>
     <div class="flags" aria-hidden="true" style="left:${L.screen.x}px;top:${L.screen.y + FLAG * 2 - 2}px;width:${L.screen.w}px">${CUES.map(c => `<i hidden>${c}</i>`).join('')}</div>
     ${Array.from({ length: 8 }, (_, i) => `<button class="cue" data-i="${i}" title="${tip(i)}" aria-label="cue ${CUES[i]}" style="left:${L.pads.x + i * L.pads.step}px;top:${L.pads.y}px;width:${L.pads.w}px;height:${L.pads.h}px"><canvas width="${L.pads.w * 2}" height="${L.pads.h * 2}"></canvas><i>${CUES[i]}</i></button>`).join('')}
-    <div class="keys" style="left:24px;top:298px;width:320px">
+    <div class="keys" style="left:22px;top:299px;width:330px">
       <button class="slim run" aria-label="play"><span class="led"></span>play</button>
       <button class="slim dropcue" title="drop the next cue where the clip is now · the first two become the loop">drop cue</button>
       <button class="slim findcues" title="put the cues that are left on strong moments of the clip">find cues</button>
@@ -104,7 +104,8 @@ export default await makeBody('video', [20, 14], {
     };
     const takeAway = i => { if (cues()[i] == null) return; put(i, null); host.say(`cue ${CUES[i]} gone`, 'ctrl+z brings it back', 1800); };
     const free_ = () => CUES.findIndex((_, i) => cues()[i] == null);
-    inst.cue = (i, set) => { if (!ready()) return; if (set || cues()[i] == null) drop(i, inst.dev.heard()); else inst.dev.cue(i); };
+    const dip = b => { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110); };      // pressed on the keyboard: the pad goes down too
+    inst.cue = (i, set) => { dip(pads[i]); if (!ready()) return; if (set || cues()[i] == null) drop(i, inst.dev.heard()); else inst.dev.cue(i); };
     // a loop from before there were cues (START and LENGTH): its ends become cues
     const convert = () => {
       const { start, length } = p, old = start.base > 0 || length.base < 0.999, had = inst.opts.cues;

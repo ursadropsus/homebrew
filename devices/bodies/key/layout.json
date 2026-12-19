@@ -10,6 +10,6 @@
   "kinds": {},
   "jacks": [],
   "print": [],
-  "variants": [{"name": "cream", "paint": "#e6dcc3", "inks": {}}, {"name": "red", "paint": "#c8402c", "inks": {}}, {"name": "yellow", "paint": "#e6b02e", "inks": {}}, {"name": "steel", "paint": "#4a4f52", "inks": {}}],
+  "variants": [{"name": "cream", "paint": "#e6dcc3", "inks": {}}, {"name": "red", "paint": "#c8402c", "inks": {}}, {"name": "yellow", "paint": "#e6b02e", "inks": {}}, {"name": "steel", "paint": "#4a4f52", "inks": {}}, {"name": "glass", "paint": "#262c39", "inks": {}}],
   "colors": {"paint": "#e6dcc3", "metal": "#c9ccd2"}
 }

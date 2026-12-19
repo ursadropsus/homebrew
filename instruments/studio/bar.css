@@ -59,10 +59,10 @@ hb-knob.beacon { border-radius: 50%; }
 
 /* ---------- the scene's plate ---------- */
 .scenebar {
-  flex: 0 0 auto; margin: 6px 14px 12px auto; height: 48px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 14px; color: #d9d5c8; position: relative; z-index: 2;
+  flex: 0 0 auto; margin: 6px 14px 12px auto; height: 48px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 14px; color: #d9d5c8; position: relative; z-index: 2;
   border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px;
 }
-.scenebar .dial { width: 118px; }
+.scenebar .dial { width: 112px; }
 .no-scene .scenebar .dial { display: none; }
 
 /* ---------- the module list: steel fronts with a picture of what's inside ---------- */

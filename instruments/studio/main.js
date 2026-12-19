@@ -4,6 +4,7 @@ import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText } from '.
 import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createDesk, preloadDesk } from './desk.js';
+import { createClicks } from './clicks.js';
 import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
@@ -707,6 +708,7 @@ $('cables').addEventListener('click', () => showCables(document.body.classList.c
 
 // ---------- the place behind the rack ----------
 function showScene() { $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder); }
+const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
 $('scene').addEventListener('click', () => { const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
 
@@ -822,4 +824,4 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadBodies(), preloadDesk(), preloadDials()]);
-window.studio = { studio, backdrop, select, load, DB4, discover };
+window.studio = { studio, backdrop, clicks, select, load, DB4, discover };

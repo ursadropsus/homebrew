@@ -82,9 +82,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Mixer (`desk.js`): an upright strip per channel, seven in a bank, covers over unused places; below them the reverb bus and master. `render()` keeps
   the strips it has and only rewrites the names on the tape. Volumes are vertical faders. "Row" in code = a channel; the page always says channel.
   Bodies: `channel`, `master`, `bus` and `blank` (the last two are only pictures). A channel's socket holds its cable: drag it off to move the sound.
-  Top bar, scene plate and module list: `bar.css` (all their looks) + `bar.js` (knobs: an element with `data-knob="param"`). Bodies `bar`, `key` (four
-  paints), `well`, `dial`; key and well are stretched with border-image, so a key fits any text. A new module needs its picture for the list:
+  Top bar, scene plate and module list: `bar.css` (all their looks) + `bar.js` (knobs: an element with `data-knob="param"`). Bodies `bar`, `key` (five
+  paints, `glass` is for Vantis' `.slim` keys), `well`, `dial`; key and well are stretched with border-image, so a key fits any text. A new module needs its picture for the list:
   `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants).
+  Switch sounds (`clicks.js`): computed, in an audio context of their own, so never in a recording. It listens to presses on any button; things that
+  play something themselves are in `SILENT`. Stepped knobs send `hb-notch`, `cables.js` sends `hb-cable`. On or off: `homebrew.studio.clicks`.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that
   module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
   = picture, live parts, HTML knobs, sockets, footswitch), `bodies.css` (one class per maker). Per module: `<name>/layout.json`

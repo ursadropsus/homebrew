@@ -59,7 +59,12 @@ class Knob extends HTMLElement {
     this.el.setAttribute('aria-valuemax', p.max);
     this.span = this.querySelector('.span');
     this.moving = this.querySelector('.moving');
-    p.on((v, _, src) => (src === 'mod' ? this.move() : this.render()));
+    p.on((v, _, src) => {
+      if (src === 'mod') { this.move(); return; }
+      this.render();
+      // a stepped knob under someone's hand passes a notch
+      if (p.steps && (!src || src === 'ui') && (this.classList.contains('active') || this.matches(':hover, :focus-within'))) this.dispatchEvent(new CustomEvent('hb-notch', { bubbles: true }));
+    });
     this.render();
     this.bind();
   }

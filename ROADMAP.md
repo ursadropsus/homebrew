@@ -29,7 +29,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
 - [x] Mixer as a real desk: upright channels with a fader, a key for MUTE and a level meter, two needle meters on the master (2026-12-19)
 - [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)
-- [ ] Tactile pass, the rest: keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
+- [x] Keys that travel on VIDEO, MULTI-FX, FREEZE and PITCH SHIFTER, and small switch sounds with an off switch (2026-12-19)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

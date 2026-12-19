@@ -174,6 +174,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     if (t.why) { say("can't plug here", t.why, 2600); return false; }
     const { kind } = drag;
     t.go(keep);
+    document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: true, x: drag.x } }));
     say(keep && kind === 'audio' ? 'cable added' : 'plugged in', t.done, 2000);
     return true;
   }
@@ -191,6 +192,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
       if (!studio.unplug(inst.id, only)) return;
       if (!studio.outsOf(inst.id).some(o => studio.inst.has(o))) where = `${nameOf(inst)} is on mixer channel ${studio.channelOf(inst.id).id.slice(2)}`;
     }
+    document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: false, x: drag.x } }));
     say('unplugged', where, 2000);
   }
   document.addEventListener('pointerdown', e => {

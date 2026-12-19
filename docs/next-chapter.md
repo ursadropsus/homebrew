@@ -589,3 +589,10 @@ The bar is one long Grundwerk plate with raised letters; the window shows as muc
 openings with a steel rim: down under a finger, halfway while they're on, with a small lamp. KEY, TEMPO, SWING and the scene's sound are modelled knobs.
 The list shows every module as a steel front with a small picture of the real thing (rendered from its body, knobs included). Category names are
 embossed label tape; what's still locked is a blank front, screwed shut. The bar now fits windows down to 1280 px wide.
+
+## 23. The last of the tactile pass (built 2026-12-19)
+- **Vantis keys** (VIDEO, MULTI-FX, FREEZE's GRAB AGAIN, PITCH SHIFTER) are caps of dark glass that sink in and stay halfway in while they're on.
+  VIDEO's cue pads stand out of their frames and go down too, also when they're played with the keys 1 to 8.
+- **Switch sounds**: a knock for keys, a deeper one for footswitches and the module list, two quick touches for levers, a plug going in and out, a faint tick
+  for every position of a stepped knob. Cue pads, drum names and the keys of POLY SYNTH and SAMPLER stay silent: they play something themselves.
+  SWITCH SOUNDS next to the scene turns them off.
