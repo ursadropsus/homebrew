@@ -1,0 +1,22 @@
+{
+  "about": "CROSSFADER, a cast iron slab with one long slider. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [574, 214],
+  "depth": 54,
+  "corner": 7,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "knobs": [{"id": "a", "label": "level a", "x": 88, "y": 50, "kind": "small", "color": "steel"}, {"id": "blend", "label": "blend", "x": 178, "y": 50, "kind": "small", "color": "dark"}, {"id": "swap", "label": "swap", "x": 346, "y": 50, "kind": "small", "color": "dark"}, {"id": "glide", "label": "glide", "x": 430, "y": 50, "kind": "small", "color": "dark"}, {"id": "b", "label": "level b", "x": 486, "y": 50, "kind": "small", "color": "steel"}, {"id": "fade", "label": "a / b", "x": 287, "y": 126, "kind": "fader", "color": "steel"}],
+  "kinds": {"small": {"r": 18, "h": 20, "style": "knurled"}, "fader": {"r": 17, "h": 22, "style": "fader", "travel": 300, "long": 30, "across": true}},
+  "finish": {"steel": [0.3, 1, 0], "dark": [0.36, 0, 0.3]},
+  "keys": [{"side": "A", "x": 38, "y": 106, "w": 50, "h": 42}, {"side": "B", "x": 486, "y": 106, "w": 50, "h": 42}],
+  "keylift": 9,
+  "jacks": [{"id": "in", "x": 30, "y": 50, "label": [30, 74]}, {"id": "out", "x": 256, "y": 44, "label": [256, 68]}, {"id": "b", "x": 544, "y": 50, "label": [544, 74]}],
+  "bolts": [[17, 17], [557, 17], [17, 197], [557, 197]],
+  "plug": 33,
+  "maker": "grundwerk",
+  "badge": {"text": "CROSSFADER", "at": [36, 198], "cap": 20, "z": 4.5},
+  "inks": {"deep": "#2d3e4f"},
+  "print": [{"ink": "deep", "rects": [[-60, 168, 700, 120]]}, {"ink": "accent", "rects": [[-60, 166, 700, 2]]}, {"ink": "ink", "text": "GRUNDWERK", "cut": "label", "at": [404, 188], "cap": 7}, {"ink": "ink", "rects": [[136, 96, 2, 9], [166.5, 99, 1, 6], [196.5, 99, 1, 6], [226.5, 99, 1, 6], [256.5, 99, 1, 6], [286, 96, 2, 9], [316.5, 99, 1, 6], [346.5, 99, 1, 6], [376.5, 99, 1, 6], [406.5, 99, 1, 6], [436, 96, 2, 9]]}],
+  "colors": {"paint": "#46607a", "steel": "#b9bbba", "dark": "#1c1c1e", "metal": "#c9ccd2", "key": "#26282b"}
+}

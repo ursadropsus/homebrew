@@ -260,7 +260,11 @@ def knob(kind, color):
     cap = loft(f'cap_{kind}', edge(lambda i: circle(r * 0.6 - i, 96), h - 1, h + 1, 0.8, 3), M['satin'])
     mark = box(f'mark_{kind}_{color}', -r * 0.055, r * 0.055, r * 0.3, r * 0.9, h - 1, h + 1.5, M['markdark' if color == 'white' else 'mark'])
     return skirt, grip, cap, mark
-for kind, color in {(k['kind'], k['color']) for k in L['knobs']}: part(f'knob_{kind}_{color}', *knob(kind, color))
+for kind, color in {(k['kind'], k['color']) for k in L['knobs']}:
+    shapes = knob(kind, color)
+    if L['kinds'][kind].get('across'):  # a slider that lies on its side
+        for me in shapes: me.transform(Matrix.Rotation(math.pi / 2, 4, 'Z'))
+    part(f'knob_{kind}_{color}', *shapes)
 part('jack', loft('jacknut', edge(lambda i: hexagon(15 - i), 0, 5, 1.2, 3), M['satin'], 30), loft('jackring', edge(lambda i: circle(9.5 - i, 48), 4, 9, 1.4, 4), M['metal']), loft('jackhole', [(circle(6, 48), 8.9), (circle(5.9, 48), 9.3)], M['black']))
 part('screw', loft('screwhead', edge(lambda i: circle(6 - i, 40), 0, 2.2, 1.6, 4), M['satin']), box('screwslot', -4.6, 4.6, -0.8, 0.8, 1.8, 2.4, M['black']))
 if 'lamp' in L:

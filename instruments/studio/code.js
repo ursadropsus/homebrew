@@ -3,7 +3,7 @@
 // So a param's default may never change: codes (like older racks) leave it out.
 // Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
-import { TYPES, isSource, isEffect } from './studio.js';
+import { TYPES, isSource, isEffect, hasTwo } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
 
 const VERSION = 1, LONGEST = 200_000, BIGGEST = 2_000_000;
@@ -80,12 +80,12 @@ function rebuild(s, studio) {
   if (!devices.length && s.d.length) throw new Error('this code is damaged');
   const base = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.default])), row = Object.fromEntries(Channel.params().map(q => [q.id, q.default ?? q.min ?? 0]));
   const channels = []; for (const c of list(s.c)) if (Array.isArray(c) && ROW.test(c[0]) && !channels.some(x => x.id === c[0])) channels.push({ id: c[0], params: { ...row, ...numbers(c[1]) } });
-  const bus = new Set(), onBus = x => list(x).filter(id => isEffect(known.get(id) ?? 'lfo') && !bus.has(id) && bus.add(id)), spaceFx = onBus(s.s), masterFx = onBus(s.m);
+  const bus = new Set(), onBus = x => list(x).filter(id => isEffect(known.get(id) ?? 'lfo') && !hasTwo(known.get(id)) && !bus.has(id) && bus.add(id)), spaceFx = onBus(s.s), masterFx = onBus(s.m);
   // cables: from a sound or effect to an effect or row, never round in a circle
   const wires = [], leads = (a, b) => a === b || wires.some(w => w[0] === a && leads(w[1], b)), sounds = t => t && (isSource(t) || isEffect(t));
   for (const w of list(s.w, 1000)) {
-    const [a, b] = list(w), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
-    if (sounds(known.get(a)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push([a, b]);
+    const [a, b, port] = list(w), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
+    if (sounds(known.get(a)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push(port === 'b' && hasTwo(known.get(b)) ? [a, b, port] : [a, b]);
   }
   const [key, tempo, swing] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
   return { devices, channels, wires, spaceFx, masterFx, master: { ...base(studio.master.p), ...numbers(s.o) },

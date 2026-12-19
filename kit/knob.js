@@ -7,6 +7,7 @@
 //   mouse wheel       2% per notch, Shift = 0.2%; stepped knobs move one step
 //   arrow keys        same as wheel; PageUp/Down x5; Home/End = min/max
 // slide="78" cap="22": a slider instead. The cap (22 px long) travels 78 px up and down, exactly with the mouse.
+// across (with slide): it lies on its side, the cap travels from left to right.
 // The cursor hides while dragging so the eye stays on the knob and its readout.
 
 import { getParam } from './params.js';
@@ -38,12 +39,12 @@ function ticks(p) {
 class Knob extends HTMLElement {
   connectedCallback() {
     if (this.p) return;
-    this.slide = +this.getAttribute('slide') || 0; this.long = +this.getAttribute('cap') || 0;
+    this.slide = +this.getAttribute('slide') || 0; this.long = +this.getAttribute('cap') || 0; this.across = this.hasAttribute('across');
     const p = (this.p = getParam(this.getAttribute('param')));
     if (!p) { this.textContent = `?${this.getAttribute('param')}`; return; }
     this.innerHTML = `
       <div class="knob" tabindex="0" role="slider" aria-label="${p.label}">
-        <svg class="ring" viewBox="0 0 ${this.slide ? `30 ${this.slide + this.long}` : '100 100'}" aria-hidden="true">
+        <svg class="ring" viewBox="0 0 ${this.across ? `${this.slide + this.long} 30` : this.slide ? `30 ${this.slide + this.long}` : '100 100'}" aria-hidden="true">
           ${this.slide ? '<path class="track"/>' : `${ticks(p)}<path class="track" d="${arc(A0, A0 + SWEEP, R_ARC)}"/>`}<path class="glow"/><path class="fill"/><path class="span"/><circle class="moving" r="5"/>
         </svg>
         <div class="cap"><div class="rot"><span class="ind"></span></div></div>
@@ -64,10 +65,12 @@ class Knob extends HTMLElement {
   }
 
   // a slider: how far down the middle of the cap is at n (0..1)
+  along(n) { return this.long / 2 + this.slide * n; }
   down(n) { return this.long / 2 + this.slide * (1 - n); }
   render() {
     const p = this.p, a = A0 + SWEEP * p.norm;
-    if (this.slide) this.el.style.setProperty('--y', `${this.slide * (1 - p.norm)}px`);
+    if (this.across) this.el.style.setProperty('--x', `${this.slide * p.norm}px`);
+    else if (this.slide) this.el.style.setProperty('--y', `${this.slide * (1 - p.norm)}px`);
     else {
       this.rot.style.transform = `rotate(${a}deg)`;
       const d = p.bipolar ? arc(0, a, R_ARC) : arc(A0, a, R_ARC);
@@ -84,8 +87,8 @@ class Knob extends HTMLElement {
     const p = this.p, n = p.norm, at = k => Math.min(1, Math.max(0, k));
     if (!!p.span !== !!this.cabled) { this.cabled = !!p.span; this.classList.toggle('cabled', this.cabled); reach = true; }
     if (!p.span) return;
-    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', this.slide ? `M27 ${f2(this.down(at(n - p.down)))}V${f2(this.down(at(n + p.up)))}` : arc(A0 + SWEEP * at(n - p.down), A0 + SWEEP * at(n + p.up), R_ARC)); }
-    const [x, y] = this.slide ? [27, this.down(at(n + p.offset))] : pt(A0 + SWEEP * at(n + p.offset), R_ARC);
+    if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', this.across ? `M${f2(this.along(at(n - p.down)))} 27H${f2(this.along(at(n + p.up)))}` : this.slide ? `M27 ${f2(this.down(at(n - p.down)))}V${f2(this.down(at(n + p.up)))}` : arc(A0 + SWEEP * at(n - p.down), A0 + SWEEP * at(n + p.up), R_ARC)); }
+    const [x, y] = this.across ? [this.along(at(n + p.offset)), 27] : this.slide ? [27, this.down(at(n + p.offset))] : pt(A0 + SWEEP * at(n + p.offset), R_ARC);
     this.moving.setAttribute('cx', f2(x)); this.moving.setAttribute('cy', f2(y));
   }
 
@@ -106,15 +109,15 @@ class Knob extends HTMLElement {
       if (e.ctrlKey || e.metaKey) return p.reset();
       el.setPointerCapture(e.pointerId);
       // keep a continuous position so stepped knobs need real travel between detents
-      drag = { y: e.clientY, n: p.norm, moved: false };
+      drag = { y: e.clientY, x: e.clientX, n: p.norm, moved: false };
       this.classList.add('active');
       this.dispatchEvent(new CustomEvent('hb-touch', { bubbles: true, detail: p }));
     });
     el.addEventListener('pointermove', e => {
       if (!drag) return;
-      const dy = e.clientY - drag.y;
+      const dy = this.across ? drag.x - e.clientX : e.clientY - drag.y;
       if (!dy) return;
-      drag.y = e.clientY;
+      drag.y = e.clientY; drag.x = e.clientX;
       if (!drag.moved) { drag.moved = true; document.documentElement.classList.add('hb-dragging'); }
       drag.n = Math.min(1, Math.max(0, drag.n - dy / (e.shiftKey ? travel * FINE : travel)));
       // params with a detent (pitches) settle on it while dragging; Shift drags freely

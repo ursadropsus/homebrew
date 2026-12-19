@@ -1,0 +1,21 @@
+{
+  "about": "BEAT REPEAT, a signal box with a big key. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [544, 244],
+  "depth": 46,
+  "corner": 24,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "screen": {"x": 24, "y": 26, "w": 136, "h": 136},
+  "knobs": [{"id": "size", "label": "slice", "x": 236, "y": 66, "kind": "big", "color": "white"}, {"id": "every", "label": "when", "x": 308, "y": 74, "kind": "small", "color": "dark"}, {"id": "length", "label": "how long", "x": 366, "y": 74, "kind": "small", "color": "dark"}, {"id": "chance", "label": "chance", "x": 424, "y": 74, "kind": "small", "color": "dark"}, {"id": "style", "label": "style", "x": 236, "y": 154, "kind": "small", "color": "white"}, {"id": "pitch", "label": "pitch", "x": 308, "y": 154, "kind": "small", "color": "white"}, {"id": "fade", "label": "fade", "x": 366, "y": 154, "kind": "small", "color": "white"}, {"id": "dry", "label": "original", "x": 424, "y": 154, "kind": "small", "color": "dark"}],
+  "kinds": {"big": {"r": 28, "h": 22}, "small": {"r": 18, "h": 17}},
+  "jacks": [{"id": "in", "x": 30, "y": 214, "label": [30, 188]}, {"id": "out", "x": 514, "y": 30, "label": [484, 30]}],
+  "screws": [[14, 14], [198, 14], [530, 230], [440, 14]],
+  "plug": 33,
+  "lamp": {"x": 488, "y": 74},
+  "switch": {"id": "hold", "x": 488, "y": 136, "r": 34, "up": 17, "down": 9},
+  "maker": "sundvakt",
+  "inks": {"deep": "#9a6a1c", "accent": "#1d3f4a", "ink": "#2a1d10"},
+  "print": [{"ink": "deep", "rects": [[-60, -60, 252, 400], [200, -60, 84, 400], [292, -60, 50, 400], [350, -60, 30, 400], [388, -60, 18, 400], [414, -60, 11, 400], [432, -60, 6, 400], [444, -60, 3, 400]]}, {"ink": "accent", "rects": [[195, -60, 2.5, 262]]}, {"ink": "ink", "text": "BEAT REPEAT", "cut": "display", "at": [66, 228], "cap": 21}, {"ink": "ink", "disc": [307.3224, 218, 6], "cuts": [[-0.15, 0.05], [-0.5, -0.2], [-0.85, -0.6]]}, {"ink": "ink", "text": "SUNDVAKT", "cut": "label", "at": [318.3224, 221.5], "cap": 7}, {"ink": "ink", "text": "REPEAT", "cut": "label", "at": [469.5256, 190], "cap": 8}],
+  "colors": {"paint": "#c08a2b", "dark": "#26252c", "white": "#ece7da", "metal": "#c9ccd2", "lamp": "#ffb13d"}
+}

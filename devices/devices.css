@@ -99,4 +99,6 @@ hb-knob.cabled .moving { opacity: 1; }
 [data-theme="poly"]    { --plate: #e6cfe6; --glow: #c48cff; --led-back: #15101f; --led-gap: #08050d; --tex: var(--tex-gloss), var(--tex-powder); }
 [data-theme="pitch"]   { --plate: #f3c3a6; --glow: #ff8a3d; --led-back: #130f20; --led-gap: #07050d; --tex: var(--tex-powder); }
 [data-theme="follow"]  { --plate: #cfd8cf; --glow: #3fd28b; --oled-acc: #6fe3ff; --led-back: #06141a; --led-gap: #03090c; --tex: var(--tex-brushed); }
+[data-theme="repeat"]  { --plate: #c08a2b; --glow: #ffb13d; --oled-acc: #ffb13d; --led-back: #08201f; --led-gap: #031010; --tex: var(--tex-brushed); }
+[data-theme="cross"]   { --plate: #3f5468; --glow: #9fc4ff; --tex: var(--tex-brushed); }
 [data-theme="freeze"]  { --plate: #d3e9f2; --glow: #7fdcff; --led-back: #061320; --led-gap: #030a12; --tex: var(--tex-gloss), var(--tex-brushed); }

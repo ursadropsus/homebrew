@@ -167,6 +167,8 @@ hb-knob[slide] .ring { inset: 0; width: 100%; height: 100%; }
 hb-knob[slide] .cap { inset: 0 0 auto; height: var(--long); border-radius: 4px; transform: translateY(var(--y)); transition: none; }
 hb-knob[slide].active .cap { transform: translateY(var(--y)); }
 hb-knob[slide] .ind { left: 12%; right: 12%; top: calc(50% - 1px); width: auto; height: 2px; transform: none; }
+hb-knob[across] .cap { inset: 0 auto 0 0; width: var(--long); height: auto; transform: translateX(var(--x)); } hb-knob[across].active .cap { transform: translateX(var(--x)); }
+hb-knob[across] .ind { left: calc(50% - 1px); right: auto; top: 12%; width: 2px; height: 76%; }
 hb-knob[slide] .knob:focus-visible::after { border-radius: 6px; }
 
 /* ---------- push key with LED (TE-style) ---------- */

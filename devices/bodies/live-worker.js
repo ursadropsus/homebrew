@@ -115,7 +115,7 @@ async function build(L, shapes, box) {
     setEnv() { setEnv(); shadowOf = null; },
     draw(canvas, state) {
       for (const [id, g] of Object.entries(knobs)) if (!slides.some(k => k.id === id)) g.rotation.z = -(L.sweep[0] + L.sweep[1] * (state.knobs[id] ?? 0)) * Math.PI / 180;
-      for (const k of slides) knobs[k.id].position.y = -k.y + L.kinds[k.kind].travel * ((state.knobs[k.id] ?? 0) - 0.5);
+      for (const k of slides) { const { travel, across } = L.kinds[k.kind], off = travel * ((state.knobs[k.id] ?? 0) - 0.5); if (across) knobs[k.id].position.x = k.x + off; else knobs[k.id].position.y = -k.y + off; }
       if (button) button.position.z = state.down ? L.switch.down : L.switch.up;
       for (const [id, g] of Object.entries(plugs)) g.visible = !!state.plugs[id];
       for (const [id, g] of Object.entries(levers)) g.rotation.x = (state.toggles?.[id] ? -1 : 1) * 0.6;      // on is up

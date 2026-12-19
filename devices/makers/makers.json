@@ -5,7 +5,7 @@
     "line": "coastal signal works",
     "idea": "Old sonar and foghorn makers. Enamelled steel, rubbed bare by salt and boots. Everything repeats and fades.",
     "colors": {"body": "#23696d", "deep": "#1b5357", "ink": "#efe6cf", "accent": "#ff6a1a"},
-    "devices": ["delay", "nebula", "blip"],
+    "devices": ["delay", "nebula", "blip", "repeat"],
     "label": {"w": 0.66, "weight": 0.17, "thin": 0.15, "corner": 0.16, "space": 0.17},
     "display": {"w": 0.96, "weight": 0.3, "thin": 0.26, "corner": 0.2, "space": 0.1, "cuts": [[0.44, 0.475], [0.3, 0.35], [0.17, 0.24], [0.05, 0.13]]}
   },
@@ -14,7 +14,7 @@
     "line": "heavy circuits",
     "idea": "Thick plate, big bolts, no screens, nothing to hack. Letters like cast iron: square, with barely a hole in them.",
     "colors": {"body": "#4a4d4b", "deep": "#333634", "ink": "#d9d5c8", "accent": "#d8a41d"},
-    "devices": ["drive", "comp", "eq"],
+    "devices": ["drive", "comp", "eq", "cross"],
     "label": {"w": 0.64, "weight": 0.2, "thin": 0.17, "corner": 0.12, "space": 0.15},
     "display": {"w": 0.94, "weight": 0.36, "thin": 0.25, "corner": 0.17, "space": 0.07, "swap": {"R": [[[0, 0], [0, 1], [1, 1, 1], [1, 0.45, 1], [0, 0.45]], [[1, 0.4], [1, 0]]]}}
   },

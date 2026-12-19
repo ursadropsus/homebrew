@@ -565,3 +565,12 @@ playing, the taps teach it its beat (corrected by the hits in its sound) and it 
 Checked with a made-up clip of 93.4 bpm and taps up to 60 ms late: found 93.4, drums within 3 ms of the clip. The test
 video: tapped at 131.5 and 128.7 bpm, both times it found 130; tapped at half speed it found 65.
 The pattern is always 16 steps: tapping sets how long they last, not how many there are.
+
+## 20. BEAT REPEAT and CROSSFADER (built 2026-12-19)
+- **BEAT REPEAT** (Sundvakt, "everything repeats and fades"): catches a slice on the beat and repeats it, by itself at the end of every
+  few beats or bars, or by hand with the big key (held, or a short click to keep it on). The porthole is one bar, like a clock.
+- **CROSSFADER** (Grundwerk): the first module with two inputs. The left half of the panel takes a cable for A, the right half for B.
+  SWEEP crosses over by pitch instead of loudness; SWAP jumps to the mirrored position in time with the beat. A splitter wasn't
+  needed: Shift-dragging an OUT already sends a sound to several places.
+
+Checked offline, sample by sample: repeats land within a sample of the grid, also when the slice size changes halfway, and cuts make no clicks.

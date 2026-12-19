@@ -32,13 +32,15 @@ import { Poly } from '../../devices/poly.js';
 import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
 import { Sampler } from '../../devices/sampler.js';
+import { BeatRepeat } from '../../devices/repeat.js';
+import { Crossfader } from '../../devices/crossfader.js';
 import { Video } from '../../devices/video.js';
 import { sampleStore } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly'];
@@ -48,6 +50,8 @@ export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 export const isEffect = type => TYPES[type].family === 'effect';
+// a CROSSFADER has two inputs. A cable into the second one says so: [from, to, 'b']
+export const hasTwo = type => type === 'cross';
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
 const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
 const DEFAULT_OPTS = {
@@ -67,7 +71,7 @@ export class Studio extends EventTarget {
     this.running = false;
     this.inst = new Map();      // id → { id, type, prefix, n, opts, p, dev, x, y }
     this.channels = [];         // mixer rows: [{ id: 'ch1', p, dev }], by number
-    this.wires = [];            // audio cables: [from device id, to effect or row id]
+    this.wires = [];            // audio cables: [from device id, to effect or row id, and 'b' for a second input]
     this.spaceFx = [];          // ids on the space (send) bus
     this.masterFx = [];         // ids in the master insert
     this.counts = {};
@@ -279,7 +283,7 @@ export class Studio extends EventTarget {
     this.inst.set(id, inst);
     if (where?.bus) this.busFx(where.bus).push(id);
     else if (where?.after && this.inst.has(where.after)) {
-      this.wires = [...this.wires.map(([a, b]) => [a === where.after ? id : a, b]), [where.after, id]];
+      this.wires = [...this.wires.map(([a, ...b]) => [a === where.after ? id : a, ...b]), [where.after, id]];
     }
     if (this.ac) this.build(inst);
     this.changed();
@@ -300,9 +304,9 @@ export class Studio extends EventTarget {
     let copy;
     this.batch(() => {
       copy = this.add(type, { opts: plain(opts), params: vals(p) });
-      if (this.isAudio(id) && !this.busOf(id)) for (const to of this.outsOf(id)) {
+      if (this.isAudio(id) && !this.busOf(id)) for (const [, to, ...port] of this.wires.filter(w => w[0] === id)) {
         const row = this.channels.find(c => c.id === to);
-        this.wires.push([copy.id, row ? this.addChannel(null, vals(row.p)).id : to]);
+        this.wires.push([copy.id, row ? this.addChannel(null, vals(row.p)).id : to, ...port]);
       }
     });
     return copy;
@@ -320,8 +324,8 @@ export class Studio extends EventTarget {
   }
   // out of the signal path: whatever fed it now feeds what it fed
   detach(id) {
-    const ins = this.insOf(id), outs = this.outsOf(id);
-    this.wires = [...this.wires.filter(w => !w.includes(id)), ...ins.flatMap(a => outs.map(b => [a, b]))];
+    const ins = this.insOf(id), outs = this.wires.filter(w => w[0] === id).map(w => w.slice(1));
+    this.wires = [...this.wires.filter(w => !w.includes(id)), ...ins.flatMap(a => outs.map(b => [a, ...b]))];
     for (const bus of ['space', 'master']) { const l = this.busFx(bus), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); }
   }
   // unplug first (cables fade out), then free the nodes and the params
@@ -368,15 +372,16 @@ export class Studio extends EventTarget {
     if (from === to || this.upstream(from).includes(to)) return 'that would make a loop';
     return '';
   }
-  // plug one device into another. add: keep its other cables; only: replace just the cable to there
-  plug(from, to, { add = false, only = null } = {}) {
+  // plug one device into another. add: keep its other cables; only: replace just the cable to there; port: 'b' = the second input
+  plug(from, to, { add = false, only = null, port = null } = {}) {
     if (this.whyNot(from, to)) return false;
+    const second = port === 'b' && hasTwo(this.inst.get(to)?.type) ? ['b'] : [];
     this.offBus(from);
     const was = this.outsOf(from), row = was.length === 1 && this.channels.find(c => c.id === was[0]);
     // an effect nothing was plugged into takes over the sound's mixer row, with its settings
     if (!add && row && this.insOf(row.id).length === 1 && this.inst.has(to) && !this.insOf(to).length)
-      this.wires = this.wires.map(([a, b]) => [a, a === to && this.insOf(b).length === 1 && !this.inst.has(b) ? row.id : b]);
-    this.wires = [...this.wires.filter(([a, b]) => !(a === from && (b === to || (only ? b === only : !add)))), [from, to]];
+      this.wires = this.wires.map(([a, b, ...p]) => [a, a === to && this.insOf(b).length === 1 && !this.inst.has(b) ? row.id : b, ...p]);
+    this.wires = [...this.wires.filter(([a, b]) => !(a === from && (b === to || (only ? b === only : !add)))), [from, to, ...second]];
     this.changed();
     return true;
   }
@@ -391,6 +396,7 @@ export class Studio extends EventTarget {
   }
   // put an effect on the reverb bus or the master
   toBus(id, bus) {
+    if (hasTwo(this.inst.get(id).type)) return;
     this.detach(id);
     this.busFx(bus).push(id);
     this.wetOnly(id, bus === 'space');
@@ -426,7 +432,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
@@ -467,7 +473,7 @@ export class Studio extends EventTarget {
     };
     const M = this.master.dev, S = this.space.dev;
     for (const ch of this.channels) if (ch.dev) out.push([ch.dev, 'out', M, 'in'], [ch.dev, 'send', S, 'in']);
-    for (const [a, b] of this.wires) { const to = D(b) ?? this.channels.find(c => c.id === b)?.dev; if (D(a) && to) out.push([D(a), 'out', to, 'in']); }
+    for (const [a, b, port] of this.wires) { const to = D(b) ?? this.channels.find(c => c.id === b)?.dev; if (D(a) && to) out.push([D(a), 'out', to, port ?? 'in']); }
     chain([S, 'out'], this.spaceFx, M, 'space');
     if (this.masterFx.some(D)) chain([M, 'send'], this.masterFx, M, 'return');
     return out;

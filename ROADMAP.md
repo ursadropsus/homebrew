@@ -25,7 +25,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] VIDEO: cues A to H are flags on the waveform you can drag, and the loop runs from one cue to another (2026-12-19)
 - [x] TEXTURE you can cable into: SPEED like tape, PLAYS on drums, beats, notes or a plugged sound, RISE and FALL, CHOP; SEQUENCER and the keyboard play it (2026-12-19)
 - [x] SAVE CODE: the whole rack as one line of text to copy, paste and send (2026-12-19)
-- [ ] More effects: BEAT REPEAT, SPLITTER / CROSSFADER, then VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
+- [x] BEAT REPEAT (stutters by hand or as a fill) and CROSSFADER (two inputs, sweep, swaps on the beat) (2026-12-19)
+- [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
 - [ ] Tactile pass: the mixer as a real desk (faders, buttons, needle meters), then the top bar and module list, keys that travel on VIDEO and MULTI-FX, small switch sounds (can be turned off)
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 

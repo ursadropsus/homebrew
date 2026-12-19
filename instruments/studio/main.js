@@ -1,7 +1,7 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
 import { mountKit, bindToggle, fmt, getParam, createHistory, spriteCanvas, pixelText } from '../../kit/kit.js';
-import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth } from './studio.js';
+import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
@@ -216,7 +216,8 @@ function addDevice(type) {
     // behind the selected device, else behind the newest sound
     const sel = selected?.kind === 'dev' && studio.isAudio(selected.id) ? selected.id : null;
     const last = [...studio.inst.values()].findLast(i => isSource(i.type))?.id;
-    if (selected?.kind === 'bus') where = { bus: selected.id };
+    if (hasTwo(type) && (selected?.kind === 'bus' || (sel && studio.busOf(sel)))) where = null;        // it's for two sounds, not for a bus
+    else if (selected?.kind === 'bus') where = { bus: selected.id };
     else if (sel && studio.busOf(sel)) where = { bus: studio.busOf(sel) };
     else if (sel) where = { after: isSource(studio.inst.get(sel).type) ? studio.endOf(sel) : sel };
     else if (type === 'nebula') where = { bus: 'space' };
@@ -233,7 +234,7 @@ function addDevice(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer row ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer row ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);

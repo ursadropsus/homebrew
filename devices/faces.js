@@ -30,6 +30,8 @@ import seqBody from './bodies/seq.js';
 import airBody from './bodies/air.js';
 import pitchBody from './bodies/pitch.js';
 import freezeBody from './bodies/freeze.js';
+import repeatBody from './bodies/repeat.js';
+import crossBody from './bodies/cross.js';
 import zapBody from './bodies/zap.js';
 
 export const FACES = {
@@ -173,6 +175,20 @@ export const FACES = {
     ...freezeBody,
   },
 
+  repeat: {
+    family: 'effect', label: 'beat repeat', model: 'BEAT REPEAT', icon: 'again', jp: 'リピート', deco: 'dots',
+    theme: () => 'repeat',
+    blurb: 'catches a piece of the beat and stutters it',
+    ...repeatBody,
+  },
+
+  cross: {
+    family: 'effect', label: 'crossfader', model: 'CROSSFADER', icon: 'cross', jp: 'クロスフェーダー', deco: 'grille',
+    theme: () => 'cross',
+    blurb: 'two sounds in: fade from one to the other',
+    ...crossBody,
+  },
+
   follow: {
     family: 'mover', label: 'volume follower', model: 'VOLUME FOLLOWER', icon: 'ear', jp: 'フォロワー', deco: 'grille',
     theme: () => 'follow',
@@ -197,7 +213,7 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
@@ -206,6 +222,6 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
 export const GROUPS = [
   ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'drums', 'sampler', 'video']],
   ['play and move by itself', ['seq', 'arp', 'lfo', 'env', 'follow']],
-  ['effects', ['nebula', 'delay', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
-  ['mixing tools', ['eq', 'comp']],
+  ['effects', ['nebula', 'delay', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
+  ['mixing tools', ['cross', 'eq', 'comp']],
 ];

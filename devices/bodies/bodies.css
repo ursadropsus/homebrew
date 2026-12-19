@@ -15,12 +15,14 @@
 .case > .dev.modelled { display: block; color: var(--ink); transform: none; }
 .dev.sundvakt { border-radius: 28px; --led-back: #08201f; --led-gap: #031010; --ink: #efe6cf; --muted: #a9cfcc; --letters: "sundvakt label", var(--sans); }
 /* brass instead of the usual screen border; DRONE's strip is part of the same window */
-.hw .rack .dev.sundvakt:is([data-type="blip"], [data-type="nebula"]) hb-screen,
+.hw .rack .dev.sundvakt:is([data-type="blip"], [data-type="nebula"], [data-type="repeat"]) hb-screen,
 .hw .rack .dev:is(.rattle, .lumen, .depot, .vantis) hb-screen { box-shadow: none; }
 .sundvakt hb-screen.ladder { border-radius: 2px; } .sundvakt hb-screen.ladder::after { display: none; }
+.dev.sundvakt[data-type="repeat"] { --ink: #2a1d10; --muted: #4a3518; }
+.dev.sundvakt[data-type="repeat"] hb-knob .tick { stroke: #2a1d10; } .dev.sundvakt[data-type="repeat"] hb-knob .val { color: #fff3e0; background: #2a1d10; border-radius: 3px; padding: 1px 4px; }
 /* REVERB's porthole is round; its light stays inside */
 .dev.sundvakt hb-screen.sonar { border-radius: 50%; --led-back: #061a1c; --led-gap: #020a0c; } .sundvakt hb-screen.sonar::after { border-radius: 50%; }
-.dev.sundvakt:is([data-type="blip"], [data-type="nebula"]) .number { color: var(--ink); opacity: .8; }
+.dev.sundvakt:is([data-type="blip"], [data-type="nebula"], [data-type="repeat"]) .number { color: var(--ink); opacity: .8; }
 .dev.grundwerk { border-radius: 10px; --ink: #d9d5c8; --muted: #a5a399; --letters: "grundwerk label", var(--sans); }
 .dev.vantis { border-radius: 8px; --ink: #cfe8ff; --muted: #7f93a8; --letters: "vantis label", var(--sans); }
 .dev.institut { border-radius: 9px; --ink: #23302f; --muted: #5d6b69; --letters: "institut label", var(--sans); }
@@ -70,6 +72,12 @@
 
 .grundwerk .bulb { width: 40px; height: 40px; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-1px, 1px); background: radial-gradient(circle, #fff3c4 0 5%, #ffb52e 13%, rgba(255, 140, 20, .45) 18%, transparent 68%); }
 .dev.modelled[data-draw="flat"] hb-knob[slide] :is(.knob, .rot)::before { display: none; }
+.grundwerk[data-type="cross"] .number { margin: 13px 0 0; }
+.hw .rack .dev.grundwerk hb-knob[across] .lbl { margin-top: 3px; } .dev.modelled hb-knob[across] .ring { inset: 0; width: 100%; height: 100%; } .dev.modelled hb-knob[across] .track { display: none; }
+/* CROSSFADER's two keys: the iron letter is in the picture, here is only the light around it */
+.grundwerk .endkey { border: 0; padding: 0; border-radius: 5px; background: none; cursor: pointer; transform: translate(var(--up)); }
+.grundwerk .endkey::before { content: ""; position: absolute; inset: 1px; border-radius: 4px; pointer-events: none; opacity: var(--lit, 0); background: radial-gradient(circle, rgba(255, 190, 70, .75), rgba(255, 130, 20, .35) 60%, rgba(255, 120, 10, .15)); box-shadow: 0 0 14px 2px rgba(255, 150, 40, .6); mix-blend-mode: screen; }
+.grundwerk .endkey:hover { background: rgba(255, 255, 255, .1); } .grundwerk .endkey:active { background: rgba(0, 0, 0, .35); } .grundwerk .endkey:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 2px; }
 .grundwerk[data-type="comp"] .number { margin: -2px 0 0 -4px; padding: 2px 5px; background: #e6d596; color: #2b2924; transform: rotate(-1.2deg); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }      /* a strip of old label tape */
 
 /* Vantis: hairlines on black glass; buttons are printed frames that light up */

@@ -25,7 +25,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX.
-  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
@@ -68,6 +68,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   and `Voices` (voices.js: several notes at once, chords, hold).
   Audio routing: `studio.wires` = [from device, to effect or row]. Change it with `plug/unplug/toBus/remove`; `changed()`
   then runs `tidy()` (a row for every loose end, no empty rows) and rewires only what differs. Bus effects are plain lists.
+  A CROSSFADER has two inputs (`hasTwo`): a wire into the second is `[from, to, 'b']`. Code that rebuilds wires must carry that third part along.
   Docs without `wires` are the older format (`modern()` converts them).
   Undo (`kit/history.js`) covers the whole rack doc; `studio.apply(doc)` changes only what differs. Fire `change` or
   `links` after structural edits so they're recorded. Several `changed()` in one action: wrap in `batch()`.
@@ -90,7 +91,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `depot.py` (army steel, rubber keys, `rod`), `vantis.py` (black glass; VIDEO is older and has its own).
   Keys you play (POLY SYNTH, SAMPLER) = `devices/pads.js`: keys in the picture, names and light in HTML (`raised()` in `names.js` moves them to the key's top).
   `variants` in a layout = the same body in other paint: one picture each (`make.py -- blip --only body --variant 1`), picked by the module's number.
-  A slider is an `hb-knob` with `slide` (travel) and `cap` (length) in px; in a layout: a kind with `style: fader`, `travel`, `long`.
+  A slider is an `hb-knob` with `slide` (travel) and `cap` (length) in px; in a layout: a kind with `style: fader`, `travel`, `long`;
+  `across` lays it on its side. `switch.id` = the setting a footswitch turns (default `on`).
   `names.js` is for every maker: names around a stepped knob, the module's number, `place()` for a layout rectangle.
   Keys of a step grid are in the picture; `kit/grid.js` lies over them and only draws the light (`hb-grid` rules in `bodies.css`).
 - TEXTURE: `devices/sprout.js` (texture → gate → chop → out) over `devices/textures.js`. Textures are made live, not played back: SPEED and notes
@@ -109,6 +111,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   TAP (`devices/tap.js`, the button is on DRUMS): taps → tempo and where the "one" is. With a VIDEO playing the clip learns it
   (`tapped`) and the rack's clock moves to the clip (`studio.align`), never the other way round. `align` only counts steps up.
   The face shows the clip without a device (before the first start); clips are stored and cleaned up like samples (`opts.sample`).
+- BEAT REPEAT: `devices/repeat.js` + `kit/worklets/repeat.js`. The page only sends where a slice starts (on the grid, up to 4 s ago) and how long it goes on;
+  the worklet plays the first pass live and reports every repeat with its exact time (`dev.heard`, for the screen).
 - DRUMS: `devices/drums.js` (beats A to D, play order, hard / soft steps, GRAB), `devices/drumkit.js` (`SOUNDS` and `KITS`: both lists only grow
   at the END; a kit names one sound per drum, and a drum's own SOUND overrules it), `kit/hits.js` (finds hits in a piece of sound and says kick, snare or hi-hat).
   Beat A keeps the old ids (`kick`), the others add a letter (`kickB`), `…Feel` holds hard and soft. Defaults must keep older racks sounding the same;
