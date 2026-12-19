@@ -26,7 +26,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] TEXTURE you can cable into: SPEED like tape, PLAYS on drums, beats, notes or a plugged sound, RISE and FALL, CHOP; SEQUENCER and the keyboard play it (2026-12-19)
 - [x] SAVE CODE: the whole rack as one line of text to copy, paste and send (2026-12-19)
 - [x] BEAT REPEAT (stutters by hand or as a fill) and CROSSFADER (two inputs, sweep, swaps on the beat) (2026-12-19)
-- [x] DEMO: the studio plays an original three-minute track by itself, turning its own knobs; your rack comes back afterwards (2026-12-19)
+- [x] DEMO: the studio plays an original track by itself, turning its own knobs; your rack comes back afterwards (2026-12-19)
 - [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
 - [x] Mixer as a real desk: upright channels with a fader, a key for MUTE and a level meter, two needle meters on the master (2026-12-19)
 - [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)
