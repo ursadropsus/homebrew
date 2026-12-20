@@ -27,7 +27,7 @@ export function compute(name, sr) {
   return x;
 }
 
-const PRESS = 'button, .stomp, .lever', SILENT = '.jack, .pad, .cue, .thingstage, .board, hb-grid .name, :disabled';      // these play something themselves, or have a sound of their own
+const PRESS = 'button, .stomp, .lever', SILENT = '.jack, .pad, .cue, .thingstage, .board, .piece, hb-grid .name, :disabled';      // these play something themselves, or have a sound of their own
 export function createClicks({ key, button }) {
   let on = true, ac = null, out = null, rest = 0, last = 0, held = null;
   const made = new Map();

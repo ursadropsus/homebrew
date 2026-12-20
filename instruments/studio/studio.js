@@ -36,13 +36,14 @@ import { BeatRepeat } from '../../devices/repeat.js';
 import { Crossfader } from '../../devices/crossfader.js';
 import { Video } from '../../devices/video.js';
 import { Marbles } from '../../devices/marbles.js';
+import { Ripples } from '../../devices/ripples.js';
 import { StrikeBox } from '../../devices/strike.js';
 import { sampleStore } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike'];
@@ -174,6 +175,10 @@ export class Studio extends EventTarget {
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
+  // is this sound heard through that effect?
+  through(id, fx) { const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !row?.p.mute.value && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
+  // a MARBLES or PINBALL hit something at x, y (0..1) at time t, and this device sounds: RIPPLES start their ring there
+  landed(id, x, y, t) { if (id) for (const i of this.inst.values()) if (i.type === 'ripples' && i.dev && this.through(id, i.id)) i.dev.landed(x, y, t); }
   // a BEAT REPEAT plays its slice again (or stops): for the light. Only what can be heard counts
   repeated(dev, m) {
     const inst = [...this.inst.values()].find(i => i.dev === dev);
@@ -456,7 +461,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

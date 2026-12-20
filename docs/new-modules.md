@@ -17,7 +17,7 @@ Notes come from the keys, SEQUENCER or ARPEGGIATOR, and IN lets any sound strike
 
 **MARBLES is in the studio (2026-12-20):** by Pokko, a dark board with a lane per note. Drag pegs and bars, pull a bar's end to turn it, throw a piece off the board,
 take new ones from the tray, click an empty spot and a marble falls from there. Pieces sit freely, without a grid: the lanes already say which note a place plays.
-NEW BOARD makes a few dozen and keeps the liveliest. Notes now carry how loud they are. The user hasn't played it yet.
+NEW BOARD makes a few dozen and keeps the liveliest. Notes now carry how loud they are. Played and approved by the user.
 Not done: a marble's landing place also being where a STRIKE is hit.
 - Its picture costs about 0.1 ms per frame while it swings, 0.5 at most. 2.5 minutes of random knobs and notes on two of them, one striking the other: no NaN.
 - A new thing needs its levels measured (`trim`, `bowed`, `scraped`): hits land near -18 dB, bow and scrape near -17.
@@ -49,6 +49,16 @@ The rest of this section is a starting point, not decided; settle the open quest
 **Done means:** the checklist in `docs/next-chapter.md` section 4, no NaN after minutes of knobs turned at random, and the user has played it.
 
 **Ask first:** the name of the first one (plain: says what it does); which objects matter most; marbles free or on the beat by default.
+
+## Picked next: RIPPLES and PINBALL (2026-12-20)
+
+Both must work alone; together, a hit on the table starts a ring at the same spot in the water.
+
+- **RIPPLES is in the studio**, by Sundvakt: a tray of water, up to eight stones. Every sound that comes in drops a ring, every stone it reaches plays it.
+  Distance = time and loudness, left to right = where you hear it. Hits from MARBLES start their ring where they landed (FOLLOW HITS), everything else at the buoy.
+  Click the water for a drop. The user hasn't played it yet.
+- **PINBALL**: bumpers are sounds, flippers keep it going, it plays itself until you step in.
+- Runners-up: PENDULUMS (weights that drift apart and line up again) and SPRING (a spring reverb to pull and kick).
 
 ## What we have, and what's missing
 

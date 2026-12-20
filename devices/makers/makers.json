@@ -5,7 +5,7 @@
     "line": "coastal signal works",
     "idea": "Old sonar and foghorn makers. Enamelled steel, rubbed bare by salt and boots. Everything repeats and fades.",
     "colors": {"body": "#23696d", "deep": "#1b5357", "ink": "#efe6cf", "accent": "#ff6a1a"},
-    "devices": ["delay", "nebula", "blip", "repeat"],
+    "devices": ["delay", "nebula", "blip", "repeat", "ripples"],
     "label": {"w": 0.66, "weight": 0.17, "thin": 0.15, "corner": 0.16, "space": 0.17},
     "display": {"w": 0.96, "weight": 0.3, "thin": 0.26, "corner": 0.2, "space": 0.1, "cuts": [[0.44, 0.475], [0.3, 0.35], [0.17, 0.24], [0.05, 0.13]]}
   },

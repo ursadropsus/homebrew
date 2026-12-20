@@ -4,21 +4,20 @@
 import { makeBody } from './body.js';
 import { number, place } from './names.js';
 import { frames } from './grundwerk.js';
+import { clamp, cutout, fromTray, pieces } from './board.js';
 import { fmt } from '../../kit/params.js';
-import { BOARD, PIECES, KINDS, randomBoard } from '../marbles.js';
+import { BOARD, PIECES, randomBoard } from '../marbles.js';
 
 const PEG = 1, BAR = 2, TIPS = { drop: 'let a marble fall now', new: 'make up a random board (ctrl+z to undo)', clear: 'take every piece off the board (ctrl+z to undo)' };
 const SHEET = new URL('marbles/pieces.webp', import.meta.url).href, sheet = new Image();
 sheet.src = SHEET;
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export default await makeBody('marbles', [20, 20], {
   extra: (L, n) => {
     const up = `--up:${-L.view.side * 7}px,${L.view.top * 7}px`, t = L.tray;
-    const cut = (kind, i, w, h) => { const [x, y] = L.sheet[kind][i]; return `<i style="width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;background:url(${SHEET}) ${-(x - L.board.x - w / 2 - 1)}px ${-(y - L.board.y - h / 2 + 1)}px / ${L.board.w}px ${L.board.h}px"></i>`; };
+    const cut = (kind, i, w, h) => cutout(L, SHEET, L.board, L.sheet[kind][i], w, h);
     return `<button class="board" style="${place(L.board)}" aria-label="board: enter drops a marble, left and right pick a piece, shift and arrows move it, page up and down turn it, delete removes it" title="click: a marble falls from there · drag the pieces · pull the end of a bar to turn it · drag a piece off the board to remove it"><canvas></canvas></button>
-    <button class="piece" data-kind="${PEG}" aria-label="add a peg" title="drag a peg onto the board" style="${place({ x: t.x + 4, y: t.y + 3, w: 38, h: t.h - 6 })}">${cut('peg', 4, 32, 32)}</button>
-    <button class="piece" data-kind="${BAR}" aria-label="add a bar" title="drag a bar onto the board" style="${place({ x: t.x + 43, y: t.y + 3, w: 77, h: t.h - 6 })}">${cut('bar', 1, 74, 24)}</button>
+    ${fromTray(PEG, 'peg', { x: t.x + 4, y: t.y + 3, w: 38, h: t.h - 6 }, cut('peg', 4, 32, 32))}${fromTray(BAR, 'bar', { x: t.x + 43, y: t.y + 3, w: 77, h: t.h - 6 }, cut('bar', 1, 74, 24))}
     ${L.buttons.map(b => `<button class="pill" data-${b.id} title="${TIPS[b.id]}" style="${place(b)};${up}">${b.label}</button>`).join('')}
     <div class="plays" style="left:424px;top:516px;width:132px"></div>${number('MARBLES', n, 'left:272px;top:542px')}`;
   },
@@ -43,83 +42,19 @@ export default await makeBody('marbles', [20, 20], {
       relabel();
     };
     host.addEventListener('change', follow);
-    inst.unsubs.push(() => { host.removeEventListener('change', follow); offs.forEach(f => f()); }, host.onKey(relabel), p.range.on(relabel), p.start.on(look), p.on.on(look),
-      ...Array.from({ length: PIECES }, (_, i) => [...'kxyt'].map(k => of(k, i + 1).on(look))).flat());
+    inst.unsubs.push(() => { host.removeEventListener('change', follow); offs.forEach(f => f()); }, host.onKey(relabel), p.range.on(relabel), p.start.on(look), p.on.on(look));
     follow();
 
     // ---------- pieces ----------
-    const all = () => Array.from({ length: PIECES }, (_, i) => i + 1).filter(n => of('k', n).base);
-    const spot = n => [of('x', n).base * W, of('y', n).base * H], turn = n => of('t', n).base * Math.PI / 180;
-    const at = e => { const b = board.getBoundingClientRect(); return [(e.clientX - b.x) / b.width * W, (e.clientY - b.y) / b.height * H]; };
-    // the piece under a point, and whether it's held by its end. Nearest wins
-    function under(x, y) {
-      let best = null, far = 8;
-      for (const n of all()) {
-        const [px, py] = spot(n), dx = x - px, dy = y - py; let d, end = 0;
-        if (of('k', n).base === PEG) d = Math.hypot(dx, dy) - BOARD.peg;
-        else { const a = turn(n), u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); d = Math.hypot(Math.max(0, Math.abs(u) - BOARD.bar), v) - BOARD.thick; end = Math.abs(u) > BOARD.bar * 0.62 ? Math.sign(u) : 0; }
-        if (d < far) { far = d; best = { n, end }; }
-      }
-      return best;
-    }
-    const full = () => host.say('the board is full', `${PIECES} pieces`, 2000);
-    const add = (kind, x, y) => { const n = Array.from({ length: PIECES }, (_, i) => i + 1).find(n => !of('k', n).base); if (!n) { full(); return null; } move(n, x, y); of('t', n).set(0, 'ui'); of('k', n).set(kind, 'ui'); return n; };
-    const move = (n, x, y) => { of('x', n).set(clamp(x / W), 'ui'); of('y', n).set(clamp(y / H), 'ui'); };
-    const gone = n => { of('k', n).set(0, 'ui'); host.say('piece removed', 'ctrl+z brings it back', 1600); };
     const hear = n => { if (inst.on()) inst.dev.hear(spot(n)[0], n); };
     const drop = (...where) => { if (!inst.on()) { host.say('press space', 'to start'); return; } inst.dev.letFall(inst.dev.ac.currentTime + 0.03, ...where); };
-    let drag = null, over = null, chosen = null;            // chosen: by the keyboard
-    const cursor = () => { board.classList.toggle('onpiece', !!over && !over.end); board.classList.toggle('onend', !!over?.end); board.classList.toggle('moving', !!drag?.moved); board.classList.toggle('away', !!drag?.out); };
-    function start(e, n, end, grip) { drag = { id: e.pointerId, n, end, grip, x: e.clientX, y: e.clientY, moved: false, out: false }; }
-    function pull(e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
-      drag.moved = true;
-      const [x, y] = at(e), { n } = drag;
-      if (n == null) { if (x > 0 && x < W && y > 0 && y < H) { drag.n = add(drag.kind, x, y); drag.grip = [0, 0]; if (drag.n == null) drag = null; } cursor(); return; }
-      if (drag.end) { const [px, py] = spot(n), a = Math.atan2((y - py) * drag.end, (x - px) * drag.end) * 180 / Math.PI; of('t', n).set(a > 90 ? a - 180 : a < -90 ? a + 180 : a, 'ui'); }
-      else { drag.out = x < -18 || x > W + 18 || y < -18 || y > H + 18; move(n, clamp(x - drag.grip[0], 4, W - 4), clamp(y - drag.grip[1], 12, H - 6)); }
-      cursor(); look();
-    }
-    function letGo(e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      const { n, kind, moved, out } = drag; drag = null;
-      if (e.type === 'pointerup') {
-        if (n == null && !moved) { const spotFor = [0.5, 0.3, 0.7, 0.2, 0.8, 0.4, 0.6].flatMap(y => [0.5, 0.3, 0.7, 0.15, 0.85].map(x => [x * W, y * H])).find(([x, y]) => all().every(k => Math.hypot(spot(k)[0] - x, spot(k)[1] - y) > 50)) ?? [W / 2, H / 2]; chosen = add(kind, ...spotFor); }
-        else if (n != null && out) gone(n);
-        else if (n != null && !moved) hear(n);
-      }
-      cursor(); look();
-    }
-    board.addEventListener('pointerdown', e => {
-      if (e.button) return;
-      const [x, y] = at(e), q = under(x, y); chosen = null;
-      if (!q) { drop(x, y); return; }
-      board.setPointerCapture(e.pointerId);
-      const [px, py] = spot(q.n); start(e, q.n, q.end, [x - px, y - py]);
-    });
-    board.addEventListener('pointermove', e => { if (drag) { pull(e); return; } const q = under(...at(e)); if (q?.n !== over?.n || q?.end !== over?.end) { over = q; cursor(); look(); } });
-    board.addEventListener('pointerleave', () => { if (!drag) { over = null; cursor(); look(); } });
-    for (const b of el.querySelectorAll('.piece')) {
-      b.addEventListener('pointerdown', e => { if (e.button) return; b.setPointerCapture(e.pointerId); start(e, null, 0, [0, 0]); drag.kind = +b.dataset.kind; });
-      b.addEventListener('pointermove', pull);
-      for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, letGo);
-      b.addEventListener('click', e => { if (!e.detail) { start({ pointerId: -1, clientX: 0, clientY: 0 }, null, 0, [0, 0]); drag.kind = +b.dataset.kind; letGo({ pointerId: -1, type: 'pointerup' }); } });      // by the keyboard
-    }
-    for (const ev of ['pointerup', 'pointercancel']) board.addEventListener(ev, letGo);
-    board.addEventListener('wheel', e => { const q = under(...at(e)); if (!q || of('k', q.n).base !== BAR) return; e.preventDefault(); e.stopPropagation(); of('t', q.n).set(of('t', q.n).base + (e.deltaY > 0 ? 5 : -5), 'ui'); }, { passive: false });
-    board.addEventListener('keydown', e => {
-      const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code], list = all().sort((a, b) => spot(a)[0] - spot(b)[0]);
-      if (e.code === 'Enter' || e.code === 'Space') { if (!e.repeat) drop(); }
-      else if (go && e.shiftKey && chosen) move(chosen, clamp(spot(chosen)[0] + go[0] * 6, 4, W - 4), clamp(spot(chosen)[1] + go[1] * 6, 12, H - 6));
-      else if (go && list.length) { const i = list.indexOf(chosen), d = go[0] + go[1]; chosen = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length]; hear(chosen); }
-      else if ((e.code === 'PageUp' || e.code === 'PageDown') && chosen) of('t', chosen).set(of('t', chosen).base + (e.code === 'PageUp' ? -5 : 5), 'ui');
-      else if ((e.code === 'Delete' || e.code === 'Backspace') && chosen) { gone(chosen); chosen = null; }
-      else return;
-      e.preventDefault(); e.stopPropagation(); look();
-    });
-    board.addEventListener('blur', () => { chosen = null; look(); });
-    const lay = list => { for (let n = 1; n <= PIECES; n++) { const [kind = 0, x, y, t] = list[n - 1] ?? []; if (kind) { of('x', n).set(x, 'ui'); of('y', n).set(y, 'ui'); of('t', n).set(t, 'ui'); } of('k', n).set(kind, 'ui'); } };
+    const set = pieces({ el, inst, host, board, W, H, max: PIECES, turns: { [PEG]: false, [BAR]: true }, hear, look, empty: (x, y) => drop(x, y), enter: () => drop(),
+      far(n, dx, dy) {
+        if (of('k', n).base === PEG) return Math.hypot(dx, dy) - BOARD.peg;
+        const a = turn(n), u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+        return [Math.hypot(Math.max(0, Math.abs(u) - BOARD.bar), v) - BOARD.thick, Math.abs(u) > BOARD.bar * 0.62 ? Math.sign(u) : 0];
+      } });
+    const { all, spot, turn, lay } = set;
     el.querySelector('[data-drop]').addEventListener('click', () => drop());
     el.querySelector('[data-new]').addEventListener('click', () => lay(randomBoard(p.start.value, p.gravity.value, p.bounce.value)));
     el.querySelector('[data-clear]').addEventListener('click', () => lay([]));
@@ -163,11 +98,11 @@ export default await makeBody('marbles', [20, 20], {
       const list = all(), long = BOARD.bar * 2;
       for (const n of list) { const [x, y] = spot(n); of('k', n).base === PEG ? shade(x, y, 20, 20, 0) : shade(x, y, long, 10, turn(n)); }
       for (const n of list) {
-        const [x, y] = spot(n), k = of('k', n).base, i = hue(of('x', n).base), s = sparks.get(n) ?? 0, held = drag?.n === n, marked = held || over?.n === n || chosen === n;
+        const [x, y] = spot(n), k = of('k', n).base, i = hue(of('x', n).base), s = sparks.get(n) ?? 0, held = set.drag?.n === n, marked = set.marked(n);
         if (s) glow(x, y, 26 + 34 * s, COL[i], 0.75 * s);
         c.save(); c.translate(x, y); if (k === BAR) c.rotate(turn(n));
         if (!calm.matches && s > 0.05) c.scale(1 + s * 0.12, 1 + s * 0.12);
-        if (held && drag.out) c.globalAlpha = 0.3;
+        if (held && set.drag.out) c.globalAlpha = 0.3;
         if (k === PEG) stamp('peg', i, 32, 32); else stamp('bar', i, 76, 24);
         if (s) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = s * 0.6; if (k === PEG) stamp('peg', i, 32, 32); else stamp('bar', i, 76, 24); c.globalCompositeOperation = 'source-over'; }
         c.globalAlpha = 1;

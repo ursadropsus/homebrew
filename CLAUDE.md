@@ -163,6 +163,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   start is the same fall; only CHANCE adds luck. Marbles are worked out ahead and hits scheduled exactly; the picture runs a little faster or slower between hits so it lands on the sound.
   Pieces are params (`k1` kind, `x1`, `y1`, `t1` turn, up to `PIECES`), so saving, codes and undo need nothing extra. Changing a piece recomputes what hasn't sounded yet (`again()`).
   Never change the physics' numbers lightly: saved boards would play other tunes.
+- RIPPLES: `devices/ripples.js` (who reaches which stone when), `kit/worklets/ripples.js` (one line per stone, written ahead, so the starting place can change between two hits),
+  `devices/bodies/ripples.js` (the water). Stones pass sound on round a circle: each gives 1 and gets 1 in all, so it dies away whatever the distances. A full matrix is NOT safe with ways of different length.
+  Who hits something at a place tells the host: `host.landed(id of what sounds, x, y, t)`; every RIPPLES that sound runs through starts its ring there.
+- Pieces on a board (MARBLES, RIPPLES): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.

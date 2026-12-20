@@ -11,7 +11,7 @@ export const PIECES = 24, KINDS = ['none', 'peg', 'bar'];
 const [NONE, PEG, BAR] = [0, 1, 2];
 // both lists only grow at the END
 const EVERY = { beat: 4, '2 beats': 8, bar: 16, '2 bars': 32, '4 bars': 64, '3 steps': 3, '6 steps': 6 };        // in 16th notes
-const GRID = { '1/16': 1, '1/8': 2, '1/4': 4, '1/8 triplet': 4 / 3, '1/16 triplet': 2 / 3 };
+export const GRID = { '1/16': 1, '1/8': 2, '1/4': 4, '1/8 triplet': 4 / 3, '1/16 triplet': 2 / 3 };
 const STEP = 1 / 480, KEEP = 8;                    // the physics' own small steps, and how many of them between two remembered places
 const MOST = 24, LONGEST = 14;                     // marbles at once, seconds one may take
 const QUIET = 38;                                  // px/s: softer touches make no sound (rolling)
@@ -121,7 +121,7 @@ export class Marbles extends Player {
         const back = into < QUIET ? 1 : 1 + spring;        // a tired marble rolls
         m.vx += nx * into * back; m.vy += ny * into * back;
         const raw = m.n * STEP;
-        if (into >= QUIET && !(m.last && m.last.n === q.n && raw - m.last.raw < 0.05)) { m.last = { n: q.n, raw }; m.hits.push({ raw, n: q.n, x: q.x, speed: into, at: null }); }
+        if (into >= QUIET && !(m.last && m.last.n === q.n && raw - m.last.raw < 0.05)) { m.last = { n: q.n, raw }; m.hits.push({ raw, n: q.n, x: q.x, y: q.y, speed: into, at: null }); }
       }
       // one that lies still is pushed on, always the same way
       m.slow = m.vx * m.vx + m.vy * m.vy < 150 ? m.slow + 1 : 0;
@@ -183,6 +183,7 @@ export class Marbles extends Player {
     const { p } = this, loud = 1 - p.touch.value * (1 - Math.max(0.12, Math.min(1, q.speed / 480) ** 0.8));
     this.hits.push({ t: q.at, n: q.n, loud, x: q.x });
     if (this.hits.length > 60) this.hits.shift();
+    this.later(q.at, () => this.host.landed?.(this.host.seqTarget(this.id)?.id, q.x / BOARD.w, q.y / BOARD.h, q.at));
     this.later(q.at, () => this.ring(this.hzOf(q.x), q.at, q.at + p.length.value, loud));
   }
   // an instrument with many voices gets every hit as a note of its own; a LEAD goes from one to the next

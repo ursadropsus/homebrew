@@ -266,3 +266,10 @@
 .pokko .piece { border: 0; padding: 0; border-radius: 14px; background: none; cursor: grab; touch-action: none; } .pokko .piece:hover { background: rgba(255, 255, 255, .12); } .pokko .piece i { position: absolute; left: 50%; top: 50%; pointer-events: none; }
 .pokko :is(.board, .piece):focus-visible { outline: 2px dashed #fff; outline-offset: -3px; }
 .hw .rack .dev.pokko hb-knob[across] .lbl { position: absolute; left: 0; width: 100%; top: -14px; margin: 0; text-align: center; pointer-events: none; }
+
+/* RIPPLES: dark letters on pale enamel; what a board with pieces needs, for any maker */
+.modelled .board { padding: 0; border: 0; overflow: hidden; cursor: crosshair; touch-action: none; background: none; } .modelled .board canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.modelled .board.onpiece { cursor: grab; } .modelled .board.moving { cursor: grabbing; } .modelled .board.away { cursor: no-drop; } .modelled .board:focus-visible { outline: 2px dashed #fff; outline-offset: -3px; }
+.modelled .piece { border: 0; padding: 0; border-radius: 18px; background: none; cursor: grab; touch-action: none; } .modelled .piece:hover { background: rgba(255, 255, 255, .12); } .modelled .piece i { position: absolute; left: 50%; top: 50%; pointer-events: none; } .modelled .piece:focus-visible { outline: 2px dashed #fff; }
+.dev.sundvakt[data-type="ripples"] { --ink: #17303f; --muted: #3f5a68; } .dev.sundvakt[data-type="ripples"] hb-knob .tick { stroke: #17303f; } .dev.sundvakt[data-type="ripples"] hb-knob .val { color: #f2eee0; background: #17303f; border-radius: 3px; padding: 1px 4px; }
+.sundvakt[data-type="ripples"] .number { color: var(--ink); opacity: .7; } .sundvakt .board.water { border-radius: 12px; }
