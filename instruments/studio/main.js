@@ -17,6 +17,7 @@ import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, lengthOf, createConductor } from './demo.js';
+import { makeProjector } from './projector.js';
 import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
 
 const $ = id => document.getElementById(id);
@@ -30,7 +31,7 @@ studio.say = say;
 studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
-let demo = null;                // while a demo plays: { which, all, rack, on }, the last two are what to put back afterwards
+let demo = null;                // while a demo plays: { which, all, rack, on, beam }, rack and on are what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
 
 // stable pseudo-random per id
@@ -689,7 +690,7 @@ $('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 lo
 // all: one after another. From one demo to the next the player's rack stays put away
 async function startDemo(which, all = false) {
   const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted }, { title, rack, ready } = which;
-  if (demo) { studio.conductor?.stop(); studio.conductor = null; studio.stop(); } else history.hold(true);
+  if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.beam?.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
   select(null);
   load(rack);
@@ -703,6 +704,7 @@ async function startDemo(which, all = false) {
     if (demo !== mine) return;
     studio.restart();
   }
+  if (which.beam) mine.beam = makeProjector(studio, which.beam, { calm: reduced });
   studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
     if (!mine.still) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
@@ -714,6 +716,7 @@ function endDemo(on = demo?.on) {
   const { rack } = demo;
   studio.conductor?.stop();
   studio.conductor = null;
+  demo.beam?.stop();
   studio.stop();
   select(null);
   load(rack);

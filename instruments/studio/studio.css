@@ -41,6 +41,8 @@ body.studio {
 .sceneglow { position: fixed; inset: 64px 0 0; z-index: 30; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(ellipse 60% 75% at 62% 92%, rgba(255, 120, 30, .17), rgba(255, 110, 30, .05) 55%, transparent); }
 /* light in front of the scene (scenes/light.js): what falls on the gear is multiplied onto it, so dark things stay dark; what the lens does is added */
 .castlight { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; mix-blend-mode: color-dodge; }
+/* a demo's film, words and effects (projector.js) */
+.projector { position: fixed; left: 0; top: 0; z-index: 32; pointer-events: none; image-rendering: pixelated; }
 .flare { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 31; pointer-events: none; mix-blend-mode: screen; }
 :is(.castlight, .flare)[hidden] { display: none; }
 /* which place, and how loud: a small strip under the mixer */

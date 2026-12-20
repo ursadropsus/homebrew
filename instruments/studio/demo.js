@@ -5,6 +5,7 @@
 //   gate, bite, lines, wow   accents and slides note by note (see boots.js)
 //   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat, or on each 16th, null = plays on] }
 //   notes   [[step, who, note (60 = middle C), how many steps, how loud]]: played on an instrument directly, for long notes a SEQUENCER would start again
+//   beam   the film thrown over the rack, with words and effects (projector.js)
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
 import { SILENT, tokens } from './demos/notes.js';
@@ -13,8 +14,9 @@ import orchestra from './demos/orchestra.js';
 import undead from './demos/undead.js';
 import flower from './demos/flower.js';
 import flicker from './demos/flicker.js';
+import samiya from './demos/samiya.js';
 
-export const DEMOS = [boots, orchestra, undead, flower, flicker];
+export const DEMOS = [boots, orchestra, undead, flower, flicker, samiya];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
