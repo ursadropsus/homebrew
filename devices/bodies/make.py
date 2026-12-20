@@ -8,6 +8,7 @@ Writes into that folder:
       --samples 128    render quality      --only body,glb    which ones; for DELAY in lab/pedal.html also knobs,switch,glow
       --scale 2        picture pixels per CSS pixel
       --only thumb     the whole module, knobs and all, as the small picture in the module list (thumb.webp)
+      --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
 
 parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
@@ -27,7 +28,7 @@ HERE = Path(__file__).resolve().parent / args[0]
 L = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
 opt = lambda name, d: args[args.index('--' + name) + 1] if '--' + name in args else d
 SAMPLES, SCALE = int(opt('samples', 128)), float(opt('scale', 2))
-ONLY = set(opt('only', 'body,glb').split(','))
+ONLY = set(opt('only', 'body,glb,extras').split(','))
 LAB = HERE.parents[2] / 'lab' / 'pedal' / 'img'
 TMP = Path(tempfile.mkdtemp(prefix='body-'))
 W, H = L['size']; D = L['depth']; U = 0.01
@@ -388,13 +389,19 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith(('body', 'thumb')) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
     for key, group in objs.items():
         for o in group: o.visible_camera = key in keys
-fixed = [k for k in objs if not k.startswith('knob_') and k != 'button']
+loose = {k for e in L.get('extras', []) for k in e['show']}
+def out(*keys):
+    """of the extras only these exist; the others throw no shadow either"""
+    for key in loose:
+        for o in objs[key]: o.hide_render = key not in keys
+out()
+fixed = [k for k in objs if not k.startswith('knob_') and k != 'button' and k not in loose]
 g = L['margin']; FULL = (-g['left'], -g['top'], W + g['right'], H + g['bottom'])
 
 if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pixel
@@ -404,10 +411,13 @@ if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pi
         for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
     x0, y0, x1, y1 = -2, -2, W + D * L['view']['side'] + 4, H + 4
     SCALE, SS = 2 * min(THUMB[0] / (x1 - x0), THUMB[1] / (y1 - y0)), 3
-    see(*objs); save('thumb', shoot(x0, y0, x1, y1))
+    out(*L.get('thumb', [])); see(*objs); save('thumb', shoot(x0, y0, x1, y1))
 if 'body' in ONLY:
-    see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', shoot(*FULL))
+    out(); see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', shoot(*FULL))
 wall.hide_render = True
+if 'extras' in ONLY:
+    for e in L.get('extras', []): out(*e['show']); see(*e['show']); save(e['file'], shoot(*e['rect']))
+    out()
 if 'switch' in ONLY:
     see('button'); shots = []
     for z in ('up', 'down'):

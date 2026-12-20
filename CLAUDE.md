@@ -151,10 +151,13 @@ Engineering aesthetic with Reason-style tactile embodiment.
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
-- STRIKE (being built, see `docs/new-modules.md`): `devices/objects.js` = the things (string, bar, plate, bell, skin, tube) as tables of modes: pitch, shape, fading.
+- STRIKE: `devices/strike.js` (the module), `devices/bodies/strike.js` (the stage), `devices/objects.js` = the things (string, bar, plate, bell, skin, tube) as tables of modes: pitch, shape, fading.
   `kit/worklets/strike.js` rings them; hits are messages with an exact time (`at`, `hz`, `kind`, `force`, `where`, `around`), and any input strikes the last notes.
   `where` is 0 at the edge and 1 in the middle on everything. High modes are fed by low ones (`bloom`) one way only: never back, or it feeds itself.
-  Bench `lab/strike.html`; after a change run `torture()` and `levels()` from `lab/strike.js` in the console (it renders faster than real time, no speaker).
+  Its IN works like VOLUME FOLLOWER's (`opts.hears` + `from`), but takes the sound straight from the module, before its channel: muted DRUMS still strike it.
+  The thing, what holds it and the hitters are pictures of their own: `extras` in a layout (`make.py -- strike --only extras`), each showing only the parts
+  in its `show`; the body's picture leaves them out. The page bends them with the modes the worklet reports (`dev.swing`). Reading a place off the stage = `under()`, back = `spot()`.
+  Only for measuring: `lab/strike.html`; after a change run `torture()` and `levels()` from `lab/strike.js` in the console (it renders faster than real time, no speaker).
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
 - `prototypes/` frozen sketches.
@@ -167,6 +170,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   borrowed needs a license that allows it, noted beside it.
 - Prototypes in `prototypes/` are frozen: copy forward instead of editing, so old
   versions stay playable for A/B listening.
+- New modules are built straight in the studio, with their Blender body: that's where the user tests them. No test pages of their own (`lab/` is for measuring).
 - Verify changes in the built-in browser before committing: page loads, no console
   errors, controls respond. Audio itself can't be heard by Claude, so say what the
   user should listen for.

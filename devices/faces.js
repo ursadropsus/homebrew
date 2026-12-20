@@ -24,6 +24,7 @@ import nebulaBody from './bodies/nebula.js';
 import sproutBody from './bodies/sprout.js';
 import puffBody from './bodies/puff.js';
 import polyBody from './bodies/poly.js';
+import strikeBody from './bodies/strike.js';
 import ensembleBody from './bodies/ensemble.js';
 import samplerBody from './bodies/sampler.js';
 import seqBody from './bodies/seq.js';
@@ -160,6 +161,12 @@ export const FACES = {
     blurb: 'a synth that plays many notes at once: pads and chords',
     ...polyBody,
   },
+  strike: {
+    family: 'instrument', label: 'strike', model: 'STRIKE', icon: 'chord', jp: 'ストライク', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a string, bell, gong, drum or bar: hit, pluck or bow it',
+    ...strikeBody,
+  },
 
   pitch: {
     family: 'effect', label: 'pitch shifter', model: 'PITCH SHIFTER', icon: 'updown', jp: 'ピッチ', deco: 'stripes',
@@ -213,14 +220,14 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
 
 // what the list on the left offers, in this order
 export const GROUPS = [
-  ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'drums', 'sampler', 'video']],
+  ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'strike', 'drums', 'sampler', 'video']],
   ['play and move by itself', ['seq', 'arp', 'lfo', 'env', 'follow']],
   ['effects', ['nebula', 'delay', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],

@@ -3,7 +3,7 @@
 // Times are in seconds on the context's clock.
 // Made with processorOptions { things, first }: the tables, and messages that are there from the first sample on.
 //   { set: { thing, ring, bright, size, where } }   the knobs; what rings follows at once, the thing itself from the next hit on
-//   { at, hz, kind, force, where, around }          a hit, or with bow (3) and scrape (4) the start of one
+//   { at, hz, kind, force, where, around, amp }     a hit, or with bow (3) and scrape (4) the start of one. amp: quieter, but just as bright (chords)
 //   { off: hz, at, stop }                           bow or scrape lifted; stop: a hand on it as well
 //   { still: t }                                    everything stops · { home: hz }: the note its input strikes before anything was played
 // Input: any sound strikes the notes played last. It reports { thing, hz, swing, level }: how far each mode swings, for the picture.
@@ -20,9 +20,9 @@ class Strike extends AudioWorkletProcessor {
     this.boxes = things.map(t => t.body?.map(([hz, q, g]) => { const w = TAU * hz / sampleRate, a = Math.sin(w) / (2 * q); return { b: g * a / (1 + a), a1: -2 * Math.cos(w) / (1 + a), a2: (1 - a) / (1 + a), x1: 0, x2: 0, y1: 0, y2: 0 }; }));
     const hear = m => {
       if (m === 'stop') this.dead = true;
-      else if (m.set) { Object.assign(this.k, m.set); for (const v of this.voices) { this.tune(v); if (v.stroke || v.fed) this.place(v, this.k.where, v.around); } }
+      else if (m.set) { Object.assign(this.k, m.set); for (const v of this.voices) { this.tune(v); if (v.stroke || v.fed) this.place(v, this.k.where, v.stroke ? m.set.around ?? v.around : v.around); } }
       else if (m.home) this.home = m.home;
-      else if (m.still != null) { this.waiting = []; for (const v of this.voices) { v.stroke = null; v.hits = []; v.hush = 0.03; } this.last = []; }
+      else if (m.still != null) { this.waiting = []; for (const v of this.voices) { v.stroke = null; v.hits = []; v.hush = 0.03; this.tune(v); } this.last = []; }
       else this.waiting.push(m);
     };
     this.port.onmessage = ({ data }) => hear(data);
@@ -83,9 +83,9 @@ class Strike extends AudioWorkletProcessor {
     this.place(v, m.where ?? this.k.where, m.around ?? 0);
     if (!this.last.includes(m.hz)) { if (this.lastAt !== m.at) this.last = []; this.last = [...this.last, m.hz].slice(-6); }
     this.lastAt = m.at;
-    if (m.kind >= BOW) { v.stroke = { kind: m.kind, force, on: true, env: 0, n: 0, lp: 0, id: m.id }; return; }
+    if (m.kind >= BOW) { v.stroke = { kind: m.kind, force, amp: m.amp ?? 1, on: true, env: 0, n: 0, lp: 0, id: m.id }; return; }
     // harder = louder, and a shorter touch: brighter. Deep notes are played with bigger mallets
-    const f0 = m.hz * v.t.at, long = (m.kind === 1 ? 0.00055 : 0.0026) * (220 / f0) ** 0.85 * (1.5 - 0.9 * force) * 2 ** (1.6 * (0.5 - bright)), amp = 0.1 + 0.9 * force ** 1.6;
+    const f0 = m.hz * v.t.at, long = (m.kind === 1 ? 0.00055 : 0.0026) * (220 / f0) ** 0.85 * (1.5 - 0.9 * force) * 2 ** (1.6 * (0.5 - bright)), amp = (0.1 + 0.9 * force ** 1.6) * (m.amp ?? 1);
     if (m.kind === 2) {
       // a pluck: pushed aside and let go. The softer the finger, the rounder the corner
       const decay = Math.exp(-TAU * f0 * 0.7 / sampleRate), edge = 1 - Math.exp(-1 / (sampleRate * 0.0003 * (1.5 - 1.1 * force) * 2 ** (2 * (0.5 - bright)))), w = TAU * f0 / sampleRate, size = 1 / Math.hypot(1 - decay * Math.cos(w), decay * Math.sin(w));
@@ -126,14 +126,14 @@ class Strike extends AudioWorkletProcessor {
         const tick = (this.noise() + 1) / 2 < often ? this.noise() : 0;
         s.lp += (tick - s.lp) * Math.min(0.9, edge);
         s.slow = (s.slow ?? 0) + (this.noise() - (s.slow ?? 0)) * 0.0006;          // the hand is never quite even
-        x[i] += s.lp * s.env * (0.3 + s.force) * T * (1 + 12 * s.slow);
+        x[i] += s.lp * s.env * (0.3 + s.force) * T * s.amp * (1 + 12 * s.slow);
       }
       if (!s.on && !s.env) v.stroke = null;
     }
     return any;
   }
   bow(v, n) {
-    const { c, s, cw, sw, gb: g, l, rr, t } = v, b = v.stroke, N = t.count, speed = (0.1 + 0.42 * b.force) * t.bowed, a = 10 / speed ** 2 / 4, root = Math.sqrt(2 * a) * 1.6487;
+    const { c, s, cw, sw, gb: g, l, rr, t } = v, b = v.stroke, N = t.count, speed = (0.1 + 0.42 * b.force) * t.bowed * b.amp, a = 10 / speed ** 2 / 4, root = Math.sqrt(2 * a) * 1.6487;
     // as much grip as it can have without chattering, and not so much that it drags the note down
     const grip = 0.9 / (root * Math.max(t.hold ?? 14, v.reach)) * (0.6 + 0.4 * b.force) * Math.min(1, v.hz * t.at / 200), up = 1 / (0.07 * sampleRate), down = 1 / (0.07 * sampleRate);
     for (let i = 0; i < n; i++) {
@@ -248,7 +248,8 @@ class Strike extends AudioWorkletProcessor {
   }
   reset() { this.voices = []; this.hp = this.hum = this.dcL = this.dcR = 0; for (const b of this.boxes) for (const f of b ?? []) f.x1 = f.x2 = f.y1 = f.y2 = 0; this.port.postMessage({ oops: true }); }
   tell() {
-    const v = this.voices.reduce((a, b) => (!a || b.level > a.level ? b : a), null);
+    // the loudest note of the thing that's on stage now (another one may still be ringing)
+    const here = this.things[this.k.thing], v = this.voices.reduce((a, b) => (!a || (b.t === here) - (a.t === here) || b.level - a.level) > 0 ? b : a, null);
     if (!v) { if (this.told) { this.told = false; this.port.postMessage({ level: 0 }); } return; }
     this.told = true;
     this.port.postMessage({ thing: v.t.name, hz: v.hz, level: v.level, where: v.where, around: v.around, notes: this.voices.length, swing: Float32Array.from(v.c, (c, k) => Math.hypot(c, v.s[k])) });

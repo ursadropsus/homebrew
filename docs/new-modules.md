@@ -1,7 +1,7 @@
 # New modules: ideas
 
 Written 2026-12-20 as the start for a fresh session. **Picked by the user the same day: STRINGS & BARS and
-MARBLES (next section). Everything else is still a proposal, and nothing is built.**
+MARBLES (next section). STRIKE (STRINGS & BARS) is built; everything else is still a proposal.**
 `CLAUDE.md` has the working rules, `ROADMAP.md` what exists.
 
 ## Picked: STRINGS & BARS and MARBLES
@@ -9,8 +9,12 @@ MARBLES (next section). Everything else is still a proposal, and nothing is buil
 **Settled with the user, 2026-12-20:** the first one is called **STRIKE**. String, bell and plate matter most. MARBLES starts
 on the beat when it's added (the knob still goes to free).
 
-**Built so far:** the sound engine `kit/worklets/strike.js`, the things in `devices/objects.js`, and the bench `lab/strike.html`
-(`lab/strike.js` measures: `levels()`, `bowing()`, `torture()`). Next: the user listens and says what stays and what changes; then the module.
+**How we work, settled with the user, 2026-12-20:** a module is built straight in the studio with its Blender body, and tested there. No separate test pages.
+
+**STRIKE is in the studio (2026-12-20):** by Casa Lumen, a small stage with the thing on it. Click the thing to hit it there; with bow and scrape, hold and drag.
+Notes come from the keys, SEQUENCER or ARPEGGIATOR, and IN lets any sound strike it. The engine is `kit/worklets/strike.js`, the things are in `devices/objects.js`;
+`lab/strike.js` measures (`levels()`, `bowing()`, `torture()`). The user hasn't played it yet. Then comes MARBLES.
+- Its picture costs about 0.1 ms per frame while it swings, 0.5 at most. 2.5 minutes of random knobs and notes on two of them, one striking the other: no NaN.
 - A new thing needs its levels measured (`trim`, `bowed`, `scraped`): hits land near -18 dB, bow and scrape near -17.
 - A bow finds its own pitch. `wide` and `hold` decide whether that is the note played; check with `bowing()`.
 - Measured: ten notes cost 4 to 11% of one core, bowed up to 15%. 16 minutes of random knobs, hits and input: no NaN.
@@ -26,7 +30,6 @@ The rest of this section is a starting point, not decided; settle the open quest
 - It takes notes like LEAD and POLY SYNTH (`PLAYABLE` in `studio.js`: keys, SEQUENCER, ARPEGGIATOR), several at once.
 - Its IN: any sound strikes it. DRUMS into it = the beat played on a gong.
 - Gesture: click the object itself to hit it, where you click. The picture shows it swinging in its real modes.
-- First step, before any body: a bench in `lab/` with the engine and the objects, so the user can choose by ear.
 
 **2. MARBLES**
 - Marbles fall on pegs and bars the player places; every hit is a note in the scale. A `Player` (`sequencer.js`), so its cable plays any instrument.
