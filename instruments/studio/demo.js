@@ -3,7 +3,7 @@
 // A demo: { title, about, rack, bars, score, page(bar) → { set: knobs, lines, wow }, gate, bite, ready(studio) }, the last three optional.
 //   score   [{ at: bar, name, show: the module to look at, set: knobs that jump, turn: { knob: [to, over how many bars] }, plays: { seq1: [who it plays] } }]
 //   gate, bite, lines, wow   accents and slides note by note (see boots.js)
-//   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat] }
+//   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat, or on each 16th, null = plays on] }
 //   notes   [[step, who, note (60 = middle C), how many steps, how loud]]: played on an instrument directly, for long notes a SEQUENCER would start again
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
@@ -12,8 +12,9 @@ import boots from './demos/boots.js';
 import orchestra from './demos/orchestra.js';
 import undead from './demos/undead.js';
 import flower from './demos/flower.js';
+import flicker from './demos/flicker.js';
 
-export const DEMOS = [boots, orchestra, undead, flower];
+export const DEMOS = [boots, orchestra, undead, flower, flicker];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
@@ -86,7 +87,7 @@ export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE =
       const bar = Math.floor(s / BAR), i = s % BAR;
       if (bar >= BARS) { if (s === BARS * BAR) heard(t, () => onEnd?.()); return; }
       if (!i) turnPage(bar, t, dur);
-      if (cuts && i % 4 === 0) for (const [id, list] of Object.entries(cuts)) roll(id, list[i / 4], s, t);
+      for (const [id, list] of Object.entries(cuts ?? {})) { const k = i * list.length / BAR; if (Number.isInteger(k) && list[k] != null) roll(id, list[k], s, t); }
       // how this one note is played: the SEQUENCER reads its note length now, the LEAD its colour just before the note
       for (const [id, gate] of Object.entries(GATE)) {
         const line = tokens(lines[id] ?? SILENT), note = line[i];
