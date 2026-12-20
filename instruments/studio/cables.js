@@ -14,13 +14,12 @@
 //   click a socket, then click the other end     the same without dragging (Enter works too); Esc cancels
 import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
-import { isMover, isPlayable, isEffect, isSource, hasTwo, TYPES } from './studio.js';
+import { isMover, isPlayable, isEffect, isSource, hasTwo, isPlayer } from './studio.js';
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NOTES = '#4fb3ff';
 const NS = 'http://www.w3.org/2000/svg';
 export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + ({ env: 2, follow: 1 }[inst.type] ?? 0)) % COLORS.length];
-const isPlayer = type => TYPES[type].family === 'player';
 const listens = type => type === 'follow' || type === 'drums' || type === 'sprout' || type === 'strike';
 const grabs = type => type === 'drums';
 const listenTip = { drums: 'plug the OUT of a VIDEO or any other sound in here, then press GRAB · empty: grabs the whole mix', follow: 'plug the OUT of a sound in here to follow only that · empty: follows the whole mix', sprout: 'plug in DRUMS and the hits set this texture off · any other sound: it plays as loud as that', strike: 'plug the OUT of any sound in here and it strikes the thing, on the notes you played last' };
@@ -30,7 +29,7 @@ const port = (kind, label, title) => `<span><button class="jack" data-port="${ki
 export function portsFor(type) {
   const audio = isSource(type) || isEffect(type);
   const html = (hasTwo(type) ? ['in', 'b'].map((k, i) => port(k, 'ab'[i], `sound ${'AB'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
-    + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER, ARPEGGIATOR or MARBLES plugs in here') : '')
+    + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here') : '')
     + (audio ? port('out', 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type]) : '')
     + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, STRIKE, SAMPLER or TEXTURE') : '');

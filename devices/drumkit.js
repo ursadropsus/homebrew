@@ -98,3 +98,50 @@ export const KITS = {
   dusty: ['dusty kick', 'dusty snare', 'snap', 'dusty hat', 'dusty open hat', 'conga'],
   boom: ['boom kick', 'big clap', 'snap', 'crisp hat', 'metal open hat', 'cowbell'],
 };
+
+const limit = k => Float32Array.from({ length: 4097 }, (_, i) => k((i / 2048 - 1) * 8));
+export const SOFT = limit(x => Math.tanh(x) * 0.95), PLAIN = limit(x => x);      // a soft limit, and none: for layers turned down by 8 first
+
+// what a device needs to play SOUNDS (DRUMS, PINBALL): rows = a way in per drum ({ into, hot }), now = the one being hit, made = its new nodes
+export const Hits = Base => class extends Base {
+  makeNoise() {
+    this.noise = this.ac.createBuffer(1, this.ac.sampleRate, this.ac.sampleRate);
+    const x = this.noise.getChannelData(0);
+    for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+  }
+  env(t, peak, len, { hot = false, rise = 0.0015 } = {}) {           // a percussive envelope into this drum
+    const g = this.gain(0), row = this.rows[this.now];
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + rise);
+    g.gain.setTargetAtTime(0, t + rise, len / 4);
+    g.connect(hot ? row.hot : row.into);
+    this.made.push(g);
+    return g;
+  }
+  tone(t, f0, f1, sweep, peak, len, { type = 'sine', ...how } = {}) {
+    const o = this.ac.createOscillator(), g = this.env(t, peak, len, how);
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.setTargetAtTime(f1, t, sweep);
+    o.connect(g);
+    o.start(t); o.stop(t + len * 2 + 0.05);
+    o.onended = () => g.disconnect();
+  }
+  tones(t, pitches, peak, len, type, [kind, f]) {           // several steady tones through one filter: metal
+    const g = this.env(t, peak, len), filter = this.biquad(kind, f, 0.9);
+    filter.connect(g);
+    pitches.forEach((hz, i) => {
+      const o = this.ac.createOscillator();
+      o.type = type; o.frequency.value = hz;
+      o.connect(filter); o.start(t); o.stop(t + len * 2 + 0.05);
+      if (!i) o.onended = () => g.disconnect();
+    });
+  }
+  burst(t, type, f, q, peak, len, how) {
+    const s = this.ac.createBufferSource(), g = this.env(t, peak, len, how), long = len * 2 + 0.05 + (how?.rise ?? 0);
+    s.buffer = this.noise; s.loop = long > 0.55;
+    s.connect(this.biquad(type, f, q)).connect(g);
+    s.start(t, Math.random() * 0.4); s.stop(t + long);
+    s.onended = () => g.disconnect();
+  }
+};

@@ -6,7 +6,7 @@ import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { capture, level } from '../kit/samples.js';
 import { findHits, clearest } from '../kit/hits.js';
-import { SOUNDS, SOUND_NAMES, KITS } from './drumkit.js';
+import { SOUNDS, SOUND_NAMES, KITS, Hits, SOFT, PLAIN } from './drumkit.js';
 
 export { KITS, SOUND_NAMES };
 export const STEPS = 16;
@@ -48,10 +48,9 @@ export function randomBeat() {
   return beat;
 }
 
-const semis = v => (v > 0 ? '+' : '') + v + ' st', limit = k => Float32Array.from({ length: 4097 }, (_, i) => k((i / 2048 - 1) * 8));
-const SOFT = limit(x => Math.tanh(x) * 0.95), PLAIN = limit(x => x);
+const semis = v => (v > 0 ? '+' : '') + v + ' st';
 
-export class Drums extends Device {
+export class Drums extends Hits(Device) {
   static type = 'drums';
   static family = 'instrument';
   static params() {
@@ -97,9 +96,7 @@ export class Drums extends Device {
     this.push = this.gain(1 / 8); this.wet = this.gain(0); this.dry = this.gain(1);
     this.lp.connect(clean).connect(shaper(PLAIN)).connect(this.dry).connect(this.lvl);
     this.lp.connect(low).connect(mud).connect(bite).connect(this.push).connect(shaper(SOFT)).connect(this.wet).connect(this.lvl);
-    this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const x = this.noise.getChannelData(0);
-    for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+    this.makeNoise();
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.bars = new Map();              // bar → the beat it plays
     this.state = 'ready';               // ready | listening
@@ -150,41 +147,6 @@ export class Drums extends Device {
   allNotesOff() { this.bars.clear(); if (this.take) this.cancel(); }
 
   // ---------- sounds ----------
-  env(t, peak, len, { hot = false, rise = 0.0015 } = {}) {           // a percussive envelope into this drum
-    const g = this.gain(0), row = this.rows[this.now];
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + rise);
-    g.gain.setTargetAtTime(0, t + rise, len / 4);
-    g.connect(hot ? row.hot : row.into);
-    this.made.push(g);
-    return g;
-  }
-  tone(t, f0, f1, sweep, peak, len, { type = 'sine', ...how } = {}) {
-    const o = this.ac.createOscillator(), g = this.env(t, peak, len, how);
-    o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.setTargetAtTime(f1, t, sweep);
-    o.connect(g);
-    o.start(t); o.stop(t + len * 2 + 0.05);
-    o.onended = () => g.disconnect();
-  }
-  tones(t, pitches, peak, len, type, [kind, f]) {           // several steady tones through one filter: metal
-    const g = this.env(t, peak, len), filter = this.biquad(kind, f, 0.9);
-    filter.connect(g);
-    pitches.forEach((hz, i) => {
-      const o = this.ac.createOscillator();
-      o.type = type; o.frequency.value = hz;
-      o.connect(filter); o.start(t); o.stop(t + len * 2 + 0.05);
-      if (!i) o.onended = () => g.disconnect();
-    });
-  }
-  burst(t, type, f, q, peak, len, how) {
-    const s = this.ac.createBufferSource(), g = this.env(t, peak, len, how), long = len * 2 + 0.05 + (how?.rise ?? 0);
-    s.buffer = this.noise; s.loop = long > 0.55;
-    s.connect(this.biquad(type, f, q)).connect(g);
-    s.start(t, Math.random() * 0.4); s.stop(t + long);
-    s.onended = () => g.disconnect();
-  }
   // a hit out of the grabbed beat
   cut(t, n, { v, r, len }) {
     const { buf, hits } = this.grabbed ?? {}, h = hits?.[Math.min(hits.length, n) - 1];

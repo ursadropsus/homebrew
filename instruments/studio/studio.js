@@ -36,6 +36,7 @@ import { BeatRepeat } from '../../devices/repeat.js';
 import { Crossfader } from '../../devices/crossfader.js';
 import { Video } from '../../devices/video.js';
 import { Marbles } from '../../devices/marbles.js';
+import { Pinball } from '../../devices/pinball.js';
 import { Ripples } from '../../devices/ripples.js';
 import { StrikeBox } from '../../devices/strike.js';
 import { sampleStore } from '../../kit/samples.js';
@@ -43,7 +44,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike'];
@@ -51,6 +52,8 @@ export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout';
 // the ones that get notes without being asked: a TEXTURE only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
+// devices that send notes. PINBALL also sounds by itself, so it plays another one only when it's plugged in
+export const isPlayer = type => TYPES[type].family === 'player' || type === 'pinball';
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 export const isEffect = type => TYPES[type].family === 'effect';
 // a CROSSFADER has two inputs. A cable into the second one says so: [from, to, 'b']
@@ -153,10 +156,10 @@ export class Studio extends EventTarget {
   seqTarget(id) {
     if (this.inst.get(id)?.opts.target === 'none') return null;      // unplugged by hand
     const want = this.inst.get(this.inst.get(id)?.opts.target);
-    return want && isPlayable(want.type) ? want : [...this.inst.values()].find(i => isSynth(i.type)) ?? null;
+    return want && isPlayable(want.type) ? want : (this.inst.get(id)?.type === 'pinball' ? null : [...this.inst.values()].find(i => isSynth(i.type)) ?? null);
   }
   // does a SEQUENCER or ARPEGGIATOR play this one?
-  played(id) { return [...this.inst.values()].some(i => TYPES[i.type].family === 'player' && i.p.on.value && this.seqTarget(i.id)?.id === id); }
+  played(id) { return [...this.inst.values()].some(i => isPlayer(i.type) && i.p.on.value && this.seqTarget(i.id)?.id === id); }
   // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale
   // the pitch of step d of the scale an instrument plays in
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
@@ -274,7 +277,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -345,7 +348,7 @@ export class Studio extends EventTarget {
     const inst = this.inst.get(id);
     if (!inst) return;
     this.detach(id);
-    const plays = TYPES[inst.type].family === 'player' ? this.seqTarget(id) : null;
+    const plays = isPlayer(inst.type) ? this.seqTarget(id) : null;
     this.inst.delete(id);
     if (plays?.p.plays?.base === NOTES && !this.played(plays.id)) this.suits(plays.id, ALWAYS);      // a TEXTURE goes on by itself
     this.retire(inst);

@@ -273,3 +273,8 @@
 .modelled .piece { border: 0; padding: 0; border-radius: 18px; background: none; cursor: grab; touch-action: none; } .modelled .piece:hover { background: rgba(255, 255, 255, .12); } .modelled .piece i { position: absolute; left: 50%; top: 50%; pointer-events: none; } .modelled .piece:focus-visible { outline: 2px dashed #fff; }
 .dev.sundvakt[data-type="ripples"] { --ink: #17303f; --muted: #3f5a68; } .dev.sundvakt[data-type="ripples"] hb-knob .tick { stroke: #17303f; } .dev.sundvakt[data-type="ripples"] hb-knob .val { color: #f2eee0; background: #17303f; border-radius: 3px; padding: 1px 4px; }
 .sundvakt[data-type="ripples"] .number { color: var(--ink); opacity: .7; } .sundvakt .board.water { border-radius: 12px; }
+
+/* PINBALL: cream letters on red tin, keys pressed out of it */
+.dev.rattle[data-type="pinball"] { --ink: #f6e3b8; --muted: #e6c79a; } .rattle .tinkey { border: 0; padding: 0; border-radius: 4px; background: none; color: #2b2019; font: 10px/1 var(--letters); text-transform: uppercase; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.rattle .tinkey[data-launch] { color: #f6e9cc; } .rattle .tinkey:hover { background: rgba(255, 255, 255, .22); } .rattle .tinkey:active { background: rgba(43, 32, 25, .25); } .rattle .tinkey:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
+.rattle .board { border-radius: 6px; cursor: pointer; } .rattle .plays { position: absolute; font: 9px/1 var(--letters); color: var(--ink); text-align: center; text-transform: uppercase; pointer-events: none; }

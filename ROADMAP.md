@@ -37,7 +37,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] STRIKE: a string, bar, plate, bell, skin or tube to hit, pluck, bow or scrape, in the studio (2026-12-20). Played and approved
 - [x] MARBLES: marbles fall on pegs and bars you place, every hit is a note, as loud as it lands (2026-12-20). Played and approved
 - [x] RIPPLES: an echo made of rings on water, stones you place are the echoes (2026-12-20). The user still has to play it
-- [ ] Next: PINBALL, which pairs with RIPPLES but works alone. More ideas: `docs/new-modules.md`
+- [x] PINBALL: a table that plays itself until you take the flippers, every bumper is a drum or a bell (2026-12-20). The user still has to play it
+- [ ] Next: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making
