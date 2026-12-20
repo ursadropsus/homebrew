@@ -18,13 +18,13 @@ class Repeat extends AudioWorkletProcessor {
     const pair = s => [0, 1].map(() => new Float32Array(Math.ceil(sampleRate * s)));
     this.ring = pair(KEEP);
     this.spare = [pair(TAKE), pair(TAKE), pair(TAKE)];
-    Object.assign(this, { takes: [], waiting: [], style: 'steady', dry: 0 });
+    Object.assign(this, { takes: [], waiting: [], style: 'steady', dry: 0, at: -Infinity });
     this.port.onmessage = ({ data: m }) => {
       if (m === 'stop') this.dead = true;
       else if (m.style != null) this.style = STYLES[m.style];
       else if (m.end != null) { this.waiting = []; for (const k of this.takes) k.until = Math.min(k.until, Math.round(m.end * sampleRate)); }
       else if (m.at != null) this.waiting.push({ g: Math.round(m.at * sampleRate), size: m.size * sampleRate, span: m.span * sampleRate, until: m.length == null ? Infinity : Math.round((m.at + m.length) * sampleRate) });
-      else if (m.size != null) for (const k of this.takes) if (!k.over) { k.size = m.size * sampleRate; k.next = this.after(k, currentFrame); }
+      else if (m.size != null) for (const k of this.takes) if (!k.over) { k.size = m.size * sampleRate; k.next = this.after(k, this.at); }
     };
   }
   // how long the slice is at this point of the repeat
@@ -50,8 +50,11 @@ class Repeat extends AudioWorkletProcessor {
   process([inp], [out], p) {
     if (this.dead) return false;
     const L = inp[0], R = inp[1] ?? L, N = out[0].length, len = this.ring[0].length, pitch = p.pitch[0], keep = 1 - 0.6 * p.fade[0], ease = 1 - Math.exp(-1 / (0.01 * sampleRate));
+    // Chrome now and then gives two blocks in a row the same currentFrame and catches up in the next one. Taken at its
+    // word, a repeat would begin in the future and read before its slice: NaN, which silences every filter after it for good
+    this.at = Math.max(this.at + N, currentFrame);
     for (let s = 0; s < N; s++) {
-      const now = currentFrame + s, l = L ? L[s] : 0, r = R ? R[s] : 0;
+      const now = this.at + s, l = L ? L[s] : 0, r = R ? R[s] : 0;
       for (let i = 0; i < this.waiting.length; i++) if (this.waiting[i].g <= now) this.begin(this.waiting.splice(i--, 1)[0], now);
       this.ring[0][now % len] = l; this.ring[1][now % len] = r;
       this.dry += (p.dry[0] - this.dry) * ease;

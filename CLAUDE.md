@@ -178,4 +178,6 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - Feedback loops (shimmer, delay) need a DelayNode in the cycle, a soft clipper, and flat filters
   (lowpass/highpass Q is in dB: use −3, a peak lifts the loop past unity); after
   touching one, check stability by maxing its params and watching analyser RMS for ~20 s.
+- In a worklet, don't count time with `currentFrame` alone: Chrome sometimes repeats it for a block and then catches up. Count blocks
+  yourself and take the larger one (`this.at` in `repeat.js`). One NaN silences every filter after it until the page is reloaded.
 - Line endings: LF (see `.gitattributes`).
