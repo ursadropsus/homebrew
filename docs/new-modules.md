@@ -6,6 +6,15 @@ MARBLES (next section). Everything else is still a proposal, and nothing is buil
 
 ## Picked: STRINGS & BARS and MARBLES
 
+**Settled with the user, 2026-12-20:** the first one is called **STRIKE**. String, bell and plate matter most. MARBLES starts
+on the beat when it's added (the knob still goes to free).
+
+**Built so far:** the sound engine `kit/worklets/strike.js`, the things in `devices/objects.js`, and the bench `lab/strike.html`
+(`lab/strike.js` measures: `levels()`, `bowing()`, `torture()`). Next: the user listens and says what stays and what changes; then the module.
+- A new thing needs its levels measured (`trim`, `bowed`, `scraped`): hits land near -18 dB, bow and scrape near -17.
+- A bow finds its own pitch. `wide` and `hold` decide whether that is the note played; check with `bowing()`.
+- Measured: ten notes cost 4 to 11% of one core, bowed up to 15%. 20 minutes of random knobs, hits and input: no NaN.
+
 They are two modules that also belong together: marbles are what hits the strings and bars. Each must be good alone.
 The rest of this section is a starting point, not decided; settle the open questions with the user first.
 

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STRIKE sound test</title>
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+  .panel { width: 1080px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 16px; }
+  .help { font: 500 11px/1.6 var(--mono); color: var(--muted); text-align: right; }
+  .help b { color: var(--ink); font-weight: 600; }
+  .choose { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .choose > span { font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; width: 92px; color: var(--muted); }
+  .choose .key { flex: 1; }
+  #thing { width: 100%; height: 330px; display: block; border-radius: 12px; background: #0b0c10; cursor: crosshair; touch-action: none; }
+  #thing:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .knobs { display: flex; justify-content: space-between; align-items: flex-end; margin: 30px 20px 26px; }
+  hb-knob:not(.cabled) .moving { display: none; }
+  #oops { color: #c0281c; font: 600 12px var(--mono); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="panel" id="panel">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <div class="top">
+      <div class="brand"><b>STRIKE</b><span>sound test · pick by ear</span></div>
+      <div class="help"><b>click the thing</b> to hit it there, <b>hold and drag</b> with bow or scrape<br><b>A to '</b> and <b>W E T Y U O P</b> play notes · <b>Z X</b> octave · <b>1 to 6</b> thing · <b>shift 1 to 5</b> hit with</div>
+    </div>
+    <div class="choose" id="things"><span>thing</span></div>
+    <div class="choose" id="hitters"><span>hit with</span></div>
+    <canvas id="thing" width="1004" height="330" tabindex="0" role="img" aria-label="The thing you hit"></canvas>
+    <div class="knobs">
+      <hb-knob param="where" size="l" color="orange"></hb-knob>
+      <hb-knob param="force" size="l"></hb-knob>
+      <hb-knob param="ring" color="blue"></hb-knob>
+      <hb-knob param="bright" color="blue"></hb-knob>
+      <hb-knob param="size" color="blue"></hb-knob>
+      <hb-knob param="level" color="dark"></hb-knob>
+    </div>
+    <div class="choose">
+      <span>listen</span>
+      <button class="key" id="phrase" aria-pressed="false"><span class="led"></span>play a phrase</button>
+      <button class="key" id="walk" aria-pressed="false"><span class="led"></span>one note, all places</button>
+      <button class="key" id="drums" aria-pressed="false"><span class="led"></span>a beat strikes it</button>
+      <button class="key" data-toggle="damp"><span class="led"></span>stop on release</button>
+      <button class="key" id="stop">silence</button>
+    </div>
+    <div id="oops" role="status"></div>
+  </div>
+</div>
+
+<script type="module">
+import { define, fmt, mountKit, fitPanel } from '../kit/kit.js';
+import { THINGS, THING_NAMES, HITTERS, tables } from '../devices/objects.js';
+import { strikeNode } from './strike.js';
+
+const $ = id => document.getElementById(id);
+const pct = (id, label, v) => define({ id, label, min: 0, max: 1, default: v, fmt: fmt.pct });
+const P = {
+  where: define({ id: 'where', label: 'where', min: 0, max: 1, default: THINGS.string.spot, fmt: v => (v < 0.02 ? 'edge' : v > 0.98 ? 'middle' : Math.round(v * 100) + '%') }),
+  force: pct('force', 'how hard', 0.6), ring: pct('ring', 'ring time', 0.5), bright: pct('bright', 'brightness', 0.5), size: pct('size', 'size', 0.5), level: pct('level', 'level', 0.7),
+  damp: define({ id: 'damp', label: 'stop when key is let go', options: ['off', 'on'], default: 0 }),
+};
+mountKit();
+
+// ---- sound ----
+let ac, node, out, thing = 0, hitter = 0, octave = 0, lastHz = 220, starting;
+const say = m => node?.port.postMessage(m);
+const set = () => say({ set: { thing, ring: P.ring.value, bright: P.bright.value, size: P.size.value, where: P.where.value } });
+const start = () => (starting ??= (async () => {
+  ac = new AudioContext({ latencyHint: 'interactive' });
+  ac.resume();
+  node = await strikeNode(ac);
+  node.port.onmessage = ({ data }) => { if (data.oops) $('oops').textContent = 'Something broke in the sound and was reset. Please tell Claude what you did.'; else heard(data); };
+  out = ac.createGain(); out.gain.value = P.level.value ** 2;
+  node.connect(out).connect(ac.destination);
+  set();
+})());
+for (const k of ['where', 'ring', 'bright', 'size']) P[k].on(set);
+P.level.on(v => out?.gain.setTargetAtTime(v * v, ac.currentTime, 0.03));
+const lasts = () => hitter >= 3;
+function hit(hz, at = 0, more = {}) { lastHz = hz; say({ at: Math.max(at, ac.currentTime + 0.004), hz, kind: hitter, force: P.force.value, where: P.where.value, around: 0, ...more }); }
+const lift = (hz, at = 0, stop = !!P.damp.value) => say({ off: hz, at: Math.max(at, ac.currentTime), stop });
+
+// ---- choosing ----
+const choice = (box, names, pick) => names.map((name, i) => {
+  const b = document.createElement('button');
+  b.className = 'key'; b.innerHTML = `<span class="led"></span>${name}`;
+  b.onclick = () => pick(i);
+  $(box).append(b);
+  return b;
+});
+const press = (all, i) => all.forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+const pickThing = i => { thing = i; press(thingKeys, i); P.where.default = THINGS[THING_NAMES[i]].spot; P.where.set(P.where.default); set(); swing = null; energy = 0; };
+const pickHitter = i => { for (const hz of held.values()) lift(hz, 0, false); hitter = i; press(hitterKeys, i); };
+const held = new Map();
+let swing = null, energy = 0, swingHz = 0, mark = null;
+const thingKeys = choice('things', THING_NAMES, pickThing), hitterKeys = choice('hitters', HITTERS, pickHitter);
+pickThing(0); pickHitter(0);
+fitPanel($('panel'));
+
+// ---- keys ----
+const NOTES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon', 'Quote'];
+addEventListener('keydown', async e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const digit = /^Digit([1-6])$/.exec(e.code)?.[1] - 1, n = NOTES.indexOf(e.code);
+  if (digit >= 0) { if (!e.shiftKey) pickThing(digit); else if (digit < 5) pickHitter(digit); e.preventDefault(); return; }
+  if (e.code === 'KeyZ' || e.code === 'KeyX') { octave = Math.max(-3, Math.min(3, octave + (e.code === 'KeyX' ? 1 : -1))); return; }
+  if (n < 0) return;
+  e.preventDefault();
+  const hz = 220 * 2 ** ((n + 3) / 12 - 1 + octave);
+  held.set(e.code, hz);
+  await start();
+  if (held.get(e.code) === hz) { hit(hz); mark = { ...place(P.where.value, 0), t: performance.now() }; }
+});
+const up = code => { const hz = held.get(code); if (!hz) return; held.delete(code); if (node) lift(hz); };
+addEventListener('keyup', e => up(e.code));
+addEventListener('blur', () => [...held.keys()].forEach(up));
+
+// ---- pieces that play by themselves ----
+let timer, playing = null, next = 0, step = 0, beat;
+const BASE = { string: 110, bar: 220, plate: 65.4, bell: 220, skin: 98, tube: 220 };
+const TUNE = [0, 7, 12, 15, 10, 7, 3, 5, 0, 7, 14, 17, 15, 12, 7, 10];
+function stopPlaying() {
+  clearInterval(timer); timer = null; playing = null;
+  for (const id of ['phrase', 'walk']) $(id).setAttribute('aria-pressed', false);
+}
+async function play(what) {
+  const was = playing;
+  stopPlaying();
+  if (was === what) { for (const n of TUNE) lift(note(n), 0, false); return; }
+  await start();
+  playing = what; next = ac.currentTime + 0.05; step = 0;
+  $(what).setAttribute('aria-pressed', true);
+  timer = setInterval(() => {
+    while (next < ac.currentTime + 0.15) {
+      const long = lasts() ? 1.1 : playing === 'walk' ? 0.36 : 0.27, n = playing === 'walk' ? 0 : TUNE[step % TUNE.length], hz = note(n);
+      if (playing === 'walk') { const w = 0.5 - 0.5 * Math.cos(step * Math.PI / 16); hit(hz, next, { where: w }); mark = { ...place(w, 0), t: performance.now() + 100 }; }
+      else hit(hz, next, { force: Math.max(0.05, P.force.value * (step % 4 ? 0.75 : 1)) });
+      if (lasts() || P.damp.value) lift(hz, next + long * 0.9);
+      next += long; step++;
+    }
+  }, 40);
+}
+const note = n => BASE[THING_NAMES[thing]] * 2 ** (n / 12 + octave);
+$('phrase').onclick = () => play('phrase');
+$('walk').onclick = () => play('walk');
+// a small beat made here: you only hear what it does to the thing
+function beatBuffer() {
+  const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), x = b.getChannelData(0), put = (at, len, f) => { for (let i = 0; i < len * ac.sampleRate; i++) x[(Math.round(at * ac.sampleRate) + i) % x.length] += f(i / ac.sampleRate); };
+  for (const at of [0, 0.75, 1]) put(at, 0.25, t => 0.9 * Math.sin(2 * Math.PI * (50 * t + 9 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * 14));
+  for (const at of [0.5, 1.5]) put(at, 0.16, t => 0.6 * (Math.random() * 2 - 1) * Math.exp(-t * 28));
+  for (let i = 0; i < 8; i++) put(i / 4, 0.04, t => 0.25 * (Math.random() * 2 - 1) * Math.exp(-t * 130));
+  return b;
+}
+$('drums').onclick = async () => {
+  await start();
+  if (beat) { beat.stop(); beat.disconnect(); beat = null; }
+  else { say({ home: note(0) }); beat = ac.createBufferSource(); beat.buffer = beatBuffer(); beat.loop = true; beat.connect(node); beat.start(); }
+  $('drums').setAttribute('aria-pressed', !!beat);
+};
+$('drums').setAttribute('aria-pressed', false);
+$('stop').onclick = () => { stopPlaying(); if (beat) $('drums').click(); held.clear(); say({ still: 0 }); };
+
+// ---- the picture: the thing swinging in the modes that really sound, slowed down ----
+const c = $('thing').getContext('2d'), W = 1004, H = 330, calm = matchMedia('(prefers-reduced-motion: reduce)');
+const RIM = { x: W / 2, y: H / 2, r: 148 }, LINE = { x: 70, w: W - 140, y: H / 2 }, CUP = { x: W / 2, top: 46, lip: 262, w: 130 };
+const round = () => ['plate', 'skin'].includes(THING_NAMES[thing]);
+function heard(d) { if (d.level === 0) { swing = null; energy = 0; return; } if (d.thing === THING_NAMES[thing]) { swing = d.swing; energy = d.level; swingHz = d.hz; } }
+// place on the thing → point on the picture, and back
+function place(where, around) {
+  const name = THING_NAMES[thing];
+  if (round()) return { x: RIM.x + RIM.r * (1 - where) * Math.cos(around), y: RIM.y + RIM.r * (1 - where) * Math.sin(around) };
+  if (name === 'bell') return { x: CUP.x + Math.cos(around) * profile(where) * 0.9, y: CUP.lip + (CUP.top - CUP.lip) * where };
+  return { x: LINE.x + LINE.w * (around ? 1 - where / 2 : where / 2), y: LINE.y };
+}
+function point(x, y) {
+  const on = v => Math.max(0, Math.min(1, v));
+  if (round()) return { where: on(1 - Math.hypot(x - RIM.x, y - RIM.y) / RIM.r), around: Math.atan2(y - RIM.y, x - RIM.x) };
+  if (THING_NAMES[thing] === 'bell') { const where = on((y - CUP.lip) / (CUP.top - CUP.lip)); return { where, around: Math.acos(Math.max(-1, Math.min(1, (x - CUP.x) / (profile(where) * 0.9)))) }; }
+  const u = on((x - LINE.x) / LINE.w);
+  return { where: 1 - Math.abs(2 * u - 1), around: u > 0.5 ? Math.PI : 0 };
+}
+const profile = w => CUP.w * (w < 0.2 ? 1 - 1.9 * w : 0.62 - 0.28 * (w - 0.2) - 0.35 * Math.max(0, w - 0.82) ** 1.2 * 5);
+let drag = null;
+const spot = e => { const b = $('thing').getBoundingClientRect(); return point((e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height); };
+$('thing').addEventListener('pointerdown', async e => {
+  if (e.button) return;
+  $('thing').setPointerCapture(e.pointerId);
+  const at = spot(e);
+  drag = {};
+  mark = { ...place(at.where, at.around), t: performance.now() };
+  await start();
+  P.where.set(at.where, 'ui');
+  hit(lastHz, 0, at);
+  if (drag) drag.hz = lastHz; else lift(lastHz);
+});
+$('thing').addEventListener('pointermove', e => { if (drag?.hz && lasts()) { const at = spot(e); P.where.set(at.where, 'ui'); mark = { ...place(at.where, at.around), t: performance.now() }; } });
+const letGo = () => { const hz = drag?.hz; drag = null; if (hz) lift(hz); };
+$('thing').addEventListener('pointerup', letGo);
+$('thing').addEventListener('pointercancel', letGo);
+$('thing').addEventListener('keydown', async e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (e.repeat) return; await start(); hit(lastHz); mark = { ...place(P.where.value, 0), t: performance.now() }; if (lasts()) lift(lastHz, ac.currentTime + 1); } });
+
+const GRID = 96, fields = new Map(), disc = new OffscreenCanvas(GRID, GRID), dc = disc.getContext('2d'), img = dc.createImageData(GRID, GRID);
+const shapeAt = (t, k, w) => { const x = Math.max(0, Math.min(1, w)) * 256, i = Math.min(255, Math.floor(x)), f = x - i; return t.shapes[k * 257 + i] * (1 - f) + t.shapes[k * 257 + i + 1] * f; };
+function field(t, k) {
+  const id = t.name + k;
+  if (!fields.has(id)) {
+    const f = new Float32Array(GRID * GRID);
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) { const u = (x + 0.5) / GRID * 2 - 1, v = (y + 0.5) / GRID * 2 - 1, r = Math.hypot(u, v), a = t.turns[k] * Math.atan2(v, u); if (r <= 1) f[y * GRID + x] = shapeAt(t, k, 1 - r) * (t.side[k] ? Math.sin(a) : Math.cos(a)); }
+    fields.set(id, f);
+  }
+  return fields.get(id);
+}
+const LOOK = { string: '#ffd9a0', bar: '#e8925a', plate: [255, 196, 96], bell: '#f2c66b', skin: [255, 232, 205], tube: '#a8d5e8' };
+function draw(now) {
+  requestAnimationFrame(draw);
+  const t = tables()[thing], name = t.name, time = now / 1000;
+  c.clearRect(0, 0, W, H);
+  // the loudest modes, each swinging at its own speed (a thousand times slower or so)
+  const live = swing ? [...swing].map((a, k) => ({ k, a })).filter(m => m.a > 1e-4).sort((p, q) => q.a - p.a).slice(0, 14).map(m => ({ ...m, now: m.a * (calm.matches ? 1 : Math.cos(time * 9 * (t.ratio[m.k] / t.at) ** 0.75)) })) : [];
+  const glow = Math.min(1, energy * 1.4);
+  if (round()) {
+    const sum = new Float32Array(GRID * GRID), [R, G, B] = LOOK[name];
+    for (const m of live) { const f = field(t, m.k); for (let i = 0; i < f.length; i++) sum[i] += m.now * f[i]; }
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      const i = y * GRID + x, r = Math.hypot(x - GRID / 2 + 0.5, y - GRID / 2 + 0.5) / (GRID / 2), v = Math.tanh(sum[i] * 2.2), l = 0.24 + 0.05 * Math.cos(r * 40) * (name === 'plate') + 0.14 * (1 - r) + Math.abs(v) * 0.75;
+      img.data.set([R * l * (v < 0 ? 0.55 : 1), G * l * (v < 0 ? 0.75 : 1), B * l + (v < 0 ? -v * 120 : 0), 255], i * 4);
+    }
+    dc.putImageData(img, 0, 0);
+    c.save();
+    c.shadowColor = `rgba(${R},${G},${B},${glow * 0.8})`; c.shadowBlur = 50 * glow;
+    c.fillStyle = `rgb(${R * 0.3},${G * 0.3},${B * 0.3})`; c.beginPath(); c.arc(RIM.x, RIM.y, RIM.r, 0, 7); c.fill();
+    c.shadowBlur = 0; c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(disc, RIM.x - RIM.r, RIM.y - RIM.r, RIM.r * 2, RIM.r * 2);
+    c.restore();
+    c.lineWidth = name === 'skin' ? 9 : 3; c.strokeStyle = name === 'skin' ? '#7c4a2c' : 'rgba(255,220,150,.55)'; c.beginPath(); c.arc(RIM.x, RIM.y, RIM.r + (name === 'skin' ? 4 : 0), 0, 7); c.stroke();
+  } else if (name === 'bell') {
+    c.save(); c.shadowColor = LOOK.bell; c.shadowBlur = 45 * glow;
+    const g = c.createLinearGradient(CUP.x - CUP.w, 0, CUP.x + CUP.w, 0);
+    g.addColorStop(0, '#5f4519'); g.addColorStop(0.35, '#f0c772'); g.addColorStop(0.6, '#a87a30'); g.addColorStop(1, '#46320f');
+    const bulge = (w, a) => live.reduce((s, m) => s + m.now * shapeAt(t, m.k, w) * (t.side[m.k] ? Math.sin(t.turns[m.k] * a) : Math.cos(t.turns[m.k] * a)), 0) * 26, y = w => CUP.lip + (CUP.top - CUP.lip) * w;
+    c.fillStyle = g; c.beginPath();
+    for (let i = 0; i <= 40; i++) { const w = i / 40; c.lineTo(CUP.x - profile(w) - bulge(w, Math.PI), y(w)); }
+    for (let i = 40; i >= 0; i--) { const w = i / 40; c.lineTo(CUP.x + profile(w) + bulge(w, 0), y(w)); }
+    c.closePath(); c.fill(); c.restore();
+    // the lip, seen a little from below: here the waves run around it
+    c.beginPath();
+    for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, r = CUP.w + bulge(0, a) * 1.6; c.lineTo(CUP.x + Math.cos(a) * r, CUP.lip + Math.sin(a) * r * 0.22); }
+    c.fillStyle = '#241907'; c.fill(); c.lineWidth = 5; c.strokeStyle = LOOK.bell; c.stroke();
+  } else {
+    const thick = { string: 2.5, bar: 34, tube: 26 }[name], far = { string: 95, bar: 60, tube: 60 }[name], line = [];
+    for (let i = 0; i <= 240; i++) { const u = i / 240, w = 1 - Math.abs(2 * u - 1), side = u > 0.5 ? -1 : 1; let y = 0; for (const m of live) y += m.now * shapeAt(t, m.k, w) * (t.turns[m.k] ? side : 1); line.push([LINE.x + LINE.w * u, LINE.y - Math.tanh(y) * far]); }
+    if (name === 'string') { c.fillStyle = '#59606b'; c.fillRect(LINE.x - 12, LINE.y - 34, 12, 68); c.fillRect(LINE.x + LINE.w, LINE.y - 34, 12, 68); }
+    c.save(); c.lineJoin = 'round'; c.lineCap = name === 'tube' ? 'round' : 'butt'; c.shadowColor = LOOK[name]; c.shadowBlur = 8 + 40 * glow;
+    const path = dy => { c.beginPath(); for (const [x, y] of line) c.lineTo(x, y + dy); };
+    c.strokeStyle = LOOK[name]; c.lineWidth = thick; path(0); c.stroke(); c.shadowBlur = 0;
+    if (thick > 5) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = thick * 0.16; path(-thick * 0.28); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = thick * 0.2; path(thick * 0.36); c.stroke(); }
+    c.restore();
+  }
+  // where the knob stands, and the last touch
+  const here = place(P.where.value, name === 'bell' ? 0.9 : 0);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(here.x, here.y, 4, 0, 7); c.fill();
+  if (mark) { const age = (now - mark.t) / 400; if (age >= 0 && age < 1) { c.strokeStyle = `rgba(255,255,255,${0.9 * (1 - age)})`; c.lineWidth = 2; c.beginPath(); c.arc(mark.x, mark.y, 6 + (calm.matches ? 8 : 26 * age), 0, 7); c.stroke(); } }
+}
+requestAnimationFrame(draw);
+window.bench = { P, say, hit, get node() { return node; }, get ac() { return ac; }, get swing() { return swing; } };
+</script>
+</body>
+</html>

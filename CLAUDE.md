@@ -151,6 +151,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
+- STRIKE (being built, see `docs/new-modules.md`): `devices/objects.js` = the things (string, bar, plate, bell, skin, tube) as tables of modes: pitch, shape, fading.
+  `kit/worklets/strike.js` rings them; hits are messages with an exact time (`at`, `hz`, `kind`, `force`, `where`, `around`), and any input strikes the last notes.
+  `where` is 0 at the edge and 1 in the middle on everything. High modes are fed by low ones (`bloom`) one way only: never back, or it feeds itself.
+  Bench `lab/strike.html`; after a change run `torture()` and `levels()` from `lab/strike.js` in the console (it renders faster than real time, no speaker).
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
 - `prototypes/` frozen sketches.
