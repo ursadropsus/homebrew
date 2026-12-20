@@ -79,6 +79,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   SAVE CODE (`code.js`): the rack doc minus everything at its default, deflated, as text. So never change a param's default, and a new key
   in a device's `opts` that isn't a number or boolean must be added to `OPTS` there, or codes drop it. Codes come from strangers: `rebuild()` checks all of it.
   DEMOS (`demo.js` = the list and what conducts them, one file each in `demos/`): a rack plus a score that plays itself, picked from the list under the DEMOS key. New ones go in `DEMOS`.
+  Undead Orchestra is written around a clip (`demos/undead.mp4`), the project author's own work and not under 0BSD (`demos/README.md`). Its `ready` reads the clip into memory
+  and hands it to the VIDEO; `roll`, `halt` and `cuts` in a score start, stop and cut a VIDEO exactly on the beat. Another clip only goes in if the author says it's theirs.
   A score can also move note cables (`plays`), and `ready` waits for an ORCHESTRA's recordings. Check a new one with `lab/ears.js`: as loud as the others, and loud parts really louder than quiet ones. `studio.conductor.step()` runs just before the devices get the same step, so steps and knobs
   it writes are heard exactly there. While it plays (`demo` in main.js) nothing is saved, undone or discovered; `endDemo()` puts the player's rack back, and
   anything that replaces the rack must call it first. They are original pieces: borrow a style, never notes, samples or sounds from someone's track.

@@ -3,13 +3,15 @@
 // A demo: { title, about, rack, bars, score, page(bar) → { set: knobs, lines, wow }, gate, bite, ready(studio) }, the last three optional.
 //   score   [{ at: bar, name, show: the module to look at, set: knobs that jump, turn: { knob: [to, over how many bars] }, plays: { seq1: [who it plays] } }]
 //   gate, bite, lines, wow   accents and slides note by note (see boots.js)
+//   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat] }
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
 import { SILENT, tokens } from './demos/notes.js';
 import boots from './demos/boots.js';
 import orchestra from './demos/orchestra.js';
+import undead from './demos/undead.js';
 
-export const DEMOS = [boots, orchestra];
+export const DEMOS = [boots, orchestra, undead];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
@@ -42,14 +44,31 @@ export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE =
   // cables change with the music too, unless the player has moved them
   const now = id => studio.seqTargets(id).map(x => x.id).join();
   function plug(id, to) { if (!studio.inst.has(id) || (aimed.has(id) && aimed.get(id) !== now(id))) return; studio.aim(id, to); aimed.set(id, now(id)); }
+  // a VIDEO, from one of its cues, exactly at t. Standing still, it starts a moment earlier, just before the cue: it needs a little to get going
+  const RUN = 0.06;
+  function roll(id, i, s, t) {
+    const inst = studio.inst.get(id), dev = inst?.dev;
+    if (!dev?.clip || dev.cues[i] == null) return;
+    if (!inst.p.play.value && !rolling.has(id)) {
+      rolling.add(id);
+      dev.node.port.postMessage({ jump: Math.max(0, dev.cues[i] - RUN), at: t - RUN });
+      heard(t - RUN, () => { put(`${id}.play`, 1); rolling.delete(id); });
+    }
+    dev.go(i, t, s);
+  }
+  const rolling = new Set();
+  let cuts = null;
   function turnPage(bar, t, dur) {
     const part = SCORE.find(c => c.at === bar), sheet = page(bar);
     ({ lines = {}, wow = [0, 0] } = sheet);
+    cuts = sheet.cuts;
     for (const id in part?.set) turns.delete(id);      // a turn that ends right here would undo the jump
     for (const [id, v] of Object.entries({ ...part?.set, ...sheet.set })) put(id, v);
     if (!part) return;
     for (const [id, [to, bars]] of Object.entries(part.turn)) if (!hands.has(id)) turns.set(id, { from: getParam(id)?.norm ?? 0, to, at: t, long: bars * BAR * dur });
     for (const [id, to] of Object.entries(part.plays ?? {})) plug(id, to);
+    for (const [id, i] of Object.entries(part.roll ?? {})) roll(id, i, bar * BAR, t);
+    for (const id of part.halt ?? []) heard(t, () => put(`${id}.play`, 0));
     heard(t, () => onPart?.(part));
   }
   return {
@@ -57,6 +76,7 @@ export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE =
       const bar = Math.floor(s / BAR), i = s % BAR;
       if (bar >= BARS) { if (s === BARS * BAR) heard(t, () => onEnd?.()); return; }
       if (!i) turnPage(bar, t, dur);
+      if (cuts && i % 4 === 0) for (const [id, list] of Object.entries(cuts)) roll(id, list[i / 4], s, t);
       // how this one note is played: the SEQUENCER reads its note length now, the LEAD its colour just before the note
       for (const [id, gate] of Object.entries(GATE)) {
         const line = tokens(lines[id] ?? SILENT), note = line[i];

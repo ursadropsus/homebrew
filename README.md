@@ -38,5 +38,6 @@ python -m venv .venv
 ## License
 
 [0BSD](LICENSE): do whatever you like with the code, pictures and sounds, no credit needed.
-The one exception is three.js in `kit/three/`, which is MIT and keeps its own license file.
+Two exceptions: three.js in `kit/three/`, which is MIT and keeps its own license file, and the video clip
+`instruments/studio/demos/undead.mp4`, which is the author's own work and not free to reuse (all rights reserved).
 The orchestra recordings in `devices/recordings/` come from VSCO 2 Community Edition by Versilian Studios, which is public domain (CC0).

@@ -4,10 +4,10 @@
 // fall, how busy its lines are, when layers come and go): a bopping note that opens the track and never stops, a deep bass that
 // slides and squelches, kicks in pairs, brass, and one long swell, a short gap and another. Notes, chords, beats and sounds were
 // written for this rack: nothing was sampled, transcribed or copied, and it should stay that way when you change it.
-import { stepsId, feelId, SOUND_NAMES } from '../../../devices/drums.js';
+import { SOUND_NAMES } from '../../../devices/drums.js';
 import { LEAD_NAMES } from '../../../devices/leads.js';
 import { WAVES } from '../../../devices/blip.js';
-import { steps, local, SILENT } from './notes.js';
+import { steps, local, beat, SILENT } from './notes.js';
 
 // all in dorian, 7 = an octave up. The bass is the hook: two bars, round and round, and a run every eighth bar
 const BASS = ['0! - - 7! -~ 6 - 4~ 3 - 4 . 0! -~ 2~ 3', '0! - - 7! -~ 6 - 4~ 3 - 1 . 3!~ 4~ 6~ 7'];
@@ -20,11 +20,6 @@ const BRASS = ['. . . 3! . . 3 . . . 2! . . 3! . .', '. . . 3! . . 6! . . . 4! .
 const SQUIGGLE = ['0! 7 4 . 9! 6 . 4 2 8! . 5 3 9 6 .', '1! 9 6 . 8! 3 . 6 0 7! 4 . 9 8 2 4'];
 
 // ---------- beats: X hard, x as it comes, o soft ----------
-const TRACKS = ['kick', 'snare', 'clap', 'hat', 'open', 'tom'];
-const beat = (b, rows) => Object.fromEntries(TRACKS.flatMap(track => {
-  const s = [...(rows[track] ?? '').replace(/ /g, '')], mask = ch => s.reduce((m, c, i) => (c === ch ? m + 2 ** i : m), 0);
-  return [[`drums1.${stepsId(track, b)}`, mask('X') + mask('x') + mask('o')], [`drums1.${feelId(track, b)}`, mask('X') + mask('o') * 65536]];
-}));
 const [VERSE, CHORUS, FILL, CLAPS] = [0, 1, 2, 3];
 const beats = {
   ...beat(VERSE, { kick: 'X.X. .... X.X. ...o', clap: '.... X... .... X...', hat: 'x.X. x.X. x.X. x.Xo', tom: '.... ..x. .... .x..' }),
