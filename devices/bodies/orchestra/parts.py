@@ -160,14 +160,14 @@ def band_(kind):
 b = L['band']
 part('band', *[seen(m, i * b['cell'][0] + b['foot'][0], -b['foot'][1], 0) for i, k in enumerate(b['players']) for m in band_(k)])
 # ---------- brass: turned a little, so that you see what they hold ----------
-M['brasscoat'] = material('brasscoat', '#4a8ad2', .35, 0, .6); M['horngold'] = material('horngold', '#e8b548', .18, 1)
+M['woodcoat'] = material('woodcoat', '#f0e6cf', .35, 0, .6); M['brasscoat'] = material('brasscoat', '#4a8ad2', .35, 0, .6); M['horngold'] = material('horngold', '#e8b548', .18, 1)
 def flare(r, long, *at_turns):                          # a bell that opens upwards from a place
     path = [(1.3, 0), (1.5, long * .4), (2.2, long * .66), (r * .5, long * .84), (r * .84, long * .96), (r, long), (r * .97, long + .5), (r * .8, long * .95), (r * .42, long * .82), (1, long * .6)]
     return move([loft('flare', [(circle(q, 48), h) for q, h in path], M["horngold"], 70)], place3(*at_turns[0], *at_turns[1:]))
 def tube(pts, r=1.1): return rod('tube', pts, r, M['horngold'], 14)
 def bow_(y, z0, z1, way, n=10): c, r = (z0 + z1) / 2, (z1 - z0) / 2; return [(0, y + way * r * math.sin(math.pi * i / n), c + r * math.cos(math.pi * i / n)) for i in range(n + 1)]      # half a ring at the end of a loop
 def wind(kind, look):
-    skin, hair, style = LOOKS[look]; coat = 'brasscoat'; out = person(coat, skin, hair, style)
+    skin, hair, style = LOOKS[look]; coat = 'woodcoat' if kind in ('flute', 'oboe', 'clarinet', 'bassoon') else 'brasscoat'; out = person(coat, skin, hair, style)
     if kind == 'trumpet':
         out += [orb('mouthpiece', 1.7, M['horngold'], (0, -11.4, 43)), tube([(0, -11, 43), (0, -25, 43)])] + flare(6, 12, (0, -24, 43), ('X', 90))
         out += [tube([(0, -15, 43)] + bow_(-27, 37.5, 43, -1) + [(0, -15, 37.5)] + bow_(-15, 37.5, 43, 1)[::-1])] + [rod('valve', [(0, y, 35.5), (0, y, 46)], 1.5, M['metal'], 12) for y in (-18, -21, -24)]
@@ -185,6 +185,20 @@ def wind(kind, look):
         out += [rod('cone', [(11, -14, 20), (12, -13, 34), (12.5, -12, 46)], [2.6, 3.2, 3.8], M['horngold'], 24)] + [move([loft('flare', [(circle(q, 56), h) for q, h in ((3.7, 0), (4.6, 5), (7.4, 10), (12, 13.5), (14.4, 14.5), (14, 15.2), (11, 13.6), (6, 9), (2, 4))], M['horngold'], 70)], place3(12.5, -12, 45, ('X', 22), ('Y', 8)))[0]]
         out += [rod('valve', [(x, -17.5, 22), (x, -17.5, 31)], 1.5, M['metal'], 12) for x in (-4, -.8, 2.4)]
         out += arm(coat, skin, [(8, -1, 31), (17, -6, 26), (9, -16, 21)]) + arm(coat, skin, [(-8, -1, 31), (-14, -8, 27), (-3, -18, 32)]); turn = -12
+    if kind == 'flute':                                 # held out to the side
+        pipe = lambda k: (6 - 36 * k, -12.5 - 1.5 * k, 43.4 - 3 * k)
+        out += [rod('flute', [pipe(0), pipe(1)], 1.35, M['steel'], 16), orb('lip', 1.9, M['steel'], pipe(.17))] + [orb('key', 1.5, M['metal'], tuple(a + b for a, b in zip(pipe(k), (0, -.8, 1)))) for k in (.4, .48, .56, .68, .76, .84)]
+        out += arm(coat, skin, [(8, -1, 31), (12, -10, 33), (-7, -14.5, 41)]) + arm(coat, skin, [(-8, -1, 31), (-18, -7, 31), (-20, -14.5, 39.5)]); turn = 16
+    if kind in ('oboe', 'clarinet'):                    # down and forward, a thin one of red wood or a black one with a bell
+        big = kind == 'clarinet'; end = (0, -31, 18) if big else (0, -27, 22); pipe = lambda k: tuple(a + (b - a) * k for a, b in zip((0, -11, 43), end)); wood = M['ebony' if big else 'rose']
+        out += [rod('reed', [pipe(0), pipe(.14)], .7, M['birch'], 10), rod('pipe', [pipe(.12), pipe(.5), pipe(.84)], [1.5, 1.8, 2] if big else [1.2, 1.5, 1.7], wood, 18), rod('bell', [pipe(.82), pipe(.92), pipe(1)], [2, 2.7, 4.3] if big else [1.7, 2.9, 2.3], wood, 24)]
+        out += [rod('ring', [pipe(k), pipe(k + .025)], 2.25 if big else 1.9, M['steel'], 18) for k in (.16, .48, .8)] + [orb('key', 1.2, M['steel'], tuple(a + b for a, b in zip(pipe(k), (x, -1.5, 1)))) for k in (.26, .34, .42, .56, .64, .72) for x in (-.8, .9)]
+        out += arm(coat, skin, [(8, -1, 31), (14, -9, 31), (2.4, *pipe(.36)[1:])]) + arm(coat, skin, [(-8, -1, 31), (-14, -10, 28), (-2.4, *pipe(.64)[1:])]); turn = -24 if big else 26
+    if kind == 'bassoon':                               # a tall one, across the body
+        pipe = lambda k: (-13 + 26 * k, -13.5, 7 + 66 * k)
+        out += [rod('bassoon', [pipe(0), pipe(.5), pipe(1)], [3.1, 2.7, 1.9], M['varnish'], 22), rod('wing', [(x + 3.6, y, z - 1) for x, y, z in (pipe(.06), pipe(.52))], [2, 1.7], M['varnish'], 18), rod('top', [pipe(.97), pipe(1.03)], 2.6, M['white'], 20), rod('foot', [pipe(-.03), pipe(.03)], 3.6, M['metal'], 20)]
+        out += [tube([(2.6, -13.5, 40), (4.5, -15.5, 45.5), (3, -15.5, 46.5), (0, -11, 43.4)], .7)] + [orb('key', 1.4, M['steel'], (pipe(k)[0] + x, -16, pipe(k)[2])) for k in (.16, .24, .32, .46, .56, .66) for x in (0,)]
+        out += arm(coat, skin, [(8, -1, 31), (16, -8, 33), (6, -15.5, 46)][:2] + [(4.5, -16, 38)]) + arm(coat, skin, [(-8, -1, 31), (-17, -8, 25), (-7.5, -16, 23)]); turn = -8
     return move(out, Matrix.Rotation(math.radians(turn), 4, 'Z'))
 w = L['winds']
 part('winds', *[seen(m, (a * w['looks'] + b) * w['cell'][0] + w['foot'][0], -w['foot'][1], 0) for a, kind in enumerate(w['players']) for b in range(w['looks']) for m in wind(kind, b)])

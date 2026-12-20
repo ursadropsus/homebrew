@@ -38,8 +38,16 @@ Object.assign(INSTRUMENTS, {
 });
 for (const n of ['horn', 'trumpet', 'trombone', 'tuba']) Object.assign(INSTRUMENTS[n], { brass: true, one: true, rasp: 0.25, pluck: 1, ring: 0.5 });
 for (const [n, v] of Object.entries({ violin: 1.65, viola: 1.65, cello: 1.9, bass: 2, horn: 1.8, trumpet: 1.7, trombone: 2, tuba: 2.1, timpani: 1.7, bassdrum: 1.3, cymbals: 4.2, gong: 3, harp: 1.4, glockenspiel: 1.2 })) INSTRUMENTS[n].taped = v;
+// woodwinds. wave: how a made one sounds: 0 bright and full, 3 hollow, 4 nearly pure; rasp: breath
+Object.assign(INSTRUMENTS, {
+  flute: { low: 261, high: 2100, seat: [-0.2, 0.08], floor: 220, tone: 3400, vibrato: [5.2, 12], gain: 0.72, wave: 4, rasp: 1.5, peaks: [], taped: 1.7 },
+  oboe: { low: 233, high: 1400, seat: [-0.06, 0.06], floor: 200, tone: 2600, vibrato: [5.5, 11], gain: 0.62, rasp: 0.3, peaks: [[420, 1, -6], [1080, 1.8, 8], [2900, 2, 5]], taped: 1.45 },
+  clarinet: { low: 146, high: 1480, seat: [0.08, 0.06], floor: 130, tone: 1700, vibrato: [5, 2], gain: 0.78, wave: 3, rasp: 0.3, peaks: [[1500, 1.3, 3], [3200, 1.6, 2]], taped: 1.7 },
+  bassoon: { low: 58, high: 620, seat: [0.22, 0.06], floor: 52, tone: 1100, vibrato: [5, 8], gain: 0.8, rasp: 0.3, peaks: [[230, 1, -3], [480, 2, 8], [1200, 2, 4]], taped: 1.8 },
+});
+for (const n of ['flute', 'oboe', 'clarinet', 'bassoon']) Object.assign(INSTRUMENTS[n], { blown: true, one: true, pluck: 1, ring: 0.5 });
 const NAMES = Object.keys(INSTRUMENTS);
-const RECORDED = ['violin', 'viola', 'cello', 'bass', 'horn', 'trumpet', 'trombone', 'tuba', 'harp', 'glockenspiel', 'timpani', 'bassdrum', 'cymbals', 'gong'];
+const RECORDED = ['violin', 'viola', 'cello', 'bass', 'horn', 'trumpet', 'trombone', 'tuba', 'flute', 'oboe', 'clarinet', 'bassoon', 'harp', 'glockenspiel', 'timpani', 'bassdrum', 'cymbals', 'gong'];
 // what the made players can play on instead of their own instrument (KINDS and STUFF in players.js)
 export const MADE_OF = ['natural', 'voices', 'glass', 'organ', 'synth'], STRUCK_OF = ['natural', 'wood', 'glass', 'electric'];
 // The same seven knobs mean a little different things for `struck` sections: PLAYERS picks who plays (of, or everyone by pitch), VIBRATO is how long it rings.
@@ -53,10 +61,12 @@ export const SECTIONS = {
     ways: ['ringing', 'short', 'sweep', 'trembling'], who: hz => (hz < 520 ? 'harp' : hz < 1400 ? 'celesta' : 'glockenspiel') },
   brass: { label: 'brass', of: ['horn', 'trumpet', 'trombone', 'tuba'], players: 8, oct: 0, late: true, ways: ['long', 'short', 'muted', 'swelling'],
     who: hz => (hz < 82 ? 'tuba' : hz < 155 ? 'trombone' : hz < 390 ? 'horn' : 'trumpet') },
+  wood: { label: 'woodwinds', of: ['flute', 'oboe', 'clarinet', 'bassoon'], players: 8, oct: 1, late: true, ways: ['long', 'short', 'trilling', 'swelling'],
+    who: hz => (hz < 155 ? 'bassoon' : hz < 320 ? 'clarinet' : hz < 600 ? 'oboe' : 'flute') },
 };
 export const WAYS = ['long', 'short', 'plucked', 'trembling'];      // grows at the END
 // what a way means for the worklet: [how it's played (0 long, 1 short, 2 plucked, 3 trembling), which recordings, more]
-const MEANS = { long: [0, 'long'], short: [1, 'short'], plucked: [2, 'pluck'], trembling: [3, 'tremble'], muted: [0, 'mute', { mute: true }], swelling: [0, 'long', { grow: true }] };
+const MEANS = { long: [0, 'long'], short: [1, 'short'], plucked: [2, 'pluck'], trembling: [3, 'tremble'], muted: [0, 'mute', { mute: true }], swelling: [0, 'long', { grow: true }], trilling: [0, 'long', { trill: 1.1225 }] };
 export const SLOTS = [1, 2], DESK = [...Object.keys(SECTIONS), 'all'];      // the strips of the mixing desk; `all` is the whole orchestra
 const strip = (k, label) => SLOTS.flatMap(i => [
   { id: `${k}Fx${i}`, label: `${label} plug-in ${i}`, options: PLUGIN_NAMES, default: 0, mod: false },
@@ -73,14 +83,14 @@ export const TEMPLATES = {
   'film score': { hall: 0.62, each: { Size: 0.2, Slow: 0.1 }, bowed: { Players: 12, Tone: 0.55 }, lowSize: 0.55, percSize: 0.6, percPlayers: 5, lowLevel: 0.82, allFx1: 'squeeze', allAmt1: 0.45, allSet1: 0.35 },
   'slow clouds': { hall: 0.8, each: { Slow: 0.6, Loose: 0.68, Bow: 0.2 }, struck: { Slow: 0.5, Vib: 0.9 }, highFx1: 'shimmer', highAmt1: 0.5, highSet1: 0.5, allFx1: 'cathedral', allAmt1: 0.4 },
   giants: { hall: 0.75, each: { Size: 1, Tone: 0.42, Loose: 0.6 }, lowFx1: 'drive', lowAmt1: 0.3, lowSet1: 0.3, brassFx1: 'harmony', brassAmt1: 0.4, brassSet1: 0 },
-  'toy box': { hall: 0.12, each: { Size: -0.9, Tone: 0.62 }, bowed: { Players: 1 }, highHow: 2, lowHow: 2, brassHow: 1, struck: { Vib: 0.35 }, allFx1: 'old tape', allAmt1: 0.4, allSet1: 0.3 },
+  'toy box': { hall: 0.12, each: { Size: -0.9, Tone: 0.62 }, bowed: { Players: 1 }, highHow: 2, lowHow: 2, brassHow: 1, woodHow: 1, struck: { Vib: 0.35 }, allFx1: 'old tape', allAmt1: 0.4, allSet1: 0.3 },
   glass: { hall: 0.7, each: { Made: 2, Real: 0 }, bowed: { Slow: 0.25 }, highFx1: 'echo', highAmt1: 0.35, highSet1: 0.5, harpFx1: 'echo', harpAmt1: 0.45, harpSet1: 0.5 },
   choir: { hall: 0.75, bowed: { Made: 1, Real: 0.25, Slow: 0.22, Players: 12 }, allFx1: 'cathedral', allAmt1: 0.3 },
   'old record': { hall: 0.25, bowed: { Players: 5, Vib: 0.8 }, allFx1: 'old tape', allAmt1: 0.9, allSet1: 0.65, allFx2: 'radio', allAmt2: 0.5, allSet2: 0.3 },
   'machine orchestra': { hall: 0.3, bowed: { Made: 4, Real: 0.12, Vib: 0.15 }, struck: { Made: 3, Real: 0 }, highFx1: 'pulse', highAmt1: 0.9, highSet1: 0.7, highFx2: 'chorus', lowFx1: 'drive', lowAmt1: 0.5, lowSet1: 0.35, harpFx1: 'echo', harpAmt1: 0.4 },
   'broken radio': { hall: 0.35, highFx1: 'bitcrush', highAmt1: 0.8, highSet1: 0.6, lowFx1: 'tremolo', lowAmt1: 0.7, lowSet1: 0.75, brassFx1: 'ring mod', brassAmt1: 0.6, brassSet1: 0.2, harpFx1: 'bitcrush', harpAmt1: 0.6, harpSet1: 0.75, allFx1: 'radio', allAmt1: 0.75, allSet1: 0.45 },
   'lost and drunk': { hall: 0.35, each: { Loose: 0.93 }, bowed: { Vib: 0.95 } },
-  'metal storm': { hall: 0.5, each: { Size: 0.4, Bow: 0.85 }, highHow: 3, highFx1: 'resonator', highAmt1: 0.8, highSet1: 0.85, lowFx1: 'harmony', lowAmt1: 0.6, lowSet1: 0, lowFx2: 'drive', lowAmt2: 0.5, brassFx1: 'drive', brassAmt1: 0.6, brassSet1: 0.6, percFx1: 'squeeze', percAmt1: 0.7 },
+  'metal storm': { hall: 0.5, each: { Size: 0.4, Bow: 0.85 }, highHow: 3, woodHow: 2, highFx1: 'resonator', highAmt1: 0.8, highSet1: 0.85, lowFx1: 'harmony', lowAmt1: 0.6, lowSet1: 0, lowFx2: 'drive', lowAmt2: 0.5, brassFx1: 'drive', brassAmt1: 0.6, brassSet1: 0.6, percFx1: 'squeeze', percAmt1: 0.7 },
   underwater: { hall: 0.7, each: { Slow: 0.3, Tone: 0.35, Loose: 0.65 }, allFx1: 'filter', allAmt1: 0.92, allSet1: 0.45, allFx2: 'chorus', allAmt2: 0.7, allSet2: 0.75 },
 };
 // all settings a template decides about: { id: value }. Who joins in, the keyboard, scale, conductor and the whole level stay yours
@@ -138,7 +148,7 @@ class Section extends Device {
     this.held.push({ id, hz });
     // several notes: the players share them out
     const n = Math.max(Math.min(2, p.players.value), Math.ceil(p.players.value / this.held.length));
-    this.node.port.postMessage({ on: id, at: t, hz: f, ins: NAMES.indexOf(who), how: play, take, n, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, kind: p.made.value, ...more });
+    this.node.port.postMessage({ on: id, at: t, hz: f, ins: NAMES.indexOf(who), how: play, take, n, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, kind: p.made.value, ...more, ...(more?.trill && { trill: this.above(f) }) });
     this.notes.push({ id, ins: who, hz: f, how: play, loud, t, end: play === 1 ? t + 0.18 : play === 2 ? t + 0.25 : Infinity });
     if (this.notes.length > 40) this.notes.shift();
     this.host.noted?.(this.id, true, t);
@@ -158,6 +168,12 @@ class Section extends Device {
     if (this.notes.length > 40) this.notes.splice(0, this.notes.length - 40);
     this.host.noted?.(this.id, true, t);
     return true;
+  }
+  // how much higher the next note of the scale is: what a trill goes to
+  above(hz) {
+    const s = SCALES[this.p.scale.option]; if (!s) return 1.1225;
+    const K = keyOf(this.host.home(), this.p); let d = -6 * s.length; while (d < 9 * s.length && K.degreeHz(d) < hz * 0.99) d++;
+    return Math.min(1.2, K.degreeHz(d + 1) / K.degreeHz(d));
   }
   // eight notes up the scale
   run(hz) {

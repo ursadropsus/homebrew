@@ -74,10 +74,11 @@ seen from behind the conductor, each with its own NOTES (in) and OUT. Computed p
 3. **In the studio:** BRASS behind the middle. With it, at the user's wish, richer sound and more variety: recordings from VSCO 2 CE (CC0, `devices/recordings`),
    blended with the made players by REAL; MADE OF, SIZE, SLOW and LOOSE per section; a mixing desk under the stage with two plug-ins per section
    and for everyone (`devices/plugins.js`); SOUNDS LIKE = templates that set it all. To be played by the user.
-4. Woodwinds: flutes, oboes, clarinets, bassoons, in the middle.
+4. **In the studio:** WOODWINDS in the middle (flutes, oboes, clarinets, bassoons), from the same recordings. HOW has trills to the next note of the scale;
+   VIBRATO far left takes the recordings played straight. The stage is full now. To be played by the user.
 5. Sections you drag closer (dry) or back (roomy), chords shared out over everyone, maybe a choir.
 
-Brass covers and empty chairs mark the places of what's missing. A section added later is out of EVERYONE by default (`late`, with `…Join: 1` in `FRESH`), so older racks keep their sound. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,
+A section added later is out of EVERYONE by default (`late`, with `…Join: 1` in `FRESH`), so older racks keep their sound. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,
 its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`, its line in `help.js`.
 
 ## What we have, and what's missing

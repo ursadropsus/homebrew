@@ -178,6 +178,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   A new section must be `late` (default of `…Join` 0, on through `Orchestra.fresh`), or older racks would change. The same goes for any new setting: its default changes nothing.
   Recordings: `devices/recordings` (CC0 only; made by `tools/orchestra-recordings.py` with Blender's Python), loaded by `kit/recordings.js` when a section's REAL is up, kept once in the worklet.
   `startTape` plays them (neighbouring notes at the same time = a section; `jump` finds a place to go on instead of a loop), `startMade` the made players; REAL fades between them. Until a recording is there the made ones play.
+  The recordings called `plain` (no vibrato) are taken for long notes when VIBRATO is low. `trill` in a message = how many times as high the other note is (`above()` takes it from the scale).
+  `wave` on an instrument = the shape a made one starts from (woodwinds: 3 hollow, 4 nearly pure).
   `MEANS` turns the words on HOW into messages for the worklet. Its desk: `SLOTS` plug-ins per strip (`devices/plugins.js`: grows at the END; a class as in `fx.js` + what SHAPE does), `all…` = the whole orchestra, after the hall.
   `TEMPLATES` name only what differs from a new module; after changing one, compare loudness with the others. In the worklet never raise something that can be a hair below 0 to a power: NaN.
 - Parts of a module: a device class with `static parts` gets little instruments inside it, each with an address like `orchestra1:high` (`splitId`, `Rack` and `partsOf` in `studio.js`; sockets `notes:high`, `out:high`).

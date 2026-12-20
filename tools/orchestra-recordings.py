@@ -7,7 +7,7 @@ Needs a copy of the recordings used (folder in / written as __, # as s), ffmpeg,
   blender-5.2.6/5.2/python/bin/python.exe tools/orchestra-recordings.py <folder with the wavs> [instrument ...]
 
 Each note is cut at its start, brought to the same loudness, its exact pitch is measured, and all notes of an instrument go into one file.
-index.json: { instrument: { seconds, takes: [[how, layer, hz, start, length, steady], ...] } }; how: long short pluck tremble mute hit · layer: 0 soft, 1 loud
+index.json: { instrument: { seconds, takes: [[how, layer, hz, start, length, steady], ...] } }; how: long plain (no vibrato) short pluck tremble mute hit · layer: 0 soft, 1 loud
 · steady: from here on (s after the start) the note can go round in circles, 0 = it just ends
 """
 import json, re, subprocess, sys
@@ -16,7 +16,7 @@ import numpy as np
 
 RATE = 48000
 OUT = Path(__file__).resolve().parent.parent / 'devices' / 'recordings'
-S, B, P = 'Strings', 'Brass', 'Percussion'
+S, B, P, W = 'Strings', 'Brass', 'Percussion', 'Woodwinds'
 # how: (folder, octaves the names are off, longest (s), least distance between notes (semitones), layers)
 PLAN = {
     'violin': {'long': (f'{S}/Violin Section/susVib', 1, 3.6, 3, 2), 'short': (f'{S}/Violin Section/Spic', 1, .6, 3, 2), 'pluck': (f'{S}/Violin Section/Pizz', 1, 1.4, 4, 2), 'tremble': (f'{S}/Violin Section/Trem', 1, 2.6, 4, 1), 'solo': (f'{S}/Solo Violin/Arco Vib', 0, 4, 5, 2)},
@@ -27,6 +27,10 @@ PLAN = {
     'trumpet': {'long': (f'{B}/Trumpet/sus', 1, 3.6, 3, 2), 'short': (f'{B}/Trumpet/stac', 1, .6, 4, 2), 'mute': (f'{B}/Trumpet/straightM-sus', 1, 2.6, 4, 1)},
     'trombone': {'long': (f'{B}/Tenor Trombone/sus', 1, 3.6, 3, 2), 'short': (f'{B}/Tenor Trombone/stac', 1, .7, 4, 2)},
     'tuba': {'long': (f'{B}/Tuba/sus', 1, 3.5, 3, 2), 'short': (f'{B}/Tuba/stac', 1, .8, 4, 2)},
+    'flute': {'long': (f'{W}/Flute/susvib', 1, 3.6, 3, 1), 'plain': (f'{W}/Flute/susNV', 1, 3.6, 3, 2), 'short': (f'{W}/Flute/stac', 1, .6, 4, 2)},
+    'oboe': {'long': (f'{W}/Oboe/Vib', 1, 3.6, 3, 2), 'plain': (f'{W}/Oboe/Sus', 1, 3, 3, 1), 'short': (f'{W}/Oboe/Stacc', 1, .6, 4, 2)},
+    'clarinet': {'long': (f'{W}/Clarinet/susLong', 1, 3.6, 3, 2), 'short': (f'{W}/Clarinet/stac', 1, .6, 4, 2)},
+    'bassoon': {'long': (f'{W}/Bassoon/vib', 1, 3.6, 3, 2), 'plain': (f'{W}/Bassoon/sus', 1, 3, 4, 1), 'short': (f'{W}/Bassoon/stac', 1, .6, 4, 2)},
     'harp': {'hit': (f'{S}/Harp', 0, 4, 5, 1)},
     'glockenspiel': {'hit': (f'{P}/Glock', 1, 3.2, 3, 1)},
     'timpani': {'hit': (f'{P}/Timpani', None, 3, 0, 2)},
@@ -36,6 +40,7 @@ PLAN = {
 }
 FIXED = {'bassdrum': (['bdrum_mp_1', 'bdrum_f_1', 'bdrum_fff_1'], 43), 'cymbals': (['crash_hit_pp_loose', 'crash_hit_mp_loose', 'crash_hit_ff_loose'], 310), 'gong': (['gong_hit_p', 'gong_hit_mf', 'gong_hit_ff'], 66)}
 TIMPANI = [89.7, 122.3, 142.6, 168.8, 191]      # what the five drums were tuned to (Hz), read from their spectra
+STEADY = ('long', 'plain', 'tremble', 'mute', 'solo')
 NOTE = {n: i for i, n in enumerate(['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B'])}
 
 
@@ -49,7 +54,7 @@ def loud(x, n=480):                     # how loud it is, every 10 ms
     return np.sqrt((x[:m * n].reshape(m, n * 2) ** 2).mean(1) + 1e-14)
 
 
-def pitch(x, guess, cents=90):          # the exact pitch near a guess: where the overtones line up best
+def pitch(x, guess, cents=130):          # the exact pitch near a guess: where the overtones line up best
     mid = x[int(.15 * RATE):int(1.6 * RATE)].mean(1)
     if len(mid) < 4000: mid = x[:, 0] + x[:, 1]
     n = 1 << 18; spec = np.abs(np.fft.rfft(mid * np.hanning(len(mid)), n)); tries = guess * 2 ** (np.arange(-cents, cents + 1, 2) / 1200)
@@ -58,9 +63,9 @@ def pitch(x, guess, cents=90):          # the exact pitch near a guess: where th
 
 
 def cut(x, most, how):
-    e = loud(x); top = np.percentile(e, 95) if how in ('long', 'tremble', 'mute', 'solo') else e.max(); on = int(np.argmax(e > top * .06)) * 480
+    e = loud(x); top = np.percentile(e, 95) if how in STEADY else e.max(); on = int(np.argmax(e > top * .06)) * 480
     x = x[max(0, on - 240):]; e = loud(x); steady = 0
-    if how in ('long', 'tremble', 'mute', 'solo'):
+    if how in STEADY:
         mid = np.median(e[:max(20, int(most * 100))]); good = np.nonzero(np.convolve(e, np.ones(8) / 8, 'same') > mid * .5)[0]
         x = x[:min(len(x), int(most * RATE), int(good[-1] * 480))]; steady = min(1.1, len(x) / RATE * .35)
         ref = np.sqrt((x[int(steady * RATE):] ** 2).mean())

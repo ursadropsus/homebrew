@@ -9,7 +9,7 @@
 // Knobs that move while notes sound: dyn (how loud the conductor wants it: louder is brighter too), vib, tone, real (0 made here, 1 recorded),
 // size (-1 tiny .. 1 giant instruments), loose (0.5 as people are, 1 all over the place), slow (how long notes come and go).
 // Also in a message: take = which kind of recording (long, short, pluck, tremble, mute, hit), kind = what the made players play on (0 = their own
-// instrument, see KINDS), mute, grow (starts soft and swells).
+// instrument, see KINDS), mute, grow (starts soft and swells), trill (goes to and fro between this note and one this many times as high).
 // Recordings come once as { record: name, rate, L, R, takes } (kit/recordings.js) and are shared by all sections.
 const VOICES = 10, MOST = 12, CTRL = 16, TAU = 2 * Math.PI, LONG = 0, SHORT = 1, PLUCK = 2, TREMBLE = 3, PLUCKERS = 4, LINE = 4096, STRUCK = 12, HITS = 14;
 const tapes = globalThis.hbTapes ??= {};                          // name -> { rate, L, R, takes: { how: { soft, loud: [take], from low to high } } }
@@ -23,6 +23,7 @@ const KINDS = [null,
 const MUTED = [[300, 1, -9], [1500, 2, 10], [2900, 2.4, 7]];
 // struck things can be of another stuff too: wood, glass, electric [times the pitch, loudness, seconds, seconds to come up]
 const STUFF = [null, [[1, 1, 0.5], [3.93, 0.35, 0.18], [9.24, 0.16, 0.08]], [[1, 1, 5, 0.004], [2.32, 0.5, 3.6], [4.25, 0.3, 2.2], [6.63, 0.2, 1.2], [9.4, 0.1, 0.7]], [[1, 1, 3.4], [2, 0.25, 2.2], [6.27, 0.22, 0.25], [14.1, 0.1, 0.1]]];
+const saw = (p, d) => { let w = 1 - 2 * p; if (p < d) { const u = p / d; w += u + u - u * u - 1; } else if (p > 1 - d) { const u = (p - 1) / d; w += u * u + u + u + 1; } return w; };
 const bend = p => (p < 0.5 ? 16 * p * (0.5 - p) : -16 * (p - 0.5) * (1 - p));      // nearly a sine, once round for 0..1
 
 const L_ = new Float32Array(128), R_ = new Float32Array(128);
@@ -101,7 +102,7 @@ class Players extends AudioWorkletProcessor {
     };
     const live = this.voices.filter(v => v.tape && !v.hush && v.ends === ends);
     if (live.length >= (ends ? HITS : VOICES)) live.reduce((a, b) => ((b.off < a.off || (b.off === a.off && b.t0 < a.t0)) ? b : a)).hush = true;
-    const alone = !hit && m.n <= 2 && T.solo && m.take === 'long', set = hit ? T.hit : alone ? T.solo : T[m.take] ?? T.long, one = t.one || alone;
+    const alone = !hit && m.n <= 2 && T.solo && m.take === 'long', set = hit ? T.hit : alone ? T.solo : m.take === 'long' && k.vib < 0.3 && T.plain ? T.plain : T[m.take] ?? T.long, one = t.one || alone;
     // twelve people: several recordings at once, each from a neighbouring note, so that no two are the same
     const n = hit || (ends && !one) ? 1 : one ? Math.min(ends ? 3 : 4, m.n) : m.n <= 4 ? 1 : m.n <= 8 ? 2 : 3;
     const v = { ...m, t, tape, ends, hit, t0: m.at, off: Infinity, hush: false, peak: 1, env: 0, zl: 0, zr: 0, yl: 0, yr: 0 };
@@ -131,6 +132,8 @@ class Players extends AudioWorkletProcessor {
     }
     r.q = base + best; r.f = 0; r.fade = fade; r.c = clamp(top, 0, 1);
   }
+  // a trill: where it is now, 1 or the other note, with a little slide between
+  flutter(v, age, len) { const goal = age > 0.07 && Math.floor((age - 0.07) * 14.5) % 2 === 0 ? v.trill : 1, was = v.to ?? 1; return was + (goal - was) * (1 - Math.exp(-len / sampleRate / 0.006)); }
   // adds n samples of the tape to X and Y, from loudness g0 to g1
   read(pos, inc, from, n, g0, g1) {
     const { L, R } = this.tapeNow, { X, Y } = this, d = (g1 - g0) / n, most = L.length - 3; let g = g0 / 32768; const dg = d / 32768;
@@ -152,6 +155,7 @@ class Players extends AudioWorkletProcessor {
     const lev = v.loud * force * v.scale * ring * Math.sin(clamp(k.real, 0, 1) * Math.PI / 2) * 1.6, a0 = (v.lev ?? lev) * e0, a1 = lev * e1; v.lev = lev;
     X.fill(0); Y.fill(0);
     let left = false;
+    if (v.trill) v.to = this.flutter(v, age, n);
     const L = v.t.L, R = v.t.R, cut = 1 - Math.exp(-6.2832 * Math.min(9000, 900 + v.hz * 1.5) / sampleRate), up = 2 ** ((k.tone - 0.5) * 5 + (v.hit ? (v.bow - 0.5) * 2 : (kd - 0.5) * 0.8)), low = k.tone < 0.5 ? 1 - Math.exp(-6.2832 * 18000 * 2 ** ((k.tone - 0.5) * 8) / sampleRate) : 1;
     for (const d of v.desks) {
       const mine = age - d.late * loose; if (mine < 0 && !(d.late === 0)) { left = true; continue; }
@@ -159,7 +163,7 @@ class Players extends AudioWorkletProcessor {
       const cents = d.det * loose + Math.min(40, 2.5 * loose) * Math.sin(d.dr + age * d.dv * 6.28) + (vib ? vib * Math.sin(d.vp + age * d.vr * 6.28) : 0);
       for (const r of d.reads) {
         if (r.done) continue;
-        const bite = r.role === 'bite', inc = (v.t.fixed ? 2 ** -k.size : v.hz / r.x.hz) * (1 + cents * 0.00057779) * tape.rate / sampleRate;
+        const bite = r.role === 'bite', inc = (v.t.fixed ? 2 ** -k.size : v.hz * (v.trill ? v.to : 1) / r.x.hz) * (1 + cents * 0.00057779) * tape.rate / sampleRate;
         // soft and loud are two recordings: the conductor goes from one to the other
         const w = bite ? (v.bow - 0.6) * 2 : r.of === 1 ? 1 : r.of === 2 ? Math.sin((r.layer ? ease((kd - 0.15) / 0.6) : 1 - ease((kd - 0.15) / 0.6)) * Math.PI / 2) : Math.max(0, 1 - Math.abs(kd - r.layer) * (r.of - 1)) ** 0.5;
         const w0 = r.g ?? w; r.g = w;
@@ -240,7 +244,7 @@ class Players extends AudioWorkletProcessor {
 
   // ---------- one stretch of a note ----------
   play(v, from, to, t, k) {
-    const { L, R, K, brass } = v.t, how = v.how, loose = 2 ** ((k.loose - 0.5) * 6) * (K ? K.loose : brass ? 0.7 : 1), slow = k.slow ** 2 * 3, wave = K ? K.wave : 0, big = 2 ** (-k.size * 0.8), wet = k.real > 0 && tapes[v.t.name] ? Math.cos(k.real * Math.PI / 2) : 1, vibs = K ? K.vib : 1;
+    const { L, R, K, brass } = v.t, how = v.how, loose = 2 ** ((k.loose - 0.5) * 6) * (K ? K.loose : brass || v.t.blown ? 0.7 : 1), slow = k.slow ** 2 * 3, wave = K ? K.wave : v.t.wave ?? 0, clean = K && wave, big = 2 ** (-k.size * 0.8), wet = k.real > 0 && tapes[v.t.name] ? Math.cos(k.real * Math.PI / 2) : 1, vibs = K ? K.vib : 1;
     let { ln } = v;
     for (let a = from; a < to; a += CTRL) {
       const b = Math.min(to, a + CTRL), len = b - a, now = t + a / sampleRate, age = now - v.t0, ended = now >= v.off || v.hush;
@@ -248,12 +252,13 @@ class Players extends AudioWorkletProcessor {
       // the louder, the brighter; and a hard start has an edge that goes away
       const bite = brass ? -1.6 * Math.exp(-age / 0.045) + v.bow * 0.8 * Math.exp(-age / 0.12) : how === SHORT ? 1.6 * Math.exp(-age / 0.05) : v.bow * 0.9 * Math.exp(-age / 0.09), cut = Math.min(15000, Math.max(v.hz * 1.6, v.t.tone * (K ? K.cut : 1) * big * 2 ** ((k.tone - 0.5) * 3.2 + (dyn * v.loud ** 0.5 - 0.6) * (brass ? 3.6 : 2.6) + bite))), g = 1 - Math.exp(-TAU * cut / sampleRate);
       const tauOn = how === SHORT ? 0.012 : 0.3 * 0.035 ** v.bow + slow, tauOff = v.hush ? 0.012 : how === SHORT ? 0.045 : 0.1 + slow, kOn = 1 - Math.exp(-len / sampleRate / tauOn), kOff = 1 - Math.exp(-len / sampleRate / tauOff);
-      const vib = how === SHORT ? 0 : Math.min(1, Math.max(0, (age - 0.12) / 0.5)) * k.vib * 2 * v.t.vibrato[1] * vibs, rasp = (0.02 + 0.1 * Math.exp(-age / 0.04) * (0.3 + v.bow) + (how === TREMBLE ? 0.035 : 0)) * v.t.rasp * (wave ? 0 : 1);
+      const vib = how === SHORT ? 0 : Math.min(1, Math.max(0, (age - 0.12) / 0.5)) * k.vib * 2 * v.t.vibrato[1] * vibs, rasp = (0.02 + 0.1 * Math.exp(-age / 0.04) * (0.3 + v.bow) + (how === TREMBLE ? 0.035 : 0)) * v.t.rasp * (clean ? 0 : 1);
+      if (v.trill) v.to = this.flutter(v, age, len);
       let top = 0;
       for (let i = 0; i < v.n; i++) {
         const mine = age - v.late[i] * loose, sway = 1 + 0.1 * Math.sin(v.jp[i] + age * 5.3 * v.dv[i] * 3);
-        const cents = v.det[i] * loose + Math.min(40, 4 * loose) * Math.sin(v.dr[i] + age * v.dv[i] * TAU) + (vib ? vib * Math.sin(v.vp[i] + age * v.vr[i] * TAU) : 0) + (mine > 0 ? v.scoop[i] * Math.exp(-mine / 0.035) : v.scoop[i]) * (wave ? 0 : 1);
-        v.inc[i] = v.hz * (1 + cents * 0.00057779) / sampleRate;
+        const cents = v.det[i] * loose + Math.min(40, 4 * loose) * Math.sin(v.dr[i] + age * v.dv[i] * TAU) + (vib ? vib * Math.sin(v.vp[i] + age * v.vr[i] * TAU) : 0) + (mine > 0 ? v.scoop[i] * Math.exp(-mine / 0.035) : v.scoop[i]) * (clean ? 0 : 1);
+        v.inc[i] = v.hz * (v.trill ? v.to : 1) * (1 + cents * 0.00057779) / sampleRate;
         const shake = how === TREMBLE ? 0.16 + 1.04 * Math.abs(Math.sin(v.tp[i] + age * v.tr[i] * Math.PI)) ** 0.8 : 1, goal = mine < 0 || ended ? 0 : sway * shake;
         const was = v.amp[i]; v.goal[i] = was + (goal - was) * (goal > was ? (how === TREMBLE && age > 0.3 ? 0.14 : kOn) : ended ? kOff : 0.14);
         top = Math.max(top, v.goal[i]);
@@ -266,6 +271,8 @@ class Players extends AudioWorkletProcessor {
           let w;
           if (wave === 1) w = 0.8 * bend(p) + 0.22 * bend(p * 3 % 1) + 0.1 * bend(p * 5 % 1);
           else if (wave === 2) w = 0.45 * bend(p) + 0.3 * bend(p * 2 % 1) + 0.2 * bend(p * 3 % 1) + 0.2 * bend(p * 4 % 1) + 0.1 * bend(p * 6 % 1) + 0.08 * bend(p * 8 % 1);
+          else if (wave === 3) w = 0.6 * (saw(p, d) - saw(p < 0.5 ? p + 0.5 : p - 0.5, d));
+          else if (wave === 4) w = 0.75 * bend(p) + 0.24 * bend(p * 2 % 1) + 0.09 * bend(p * 3 % 1);
           else { w = 1 - 2 * p;                                                      // how a bowed string moves: a slow pull and a quick slip
           if (p < d) { const u = p / d; w += u + u - u * u - 1; } else if (p > 1 - d) { const u = (p - 1) / d; w += u * u + u + u + 1; } }
           const e = v.amp[i] + (v.goal[i] - v.amp[i]) * f; w *= e; all += e; x += w * v.l[i]; y += w * v.r[i];

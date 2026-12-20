@@ -79,9 +79,11 @@ export const HELP = {
   Object.assign(each, { Real: 'Left: played by the made players. Right: by recordings of real ones. In between you hear both together', Made: 'What the made players play on: their own instrument, or voices, glass, an organ, a synth. Turn REAL down to hear it',
     Size: 'Tiny instruments or giant ones, at the same pitch', Slow: 'How long notes take to come and go: from at once to slow clouds', Loose: 'From playing like one person to everybody out of tune and out of time', Pan: 'Moves the section left or right' });
   const desk = i => ({ [`Fx${i}`]: 'An effect for this section', [`Amt${i}`]: 'How much of the plug-in you hear', [`Set${i}`]: 'What this does depends on the plug-in: point at its name to see' });
-  for (const part of ['high', 'low', 'perc', 'harp', 'brass', 'all']) for (const [k, text] of Object.entries({ ...(part === 'all' ? {} : each), ...desk(1), ...desk(2) })) HELP.orchestra[part + k] = text;
+  for (const part of ['high', 'low', 'perc', 'harp', 'brass', 'wood', 'all']) for (const [k, text] of Object.entries({ ...(part === 'all' ? {} : each), ...desk(1), ...desk(2) })) HELP.orchestra[part + k] = text;
   HELP.orchestra.brassHow = 'How they play: long notes, short ones, with a mute in the bell, or swelling from soft to loud';
-  HELP.orchestra.brassBow = 'How the lips start a note: gently, or with a hard attack';
+  HELP.orchestra.woodHow = 'How they play: long notes, short ones, trills to the next note of the scale, or swelling from soft to loud';
+  HELP.orchestra.woodVib = 'How much the notes waver. Far left they are played quite straight';
+  HELP.orchestra.brassBow = HELP.orchestra.woodBow = 'How the lips start a note: gently, or with a hard attack';
   for (const part of ['perc', 'harp']) Object.assign(HELP.orchestra, { [part + 'Bow']: 'Soft and round, or hard and bright', [part + 'Vib']: 'How long everything rings', [part + 'Made']: 'What the made instruments are made of: themselves, wood, glass, or an electric piano. Turn REAL down to hear it' });
   Object.assign(HELP.orchestra, { percPlayers: 'Who plays the notes. BY PITCH: low notes go to the gong and drums, high ones to bells and cymbals', harpPlayers: 'Who plays the notes. BY PITCH: the harp takes the low ones, the bells the high ones',
     percHow: 'Let it ring, stop it at once, two hits close together, or a roll for as long as the note lasts', harpHow: 'Let it ring, stop it at once, sweep up the scale, or tremble for as long as the note lasts' });
