@@ -1,7 +1,37 @@
 # New modules: ideas
 
-Written 2026-12-20 as the start for a fresh session. **All of this is a proposal; nothing is decided or built.**
+Written 2026-12-20 as the start for a fresh session. **Picked by the user the same day: STRINGS & BARS and
+MARBLES (next section). Everything else is still a proposal, and nothing is built.**
 `CLAUDE.md` has the working rules, `ROADMAP.md` what exists.
+
+## Picked: STRINGS & BARS and MARBLES
+
+They are two modules that also belong together: marbles are what hits the strings and bars. Each must be good alone.
+The rest of this section is a starting point, not decided; settle the open questions with the user first.
+
+**1. STRINGS & BARS first** (working name), because MARBLES sounds best with something to hit.
+- One engine for all objects: a bank of ringing modes per note, in a worklet. An object (string, bar, plate, bell, skin, tube)
+  is a table: how the modes are tuned, how long each rings, how loud. New objects go at the END of the list.
+- What the player sets: the object, what hits it (soft mallet, stick, pluck, bow or scrape), where it is hit, how hard, how long it
+  rings, how bright, the size. Where it's hit changes which modes sound, so moving that knob should be a joy by itself.
+- It takes notes like LEAD and POLY SYNTH (`PLAYABLE` in `studio.js`: keys, SEQUENCER, ARPEGGIATOR), several at once.
+- Its IN: any sound strikes it. DRUMS into it = the beat played on a gong.
+- Gesture: click the object itself to hit it, where you click. The picture shows it swinging in its real modes.
+- First step, before any body: a bench in `lab/` with the engine and the objects, so the user can choose by ear.
+
+**2. MARBLES**
+- Marbles fall on pegs and bars the player places; every hit is a note in the scale. A `Player` (`sequencer.js`), so its cable plays any instrument.
+- The movement has to be worked out ahead (about 150 ms) and the hits scheduled at their exact time. The picture then follows the sound.
+- Same start, same fall: no dice in the physics, so a pattern can be repeated, saved and undone. A little chance only as a knob.
+- Hits can stay free or be pulled to the beat (a knob between the two). How hard a marble lands is how loud the note is.
+- Gesture: drag pegs, drop a marble with the mouse. Place them freely or on a loose grid: try both.
+- Today notes carry no loudness (`press(inst, id, hz)`): look at how to add it without changing how the other instruments sound.
+
+**Together:** a marble's landing place could also be where the bar is hit. In the scene, each hit can throw a small light.
+
+**Done means:** the checklist in `docs/next-chapter.md` section 4, no NaN after minutes of knobs turned at random, and the user has played it.
+
+**Ask first:** the name of the first one (plain: says what it does); which objects matter most; marbles free or on the beat by default.
 
 ## What we have, and what's missing
 
@@ -44,7 +74,7 @@ in beats (DRUMS, BEAT REPEAT). What's thin:
 
 Size: S = about a third of a session, M = half to one, L = one or more. Bodies in Blender are included; guesses, not promises.
 
-## A suggestion for the order
+## The order suggested before the user picked
 
 1. **TAPE LOOP**: fits what Homebrew is (drone, ambient) best, and is something you play rather than set.
 2. **STRINGS & BARS**: the biggest new family of sounds.
@@ -60,7 +90,6 @@ MICROPHONE is small and makes TAPE LOOP and VOCODER far better, so it could ride
 - Light effects still open: REVERB (light lingers), DRIVE (colours burn), PITCH SHIFTER (hue moves), CROSSFADER (two scenes fade into each other).
 
 ## Questions to settle first
-- Which one first, and is the user after new **sounds**, new ways to **play**, or new things to **watch**?
 - MICROPHONE: browsers ask for permission, and speakers can feed back. Fine with headphones only?
 - Keep every module single-purpose, or try the first "several in one box with four big knobs" from the roadmap?
 

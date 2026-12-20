@@ -34,7 +34,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)
 - [x] BEAT REPEAT in the light: the place replays the moments that are heard again, and every repeat leaves a ring of light (2026-12-20)
 - [x] FREEZE and DELAY in the light: the place freezes over and thaws, echoes are copies of the light to the left and right (2026-12-20)
-- [ ] New modules: ideas and a suggested order in `docs/new-modules.md`, to be picked from
+- [ ] Next: STRINGS & BARS (things you hit, pluck and rub), then MARBLES (falling marbles play the notes). Plan and more ideas: `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making
