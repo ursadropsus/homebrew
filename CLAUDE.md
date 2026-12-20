@@ -154,8 +154,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `prototypes/` frozen sketches.
 
 ## Workflow
-- Local git only, branch `main`, no remote. Commit each completed, verified change
-  with a clear message; small commits over big ones.
+- Branch `main`, public at https://github.com/ursadropsus/homebrew, which GitHub Pages serves at
+  https://ursadropsus.github.io/homebrew/ (from a subfolder: paths must be relative). Commit each completed, verified
+  change with a clear message; small commits over big ones. Then push: a push is live for everyone within minutes.
+- Everything in the repo is public: no personal files, logs or other people's samples. License 0BSD; anything
+  borrowed needs a license that allows it, noted beside it.
 - Prototypes in `prototypes/` are frozen: copy forward instead of editing, so old
   versions stay playable for A/B listening.
 - Verify changes in the built-in browser before committing: page loads, no console
