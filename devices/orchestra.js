@@ -74,7 +74,7 @@ const strip = (k, label) => SLOTS.flatMap(i => [
   { id: `${k}Set${i}`, label: `${label} plug-in ${i} shape`, min: 0, max: 1, default: 0.5, fmt: fmt.pct }]);
 const size = v => (Math.abs(v) < 0.02 ? 'as they are' : (v < -0.6 ? 'tiny' : v < 0 ? 'small' : v > 0.6 ? 'giant' : 'big') + ' · ' + (v > 0 ? '+' : '') + fmt.pct(v));
 // ---------- playing on the stage: on the beat, and players who are locked in ----------
-export const BEATS = { free: 0, '1/16': 1, '1/8': 2, '1/4': 4 }, ROUNDS = { beat: 4, '2 beats': 8, bar: 16, '2 bars': 32 }, CROWD = 6;      // in 16th notes; CROWD: at most so many locked in per section (40 in all was the edge of what the audio thread can do)
+export const BEATS = { free: 0, '1/16': 1, '1/8': 2, '1/4': 4 }, ROUNDS = { beat: 4, '2 beats': 8, bar: 16, '2 bars': 32, hold: 0 }, CROWD = 6;      // in 16th notes; CROWD: at most so many locked in per section (40 in all was the edge of what the audio thread can do)
 // what is struck: the octave it plays in when it's clicked, where on it which note is, how wide it is
 export const CLICKS = { timpani: { up: -1, steps: [0, 3], wide: 70 }, bells: { up: 1, wide: 46 }, harp: { up: 0, wide: 64 }, celesta: { up: 2, wide: 54 }, glockenspiel: { up: 3, wide: 54 } };
 // the five notes of a scale of seven that go together in any mixture
@@ -102,7 +102,7 @@ export const TEMPLATES = {
 // all settings a template decides about: { id: value }. Who joins in, the keyboard, scale, conductor and the whole level stay yours
 export function template(name, p) {
   const t = TEMPLATES[name], want = {};
-  for (const id in p) if (!/Join$/.test(id) && !['keys', 'scale', 'conduct', 'level', 'beat', 'round'].includes(id)) want[id] = Orchestra.fresh[id] ?? p[id].default;
+  for (const id in p) if (!/Join$/.test(id) && !['keys', 'scale', 'conduct', 'level', 'beat', 'round', 'hover'].includes(id)) want[id] = Orchestra.fresh[id] ?? p[id].default;
   for (const k of PARTS) for (const group of [t.each, SECTIONS[k].struck ? t.struck : t.bowed]) for (const id in group ?? {}) want[k + id] = group[id];
   for (const id in t) if (id in want) want[id] = typeof t[id] === 'string' ? PLUGIN_NAMES.indexOf(t[id]) : t[id];
   return want;
@@ -155,7 +155,7 @@ class Section extends Device {
     this.held.push({ id, hz });
     // several notes: the players share them out
     const n = Math.max(Math.min(by ? 1 : 2, p.players.value), Math.ceil(p.players.value / this.held.length));
-    this.node.port.postMessage({ on: id, at: t, hz: f, ins: NAMES.indexOf(who), how: play, take, n, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, kind: p.made.value, ...more, ...(more?.trill && { trill: this.above(f) }) });
+    this.node.port.postMessage({ on: id, at: t, hz: f, ins: NAMES.indexOf(who), how: play, take, n, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, kind: p.made.value, keep: !!by, ...more, ...(more?.trill && { trill: this.above(f) }) });
     this.notes.push({ id, ins: who, seat: by?.seat, hz: f, how: play, loud, t, end: play === 1 ? t + 0.18 : play === 2 ? t + 0.25 : Infinity });
     if (this.notes.length > 40) this.notes.shift();
     this.host.noted?.(this.id, true, t);
@@ -213,7 +213,7 @@ export class Orchestra extends Device {
   static family = 'instrument';
   static parts = SECTIONS;
   // how a new one starts, where that isn't the default (defaults must leave older racks as they were)
-  static fresh = Object.fromEntries(PARTS.flatMap(k => [[k + 'Real', 0.8], ...(SECTIONS[k].late ? [[k + 'Join', 1]] : [])]));
+  static fresh = Object.fromEntries([['round', Object.keys(ROUNDS).indexOf('hold')], ...PARTS.flatMap(k => [[k + 'Real', 0.8], ...(SECTIONS[k].late ? [[k + 'Join', 1]] : [])])]);
   static params() {
     return [
       { id: 'conduct', label: 'conductor', min: 0, max: 1, default: 0.6, fmt: v => ['very soft', 'soft', 'medium', 'loud', 'very loud'][Math.min(4, Math.floor(v * 5))] + ' · ' + fmt.pct(v) },
@@ -222,7 +222,8 @@ export class Orchestra extends Device {
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       { id: 'keys', label: 'keyboard plays', options: ['everyone', ...PARTS.map(k => SECTIONS[k].label)], default: 0, mod: false },
       { id: 'beat', label: 'hand plays on', options: Object.keys(BEATS), default: 2, mod: false },
-      { id: 'round', label: 'locked in, again every', options: Object.keys(ROUNDS), default: 2, mod: false },
+      { id: 'hover', label: 'moving over the players plays them', options: ['off', 'on'], default: 1, mod: false },
+      { id: 'round', label: 'a click: holds the note, or it comes back every', options: Object.keys(ROUNDS), default: 2, mod: false },
       ...strip('all', 'orchestra'),
       ...PARTS.flatMap(k => { const { label, players, oct, struck, names, ways, late } = SECTIONS[k]; return [
         { id: k + 'How', label: `${label} how`, options: ways ?? WAYS, mod: true, default: 0 },
@@ -287,8 +288,8 @@ export class Orchestra extends Device {
   }
   sound(x, t, s) {
     const part = this.parts[x.part], was = x.id;
-    x.id = 'stage' + ++this.count; x.t = t; x.s = s;
-    part.noteOn(x.id, this.pitch(x), t, 1, { who: x.who, seat: x.seat });
+    x.id = 'stage' + ++this.count; x.t = t; x.s = s; x.hz = this.pitch(x); x.how = part.p.how.value;
+    part.noteOn(x.id, x.hz, t, 1, { who: x.who, seat: x.seat });
     if (was) part.noteOff(was, t);
   }
   hush(x, t = 0) { if (x?.id) { this.parts[x.part].noteOff(x.id, Math.max(t, x.t + 0.06)); x.id = null; } }
@@ -296,7 +297,7 @@ export class Orchestra extends Device {
   touch(x) {
     const was = this.hand; this.hand = x;
     if (!x) { if (was && !was.locked) this.hush(was, was.t + this.grid(was) * 15 / this.host.tempo.value * 0.9); this.hush(this.before); this.before = null; return; }
-    if (was?.id && !was.locked) { this.hush(this.before); this.before = was; } 
+    if (was?.id && !was.locked) { this.hush(this.before); this.before = was; }
     const now = this.ac.currentTime;
     // nothing else has a beat: the first touch makes one, and sounds at once
     if (!(now - this.lately < 4) && this.host.downbeat?.()) this.steps = [];
@@ -334,10 +335,13 @@ export class Orchestra extends Device {
     this.tidy();
     const x = this.hand;
     if (x && this.grid(x) && s % this.grid(x) === 0 && (x.s == null || this.parts[x.part].brief === 1) && s !== x.s) this.line(x, { s, t });
-    const round = ROUNDS[this.p.round.option], crowd = {};
+    const every = ROUNDS[this.p.round.option], crowd = {};
     for (const [part, seat, who, step, when] of this.opts.locked ?? []) {
-      if (!SECTIONS[part]?.of.includes(who) || (crowd[part] = (crowd[part] ?? 0) + 1) > CROWD || (s - when) % round) continue;
+      if (!SECTIONS[part]?.of.includes(who) || (crowd[part] = (crowd[part] ?? 0) + 1) > CROWD) continue;
       const key = `${part}:${seat}`; let l = this.lines.get(key);
+      // hold: what can last goes on until they're clicked again, and only starts anew on a beat when its pitch or HOW changed. What ends by itself comes back every bar
+      if (!every && l?.id && !this.parts[part].brief) { if (s % 4 || (Math.abs(this.pitch(l) / l.hz - 1) < 1e-4 && l.how === this.parts[part].p.how.value)) continue; }
+      else if ((s - when) % (every || 16)) continue;
       if (!l) this.lines.set(key, (l = { part, seat, who, step, locked: true }));
       if (l.s === s || l.due === s) continue;
       l.step = step;

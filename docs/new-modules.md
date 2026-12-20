@@ -76,7 +76,7 @@ seen from behind the conductor, each with its own NOTES (in) and OUT. Computed p
    and for everyone (`devices/plugins.js`); SOUNDS LIKE = templates that set it all. To be played by the user.
 4. **In the studio:** WOODWINDS in the middle (flutes, oboes, clarinets, bassoons), from the same recordings. HOW has trills to the next note of the scale;
    VIBRATO far left takes the recordings played straight. The stage is full now. To be played by the user.
-   **Also in the studio,** at the user's wish: hand playing on the beat (HAND ON) and in key, and players who are locked in with a click and come back by themselves (AGAIN EVERY).
+   **Also in the studio,** at the user's wish: hand playing on the beat (HAND ON) and in key, and players who are locked in with a click and hold their note or come back by themselves (CLICK).
 5. Sections you drag closer (dry) or back (roomy), chords shared out over everyone, maybe a choir.
 
 A section added later is out of EVERYONE by default (`late`, with `…Join: 1` in `FRESH`), so older racks keep their sound. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,

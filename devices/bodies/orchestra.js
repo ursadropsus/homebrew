@@ -1,5 +1,5 @@
 // ORCHESTRA: a stage in a box by Casa Lumen. The plates under the stage say who the knobs and the keyboard are for: a section, or everyone.
-// Hold a player to hear them and drag along for more, on the beat (HAND ON). Click one to lock them in: they come back by themselves (AGAIN EVERY)
+// Move over the players to hear them, on the beat (HAND ON); with HOVER PLAYS off only while the button is down. Click one to lock them in: they hold their note or come back by themselves (CLICK)
 // until they're clicked again. What they play and when is in devices/orchestra.js (touch, lock). Drag the conductor up and down to swell everybody.
 // Below it: what shapes the section that is picked, and a mixing desk with a strip for each (two plug-ins, level, left / right); the one
 // under EVERYONE is for the whole orchestra. SOUNDS LIKE sets all of it at once (TEMPLATES).
@@ -19,8 +19,8 @@ const STICKS = { timpani: [[-11, -27, -23, -20], [11, -27, 22, -20]], bells: [[2
 const PLUCK = WAYS.indexOf('plucked'), SHORT = WAYS.indexOf('short'), TREMBLE = WAYS.indexOf('trembling');
 
 export default await makeBody('orchestra', [36, 27], {
-  extra: (L, n, q) => `<div class="hall" role="application" tabindex="0" aria-label="the orchestra on its stage: arrows pick a player, enter locks them in or lets them go" style="${place(L.stage)}" title="hold and drag to play · click a player to lock them in, click again to let go · drag the conductor up and down"><canvas></canvas></div><button class="letgo" style="left:42px;top:356px" title="everybody who is locked in stops" hidden></button>
-    ${L.windows.map(w => `<select class="plugin win" data-win="${w.id}" aria-label="${w.id === 'beat' ? 'what you play by hand lands on' : 'players who are locked in come back every'}" title="${w.id === 'beat' ? 'what you play by hand on the stage waits for the next beat. free: at once' : 'how often a player who is locked in comes back'}" style="${place(w)}">${Object.keys(w.id === 'beat' ? BEATS : ROUNDS).map((o, i) => `<option value="${i}">${o}</option>`).join('')}</select>`).join('')}
+  extra: (L, n, q) => `<div class="hall" role="application" tabindex="0" aria-label="the orchestra on its stage: arrows pick a player, enter locks them in or lets them go" style="${place(L.stage)}" title="move over the players to play them · click to hold, click again to let go · drag the conductor up and down"><canvas></canvas></div><button class="letgo" style="left:42px;top:356px" title="everybody who is locked in stops" hidden></button><button class="letgo hovers" data-toggle="${q('hover')}" style="right:42px;top:356px" title="players sound as the mouse moves over them. Off: only while you hold the button">hover plays</button>
+    ${L.windows.map(w => `<select class="plugin win" data-win="${w.id}" aria-label="${w.id === 'beat' ? 'what you play by hand lands on' : 'a click on a player'}" title="${w.id === 'beat' ? 'what you play by hand on the stage waits for the next beat. free: at once' : 'what a click on a player does, until you click them again'}" style="${place(w)}">${w.id === 'beat' ? Object.keys(BEATS).map((o, i) => `<option value="${i}">${o}</option>`).join('') : [4, 0, 1, 2, 3].map(i => `<option value="${i}">${i === 4 ? 'holds the note' : 'every ' + Object.keys(ROUNDS)[i]}</option>`).join('')}</select>`).join('')}
     ${L.keys.map(k => `<button class="who" data-who="${k.id}" title="${k.id ? `the knobs and the keyboard are for the ${k.label}` : 'the knobs and the keyboard are for all sections together'}" style="${place(k)};${raised(L, 6)}">${k.label}</button>${k.join ? `<button class="join" data-toggle="${q(PARTS[k.id - 1] + 'Join')}" aria-label="${k.label} with everyone" title="${k.label}: play along when everyone plays. Off: only with their own cable or plate" style="${place({ x: k.join - 5, y: k.y, w: 16, h: k.h })};${raised(L, 5)}"></button>` : ''}`).join('')}
     <span class="whose" style="left:60px;top:482px"></span><span class="whose made" style="left:506px;top:482px"></span>
     ${L.slots.map(s => `<select class="plugin" data-slot-of="${q(s.id)}" aria-label="${s.id.startsWith('all') ? 'whole orchestra' : SECTIONS[s.id.slice(0, -3)].label}: plug-in ${s.id.at(-1)}" style="${place(s)}">${PLUGIN_NAMES.map((name, i) => `<option value="${i}">${i ? name : '· · ·'}</option>`).join('')}</select>`).join('')}
@@ -117,36 +117,44 @@ export default await makeBody('orchestra', [36, 27], {
     const toggle = (s, step, x) => {
       if (locked(s)) { inst.dev.free(s.part, s.i); host.say(s.who, 'let go', 1200); }
       else if ((inst.opts.locked ?? []).filter(l => l[0] === s.part).length >= CROWD) { lift(); host.say(`${SECTIONS[s.part].label}: ${CROWD} locked in`, 'let somebody go first', 2200); return; }
-      else { inst.dev.lock(x ?? { part: s.part, ...by(s), step }); host.say(`${s.who} locked in`, `again every ${p.round.option} · click again to let go`, 1800); }
+      else { inst.dev.lock(x ?? { part: s.part, ...by(s), step }); host.say(`${s.who} locked in`, `${p.round.option !== 'hold' ? 'again every ' + p.round.option : inst.dev.parts[s.part].brief ? 'again every bar' : 'holds the note'} · click again to let go`, 1800); }
       host.dispatchEvent(new Event('links'));
     };
     hall.addEventListener('pointerdown', e => {
       if (e.button) return;
       const q = at(e);
-      if (baton(q)) hand = { id: e.pointerId, y: q[1], from: p.conduct.norm };
+      if (baton(q)) { let_go(); hand = { id: e.pointerId, y: q[1], from: p.conduct.norm }; }
       else {
         const s = near(q); if (!s) return;
         p.keys.set(PARTS.indexOf(s.part) + 1, 'ui');
         if (!inst.on()) { host.say('press space', 'to start'); return; }
-        hand = { id: e.pointerId, play: true, seat: null, since: performance.now() }; play(s, q[0]);
+        // who is sounding under the mouse goes on sounding
+        hand = Object.assign(hand ?? { seat: null }, { id: e.pointerId, play: true, hover: false, moved: false, since: performance.now() }); play(s, q[0]); hand.moved = false;
       }
       hall.setPointerCapture(e.pointerId); e.preventDefault();
     });
     hall.addEventListener('pointermove', e => {
       const q = at(e), lead = !hand?.play && (hand != null || baton(q));
       hall.classList.toggle('conducts', lead); over = lead ? null : near(q);
+      // nothing pressed: whoever the mouse is over plays, and stops when it's over nobody
+      if ((!hand || hand.hover) && !e.buttons && p.hover.base && inst.on()) {
+        if (over) { hand ??= { play: true, hover: true, seat: null }; hand.id = e.pointerId; play(over, q[0]); } else let_go();
+        return;
+      }
       if (hand?.id !== e.pointerId) return;
       if (hand.play) play(near(q), q[0]); else p.conduct.setNorm(Math.max(0, Math.min(1, hand.from + (hand.y - q[1]) / (e.shiftKey ? 900 : 180))), 'ui');
     });
-    hall.addEventListener('pointerleave', () => { over = null; });
+    hall.addEventListener('pointerleave', () => { over = null; if (hand?.hover) let_go(); });
     // a short click locks a player in, or lets them go
     hall.addEventListener('pointerup', () => {
       if (!hand?.play || hand.moved || !inst.on() || performance.now() - hand.since > 450) return;
       const { seat, step, x, arp } = hand; if (arp) lift();
       toggle(seat, step, x);
     });
+    const up = e => { if (hand?.hover) return; if (e.type === 'pointerup' && hand?.play && p.hover.base && hall.matches(':hover')) hand.hover = true; else let_go(); };
     const let_go = () => { if (hand) lift(); hand = null; };
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hall.addEventListener(ev, let_go);
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hall.addEventListener(ev, up);
+    inst.unsubs.push(p.hover.on(v => { if (!v && hand?.hover) let_go(); }));
     hall.addEventListener('keydown', e => {
       const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
       if (go) {
@@ -158,7 +166,7 @@ export default await makeBody('orchestra', [36, 27], {
       e.preventDefault(); e.stopPropagation();
     });
     hall.addEventListener('blur', () => { over = null; });
-    const letgo = el.querySelector('.letgo'); let count = 0;
+    const letgo = el.querySelector('.letgo:not(.hovers)'); let count = 0;
     letgo.addEventListener('click', () => { if (inst.dev) inst.dev.free(); else delete inst.opts.locked; host.dispatchEvent(new Event('links')); letgo.blur(); });
     inst.unsubs.push(let_go);
 

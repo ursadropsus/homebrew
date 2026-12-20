@@ -26,6 +26,7 @@ const STUFF = [null, [[1, 1, 0.5], [3.93, 0.35, 0.18], [9.24, 0.16, 0.08]], [[1,
 const saw = (p, d) => { let w = 1 - 2 * p; if (p < d) { const u = p / d; w += u + u - u * u - 1; } else if (p > 1 - d) { const u = (p - 1) / d; w += u * u + u + u + 1; } return w; };
 const bend = p => (p < 0.5 ? 16 * p * (0.5 - p) : -16 * (p - 0.5) * (1 - p));      // nearly a sine, once round for 0..1
 
+const age = v => v.t0 + (v.keep ? 1e6 : 0);                         // who has to go first when there are too many: the oldest, but players held on the stage last
 const L_ = new Float32Array(128), R_ = new Float32Array(128);
 
 class Players extends AudioWorkletProcessor {
@@ -74,7 +75,7 @@ class Players extends AudioWorkletProcessor {
     if (t.modes || (t.harp && t.stuff)) { this.strike(m, t); return; }
     const pluck = m.how === PLUCK || !!t.harp, n = Math.max(1, Math.min(pluck ? PLUCKERS : MOST, m.n));
     const live = this.voices.filter(v => !v.hush && !v.tape);
-    if (live.length >= VOICES) live.reduce((a, b) => ((b.off < a.off || (b.off === a.off && b.t0 < a.t0)) ? b : a)).hush = true;
+    if (live.length >= VOICES) live.reduce((a, b) => ((b.off < a.off || (b.off === a.off && age(b) < age(a))) ? b : a)).hush = true;
     const A = () => new Float64Array(n), v = { ...m, t, n, t0: m.at, off: Infinity, hush: false, age: 0, fL: [0, 0], fR: [0, 0], ln: 0, peak: 0,
       ph: A(), det: A(), dr: A(), dv: A(), vp: A(), vr: A(), l: A(), r: A(), late: A(), amp: A(), goal: A(), tp: A(), tr: A(), scoop: A(), jp: A(), inc: A() };
     const apart = 1 - m.bow * 0.75;
@@ -101,7 +102,7 @@ class Players extends AudioWorkletProcessor {
       return far(all[nth] ?? best) < 0.45 ? all[nth] : best;
     };
     const live = this.voices.filter(v => v.tape && !v.hush && v.ends === ends);
-    if (live.length >= (ends ? HITS : VOICES)) live.reduce((a, b) => ((b.off < a.off || (b.off === a.off && b.t0 < a.t0)) ? b : a)).hush = true;
+    if (live.length >= (ends ? HITS : VOICES)) live.reduce((a, b) => ((b.off < a.off || (b.off === a.off && age(b) < age(a))) ? b : a)).hush = true;
     const alone = !hit && m.n <= 2 && T.solo && m.take === 'long', set = hit ? T.hit : alone ? T.solo : m.take === 'long' && k.vib < 0.3 && T.plain ? T.plain : T[m.take] ?? T.long, one = t.one || alone;
     // twelve people: several recordings at once, each from a neighbouring note, so that no two are the same
     const n = hit || (ends && !one) ? 1 : one ? Math.min(ends ? 3 : 4, m.n) : m.n <= 4 ? 1 : m.n <= 8 ? 2 : 3;
