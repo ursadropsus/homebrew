@@ -267,8 +267,8 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .patching :is(.dev.modelled, .strip) hb-knob.canplug .knob, .patching .dev:not(.modelled) hb-knob.canplug .knob::before { animation: fits 1s ease-in-out infinite alternate; }
 .patching hb-knob.canplug.plughere .knob, .patching .dev:not(.modelled) hb-knob.canplug.plughere .knob::before { animation: none !important; box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--held), 0 0 26px 10px var(--held); }
 .patching[data-patch="audio"][data-end="to"] .dev.canplug .jack:is([data-port="in"], [data-port="listen"]),
-.patching[data-patch="audio"][data-end="from"] .dev.canplug .jack[data-port="out"],
-.patching[data-patch="notes"][data-end="to"] .dev.canplug .jack[data-port="notes"],
+.patching[data-patch="audio"][data-end="from"] .dev.canplug .jack[data-port^="out"],
+.patching[data-patch="notes"][data-end="to"] .dev.canplug .jack[data-port^="notes"],
 .patching[data-patch="notes"][data-end="from"] .dev.canplug .jack[data-port="play"] { animation: fits 1s ease-in-out infinite alternate; }
 @keyframes fits { from { box-shadow: 0 0 0 2px var(--held), 0 0 5px 1px var(--held); } to { box-shadow: 0 0 0 4px var(--held), 0 0 18px 6px var(--held); } }
 .cabletag { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; padding: 6px 9px; border-radius: 4px; background: #17161c; color: #d9d6e4; font: 600 12px/1 var(--sans); white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }

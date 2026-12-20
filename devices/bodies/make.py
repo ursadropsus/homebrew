@@ -416,7 +416,12 @@ if 'body' in ONLY:
     out(); see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', shoot(*FULL))
 wall.hide_render = True
 if 'extras' in ONLY:
-    for e in L.get('extras', []): out(*e['show']); see(*e['show']); save(e['file'], shoot(*e['rect']))
+    for e in L.get('extras', []):
+        out(*e['show']); see(*e['show'])
+        rest = [o for k, group in objs.items() if e.get('alone') and k not in loose for o in group]      # alone: the body is not even there (for what is far behind or in front of it)
+        for o in rest: o.hide_render = True
+        save(e['file'], shoot(*e['rect']))
+        for o in rest: o.hide_render = False
     out()
 if 'switch' in ONLY:
     see('button'); shots = []

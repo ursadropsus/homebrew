@@ -1,7 +1,7 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
 import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText } from '../../kit/kit.js';
-import { Studio, TYPES, isSource, isEffect, isPlayable, isSynth, hasTwo } from './studio.js';
+import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
@@ -195,6 +195,7 @@ function bindDrag(el, inst) {
 }
 
 function select(s) {
+  if (s?.kind === 'dev') s = { ...s, id: splitId(s.id)[0] };
   if (s?.kind === 'dev' && !studio.inst.has(s.id)) s = null;
   selected = s;
   document.querySelectorAll('.selected, .selected-target').forEach(e => e.classList.remove('selected', 'selected-target'));
@@ -215,9 +216,10 @@ function addDevice(type) {
     // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
     const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
     const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
+    const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTarget(q.id)?.id === s.id)) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
     const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
     if (type === 'marbles' && !all.includes(lead)) { lead.p.thing.set(1, 'ui'); lead.p.where.set(0.95, 'ui'); }      // wooden bars
-    opts = { target: lead.id };
+    opts = { target: part(lead).id };
   } else if (isEffect(type)) {
     // behind the selected device, else behind the newest sound
     const sel = selected?.kind === 'dev' && studio.isAudio(selected.id) ? selected.id : null;
@@ -545,8 +547,9 @@ const HOME = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'K
 const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
 const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
 const leadTarget = () => {
-  const s = selected?.kind === 'dev' && studio.inst.get(selected.id);
-  return s && isPlayable(s.type) ? s : [...studio.inst.values()].find(i => isSynth(i.type));
+  const s = selected?.kind === 'dev' && studio.inst.get(selected.id), lead = s && isPlayable(s.type) ? s : [...studio.inst.values()].find(i => isSynth(i.type));
+  const part = lead && TYPES[lead.type].picked?.(lead.p);           // the section its keyboard is set to
+  return part ? lead.parts.get(part) : lead;
 };
 function keyHz(code, lead) {
   const T = studio.tuning(lead), K = keyOf(studio.home(), T), s = SCALES[T.scale.option];

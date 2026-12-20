@@ -14,7 +14,7 @@
 //   click a socket, then click the other end     the same without dragging (Enter works too); Esc cancels
 import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
-import { isMover, isPlayable, isEffect, isSource, hasTwo, isPlayer } from './studio.js';
+import { isMover, isPlayable, isEffect, isSource, hasTwo, isPlayer, splitId, TYPES } from './studio.js';
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NOTES = '#4fb3ff';
@@ -29,7 +29,8 @@ const port = (kind, label, title) => `<span><button class="jack" data-port="${ki
 export function portsFor(type) {
   const audio = isSource(type) || isEffect(type);
   const html = (hasTwo(type) ? ['in', 'b'].map((k, i) => port(k, 'ab'[i], `sound ${'AB'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
-    + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here') : '')
+    + (isPlayable(type) ? port('notes', 'notes', TYPES[type].parts ? 'plugged in here, everyone plays together' : 'a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here') : '')
+    + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) + port('out:' + k, 'out', `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
     + (audio ? port('out', 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type]) : '')
     + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, STRIKE, SAMPLER or TEXTURE') : '');
@@ -52,7 +53,14 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   const all = () => [...studio.inst.values()];
   const movers = () => all().filter(i => isMover(i.type));
   const jackOf = (inst, slot) => els.get(inst.id)?.querySelector(`.jack[data-slot="${slot}"]`);
-  const portOf = (id, kind) => els.get(id)?.querySelector(`.jack[data-port="${kind}"]`);
+  const portOf = (id, kind) => { const [base, part] = splitId(id); return els.get(base)?.querySelector(`.jack[data-port="${part ? kind + ':' + part : kind}"]`); };
+  // which part of a module notes dropped here are for: the nearest NOTES socket
+  function partAt(inst, el) {
+    if (!inst.parts?.size) return inst;
+    const on = el.closest('.jack')?.dataset.port?.split(':'), at = j => { const r = j.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - drag.x, r.y + r.height / 2 - drag.y); };
+    const part = on ? on[1] : [...els.get(inst.id).querySelectorAll('.jack[data-port^="notes"]')].reduce((a, b) => (at(b) < at(a) ? b : a)).dataset.port.split(':')[1];
+    return part ? inst.parts.get(part) : inst;
+  }
   const rowOf = id => document.querySelector(`.strip[data-row="${id}"] .jack`);
   // a knob that is put away (another drum of DRUMS is picked) has a stand-in on its panel
   const knobOf = id => { const k = document.querySelector(`hb-knob[param="${id}"]`); return k?.hidden ? k.closest('.dev').querySelector(k.dataset.standin) : k?.querySelector('.knob'); };
@@ -92,10 +100,10 @@ export function createCables({ studio, els, say, describe, nameOf }) {
       return { el: knob, why, go: () => studio.link(inst.id, slot, id), done: describe(id) };
     }
     const dev = el.closest('.dev'), other = dev && studio.inst.get(dev.dataset.id);
-    if (other && other === inst) return { el: dev, same: true, why: 'same device' };
+    if (other && other.id === splitId(inst.id)[0]) return { el: dev, same: true, why: 'same device' };
     if (kind === 'notes') {
       if (!other) return null;
-      const [player, plays] = end === 'to' ? [inst, other] : [other, inst];
+      const [player, plays] = end === 'to' ? [inst, isPlayable(other.type) ? partAt(other, el) : other] : [other, inst];
       const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !isPlayable(plays.type) ? "it doesn't play notes" : '';
       return { el: dev, why, go: () => studio.aim(player.id, plays.id), done: `${nameOf(player)} plays ${nameOf(plays)}` };
     }
@@ -126,7 +134,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   function grab(jack) {
     const row = jack.closest('.strip')?.dataset.row;      // a channel of the mixer: the cable that is in it
     if (row) return { kind: 'audio', inst: studio.inst.get(studio.insOf(row).at(-1)), end: 'to', only: row };
-    const inst = studio.inst.get(jack.closest('.dev').dataset.id), { slot, port } = jack.dataset;
+    const { slot } = jack.dataset, [port, part] = jack.dataset.port?.split(':') ?? [], whole = studio.inst.get(jack.closest('.dev').dataset.id), inst = part ? whole.parts.get(part) : whole;
     if (slot != null) return { kind: 'knob', inst, slot: +slot, end: 'to' };
     if (port === 'play') return { kind: 'notes', inst, end: 'to' };
     if (port === 'out') return { kind: 'audio', inst, end: 'to', only: null };
@@ -159,7 +167,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     tag.textContent = fits ? t.done : t && !t.same ? t.why : hint();
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
-  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER or TEXTURE' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
+  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER, TEXTURE or ORCHESTRA' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
     : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE, STRIKE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'strike' ? 'drop on the sound that strikes it' : drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;
@@ -189,7 +197,8 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     else if (kind === 'notes') studio.aim(inst.id, null);
     else {
       if (!studio.unplug(inst.id, only)) return;
-      if (!studio.outsOf(inst.id).some(o => studio.inst.has(o))) where = `${nameOf(inst)} is on mixer channel ${studio.channelOf(inst.id).id.slice(2)}`;
+      if (inst.part) where = `${inst.label} are back with the others`;
+      else if (!studio.outsOf(inst.id).some(o => studio.inst.has(o))) where = `${nameOf(inst)} is on mixer channel ${studio.channelOf(inst.id).id.slice(2)}`;
     }
     document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: false, x: drag.x } }));
     say('unplugged', where, 2000);
@@ -246,7 +255,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
 
   // ---------- panels: what each socket is plugged into ----------
   const colors = new Map();             // audio cables take the light of the device they come from
-  const colorOf = id => { let c = colors.get(id); if (!c) colors.set(id, (c = getComputedStyle(els.get(id)).getPropertyValue('--glow').trim() || '#e8e4d8')); return c; };
+  const colorOf = id => { let c = colors.get(id); if (!c) colors.set(id, (c = getComputedStyle(els.get(splitId(id)[0])).getPropertyValue('--glow').trim() || '#e8e4d8')); return c; };
   function render() {
     for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
       const id = inst.opts.links?.[s], row = jackOf(inst, s)?.closest('.out');
@@ -308,7 +317,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     const picked = document.querySelector('.dev.selected')?.dataset.id;
     for (const [a, b, port] of studio.wires) {
       const row = !studio.inst.has(b);
-      if (row && ![a, b].some(x => x === hot || x === picked)) continue;
+      if (row && ![splitId(a)[0], b].some(x => x === hot || x === picked)) continue;
       if (drag?.kind === 'audio' && drag.inst.id === a && drag.only === b) continue;       // in hand
       draw(`${a}>${b}`, portOf(a, 'out'), row ? rowOf(b) : portOf(b, port ?? 'in'), colorOf(a), row ? 'audio row' : 'audio');
     }

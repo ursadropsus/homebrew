@@ -3,7 +3,7 @@
 // So a param's default may never change: codes (like older racks) leave it out.
 // Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
-import { TYPES, isSource, isEffect, hasTwo } from './studio.js';
+import { TYPES, splitId, isSource, isEffect, hasTwo } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
 
 const VERSION = 1, LONGEST = 200_000, BIGGEST = 2_000_000;
@@ -54,15 +54,15 @@ async function unpack(bytes) {
 
 const list = (x, max = 300) => (Array.isArray(x) ? x.slice(0, max) : []);
 const num = x => typeof x === 'number' && Number.isFinite(x);
-const ID = /^[a-z]{1,12}\d{1,4}$/, ROW = /^ch\d{1,3}$/;
+const ID = /^[a-z]{1,12}\d{1,4}$/, PART = /^[a-z]{1,12}\d{1,4}(:[a-z]{1,12})?$/, ROW = /^ch\d{1,3}$/;
 const numbers = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => /^\w{1,24}$/.test(k) && num(v)));
 // what a module may remember besides its knobs
 const OPTS = {
   sample: v => typeof v === 'string' && /^[\w]{1,40}$/.test(v),
   wants: v => typeof v === 'string' && v.length <= 120,
-  target: v => v === 'none' || ID.test(v),
+  target: v => v === 'none' || PART.test(v),
   links: v => Array.isArray(v) && v.length <= 8 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),
-  hears: v => v === null || (Array.isArray(v) && v.length === 2 && ID.test(v[0]) && num(v[1])),
+  hears: v => v === null || (Array.isArray(v) && v.length === 2 && PART.test(v[0]) && num(v[1])),
   cues: v => Array.isArray(v) && v.length <= 8 && v.every(x => x === null || (num(x) && x >= 0)),
   beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
@@ -84,8 +84,8 @@ function rebuild(s, studio) {
   // cables: from a sound or effect to an effect or row, never round in a circle
   const wires = [], leads = (a, b) => a === b || wires.some(w => w[0] === a && leads(w[1], b)), sounds = t => t && (isSource(t) || isEffect(t));
   for (const w of list(s.w, 1000)) {
-    const [a, b, port] = list(w), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
-    if (sounds(known.get(a)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push(port === 'b' && hasTwo(known.get(b)) ? [a, b, port] : [a, b]);
+    const [a, b, port] = list(w), [whole, part] = splitId(a), type = known.get(whole), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
+    if (sounds(type) && (!part || Object.hasOwn(TYPES[type].parts ?? {}, part)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push(port === 'b' && hasTwo(known.get(b)) ? [a, b, port] : [a, b]);
   }
   const [key, tempo, swing] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
   return { devices, channels, wires, spaceFx, masterFx, master: { ...base(studio.master.p), ...numbers(s.o) },

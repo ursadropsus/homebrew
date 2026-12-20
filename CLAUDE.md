@@ -171,6 +171,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   It plays another instrument only when plugged in (`seqTarget` gives null otherwise). Drum sounds come from `Hits` in `drumkit.js`, shared with DRUMS.
   A ball is worked out a little ahead; `rewind()` redoes it from where it is seen when a flipper, bumper or knob changes, and a hit is final only about 25 ms before it sounds.
   Hits wait for the beat, flippers never do. The walls are both in `pinball.js` and in its `layout.json`: change them together.
+- ORCHESTRA: `devices/orchestra.js` (`INSTRUMENTS`, `SECTIONS`: grows at the END), `kit/worklets/players.js` (every player of a note has an own string, seat and vibrato), `devices/bodies/orchestra.js` (stage).
+  Built in steps, see `docs/new-modules.md`. Who sits where is `seats` in its layout, shared by the page and Blender; the stage is real 3D seen from above (`SEEN` in `parts.py`), rendered `alone` (without the body).
+  The plate picked (`keys`) says who the knobs and the keyboard are for; with EVERYONE a knob moves all sections, keeping their distance.
+- Parts of a module: a device class with `static parts` gets little instruments inside it, each with an address like `orchestra1:high` (`splitId`, `Rack` and `partsOf` in `studio.js`; sockets `notes:high`, `out:high`).
+  `studio.inst.get()` finds a part, `values()` gives whole modules only. Wires, targets, `opts.hears` and save codes take the address. A part without a cable in its OUT plays in the module's own mix (`split()`).
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its

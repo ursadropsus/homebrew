@@ -31,6 +31,8 @@ export const HELP = {
   marbles: { start: 'Where the marbles are dropped. The same place always gives the same fall, so the same tune', every: 'How often a marble drops by itself', gravity: 'How hard they are pulled down: slow as on the moon, or fast', bounce: 'How far they jump back from what they hit',
     beat: 'To the right every hit waits for the beat, to the left it sounds exactly when it lands', grid: 'Which steps of the beat a hit can go to', range: 'How many notes the board has from left (low) to right (high). They are the notes of the instrument it plays', length: 'How long each note is held',
     touch: 'How much softer a gentle landing sounds than a hard one', chance: 'Lets each marble start a little differently: 0% repeats itself exactly' },
+  orchestra: { conduct: 'Everyone swells and fades with this: louder is brighter too, as with real players. You can also drag the conductor on the stage, or plug in an LFO', hall: 'How much of the concert hall you hear around them',
+    scale: 'Which notes the keys give you, for every section', level: 'How loud the whole orchestra is. Sections with a cable in their own OUT are not part of it' },
   strike: { thing: 'What you hit. Picking another one also moves WHERE to its best place', hit: 'What you hit it with. Bow and scrape go on for as long as you hold the note', where: 'Where you hit it, from the edge (or end) to the middle: every place wakes up other tones. Click the thing itself to hit it there',
     force: 'How hard you hit it: harder is louder and brighter, and a gong opens up a moment later', ring: 'How long it rings', bright: 'Dull and soft, or bright and hard', size: 'Small and light, or big and heavy (the note stays the same)',
     chord: 'What each key plays', scale: 'Which notes the keys give you', oct: 'Higher or lower by whole octaves', level: loud },
@@ -70,4 +72,10 @@ export const HELP = {
     'scene.level': 'How loud the place behind the rack is; it is never in your recordings',
     'scene.light': 'How much light falls on the modules and into the lens. It moves with the music; 0% turns it off' },
 };
+// every section of ORCHESTRA has the same knobs
+{
+  const each = { How: 'How they play: long notes, short ones, plucked with a finger, or trembling', Players: 'How many of them play. One is a soloist', Bow: 'How the bow starts a note: a soft swell, or a hard attack',
+    Vib: 'How much the notes waver', Tone: 'Dark and covered, or bright', Oct: 'Higher or lower by whole octaves', Level: 'How loud this section is next to the others' };
+  for (const part of ['high', 'low']) for (const k in each) HELP.orchestra[part + k] = each[k];
+}
 export const helpFor = (type, local) => HELP[type]?.[local] ?? '';

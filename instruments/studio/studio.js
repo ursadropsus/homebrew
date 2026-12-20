@@ -37,6 +37,7 @@ import { Crossfader } from '../../devices/crossfader.js';
 import { Video } from '../../devices/video.js';
 import { Marbles } from '../../devices/marbles.js';
 import { Pinball } from '../../devices/pinball.js';
+import { Orchestra } from '../../devices/orchestra.js';
 import { Ripples } from '../../devices/ripples.js';
 import { StrikeBox } from '../../devices/strike.js';
 import { sampleStore } from '../../kit/samples.js';
@@ -44,10 +45,10 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
-const PLAYABLE = ['melody', 'sampler', 'poly', 'strike'];
+const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra'];
 export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout';
 // the ones that get notes without being asked: a TEXTURE only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
@@ -69,13 +70,23 @@ const DEFAULT_OPTS = {
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
 const FRESH = { drums: { kit: 3, punch: 0.35 } };
 
+// The parts of a module (the sections of an ORCHESTRA) are little instruments of their own, with sockets and an address: `orchestra1:high`.
+// Cables, targets and saves use the address; get() finds a part by it, but values() only gives whole modules.
+export const splitId = id => { const i = id?.indexOf?.(':') ?? -1; return i < 0 ? [id, null] : [id.slice(0, i), id.slice(i + 1)]; };
+class Rack extends Map {
+  get(id) { const [base, part] = splitId(id), inst = super.get(base); return part ? inst?.parts?.get(part) : inst; }
+  has(id) { return !!this.get(id); }
+}
+const partsOf = inst => new Map(Object.entries(TYPES[inst.type].parts ?? {}).map(([part, { label }]) => [part, { id: `${inst.id}:${part}`, type: inst.type, n: inst.n, base: inst, part, label, opts: {}, unsubs: [],
+  p: TYPES[inst.type].partParams(inst.p, part), get dev() { return inst.dev?.parts?.[part] ?? null; } }]));
+
 export class Studio extends EventTarget {
   constructor({ space = '' } = {}) {
     super();
     this.samples = sampleStore(space);
     this.ac = null;
     this.running = false;
-    this.inst = new Map();      // id → { id, type, prefix, n, opts, p, dev, x, y }
+    this.inst = new Rack();     // id → { id, type, prefix, n, opts, p, dev, x, y }
     this.channels = [];         // mixer rows: [{ id: 'ch1', p, dev }], by number
     this.wires = [];            // audio cables: [from device id, to effect or row id, and 'b' for a second input]
     this.spaceFx = [];          // ids on the space (send) bus
@@ -163,7 +174,7 @@ export class Studio extends EventTarget {
   // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale
   // the pitch of step d of the scale an instrument plays in
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
-  tuning(inst) { return inst.p.scale ? inst.p : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
+  tuning(inst) { return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
   // a TEXTURE that gets a cable (or loses it) starts to play with it
   suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
   // position in 16th notes since the start, without swing
@@ -179,7 +190,7 @@ export class Studio extends EventTarget {
   // devices report their notes and drum hits here, with exact times; envelopes listen
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
   // is this sound heard through that effect?
-  through(id, fx) { const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !row?.p.mute.value && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
+  through(id, fx) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !row?.p.mute.value && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
   // a MARBLES or PINBALL hit something at x, y (0..1) at time t, and this device sounds: RIPPLES start their ring there
   landed(id, x, y, t) { if (id) for (const i of this.inst.values()) if (i.type === 'ripples' && i.dev && this.through(id, i.id)) i.dev.landed(x, y, t); }
   // a BEAT REPEAT plays its slice again (or stops): for the light. Only what can be heard counts
@@ -311,6 +322,7 @@ export class Studio extends EventTarget {
     while (this.inst.has(id)) id = `${type}${(n = this.nextN(type))}`;
     opts = { ...DEFAULT_OPTS[type]?.(n), ...(type === 'nebula' && where?.bus === 'space' ? { wetOnly: true } : {}), ...opts, n, index: n - 1 };
     const inst = { id, type, prefix: id, n, opts, p: declare(cls, id, opts), dev: null, x, y, unsubs: [] };
+    inst.parts = partsOf(inst);
     for (const [k, v] of Object.entries(params ?? FRESH[type] ?? {})) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
     if (where?.bus) this.busFx(where.bus).push(id);
@@ -336,9 +348,9 @@ export class Studio extends EventTarget {
     let copy;
     this.batch(() => {
       copy = this.add(type, { opts: plain(opts), params: vals(p) });
-      if (this.isAudio(id) && !this.busOf(id)) for (const [, to, ...port] of this.wires.filter(w => w[0] === id)) {
-        const row = this.channels.find(c => c.id === to);
-        this.wires.push([copy.id, row ? this.addChannel(null, vals(row.p)).id : to, ...port]);
+      if (this.isAudio(id) && !this.busOf(id)) for (const [from, to, ...port] of this.wires.filter(w => splitId(w[0])[0] === id)) {
+        const row = this.channels.find(c => c.id === to), part = splitId(from)[1];
+        this.wires.push([part ? `${copy.id}:${part}` : copy.id, row ? this.addChannel(null, vals(row.p)).id : to, ...port]);
       }
     });
     return copy;
@@ -384,7 +396,8 @@ export class Studio extends EventTarget {
     return [...seen];
   }
   // the mixer rows a device ends up in
-  rowsOf(id) { const r = this.outsOf(id).flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
+  // (a part that isn't plugged in anywhere goes the way of its module)
+  rowsOf(id) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const r = this.outsOf(id).flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
   channelOf(id) { return this.rowsOf(id)[0]; }
   // where a new effect for this device goes: behind the effects that are only for it
   endOf(id) {
@@ -421,8 +434,8 @@ export class Studio extends EventTarget {
   unplug(from, to = null) {
     const bus = this.offBus(from), outs = this.outsOf(from);
     const own = outs.find(b => !this.inst.has(b) && this.insOf(b).length === 1);
-    if (!bus && !to && outs.length === 1 && own) return false;
-    this.wires = this.wires.filter(([a, b]) => a !== from || (to ? b !== to : b === own));
+    if (!bus && !to && (splitId(from)[1] ? !outs.length : outs.length === 1 && own)) return false;
+    this.wires = this.wires.filter(([a, b]) => a !== from || (to ? b !== to : b === own && !splitId(from)[1]));
     this.changed();
     return true;
   }
@@ -464,7 +477,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
@@ -522,6 +535,7 @@ export class Studio extends EventTarget {
       if (i < 0) this.graph.disconnect(c); else want.splice(i, 1);
     }
     for (const w of want) this.graph.connect(...w);
+    for (const i of this.inst.values()) if (i.dev?.split) i.dev.split(new Set(this.wires.map(w => splitId(w[0])).filter(([a, part]) => a === i.id && part).map(q => q[1])));
   }
 
   // ---------- saves (rack doc v2) ----------

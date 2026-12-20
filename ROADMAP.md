@@ -38,7 +38,9 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] MARBLES: marbles fall on pegs and bars you place, every hit is a note, as loud as it lands (2026-12-20). Played and approved
 - [x] RIPPLES: an echo made of rings on water, stones you place are the echoes, and drops with eight sounds of their own (2026-12-20). Played and approved
 - [x] PINBALL: a table that plays itself until you take the flippers, every bumper is a drum or a bell (2026-12-20). Played and approved
-- [ ] Next: pick one from the ideas in `docs/new-modules.md`
+- [x] ORCHESTRA, step 1: the stage over the full width of the rack, high and low strings, a conductor, and NOTES and OUT sockets for every section (2026-12-20)
+- [ ] ORCHESTRA, steps 2 to 5: percussion and harp; brass; woodwinds; moving sections on the stage (plan in `docs/new-modules.md`)
+- [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

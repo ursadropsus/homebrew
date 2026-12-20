@@ -63,6 +63,20 @@ Both must work alone; together, a hit on the table starts a ring at the same spo
   Not done: balls don't hit each other, and with several balls each one is flipped by itself (PLAYS ITSELF), so a raised flipper can pass a ball it isn't meant for.
 - Runners-up: PENDULUMS (weights that drift apart and line up again) and SPRING (a spring reverb to pull and kick).
 
+## Picked next: ORCHESTRA (2026-12-20)
+
+A whole orchestra in a box over the full width of the rack, by Casa Lumen, built in steps the user plays in between. Six sections as on a real stage,
+seen from behind the conductor, each with its own NOTES (in) and OUT. All sound is computed: a characterful miniature, not a sample library.
+
+1. **In the studio:** stage, HIGH STRINGS (violins, violas), LOW STRINGS (cellos, basses), conductor, hall, sockets per section and for everyone. To be played by the user.
+2. Percussion (timpani, bass drum, cymbals, gong, tubular bells; partly the model of STRIKE) at the back, harp and keys (harp, celesta, glockenspiel) on the left.
+3. Brass: horns, trumpets, trombones and tuba, behind the middle.
+4. Woodwinds: flutes, oboes, clarinets, bassoons, in the middle.
+5. Sections you drag closer (dry) or back (roomy), chords shared out over everyone, maybe a choir.
+
+Brass covers and empty chairs mark the places of what's missing. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,
+its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`, its line in `help.js`.
+
 ## What we have, and what's missing
 
 We are strong in held and drifting sound (DRONE, TEXTURE, NOISE, FREEZE, REVERB), in synth notes (LEAD, POLY SYNTH) and
