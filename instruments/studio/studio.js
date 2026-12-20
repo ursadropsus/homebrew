@@ -176,6 +176,18 @@ export class Studio extends EventTarget {
     if (!inst || (m.end == null && (m.peak * m.gain < 0.003 || this.channelOf(inst.id)?.p.mute.value))) return;
     this.dispatchEvent(new CustomEvent('repeat', { detail: { ...m, id: inst.id } }));
   }
+  // what a FREEZE holds and a DELAY echoes right now, for the light: { hold, echo }, only what can be heard
+  forLight() {
+    const got = { hold: null, echo: null };
+    if (!this.running) return got;
+    for (const i of this.inst.values()) {
+      if (!i.dev || (i.type !== 'freeze' && i.type !== 'delay') || this.channelOf(i.id)?.p.mute.value) continue;
+      const l = i.dev.light(this.ac.currentTime);
+      if (i.type === 'freeze') { if (l && !(got.hold?.at > l.at)) got.hold = { ...l, id: i.id }; }
+      else if (!got.echo || l.level * l.mix > got.echo.level * got.echo.mix) got.echo = l;
+    }
+    return got;
+  }
   struck(track, t, from) { for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from); }
 
   // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note

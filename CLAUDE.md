@@ -145,6 +145,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   BEAT REPEAT reaches the place through `host.repeated()` → `backdrop.repeat()` → `replay.js` (in the worker): what the scene drew in the last seconds is kept as
   numbers, and each repeat shows the moments its sound came from, plus one ring of light per repeat (gap = slice length). So `frame()` must return fresh
   objects, never ones it changes later. Slices under 0.34 s repeat movement only: brightness is held (a look's `steady` names its brightness values), or it would strobe.
+  FREEZE and DELAY (`scenes/hold.js`, fed about 20 times a second by `studio.forLight()` from each device's `light()`): FREEZE stops the world's own time (`frame()` gets
+  dt 0) and every new moment lets it catch up in one jump; DELAY puts copies of the lamp and the dots where its echoes are. Only what can be heard counts.
   After changing a shader open `lab/light-shaders.html`: one bad shader can take WebGL away from the whole browser (a vec2 `?:` did).
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by

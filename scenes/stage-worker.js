@@ -12,6 +12,7 @@
 // See scenes.js for the page's side.
 import { PAINT, createLight } from './light.js';
 import { Replay } from './replay.js';
+import { Ice, Echo, COPIES } from './hold.js';
 
 const FPS = 30, WIDEST = 1920;
 let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
@@ -23,7 +24,7 @@ in vec2 p; out vec2 uv; void main() { uv = p * vec2(.5, -.5) + .5; gl_Position =
 const COMMON = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px; uniform vec3 camera;      // camera: height, pitch, width seen at 1 m
+uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px, frost; uniform vec3 camera;      // camera: height, pitch, width seen at 1 m
 
 ${PAINT}
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -50,7 +51,8 @@ vec3 stars(vec2 q, float cells, float share, float bright, float milk) {
   return tint * tw * bright * (.25 + 5. * big) * exp(-r * r / (.45 + 1.3 * big)); }
 // light → screen, with a little grain that hides steps in dark gradients
 vec3 develop(vec3 c, float exposure) {
-  c = max(c, 0.) * exposure; c = c * (1. + c * .12) / (1. + c); vec2 e = uv - .5; c *= 1. - .55 * dot(e, e);
+  c = mix(max(c, 0.), dot(max(c, 0.), vec3(.35, .45, .20)) * vec3(.42, .88, 1.62), .80 * frost) * exposure;         // frost: FREEZE holds the place
+  c = c * (1. + c * .12) / (1. + c); vec2 e = uv - .5; c *= 1. - .55 * dot(e, e);
   return pow(c, vec3(1. / 2.1)) + (hash(gl_FragCoord.xy + fract(t) * 61.) - .5) / 160.; }
 vec4 finish(vec3 c, float exposure) { return vec4(develop(c, exposure), 1); }
 `;
@@ -123,16 +125,25 @@ function fill(prog, values) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-const now = new Float32Array(8), replay = new Replay(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
+const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
   const m = { low: now[0], mid: now[1], high: now[2], hit: now[3], level: now[4], unfold: now[5], x: now[6], y: now[7] };
-  const { cw, ch, x, y } = frameOf(), live = { ...scene.frame(dt, time, at, m), music: now.slice(0, 4), mood: now.slice(4), time }, when = clock();
+  const { cw, ch, x, y } = frameOf(), when = clock(), world = still ? { dt, jump: 0 } : ice.step(when, dt);
+  for (let i = 0; i < world.jump; i++) { time += 1 / FPS; scene.frame(1 / FPS, time, at, m); }                  // a new moment: the world catches up
+  time += world.dt;
+  const live = { ...scene.frame(world.dt, time, at, m), music: now.slice(0, 4), mood: now.slice(4), time }, seen = still ? live : ice.look(live);
   // while a BEAT REPEAT repeats, what's seen is the moment that's heard again
-  if (!still) replay.keep(when, live);
-  const { values: own, dots: list = [], glow, lamp, music, mood, time: t } = (!still && replay.look(when, dt, look.steady)) || live;
-  const values = { ...own };
+  if (!still) replay.keep(when, seen);
+  const { values: own, dots: shown = [], glow, lamp: lit_, music, mood, time: t } = (!still && replay.look(when, dt, look.steady)) || seen;
+  const values = { ...own, frost: ice.frost }, list = [...shown], cold = ice.frost * 0.8, white = lit_.c[0] * .35 + lit_.c[1] * .45 + lit_.c[2] * .2;
+  const lamp = { ...lit_, c: lit_.c.map((v, i) => v + (white * [.45, .88, 1.55][i] - v) * cold) };
+  // a DELAY echoes the small lights too: where they were one, two, three echo times ago, to the left and the right
+  if (!still && echo.step(when, dt) > 0.02) for (let k = 0; k < COPIES; k++) {
+    const s = echo.s[k], old = s > 0.03 && replay.before(when - (k + 1) * echo.set.secs), side = (k % 2 ? 1 : -1) * echo.set.width * .010 * (k + 1);
+    if (old) for (const d of old.dots ?? []) list.push({ ...d, x: d.x + side, y: d.y - (1 - echo.set.width) * .012 * (k + 1), c: d.c.map(v => v * s) });
+  }
   Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, t, scroll: at[0], mouse: [at[1], at[2]], music, mood });
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
@@ -151,14 +162,14 @@ function draw(dt) {
     gl.drawArrays(gl.POINTS, 0, list.length);
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
-  if (shine && room && amount > 0) lit = shine(dt, t, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]], replay);
+  if (shine && room && amount > 0) lit = shine(dt, t, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
 function loop(now) {
   if (still) return;
   requestAnimationFrame(loop);
   if (!ready || now - last < 1000 / FPS - 4) return;
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
   goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
   const glow = draw(dt);
   if (glow != null && now - reportAt > 66) { reportAt = now; postMessage({ glow }); }      // the same light falls on the gear
@@ -184,12 +195,14 @@ onmessage = async ({ data: m }) => {
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
     if (m.heard) heard = m.heard;
     if (m.repeat) replay.tell(m.repeat);
+    if (m.hold !== undefined) ice.tell(m.hold);
+    if (m.echo !== undefined) echo.tell(m.echo, clock());
     if (m.room) room = { ...room, ...m.room };
     if (m.amount != null) amount = m.amount;
     if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }
-    if (m.pop && scene && !still) scene.pop?.(m.pop);       // something was heard
+    if (m.pop && scene && !still && !ice.frozen) scene.pop?.(m.pop);       // something was heard
     if (m.time && ready) {                                // for measuring: the cost of n frames, waiting for the graphics chip
-      const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { time += 1 / FPS; draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); lit?.wait(); }
+      const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); lit?.wait(); }
       const d = gl.getExtension('WEBGL_debug_renderer_info');
       postMessage({ cost: (performance.now() - t0) / m.time, size: [canvas.width, canvas.height], on: d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL) });
     }

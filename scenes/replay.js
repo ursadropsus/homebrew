@@ -21,6 +21,8 @@ export class Replay {
     while (this.#past[0].at < now - KEEP) this.#past.shift();
     if (this.#take && now < this.#take.from + TAKE) this.#take.shots.push(kept);
   }
+  // what was seen at that moment, if it's still known
+  before(at) { return this.#past.length && this.#past[0].at <= at ? this.#past.findLast(s => s.at <= at).shot : null; }
   // what to show instead, or null. steady: names of the values that are brightness
   look(now, dt, steady = []) {
     while (this.#told.length && (this.#told[0].at ?? this.#told[0].end) <= now) this.#hear(this.#told.shift());

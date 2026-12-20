@@ -501,7 +501,7 @@ function pulse(now) {
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
-  backdrop.light(lamps(), now);
+  backdrop.light(lamps(), now, studio.forLight());
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
 // for the light on the rack: where every module and its screen is, the colour it glows in, and how bright

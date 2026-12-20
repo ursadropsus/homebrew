@@ -60,7 +60,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
       };
       const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
       worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
-      told = ''; scrolled(); lit();
+      told = ''; holds = 'null'; scrolled(); lit();
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
   const area = () => [innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio));
@@ -68,14 +68,21 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]] } }) });
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
-  let where = null, walls = [], lookAt = 0, told = '';
-  const lit = () => { const on = bright.value > 0; for (const c of [cast, flare]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5 }); };
+  let where = null, walls = [], lookAt = 0, told = '', holds = 'null', echoed = false;
+  const lit = () => { const on = bright.value > 0; for (const c of [cast, flare]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
-  function light(boxes, now) {
+  function light(boxes, now, { hold = null, echo = null } = {}) {
     if (!worker || !(bright.value > 0)) return;
     if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
     if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
     if (ear && !calm.matches) worker.postMessage({ heard: ear.hear(now, host.running) });
+    // what FREEZE holds and DELAY echoes (hold.js)
+    if (!calm.matches) {
+      const text = JSON.stringify(hold);
+      if (text !== holds) { holds = text; worker.postMessage({ hold: hold && { ...hold, at: hold.at + heardAt() } }); }
+      if (echo || echoed) worker.postMessage({ echo });
+      echoed = !!echo;
+    }
     if (!where || now - lookAt > 400) {                                                           // the window's layout changes rarely
       lookAt = now;
       const r = rack.getBoundingClientRect();
@@ -85,11 +92,16 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes }, text = JSON.stringify([room.size, room.rack, walls]) + boxes.join();
     if (text !== told) { told = text; worker.postMessage({ room }); }
   }
+  // from the sound's clock to the worker's: when something comes out of the speakers
+  function heardAt() {
+    const { ac } = host, o = ac.getOutputTimestamp?.(), rough = performance.now() / 1000 - ac.currentTime + (ac.outputLatency || 0);
+    const exact = o?.performanceTime ? o.performanceTime / 1000 - o.contextTime : rough;
+    return performance.timeOrigin / 1000 + (Math.abs(exact - rough) < 0.5 ? exact : rough);
+  }
   // a BEAT REPEAT plays a slice again: the place and the light do too (replay.js), at the moment it comes out of the speakers
   function repeat({ t, end, from, ...m }) {
     if (!worker || calm.matches || !(bright.value > 0)) return;
-    const { ac } = host, o = ac.getOutputTimestamp?.(), rough = performance.now() / 1000 - ac.currentTime + (ac.outputLatency || 0);
-    const exact = o?.performanceTime ? o.performanceTime / 1000 - o.contextTime : rough, shift = performance.timeOrigin / 1000 + (Math.abs(exact - rough) < 0.5 ? exact : rough);
+    const shift = heardAt();
     worker.postMessage({ repeat: end != null ? { id: m.id, end: end + shift } : { ...m, slice: from, at: t + shift, from: from + shift } });
   }
   scroller.addEventListener('scroll', scrolled, { passive: true });

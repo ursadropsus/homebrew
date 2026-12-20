@@ -33,12 +33,21 @@ export class Freeze extends Device {
     inp.connect(this.node).connect(this.lp).connect(this.wet).connect(out);
     this.ins.in = { kind: 'audio', node: inp };
     this.outs.out = { kind: 'audio', node: out };
+    this.tap = this.ac.createAnalyser(); this.tap.fftSize = 32768; inp.connect(this.tap);      // was there anything to hold?
     this.n = 0;                    // moments grabbed
     this.unsubs.push(p.hold.on(v => v && this.grab()));
     this.watch();
     if (p.hold.value) this.grab(this.ac.currentTime + 1.5);      // saved frozen: once there is sound again
   }
-  grab(t = this.ac.currentTime) { this.node.parameters.get('grab').setValueAtTime(++this.n, t); }
+  grab(t = this.ac.currentTime) { this.at = t; this.loud = null; this.node.parameters.get('grab').setValueAtTime(++this.n, t); }
+  // for the light: the moment being held, or null
+  light(now) {
+    const { p } = this;
+    if (!p.hold.value || this.at == null || p.level.value < 0.02) return (this.held = null);
+    if (now < this.at) return this.held;                                  // the next moment is on its way: the last one still holds
+    if (this.loud == null) { const x = new Float32Array(this.tap.fftSize); this.tap.getFloatTimeDomainData(x); this.loud = x.some(v => Math.abs(v) > 0.003); }
+    return (this.held = this.loud ? { n: this.n, at: this.at, wander: p.wander.value, fade: p.fade.value, level: p.level.value } : null);
+  }
   // on the beat: a little late, so it catches what the beat started
   step(s, t) {
     const n = GRABS[this.p.every.option];

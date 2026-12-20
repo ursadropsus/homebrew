@@ -48,12 +48,19 @@ export class Delay extends Device {
     this.wet.connect(out);
     this.echoes = ac.createAnalyser(); this.echoes.fftSize = 1024;      // what the lamp follows
     this.wet.connect(this.echoes);
+    this.into = ac.createAnalyser(); this.into.fftSize = 2048; this.send.connect(this.into); this.x = new Float32Array(2048);      // for the light: what will be echoed
     this.ins.in = { kind: 'audio', node: inp };
     this.outs.out = { kind: 'audio', node: out };
     this.watch();
     this.unsubs.push(host.tempo.on(() => this.apply()));
   }
   seconds() { return DIVISIONS[this.p.time.option] * 15 / this.host.tempo.value; }
+  light() {
+    const { p } = this; let level = 0;
+    this.into.getFloatTimeDomainData(this.x);
+    for (const v of this.x) level = Math.max(level, Math.abs(v));
+    return { secs: this.seconds(), repeats: p.repeats.value, width: p.width.value, tone: p.tone.value, mix: p.mix.value, level };
+  }
   apply() {
     const { p } = this;
     for (const l of this.lines) {

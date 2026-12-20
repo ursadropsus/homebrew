@@ -5,6 +5,7 @@
 // violet away from it, and the lows, middles and highs of the music each move their own strokes.
 
 import { RINGS } from './replay.js';
+import { COPIES } from './hold.js';
 
 // shared with the scenes. dabs(): strokes on a grid, p in cells, along = which way they run → how much paint, two numbers of its own
 export const PAINT = `
@@ -24,6 +25,7 @@ vec3 tone(vec2 h) { float a = atan(h.y, h.x + 1e-5); return mix(vec3(.75), .5 + 
 // one ring of light per repeat of a BEAT REPEAT (replay.js), far = px from the lamp
 const ECHO = `
 uniform vec2 rings[${RINGS}]; uniform float ringing;                  // radius, strength · the strongest of them
+uniform vec4 copies[${COPIES}]; uniform float copying; uniform vec3 dim;      // a DELAY's echoes of the lamp (hold.js): x, y, strength, size · the strongest · what each one loses in colour
 float echoes(float far, float wide) { float s = 0.; if (ringing > .01) for (int i = 0; i < ${RINGS}; i++) { float k = (far - rings[i].x) / wide; s += rings[i].y * exp(-k * k); } return min(s, 1.); }
 `;
 const HEAD = '#version 300 es\nprecision highp float;\n';
@@ -50,6 +52,8 @@ void main() {
   // a hit runs across the rack like a ripple: wave = radius, strength
   float k = (far - wave.x) / 70.; l += color * wave.y * .20 * exp(-k * k) * fall * (.4 + .6 * d.x);
   l += mix(color, vec3(1., .90, .72), .5) * echoes(far, 10.) * (.30 + .60 * d.x) * (.65 + .35 * fall);                               // repeats
+  if (copying > .02) { vec3 k = color; for (int i = 0; i < ${COPIES}; i++) { k *= dim; vec2 g = P - copies[i].xy; float r = length(g) / copies[i].w;      // echoes
+    l += k * copies[i].z * (exp(-r * r * 1.4) * (.40 + .60 * d.x) + exp(-pow((r - 1.) / .10, 2.)) * (.45 + .30 * d.x)); } }
   // glints: a few spots of metal that twinkle with the highs
   vec2 g = P / 74., gi = floor(g), gr = (g - gi - .2 - .6 * vec2(hash(gi + 5.), hash(gi + 9.))) * 74.; float gh = hash(gi + floor(t * .9 + hash(gi) * 7.) * 3.1);
   float star = exp(-abs(gr.x) * .9 - abs(gr.y) * .16) + exp(-abs(gr.y) * .9 - abs(gr.x) * .16); l += mix(color, vec3(1), .6) * star * step(.80, gh) * lit * music.z * sin(3.14 * fract(t * .9 + hash(gi) * 7.)) * .8;
@@ -64,7 +68,7 @@ void main() {
   o = vec4(color * amount * f * (.42 + .75 * d.x * smoothstep(-.1, .2, f * 1.5 - d.z * .7 + .12 * sin(t * .8 + d.y * 30.))), 1);
 }`;
 const FULL_V = `${HEAD}in vec2 p; out vec2 P; uniform vec2 size; void main() { P = (p * vec2(.5, -.5) + .5) * size; gl_Position = vec4(p, 0, 1); }`;
-const FLARE_F = `${HEAD}in vec2 P; out vec4 o; uniform vec2 size, axis; uniform vec4 lamp; uniform vec3 color; uniform float t, seen, amount;
+const FLARE_F = `${HEAD}in vec2 P; out vec4 o; uniform vec2 size, axis; uniform vec4 lamp; uniform vec3 color; uniform float t, seen, amount, frost;
 ${PAINT}${ECHO}
 // a ghost: a pale disc somewhere on the line from the lamp through the middle of the lens, its colours slightly apart, painted in strokes
 vec3 ghost(float k, float r, vec3 c, vec3 d) {
@@ -82,6 +86,12 @@ void main() {
   c += (ghost(.52, .028, color, d) * .22 + ghost(.80, .060, mix(color, h, .6), d) * .13 + ghost(1.28, .038, h, d) * .19 + ghost(1.55, .105, mix(vec3(.45, .50, 1), h, .5), d) * .10 + ghost(1.86, .050, mix(vec3(1, .5, .6), h, .4), d) * .14)
      * (.55 + .55 * music.y + .35 * music.z) * (.6 + .4 * mood.x);
   c = c * seen + mix(color, vec3(1., .90, .72), .4) * echoes(length(q), 7.) * (.16 + .42 * d.x);                       // the same rings, out in the place
+  if (copying > .02) { vec3 k = mix(color, vec3(1., .90, .72), .25); for (int i = 0; i < ${COPIES}; i++) { k *= dim; vec2 g = P - copies[i].xy; float r = length(g) / copies[i].w;
+    c += k * copies[i].z * (exp(-r * r * 2.) * (.34 + .40 * d.x) + exp(-pow((r - 1.) / .07, 2.)) * (.30 + .36 * d.x)); } }
+  // FREEZE: ice grows in from the edges of the window, in strokes that point inwards
+  if (frost > .01) { vec2 m = min(P, size - P); float e = min(m.x, m.y); if (e < 190.) { vec2 in_ = m.x < m.y ? vec2(1., .25) : vec2(.25, 1.);
+    vec3 f = dabs(P / vec2(17., 17.), in_, 51.), f2 = dabs(P / vec2(44., 44.), in_, 77.); float grown = frost * (45. + 130. * f2.y), ice = smoothstep(grown, grown * .25, e);
+    c += vec3(.55, .82, 1.) * ice * (.10 + .30 * f.x * (.4 + .6 * f.y) + .14 * f2.x) * frost; } }
   o = vec4(c * amount + (hash(P + fract(t)) - .5) / 255., 1);
 }`;
 
@@ -97,7 +107,7 @@ function painter(canvas, shaders) {
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
       }
       gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
-      const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) ?? 0; i--;) { const { name } = gl.getActiveUniform(p, i); u[name.replace('[0]', '')] = gl.getUniformLocation(p, name); }
+      const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) ?? 0; i--;) { const { name, type } = gl.getActiveUniform(p, i); u[name.replace('[0]', '')] = { at: gl.getUniformLocation(p, name), n: { [gl.FLOAT_VEC2]: 2, [gl.FLOAT_VEC3]: 3, [gl.FLOAT_VEC4]: 4 }[type] }; }
       return { p, u };
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -109,7 +119,7 @@ function painter(canvas, shaders) {
     gl,
     size(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
     use(i, values) { gl.useProgram(progs[i].p); this.set(i, values); },
-    set(i, values) { for (const [k, v] of Object.entries(values)) { const at = progs[i].u[k]; if (at) { if (typeof v === 'number') gl.uniform1f(at, v); else gl[`uniform${v.length > 4 ? 2 : v.length}fv`](at, v); } } },
+    set(i, values) { for (const [k, v] of Object.entries(values)) { const u = progs[i].u[k]; if (u) { if (typeof v === 'number') gl.uniform1f(u.at, v); else gl[`uniform${u.n}fv`](u.at, v); } } },
     draw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
   };
 }
@@ -118,17 +128,26 @@ function painter(canvas, shaders) {
 export const EACH = 12;
 export function createLight(cast, flare) {
   const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F]]), lens = painter(flare, [[FULL_V, FLARE_F]]);
+  const near = new Float32Array(COPIES * 4), over = new Float32Array(COPIES * 4);      // the echoes, on the rack and in the window
   let seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
   // room: { size: window, rack: [x, y, w, h] in it, covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
-  return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }) => {
-    const { size: [W, H], rack: [rx, ry, rw, rh], boxes } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing };
+  return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }, frost, echo) => {
+    const { size: [W, H], rack: [rx, ry, rw, rh], boxes } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
+    if (echo.set) {
+      const { tone } = echo.set;
+      for (let k = 0; k < COPIES; k++) {
+        const [x, y] = echo.place(k), s = echo.s[k], r = 105 * .93 ** k;
+        over.set([L[0] + x, L[1] + y, s, r], k * 4); near.set([L[0] + x - rx, L[1] + y - ry, s, r], k * 4);
+      }
+      Object.assign(shared, { copying: Math.max(...echo.s), dim: [1, .72 + .28 * tone, .50 + .50 * tone] });
+    }
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
     if (rw > 0 && rh > 0) {
       const k = Math.min(0.75, 2048 / rh); rack.size(rw * k, rh * k);
       const at = [L[0] - rx, L[1] - ry, lamp.reach * W, lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
-      rack.use(0, { ...shared, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount });
+      rack.use(0, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount });
       for (let i = 0; i < n; i++) { rack.set(0, { box: box(i).subarray(0, 4) }); rack.draw(); }
       rack.use(1, { ...shared, size: [rw, rh] });
       for (let i = 0; i < n; i++) {
@@ -146,7 +165,7 @@ export function createLight(cast, flare) {
     }
     const goal = 0.22 + 0.78 * open / 9; seen = first ? goal : seen + (goal - seen) * (1 - Math.exp(-dt * 6)); first = false;
     const k = Math.min(0.5, 900 / W); lens.size(W * k, H * k);
-    lens.use(0, { ...shared, size: [W, H], lamp: [...L, 0, 0], axis: [W * (0.5 + mouse[0] * 0.03), H * (0.5 + mouse[1] * 0.03)], color: lamp.c, seen: seen * lamp.flare * lamp.power, amount });
+    lens.use(0, { ...shared, copies: over, size: [W, H], lamp: [...L, 0, 0], axis: [W * (0.5 + mouse[0] * 0.03), H * (0.5 + mouse[1] * 0.03)], color: lamp.c, seen: seen * lamp.flare * lamp.power, amount });
     lens.draw();
     return { seen, wait: () => { for (const g of [rack.gl, lens.gl]) g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } };
   };
