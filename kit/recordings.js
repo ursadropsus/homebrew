@@ -1,0 +1,30 @@
+// The recordings ORCHESTRA plays (devices/recordings, made by tools/orchestra-recordings.py): fetched when somebody first needs them, then
+// handed to the 'hb-players' worklet, where all sections of all orchestras share them. Where they can't be loaded, the made players go on alone.
+const HERE = new URL('../devices/recordings/', import.meta.url), RATE = 44100, sent = new WeakMap();
+let index = null;
+const contents = () => (index ??= fetch(new URL('index.json', HERE)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(err => { index = null; throw err; }));
+
+async function fetchOne(name, port) {
+  const book = (await contents())[name];
+  if (!book) return false;
+  const r = await fetch(new URL(`${name}.ogg`, HERE)); if (!r.ok) throw new Error(`${name}.ogg: ${r.status}`);
+  const sound = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await r.arrayBuffer()), n = sound.length, off = sound.duration - book.seconds;
+  if (Math.abs(off) > 0.1) throw new Error(`${name}.ogg has another length than its list says`);
+  // half the memory, in pieces, so that the page doesn't stand still
+  const [L, R] = [0, 1].map(() => new Int16Array(n)), from = [sound.getChannelData(0), sound.getChannelData(1)];
+  for (let a = 0; a < n; a += 1e6) {
+    for (const [out, x] of [[L, from[0]], [R, from[1]]]) for (let i = a, b = Math.min(n, a + 1e6); i < b; i++) out[i] = Math.max(-32767, Math.min(32767, x[i] * 32767));
+    await new Promise(next => setTimeout(next));
+  }
+  const takes = {};
+  for (const [how, layer, hz, start, long, steady] of book.takes) { const x = { hz, start, long, steady }, set = takes[how] ??= { all: [], soft: [], loud: [] }; set.all.push(x); set[layer ? 'loud' : 'soft'].push(x); }
+  port.postMessage({ record: name, rate: RATE, L, R, takes }, [L.buffer, R.buffer]);
+  return true;
+}
+// → a promise: true once the worklet of this context has it
+export function record(ac, name, port) {
+  if (!sent.has(ac)) sent.set(ac, new Map());
+  const here = sent.get(ac);
+  if (!here.has(name)) here.set(name, fetchOne(name, port).catch(err => { console.warn('no recording:', name, err.message); return false; }));
+  return here.get(name);
+}

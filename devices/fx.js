@@ -10,7 +10,7 @@ const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const lerp = (a, b, x) => a + (b - a) * x;
 const logLerp = (a, b, x) => a * (b / a) ** x;
 
-class Fx {
+export class Fx {
   parallel = false; // parallel: dry stays at full, wet is added; insert: dry/wet crossfade
   constructor(e, input, output) {
     this.e = e;
@@ -237,8 +237,10 @@ export const FX_NAMES = Object.keys(FX);
 
 // One FX slot on the master chain: input → (dry + wet) → output, crossfading on changes.
 export class FxSlot {
-  constructor(e, input, output) {
+  // table: where its effects come from (FX, or the plug-ins of a desk)
+  constructor(e, input, output, table = FX) {
     this.e = e;
+    this.table = table;
     this.dry = e.ac.createGain();
     input.connect(this.dry).connect(output);
     this.input = input;
@@ -263,7 +265,7 @@ export class FxSlot {
         this.wet.connect(this.output);
         const send = ac.createGain();
         this.input.connect(send);
-        this.fx = new FX[want][0](this.e, send, this.wet);
+        this.fx = new this.table[want][0](this.e, send, this.wet);
         this.fx.send = send;
         this.fx.persist.push(send);
       }

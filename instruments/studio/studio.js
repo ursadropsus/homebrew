@@ -68,7 +68,7 @@ const DEFAULT_OPTS = {
 };
 
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
-const FRESH = { orchestra: { percJoin: 1, harpJoin: 1 }, drums: { kit: 3, punch: 0.35 } };
+const FRESH = { orchestra: Orchestra.fresh, drums: { kit: 3, punch: 0.35 } };
 
 // The parts of a module (the sections of an ORCHESTRA) are little instruments of their own, with sockets and an address: `orchestra1:high`.
 // Cables, targets and saves use the address; get() finds a part by it, but values() only gives whole modules.

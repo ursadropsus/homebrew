@@ -66,12 +66,14 @@ Both must work alone; together, a hit on the table starts a ring at the same spo
 ## Picked next: ORCHESTRA (2026-12-20)
 
 A whole orchestra in a box over the full width of the rack, by Casa Lumen, built in steps the user plays in between. Six sections as on a real stage,
-seen from behind the conductor, each with its own NOTES (in) and OUT. All sound is computed: a characterful miniature, not a sample library.
+seen from behind the conductor, each with its own NOTES (in) and OUT. Computed players and recordings of real ones (since step 3), in any mixture.
 
 1. **In the studio:** stage, HIGH STRINGS (violins, violas), LOW STRINGS (cellos, basses), conductor, hall, sockets per section and for everyone. To be played by the user.
 2. **In the studio:** PERCUSSION (timpani, tubular bells, bass drum, cymbals, gong) around the back, HARP AND KEYS (harp, celesta, glockenspiel) on the left.
    WHO picks one of them or shares the notes out by pitch. Rolls, sweeps, and clicking an instrument on the stage plays just that one. To be played by the user.
-3. Brass: horns, trumpets, trombones and tuba, behind the middle.
+3. **In the studio:** BRASS behind the middle. With it, at the user's wish, richer sound and more variety: recordings from VSCO 2 CE (CC0, `devices/recordings`),
+   blended with the made players by REAL; MADE OF, SIZE, SLOW and LOOSE per section; a mixing desk under the stage with two plug-ins per section
+   and for everyone (`devices/plugins.js`); SOUNDS LIKE = templates that set it all. To be played by the user.
 4. Woodwinds: flutes, oboes, clarinets, bassoons, in the middle.
 5. Sections you drag closer (dry) or back (roomy), chords shared out over everyone, maybe a choir.
 

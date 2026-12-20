@@ -40,7 +40,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] PINBALL: a table that plays itself until you take the flippers, every bumper is a drum or a bell (2026-12-20). Played and approved
 - [x] ORCHESTRA, step 1: the stage over the full width of the rack, high and low strings, a conductor, and NOTES and OUT sockets for every section (2026-12-20)
 - [x] ORCHESTRA, step 2: percussion (timpani, tubular bells, bass drum, cymbals, gong), harp, celesta and glockenspiel, and a key per section to play along with everyone or not (2026-12-20)
-- [ ] ORCHESTRA, steps 3 to 5: brass; woodwinds; moving sections on the stage (plan in `docs/new-modules.md`)
+- [x] ORCHESTRA, step 3: brass (horns, trumpets, trombones, tuba); real recordings (CC0) mixed with the made players; REAL, MADE OF, SIZE, SLOW and LOOSE per section; a mixing desk with two plug-ins per strip; fourteen templates (2026-12-20)
+- [ ] ORCHESTRA, steps 4 and 5: woodwinds; moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 

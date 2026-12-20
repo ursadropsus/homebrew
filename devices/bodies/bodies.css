@@ -190,6 +190,7 @@
 .dev.lumen hb-knob .fill { stroke: #e8b04b; } .dev.lumen hb-knob .glow { display: none; }
 .dev.lumen hb-knob .val { background: #2a0d16; color: #f8e3b4; }
 .hw .rack .dev.lumen hb-knob[slide] .lbl { margin-top: 8px; }
+.hw .rack .dev.lumen .front:has(.hall) hb-knob[slide] .lbl { display: none; }
 .lumen .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .85; white-space: nowrap; pointer-events: none; }
 .lumen .option.picked { opacity: 1; color: #ffc54a; }
 .dev.lumen hb-screen { --led-back: #1d0a10; --led-gap: #0f0508; border-radius: 4px; } .dev.lumen hb-screen.sway { border-radius: 23px; } .lumen hb-screen.sway::after { border-radius: 23px; }
@@ -266,6 +267,9 @@
 .lumen .who:hover { background: rgba(217, 164, 65, .25); } .lumen .who[aria-pressed="true"] { background: linear-gradient(#ffd27a, #f2a52f); box-shadow: 0 2px 16px #f2a52f99; } .lumen .who:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .lumen .join { border: 0; padding: 0; border-radius: 4px; background: none; cursor: pointer; transform: translate(var(--up)); } .lumen .join::before { content: ""; position: absolute; left: 4px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #5a2a1c; }
 .lumen .join[aria-pressed="true"]::before { background: #ffc54a; box-shadow: 0 0 8px 2px #f2a52f; } .lumen .join:hover { background: rgba(217, 164, 65, .25); } .lumen .join:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.lumen .plugin { appearance: none; box-sizing: border-box; border: 0; padding: 0 5px; border-radius: 2px; background: #1d0a10; color: #d8b37a88; font: 10px/18px var(--letters); text-transform: uppercase; letter-spacing: .03em; text-align: center; text-align-last: center; cursor: pointer; }
+.lumen .plugin.used, .lumen .plugin.like { color: #ffc54a; text-shadow: 0 0 6px #f2a52f99; } .lumen .plugin:hover { background: #34121d; } .lumen .plugin:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.lumen .plugin option { background: #2a0d16; color: #f8e3b4; text-shadow: none; } .lumen hb-knob.idle { opacity: .45; } .lumen hb-knob.idle:is(:hover, :focus-within) { opacity: 1; }
 .lumen .whose { font: 10px/1 var(--letters); color: #ffc54a; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
 
 /* MARBLES: the board and its tray */

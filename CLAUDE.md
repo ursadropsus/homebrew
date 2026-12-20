@@ -175,7 +175,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Built in steps, see `docs/new-modules.md`. Who sits where is `seats` in its layout, shared by the page and Blender; the stage is real 3D seen from above (`SEEN` in `parts.py`), rendered `alone` (without the body).
   The plate picked (`keys`) says who the knobs and the keyboard are for; with EVERYONE a knob moves all sections, keeping their distance.
   `struck` sections (percussion, harp) read the same seven settings their own way: `…Players` = who plays, `…Vib` = ring, `…How` = their own `ways`. Instruments with `modes` are banks of ringing tones.
-  A new section must be `late` (default of `…Join` 0, on through `FRESH`), or older racks would change.
+  A new section must be `late` (default of `…Join` 0, on through `Orchestra.fresh`), or older racks would change. The same goes for any new setting: its default changes nothing.
+  Recordings: `devices/recordings` (CC0 only; made by `tools/orchestra-recordings.py` with Blender's Python), loaded by `kit/recordings.js` when a section's REAL is up, kept once in the worklet.
+  `startTape` plays them (neighbouring notes at the same time = a section; `jump` finds a place to go on instead of a loop), `startMade` the made players; REAL fades between them. Until a recording is there the made ones play.
+  `MEANS` turns the words on HOW into messages for the worklet. Its desk: `SLOTS` plug-ins per strip (`devices/plugins.js`: grows at the END; a class as in `fx.js` + what SHAPE does), `all…` = the whole orchestra, after the hall.
+  `TEMPLATES` name only what differs from a new module; after changing one, compare loudness with the others. In the worklet never raise something that can be a hair below 0 to a power: NaN.
 - Parts of a module: a device class with `static parts` gets little instruments inside it, each with an address like `orchestra1:high` (`splitId`, `Rack` and `partsOf` in `studio.js`; sockets `notes:high`, `out:high`).
   `studio.inst.get()` finds a part, `values()` gives whole modules only. Wires, targets, `opts.hears` and save codes take the address. A part without a cable in its OUT plays in the module's own mix (`split()`).
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.

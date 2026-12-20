@@ -4,14 +4,16 @@
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { SCALES, keyOf } from './melody.js';
+import { PLUGIN_NAMES, PluginSlot } from './plugins.js';
+import { record } from '../kit/recordings.js';
 
 // low, high: what they can play (Hz); seat: [where they sit, how wide] -1..1; peaks: what the wood does [Hz, narrow, dB]; vibrato: [times a second, cents];
-// ring: how long a plucked string sounds (s at 220 Hz)
+// ring: how long a plucked string sounds (s at 220 Hz); one: its recordings are of a single player; taped: how loud its recordings are
 export const INSTRUMENTS = {
   violin: { low: 196, high: 3600, seat: [-0.5, 0.36], floor: 170, tone: 3300, vibrato: [5.9, 17], gain: 0.9, pluck: 1.5, ring: 0.55, rasp: 1, peaks: [[280, 4, 4], [460, 5, 5], [560, 5, 3], [1100, 1.4, -4], [2700, 1.1, 5]] },
   viola: { low: 130.8, high: 1400, seat: [-0.08, 0.16], floor: 115, tone: 2600, vibrato: [5.5, 17], gain: 0.95, pluck: 1.5, ring: 0.7, rasp: 0.9, peaks: [[225, 4, 4], [360, 5, 4], [620, 4, 3], [1100, 1.4, -2], [2000, 1.1, 5]] },
   cello: { low: 65.4, high: 1050, seat: [0.4, 0.22], floor: 56, tone: 2000, vibrato: [5.2, 16], gain: 1, pluck: 1.5, ring: 1.1, rasp: 0.8, peaks: [[102, 4, 3], [185, 4, 4], [260, 4, 3], [600, 1.4, -3], [1400, 1, 5]] },
-  bass: { low: 30.8, high: 400, seat: [0.72, 0.16], floor: 28, tone: 1100, vibrato: [4.8, 10], gain: 0.9, pluck: 1.7, ring: 1.5, rasp: 0.7, peaks: [[62, 3, 3], [105, 3, 4], [400, 1.4, -2], [900, 1.1, 4]] },
+  bass: { low: 30.8, high: 400, seat: [0.72, 0.16], floor: 28, tone: 1100, vibrato: [4.8, 10], gain: 0.9, one: true, pluck: 1.7, ring: 1.5, rasp: 0.7, peaks: [[62, 3, 3], [105, 3, 4], [400, 1.4, -2], [900, 1.1, 4]] },
 };
 // ---------- what is struck: modes = [times the pitch, loudness, seconds it fades (T60), seconds it takes to come up] ----------
 // fixed: it has its own pitch; ref: the pitch its times are for; tone: how hard its sticks are (Hz); noise: [loudness, seconds, from Hz, to Hz]; rolls: hits a second
@@ -27,7 +29,19 @@ Object.assign(INSTRUMENTS, {
   celesta: { low: 255, high: 4300, seat: [-0.6, 0.08], gain: 1.1, tone: 2600, ref: 523, rolls: 11, noise: [0.12, 0.012, 300, 2500], modes: [[1, 1, 2.2], [2.01, 0.1, 1.2], [3.98, 0.16, 0.5], [9.9, 0.07, 0.15]], ...plain },
   glockenspiel: { low: 780, high: 4300, seat: [-0.45, 0.08], gain: 0.7, tone: 7000, ref: 1568, rolls: 12, modes: [[1, 1, 3.2], [2.756, 0.42, 1.2], [5.404, 0.3, 0.5], [8.933, 0.12, 0.2]], ...plain },
 });
+// brass: lips instead of a bow. Loud notes are much brighter, and every note opens up as it starts
+Object.assign(INSTRUMENTS, {
+  horn: { low: 61, high: 700, seat: [-0.22, 0.14], floor: 55, tone: 820, vibrato: [4.8, 5], gain: 0.95, peaks: [[340, 1.4, 5], [750, 1.6, 3], [1900, 1.2, -5]] },
+  trumpet: { low: 164, high: 1200, seat: [0.02, 0.12], floor: 150, tone: 2100, vibrato: [5.4, 8], gain: 0.62, peaks: [[480, 1.4, 2], [1250, 1.3, 6], [2400, 1.5, 4]] },
+  trombone: { low: 55, high: 520, seat: [0.2, 0.12], floor: 50, tone: 1250, vibrato: [4.8, 6], gain: 0.8, peaks: [[280, 1.5, 3], [560, 1.4, 4], [1400, 1.3, 2]] },
+  tuba: { low: 32, high: 260, seat: [0.36, 0.06], floor: 28, tone: 520, vibrato: [4.5, 4], gain: 1.05, peaks: [[120, 1.4, 4], [260, 1.4, 3], [900, 1.2, -4]] },
+});
+for (const n of ['horn', 'trumpet', 'trombone', 'tuba']) Object.assign(INSTRUMENTS[n], { brass: true, one: true, rasp: 0.25, pluck: 1, ring: 0.5 });
+for (const [n, v] of Object.entries({ violin: 1.65, viola: 1.65, cello: 1.9, bass: 2, horn: 1.8, trumpet: 1.7, trombone: 2, tuba: 2.1, timpani: 1.7, bassdrum: 1.3, cymbals: 4.2, gong: 3, harp: 1.4, glockenspiel: 1.2 })) INSTRUMENTS[n].taped = v;
 const NAMES = Object.keys(INSTRUMENTS);
+const RECORDED = ['violin', 'viola', 'cello', 'bass', 'horn', 'trumpet', 'trombone', 'tuba', 'harp', 'glockenspiel', 'timpani', 'bassdrum', 'cymbals', 'gong'];
+// what the made players can play on instead of their own instrument (KINDS and STUFF in players.js)
+export const MADE_OF = ['natural', 'voices', 'glass', 'organ', 'synth'], STRUCK_OF = ['natural', 'wood', 'glass', 'electric'];
 // The same seven knobs mean a little different things for `struck` sections: PLAYERS picks who plays (of, or everyone by pitch), VIBRATO is how long it rings.
 // who: who plays a note, from its pitch · everyone: how the section joins in when all play together
 export const SECTIONS = {
@@ -37,9 +51,46 @@ export const SECTIONS = {
     ways: ['ringing', 'short', 'double', 'roll'], who: hz => (hz < 50 ? 'gong' : hz < 80 ? 'bassdrum' : hz < 258 ? 'timpani' : hz < 1000 ? 'bells' : 'cymbals') },
   harp: { label: 'harp and keys', struck: true, of: ['harp', 'celesta', 'glockenspiel'], names: ['harp', 'celesta', 'glockenspiel', 'by pitch'], players: 0, oct: 1, late: true,
     ways: ['ringing', 'short', 'sweep', 'trembling'], who: hz => (hz < 520 ? 'harp' : hz < 1400 ? 'celesta' : 'glockenspiel') },
+  brass: { label: 'brass', of: ['horn', 'trumpet', 'trombone', 'tuba'], players: 8, oct: 0, late: true, ways: ['long', 'short', 'muted', 'swelling'],
+    who: hz => (hz < 82 ? 'tuba' : hz < 155 ? 'trombone' : hz < 390 ? 'horn' : 'trumpet') },
 };
 export const WAYS = ['long', 'short', 'plucked', 'trembling'];      // grows at the END
+// what a way means for the worklet: [how it's played (0 long, 1 short, 2 plucked, 3 trembling), which recordings, more]
+const MEANS = { long: [0, 'long'], short: [1, 'short'], plucked: [2, 'pluck'], trembling: [3, 'tremble'], muted: [0, 'mute', { mute: true }], swelling: [0, 'long', { grow: true }] };
+export const SLOTS = [1, 2], DESK = [...Object.keys(SECTIONS), 'all'];      // the strips of the mixing desk; `all` is the whole orchestra
+const strip = (k, label) => SLOTS.flatMap(i => [
+  { id: `${k}Fx${i}`, label: `${label} plug-in ${i}`, options: PLUGIN_NAMES, default: 0, mod: false },
+  { id: `${k}Amt${i}`, label: `${label} plug-in ${i} amount`, min: 0, max: 1, default: 0.5, fmt: fmt.pct },
+  { id: `${k}Set${i}`, label: `${label} plug-in ${i} shape`, min: 0, max: 1, default: 0.5, fmt: fmt.pct }]);
+const size = v => (Math.abs(v) < 0.02 ? 'as they are' : (v < -0.6 ? 'tiny' : v < 0 ? 'small' : v > 0.6 ? 'giant' : 'big') + ' · ' + (v > 0 ? '+' : '') + fmt.pct(v));
 const PARTS = Object.keys(SECTIONS), octave = v => (v > 0 ? '+' : '') + v;
+
+// ---------- templates: whole orchestras to start from ----------
+// each: for every section; bowed: strings and brass; struck: percussion and keys; the rest by its own name. What isn't named goes back to how a new module has it.
+export const TEMPLATES = {
+  'concert hall': {},
+  'chamber group': { hall: 0.28, bowed: { Players: 2, Loose: 0.42 } },
+  'film score': { hall: 0.62, each: { Size: 0.2, Slow: 0.1 }, bowed: { Players: 12, Tone: 0.55 }, lowSize: 0.55, percSize: 0.6, percPlayers: 5, lowLevel: 0.82, allFx1: 'squeeze', allAmt1: 0.45, allSet1: 0.35 },
+  'slow clouds': { hall: 0.8, each: { Slow: 0.6, Loose: 0.68, Bow: 0.2 }, struck: { Slow: 0.5, Vib: 0.9 }, highFx1: 'shimmer', highAmt1: 0.5, highSet1: 0.5, allFx1: 'cathedral', allAmt1: 0.4 },
+  giants: { hall: 0.75, each: { Size: 1, Tone: 0.42, Loose: 0.6 }, lowFx1: 'drive', lowAmt1: 0.3, lowSet1: 0.3, brassFx1: 'harmony', brassAmt1: 0.4, brassSet1: 0 },
+  'toy box': { hall: 0.12, each: { Size: -0.9, Tone: 0.62 }, bowed: { Players: 1 }, highHow: 2, lowHow: 2, brassHow: 1, struck: { Vib: 0.35 }, allFx1: 'old tape', allAmt1: 0.4, allSet1: 0.3 },
+  glass: { hall: 0.7, each: { Made: 2, Real: 0 }, bowed: { Slow: 0.25 }, highFx1: 'echo', highAmt1: 0.35, highSet1: 0.5, harpFx1: 'echo', harpAmt1: 0.45, harpSet1: 0.5 },
+  choir: { hall: 0.75, bowed: { Made: 1, Real: 0.25, Slow: 0.22, Players: 12 }, allFx1: 'cathedral', allAmt1: 0.3 },
+  'old record': { hall: 0.25, bowed: { Players: 5, Vib: 0.8 }, allFx1: 'old tape', allAmt1: 0.9, allSet1: 0.65, allFx2: 'radio', allAmt2: 0.5, allSet2: 0.3 },
+  'machine orchestra': { hall: 0.3, bowed: { Made: 4, Real: 0.12, Vib: 0.15 }, struck: { Made: 3, Real: 0 }, highFx1: 'pulse', highAmt1: 0.9, highSet1: 0.7, highFx2: 'chorus', lowFx1: 'drive', lowAmt1: 0.5, lowSet1: 0.35, harpFx1: 'echo', harpAmt1: 0.4 },
+  'broken radio': { hall: 0.35, highFx1: 'bitcrush', highAmt1: 0.8, highSet1: 0.6, lowFx1: 'tremolo', lowAmt1: 0.7, lowSet1: 0.75, brassFx1: 'ring mod', brassAmt1: 0.6, brassSet1: 0.2, harpFx1: 'bitcrush', harpAmt1: 0.6, harpSet1: 0.75, allFx1: 'radio', allAmt1: 0.75, allSet1: 0.45 },
+  'lost and drunk': { hall: 0.35, each: { Loose: 0.93 }, bowed: { Vib: 0.95 } },
+  'metal storm': { hall: 0.5, each: { Size: 0.4, Bow: 0.85 }, highHow: 3, highFx1: 'resonator', highAmt1: 0.8, highSet1: 0.85, lowFx1: 'harmony', lowAmt1: 0.6, lowSet1: 0, lowFx2: 'drive', lowAmt2: 0.5, brassFx1: 'drive', brassAmt1: 0.6, brassSet1: 0.6, percFx1: 'squeeze', percAmt1: 0.7 },
+  underwater: { hall: 0.7, each: { Slow: 0.3, Tone: 0.35, Loose: 0.65 }, allFx1: 'filter', allAmt1: 0.92, allSet1: 0.45, allFx2: 'chorus', allAmt2: 0.7, allSet2: 0.75 },
+};
+// all settings a template decides about: { id: value }. Who joins in, the keyboard, scale, conductor and the whole level stay yours
+export function template(name, p) {
+  const t = TEMPLATES[name], want = {};
+  for (const id in p) if (!/Join$/.test(id) && !['keys', 'scale', 'conduct', 'level'].includes(id)) want[id] = Orchestra.fresh[id] ?? p[id].default;
+  for (const k of PARTS) for (const group of [t.each, SECTIONS[k].struck ? t.struck : t.bowed]) for (const id in group ?? {}) want[k + id] = group[id];
+  for (const id in t) if (id in want) want[id] = typeof t[id] === 'string' ? PLUGIN_NAMES.indexOf(t[id]) : t[id];
+  return want;
+}
 
 // one section: takes notes like any instrument
 class Section extends Device {
@@ -47,35 +98,48 @@ class Section extends Device {
   constructor(host, p, name, id) {
     super(host, p);
     Object.assign(this, { id, name, q: SECTIONS[name], held: [], notes: [] });      // notes: for the picture, { ins, hz, how, t, end }
-    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-players', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { instruments: Object.values(INSTRUMENTS) } }));
+    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-players', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { instruments: Object.entries(INSTRUMENTS).map(([name, q]) => ({ name, ...q })) } }));
     this.node.port.onmessage = () => console.warn('ORCHESTRA: the sound broke and was reset');
     this.lvl = this.gain(0);
     this.home = this.gain(1);                                    // to the hall and the main OUT, unless it's plugged in somewhere
-    this.node.connect(this.lvl).connect(this.home);
+    // the desk: two plug-ins, left to right, how loud
+    const into = SLOTS.map(() => this.gain(1)), last = this.gain(1); this.pan = this.ac.createStereoPanner();
+    this.node.connect(into[0]);
+    this.slots = SLOTS.map((_, i) => new PluginSlot(host, into[i], into[i + 1] ?? last));
+    last.connect(this.pan).connect(this.lvl).connect(this.home);
+    this.unsubs.push(() => { for (const s of this.slots) s.use('none', 0, 0); last.disconnect(); this.pan.disconnect(); });
     this.meter = this.ac.createAnalyser(); this.meter.fftSize = 512; this.lvl.connect(this.meter);
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.ins.notes = { kind: 'note', node: this };
     this.hand = null;                                            // who was clicked on the stage: they play that note, whatever the knob says
-    this.watch([p.level, p.vib, p.tone, p.conduct]);
+    this.watch([p.level, p.vib, p.tone, p.conduct, p.real, p.size, p.slow, p.loose, p.pan, ...SLOTS.flatMap(i => [p['fx' + i], p['amt' + i], p['set' + i]])]);
   }
   apply() {
     const { p } = this, set = this.node.parameters;
     this.to(this.lvl.gain, p.level.value ** 2 * 1.5, 0.04);
     this.to(set.get('dyn'), p.conduct.value, 0.03); this.to(set.get('vib'), p.vib.value, 0.03); this.to(set.get('tone'), p.tone.value, 0.03);
+    for (const k of ['real', 'size', 'slow', 'loose']) this.to(set.get(k), p[k].value, 0.03);
+    this.to(this.pan.pan, p.pan.value, 0.04);
+    SLOTS.forEach((i, at) => this.slots[at].use(p['fx' + i].option, p['amt' + i].value, p['set' + i].value));
+    if (p.real.value > 0.02 && !this.loading) this.load();
   }
+  // the recordings come one after the other; until one is there its players play by themselves
+  async load() { this.loading = 'on its way'; for (const n of this.q.of) if (RECORDED.includes(n)) { await record(this.ac, n, this.node.port); if (this.gone) return; } this.loading = 'here'; }
+  tick(now) { for (const s of this.slots) s.control(now); }
+  dispose() { this.gone = true; super.dispose(); }
   // notes nobody here can play move by octaves until somebody can
   fit(hz, of = this.q.of) { const low = Math.min(...of.map(n => INSTRUMENTS[n].low ?? 0)), high = Math.max(...of.map(n => INSTRUMENTS[n].high ?? 1e5)); while (hz < low * 0.98) hz *= 2; while (hz > high * 1.02) hz /= 2; return hz; }
   noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running) return false;
     const { p } = this, t = Math.max(at, this.ac.currentTime + 0.003), how = p.how.value;
     if (this.q.struck) return this.strike(id, hz, t, how, loud);
-    const f = this.fit(hz), who = this.q.who(f);
+    const one = id === 'click' && this.hand, f = this.fit(hz, one ? [one] : undefined), who = one || this.q.who(f), [play, take, more] = MEANS[(this.q.ways ?? WAYS)[how]];
     if (this.held.some(h => h.id === id)) this.noteOff(id, t);
     this.held.push({ id, hz });
     // several notes: the players share them out
     const n = Math.max(Math.min(2, p.players.value), Math.ceil(p.players.value / this.held.length));
-    this.node.port.postMessage({ on: id, at: t, hz: f, ins: NAMES.indexOf(who), how, n, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value });
-    this.notes.push({ id, ins: who, hz: f, how, loud, t, end: how === 1 ? t + 0.18 : how === 2 ? t + 0.25 : Infinity });
+    this.node.port.postMessage({ on: id, at: t, hz: f, ins: NAMES.indexOf(who), how: play, take, n, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, kind: p.made.value, ...more });
+    this.notes.push({ id, ins: who, hz: f, how: play, loud, t, end: play === 1 ? t + 0.18 : play === 2 ? t + 0.25 : Infinity });
     if (this.notes.length > 40) this.notes.shift();
     this.host.noted?.(this.id, true, t);
     return true;
@@ -85,7 +149,7 @@ class Section extends Device {
     if (this.held.some(h => h.id === id)) this.noteOff(id, t);
     this.held.push({ id, hz });
     const hit = (at, hz, loud, how) => {
-      this.node.port.postMessage({ on: id, at, hz, ins: NAMES.indexOf(who), how, n: 1, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, ring: p.vib.value });
+      this.node.port.postMessage({ on: id, at, hz, ins: NAMES.indexOf(who), how, n: 1, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, ring: p.vib.value, take: 'hit', kind: p.made.value });
       this.notes.push({ id, ins: who, hz, how, loud, t: at, end: how === ROLL ? Infinity : at + 0.22 });
     };
     if (how === 2 && q.ways[2] === 'double') { hit(t, f, loud * 0.45, 0); hit(t + 0.045, f, loud, 0); }
@@ -123,6 +187,8 @@ export class Orchestra extends Device {
   static type = 'orchestra';
   static family = 'instrument';
   static parts = SECTIONS;
+  // how a new one starts, where that isn't the default (defaults must leave older racks as they were)
+  static fresh = Object.fromEntries(PARTS.flatMap(k => [[k + 'Real', 0.8], ...(SECTIONS[k].late ? [[k + 'Join', 1]] : [])]));
   static params() {
     return [
       { id: 'conduct', label: 'conductor', min: 0, max: 1, default: 0.6, fmt: v => ['very soft', 'soft', 'medium', 'loud', 'very loud'][Math.min(4, Math.floor(v * 5))] + ' · ' + fmt.pct(v) },
@@ -130,6 +196,7 @@ export class Orchestra extends Device {
       { id: 'scale', label: 'scale', options: Object.keys(SCALES), default: 4 },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       { id: 'keys', label: 'keyboard plays', options: ['everyone', ...PARTS.map(k => SECTIONS[k].label)], default: 0, mod: false },
+      ...strip('all', 'orchestra'),
       ...PARTS.flatMap(k => { const { label, players, oct, struck, names, ways, late } = SECTIONS[k]; return [
         { id: k + 'How', label: `${label} how`, options: ways ?? WAYS, mod: true, default: 0 },
         struck ? { id: k + 'Players', label: `${label} who`, options: names, mod: true, default: players } : { id: k + 'Players', label: `${label} players`, min: 1, max: 12, step: 1, mod: true, default: players, fmt: v => (v === 1 ? 'solo' : v + ' players') },
@@ -140,11 +207,19 @@ export class Orchestra extends Device {
         { id: k + 'Level', label: `${label} level`, min: 0, max: 1, default: 0.75, fmt: fmt.pct },
         // sections that came later are out by default, so that older racks sound as they did (a new module has them in: FRESH in studio.js)
         { id: k + 'Join', label: `${label} with everyone`, options: ['off', 'on'], default: late ? 0 : 1 },
+        // what came later starts where nothing changes: an older rack has no recordings in it (a new module does: FRESH)
+        { id: k + 'Real', label: `${label} made / recorded`, min: 0, max: 1, default: 0, fmt: v => (v < 0.02 ? 'all made here' : v > 0.98 ? 'all recorded' : fmt.pct(v) + ' recorded') },
+        { id: k + 'Made', label: `${label} made of`, options: struck ? STRUCK_OF : MADE_OF, mod: true, default: 0 },
+        { id: k + 'Size', label: `${label} size`, min: -1, max: 1, bipolar: true, default: 0, fmt: size },
+        { id: k + 'Slow', label: `${label} slowness`, min: 0, max: 1, default: 0, fmt: v => (v < 0.02 ? 'at once' : (v * v * 6).toFixed(1) + ' s') },
+        { id: k + 'Loose', label: `${label} looseness`, min: 0, max: 1, default: 0.5, fmt: v => (v < 0.2 ? 'like one' : v < 0.65 ? 'together' : v < 0.85 ? 'loose' : 'all over the place') + ' · ' + fmt.pct(v) },
+        { id: k + 'Pan', label: `${label} left / right`, min: -1, max: 1, bipolar: true, default: 0, fmt: v => (Math.abs(v) < 0.02 ? 'middle' : (v < 0 ? 'left ' : 'right ') + fmt.pct(Math.abs(v))) },
+        ...strip(k, label),
       ]; }),
     ];
   }
   // a section's own settings, by their short names
-  static partParams(p, k) { return { how: p[k + 'How'], players: p[k + 'Players'], bow: p[k + 'Bow'], vib: p[k + 'Vib'], tone: p[k + 'Tone'], oct: p[k + 'Oct'], level: p[k + 'Level'], join: p[k + 'Join'], scale: p.scale, conduct: p.conduct }; }
+  static partParams(p, k) { const own = {}; for (const id in p) if (id.startsWith(k) && /^[A-Z]/.test(id.slice(k.length))) own[id[k.length].toLowerCase() + id.slice(k.length + 1)] = p[id]; return { ...own, scale: p.scale, conduct: p.conduct }; }
   // which part the keyboard plays: its name, or null = everyone
   static picked(p) { return PARTS[p.keys.base - 1] ?? null; }
   constructor(host, p, opts) {
@@ -152,19 +227,22 @@ export class Orchestra extends Device {
     this.many = true;
     this.stage = this.gain(1); this.dry = this.gain(1); this.wet = this.gain(0); this.lvl = this.gain(0);
     const hall = this.ac.createConvolver(); hall.normalize = false; hall.buffer = room(this.ac);
-    this.stage.connect(this.dry).connect(this.lvl);
-    this.stage.connect(hall).connect(this.wet).connect(this.lvl);
+    const into = SLOTS.map(() => this.gain(1));                    // the plug-ins for everybody come after the hall
+    this.stage.connect(this.dry).connect(into[0]);
+    this.stage.connect(hall).connect(this.wet).connect(into[0]);
+    this.slots = SLOTS.map((_, i) => new PluginSlot(host, into[i], into[i + 1] ?? this.lvl));
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.ins.notes = { kind: 'note', node: this };
     this.held = [];                       // notes for everyone
     this.parts = {};
-    this.watch([p.hall, p.level]);
+    this.watch([p.hall, p.level, ...SLOTS.flatMap(i => [p['allFx' + i], p['allAmt' + i], p['allSet' + i]])]);
   }
   ready() {                               // its id is known only now
     for (const k of PARTS) { const s = (this.parts[k] = new Section(this.host, Orchestra.partParams(this.p, k), k, `${this.id}:${k}`)); s.home.connect(this.stage); }
   }
   apply() {
-    const { hall, level } = this.p;
+    const { p } = this, { hall, level } = p;
+    SLOTS.forEach((i, at) => this.slots[at].use(p['allFx' + i].option, p['allAmt' + i].value, p['allSet' + i].value));
     this.to(this.lvl.gain, level.value ** 2 * 1.1, 0.04);
     this.to(this.wet.gain, hall.value ** 1.5 * 1.5, 0.05); this.to(this.dry.gain, 1 - 0.45 * hall.value, 0.05);
   }
@@ -191,7 +269,8 @@ export class Orchestra extends Device {
   }
   allNotesOff() { this.held = []; this.each(s => { s.ground = null; s.allNotesOff(); }); }
   vibrato() {}
-  dispose() { this.each(s => s.dispose()); super.dispose(); }
+  tick(now) { for (const s of this.slots) s.control(now); this.each(s => s.tick(now)); }
+  dispose() { this.each(s => s.dispose()); for (const s of this.slots) s.use('none', 0, 0); super.dispose(); }
 }
 
 // a wooden hall, worked out once: a few first reflections, then a tail that gets darker as it fades

@@ -9,7 +9,9 @@ grain(M['floor'], '#a2642c', '#dca662'); next(n for n in M['floor'].node_tree.no
 part('stage', rim(lambda i: rounded(g['w'] + 14, g['h'] + 14, 12, i, 12)), flat(rounded(g['w'] + 1, g['h'] + 1, 6)))
 for w in {k['w'] for k in L['keys']}: part(f'plate{w}', loft('plate', edge(lambda i: rounded(w, 20, 4, i, 8), -1, 6, 2, 4), M['ivory'], 40))
 part('join', loft('join', edge(lambda i: rounded(16, 20, 4, i, 8), -1, 5, 1.6, 4), M['dark'], 40))
-part('cover', loft('cover', edge(lambda i: rounded(124, 58, 6, i, 8), -1, 2.4, 1, 3), M['satin'], 40), *[loft('rivet', [([(x + s * 53, y) for x, y in circle(3.2 * math.cos(a), 24)], 2.4 + 2 * math.sin(a)) for a in (0, .5, 1, 1.4)], M['brass'], 60) for s in (-1, 1)])
+for i, (_, _, w, h) in enumerate(L['covers']): part(f'cover{i}', loft('cover', edge(lambda i: rounded(w, h, 6, i, 8), -1, 2.4, 1, 3), M['satin'], 40), *[loft('rivet', [([(x + s * 53, y) for x, y in circle(3.2 * math.cos(a), 24)], 2.4 + 2 * math.sin(a)) for a in (0, .5, 1, 1.4)], M['brass'], 60) for s in (-1, 1)])
+s = L['slots'][0]; part('slot', frame('slot', s['w'] + 5, s['h'] + 5, 4, 2.5, 3, 1, M['brass']), flat(rounded(s['w'] + 1, s['h'] + 1, 2)))
+s = L['like']; part('like', frame('like', s['w'] + 5, s['h'] + 5, 4, 2.5, 3, 1, M['brass']), flat(rounded(s['w'] + 1, s['h'] + 1, 2)))
 
 # ---------- the hall: things have a place (across, deep, up), seen from a little above ----------
 T = math.radians(hall['tilt']); S, C = math.sin(T), math.cos(T); side, top = L['view']['side'], L['view']['top']
@@ -157,6 +159,35 @@ def band_(kind):
     return out
 b = L['band']
 part('band', *[seen(m, i * b['cell'][0] + b['foot'][0], -b['foot'][1], 0) for i, k in enumerate(b['players']) for m in band_(k)])
+# ---------- brass: turned a little, so that you see what they hold ----------
+M['brasscoat'] = material('brasscoat', '#4a8ad2', .35, 0, .6); M['horngold'] = material('horngold', '#e8b548', .18, 1)
+def flare(r, long, *at_turns):                          # a bell that opens upwards from a place
+    path = [(1.3, 0), (1.5, long * .4), (2.2, long * .66), (r * .5, long * .84), (r * .84, long * .96), (r, long), (r * .97, long + .5), (r * .8, long * .95), (r * .42, long * .82), (1, long * .6)]
+    return move([loft('flare', [(circle(q, 48), h) for q, h in path], M["horngold"], 70)], place3(*at_turns[0], *at_turns[1:]))
+def tube(pts, r=1.1): return rod('tube', pts, r, M['horngold'], 14)
+def bow_(y, z0, z1, way, n=10): c, r = (z0 + z1) / 2, (z1 - z0) / 2; return [(0, y + way * r * math.sin(math.pi * i / n), c + r * math.cos(math.pi * i / n)) for i in range(n + 1)]      # half a ring at the end of a loop
+def wind(kind, look):
+    skin, hair, style = LOOKS[look]; coat = 'brasscoat'; out = person(coat, skin, hair, style)
+    if kind == 'trumpet':
+        out += [orb('mouthpiece', 1.7, M['horngold'], (0, -11.4, 43)), tube([(0, -11, 43), (0, -25, 43)])] + flare(6, 12, (0, -24, 43), ('X', 90))
+        out += [tube([(0, -15, 43)] + bow_(-27, 37.5, 43, -1) + [(0, -15, 37.5)] + bow_(-15, 37.5, 43, 1)[::-1])] + [rod('valve', [(0, y, 35.5), (0, y, 46)], 1.5, M['metal'], 12) for y in (-18, -21, -24)]
+        out += arm(coat, skin, [(8, -1, 31), (13, -9, 31), (3, -20, 38)]) + arm(coat, skin, [(-8, -1, 31), (-13, -9, 30), (-3, -21, 37)]); turn = 52
+    if kind == 'horn':
+        out += [tube([(0, -11, 43), (3, -15, 40), (6, -17, 36)], .9)] + [move(ring_(r, t, M['horngold'], (0, 0, 0)), place3(6, -14.5 - d, 28, ('X', 80))) [0] for r, t, d in ((9.5, 1.3, 0), (7.4, 1.1, 1), (4.6, 1, 1.6))]
+        out += flare(10, 17, (4, -11, 34), ('Y', -118), ('X', 14)) + [orb('rotor', 1.8, M['metal'], (5 + d, -17, 28)) for d in (-2.5, 1, 4.5)]
+        out += arm(coat, skin, [(8, -1, 31), (17, -7, 29), (12, -16, 30)]) + arm(coat, skin, [(-8, -1, 31), (-15, -5, 27), (-10, -11, 27)]); turn = 14
+    if kind == 'trombone':
+        out += [orb('mouthpiece', 1.8, M['horngold'], (0, -11.4, 43)), tube([(0, -11, 43), (0, -43, 39)], .9), tube([(0, -18, 37), (0, -43, 34.5)], .9), tube([(x, y, z - 4.2 + (y + 43) * 0) for x, y, z in bow_(-43, 38.7, 43.2, -1)], .9), rod('grip', [(0, -17, 43), (0, -17, 36)], .9, M['metal'], 10)]
+        out += [tube([(-3.5, 6, 44), (-3.5, -14, 42)], 1.1), tube([(-3.5, 6, 44), (-2.5, 9, 41), (-1, 6, 38), (0, -16, 37)], 1.1)] + flare(7.4, 17, (-3.5, -13, 42), ('X', 93))
+        out += arm(coat, skin, [(8, -1, 31), (14, -14, 32), (2, -31, 36)]) + arm(coat, skin, [(-8, -1, 31), (-13, -9, 31), (-3, -16, 38)]); turn = 58
+    if kind == 'tuba':
+        out += [tube([(0, -11, 43), (5, -14, 42), (9, -15, 34)], 1)] + [move(ring_(r, t, M['horngold'], (0, 0, 0)), place3(1, -15.5 - d, 20, ('X', 86)))[0] for r, t, d in ((11.5, 2.3, 0), (8, 1.7, 1.2), (5, 1.4, 2))]
+        out += [rod('cone', [(11, -14, 20), (12, -13, 34), (12.5, -12, 46)], [2.6, 3.2, 3.8], M['horngold'], 24)] + [move([loft('flare', [(circle(q, 56), h) for q, h in ((3.7, 0), (4.6, 5), (7.4, 10), (12, 13.5), (14.4, 14.5), (14, 15.2), (11, 13.6), (6, 9), (2, 4))], M['horngold'], 70)], place3(12.5, -12, 45, ('X', 22), ('Y', 8)))[0]]
+        out += [rod('valve', [(x, -17.5, 22), (x, -17.5, 31)], 1.5, M['metal'], 12) for x in (-4, -.8, 2.4)]
+        out += arm(coat, skin, [(8, -1, 31), (17, -6, 26), (9, -16, 21)]) + arm(coat, skin, [(-8, -1, 31), (-14, -8, 27), (-3, -18, 32)]); turn = -12
+    return move(out, Matrix.Rotation(math.radians(turn), 4, 'Z'))
+w = L['winds']
+part('winds', *[seen(m, (a * w['looks'] + b) * w['cell'][0] + w['foot'][0], -w['foot'][1], 0) for a, kind in enumerate(w['players']) for b in range(w['looks']) for m in wind(kind, b)])
 # for the small picture in the module list: a few of them, large
 def poster():
     out = []
@@ -171,4 +202,6 @@ def assemble():
     for k in L['keys']:
         if 'join' in k: put(f"join{k['id']}", 'join', k['join'] + 3, k['y'] + k['h'] / 2)
         put(f"plate{k['id']}", f"plate{k['w']}", k['x'] + k['w'] / 2, k['y'] + k['h'] / 2)
-    for i, (x, y) in enumerate(L['covers']): put(f'cover{i}', 'cover', x, y)
+    for i, (x, y, _, _) in enumerate(L['covers']): put(f'cover{i}', f'cover{i}', x, y)
+    for s in L['slots']: put('slot_' + s['id'], 'slot', s['x'] + s['w'] / 2, s['y'] + s['h'] / 2)
+    s = L['like']; put('like', 'like', s['x'] + s['w'] / 2, s['y'] + s['h'] / 2); put('winds', 'winds', 0, 0)
