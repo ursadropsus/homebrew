@@ -75,32 +75,32 @@ const FAST = [
 const ANSWER = [[], [], [[12, 67, 0.7], [14, 69, 0.7]], [[0, 70, 0.9], [3, 69, 0.6], [4, 67, 0.8], [8, 66, 0.7], [10, 67, 0.8]]];     // only where the singer breathes
 const NOTES = [], write = (b, i, ...n) => NOTES.push([b * 16 + i, ...n]);
 for (let b = 0; b < BARS; b++) {
-  const c = turn(b), stuck = b >= STUCK && b < WORLD, band = (b >= ALONE && b < TWO) || (b >= AGAIN && b < ASHES), sung = !band && b >= FILM && b < ASHES, plays = b >= WORLD + 10 && b < WORLD + 12;
-  const riff = stuck ? [] : b === BARS - 1 ? [[0, 55, 1], [1, 62, 0.8], [2, 67, 0.7]] : band || plays ? FAST[c] : sung ? ANSWER[c] : SLOW[c];
+  const c = turn(b), stuck = b >= STUCK && b < WORLD, all = (b >= ALONE && b < TWO) || (b >= AGAIN && b < ASHES), sung = !all && b >= FILM && b < ASHES, plays = b >= WORLD + 10 && b < WORLD + 12;
+  const riff = stuck ? [] : b === BARS - 1 ? [[0, 55, 1], [1, 62, 0.8], [2, 67, 0.7]] : (all && b < TWO) || plays ? FAST[c] : sung || b >= AGAIN && b < ASHES ? ANSWER[c] : SLOW[c];
   riff.forEach(([i, n, loud]) => write(b, i, 'strike1', n, 3, loud));
   if (stuck) {
     for (let i = 0; i < (b === STUCK ? 16 : 12); i += 2) write(b, i, 'strike1', [62, 74, 66, 74, 69, 74, 72, 74][i / 2], 2, 0.5 + ((b - STUCK) * 16 + i) / 60);
     [57, 62, 69, 74].forEach(n => write(b, 0, 'poly1', n, b === STUCK ? 15.5 : 12, 0.8));
-  } else if (b >= 2 && b < BARS - 1) CHORDS[c].forEach(n => write(b, 0, 'poly1', n + (b >= AGAIN && b < ASHES && n < 60 ? 12 : 0), 15.5, b >= AGAIN && b < ASHES ? 0.7 : band ? 1 : b >= WORLD ? 0.75 : 0.55));
-  if (band) [[0, 5, 0], [6, 3, 0], [10, 2, 12], [12, 3, 0]].forEach(([i, long, up]) => write(b, i, 'melody1', ROOT[c] + up, long, c === 3 && i > 6 ? 0.6 : 1));
+  } else if (b >= 2 && b < BARS - 1) CHORDS[c].forEach(n => write(b, 0, 'poly1', n + (b >= AGAIN && b < ASHES && n < 60 ? 12 : 0), 15.5, b >= AGAIN && b < ASHES ? 0.7 : all ? 1 : b >= WORLD ? 0.75 : 0.55));
+  if (all) [[0, 5, 0], [6, 3, 0], [10, 2, 12], [12, 3, 0]].forEach(([i, long, up]) => write(b, i, 'melody1', ROOT[c] + up, long, c === 3 && i > 6 ? 0.6 : 1));
 }
 const [STORMY, LIGHT, ROLL, DANCE] = [0, 1, 2, 3];
 const BEATS = {
   ...beat(STORMY, { kick: 'X... ..X. ..x. ....', snare: '.... .... X... ..o.', hat: 'x.o. x.ox x.o. xoxo', tom: '...o ..x. .... .x.x' }),
   ...beat(LIGHT, { hat: 'o.o. x.o. o.o. x.oo', tom: '.... ..o. .... ....' }),
   ...beat(ROLL, { snare: 'o.o. o.o. x.x. xxxx', tom: 'x... x... x.x. x.x.' }),
-  ...beat(DANCE, { kick: 'X..x ..X. ..X. ..x.', clap: '.... .... X... ....', snare: '.... .... x... .o.o', hat: 'xoxo xoxo xoxo xoxx', open: '.... ..x. .... ..x.', tom: '..o. .x.. ..xx .x.x' }),
+  ...beat(DANCE, { kick: 'X..x ..X. ..X. ..x.', clap: '.... .... X... ....', snare: '.... .... x... .o.o', hat: 'xoxo xoxo xoxo xoxx', open: '.... ..x. .... ..x.' }),
 };
 const RACK = {
   format: 'homebrew-rack', version: 2, instrument: 'studio',
   devices: [
     { id: 'strike1', type: 'strike', n: 1, params: { thing: THING_NAMES.indexOf('string'), hit: HITTERS.indexOf('pluck'), where: 0.12, force: 0.7, ring: 0.62, bright: 0.7, scale: at(SCALES, 'minor'), level: 0.9 } },
     { id: 'delay1', type: 'delay', n: 1, params: { time: 2, repeats: 0.35, mix: 0.25 } },
-    { id: 'video1', type: 'video', n: 1, opts: { wants: WAITS, beat: { bpm: BPM, at: 0 }, cues: [...CUES, null, null, null, null] }, params: { play: 0, sync: 1, loop: 0, level: 0.8, trails: 0.3 } },
+    { id: 'video1', type: 'video', n: 1, opts: { wants: WAITS, beat: { bpm: BPM, at: 0 }, cues: [...CUES, null, null, null, null] }, params: { play: 0, sync: 1, loop: 0, level: 1, trails: 0.3 } },
     { id: 'repeat1', type: 'repeat', n: 1, params: { chance: 0, every: at(EVERY, 'every beat'), size: at(SIZES, '1/32'), length: at(LENGTHS, '1/2 beat') } },
     { id: 'blip1', type: 'blip', n: 1, params: { on: 1, pitch: 97.9989, level: 0.4, wave: 2, spread: 7, drift: 0.6 } },
     { id: 'puff1', type: 'puff', n: 1, params: { cutoff: 420, res: 4, breath: 0.12, depth: 0.5 } },
-    { id: 'poly1', type: 'poly', n: 1, params: { sound: 1, scale: at(SCALES, 'minor'), tone: 0.35, attack: 0.12, decay: 2, sustain: 0.8, release: 0.6, level: 0.75 } },
+    { id: 'poly1', type: 'poly', n: 1, params: { sound: 1, scale: at(SCALES, 'minor'), tone: 0.35, attack: 0.12, decay: 2, sustain: 0.8, release: 0.6, level: 0.6 } },
     { id: 'melody1', type: 'melody', n: 1, params: { patch: LEAD_NAMES.indexOf('rubber'), scale: at(SCALES, 'minor'), glide: 0.05, attack: 0.004, release: 0.1, colour: 0.3, level: 0.9 } },
     { id: 'drums1', type: 'drums', n: 1, params: { on: 0, kit: at(KITS, 'dusty'), punch: 0.5, level: 0.7, which: LIGHT, tomLevel: 1.2, ...local('drums1', BEATS) } },
     { id: 'nebula1', type: 'nebula', n: 1, params: { reverb: 0.65, shimmer: 0.12, echo: 0.05 } },
@@ -114,28 +114,30 @@ const RACK = {
   spaceFx: ['nebula1'], masterFx: ['comp1'],
   master: { volume: 0.8, tone: 0 }, panel: { key: 195.9977, tempo: BPM, swing: 0 },
 };
+// The song leads. Under it the rack stays well behind, and only steps forward where the film stands still
+const band = (string, chords, bass, drums) => ({ 'strike1.level': string, 'poly1.level': chords, 'melody1.level': bass, 'drums1.level': drums });
 const look = name => ({ 'video1.look': at(LOOKS, name) }), DANCING = 'everything burns, everyone dances';
 const SCORE = [
   { at: 0, name: 'a string, before the storm', show: 'strike1', set: {}, turn: { 'puff1.cutoff': [0.45, 5] } },
-  { at: FILM, name: 'last night I heard', show: 'video1', roll: { video1: STORM }, set: {}, turn: { 'blip1.level': [0.15, 6] } },
-  { at: ALONE, name: 'the storm', show: 'strike1', halt: ['video1'], set: { 'drums1.on': 1, 'blip1.level': 0 }, turn: {} },
-  { at: TWO, name: 'red light', show: 'video1', roll: { video1: VERSE }, set: look('red ink'), turn: {} },
+  { at: FILM, name: 'last night I heard', show: 'video1', roll: { video1: STORM }, set: band(0.5, 0.5, 0.5, 0.45), turn: { 'blip1.level': [0.15, 6] } },
+  { at: ALONE, name: 'the storm', show: 'strike1', halt: ['video1'], set: { 'drums1.on': 1, 'blip1.level': 0, ...band(0.7, 0.6, 0.7, 0.55) }, turn: {} },
+  { at: TWO, name: 'red light', show: 'video1', roll: { video1: VERSE }, set: { ...look('red ink'), ...band(0.5, 0.45, 0.5, 0.45) }, turn: {} },
   { at: TWO + 1, name: 'string plucks tuning', show: 'video1', set: look('all colours'), turn: {} },
   { at: 20, name: 'apocalypse hum', show: 'video1', set: look('outlines'), turn: {} },
   { at: 23, name: 'snake eats its own tail', show: 'video1', set: look('all colours'), turn: {} },
   { at: STUCK, name: 'and ruing and ruing', show: 'video1', set: look('red ink'), turn: { 'video1.pixels': [0.4, 1.7] } },
   { at: WORLD, name: 'oh, this world', show: 'video1', set: { 'video1.pixels': 1, 'video1.trails': 0.2, ...look('all colours') }, turn: {} },
   { at: 34, name: 'thread by thread', show: 'video1', set: { 'drums1.on': 0 }, turn: {} },
-  { at: 38, name: 'the strings play on', show: 'strike1', set: { 'drums1.on': 1 }, turn: {} },
+  { at: 38, name: 'the strings play on', show: 'strike1', set: { 'drums1.on': 1, 'strike1.level': 0.6 }, turn: {} },
   { at: 39, name: 'the snake', show: 'video1', set: {}, turn: {} },
-  { at: 40, name: 'the snake bites its tail', show: 'video1', set: look('outlines'), turn: {} },
+  { at: 40, name: 'the snake bites its tail', show: 'video1', set: { ...look('outlines'), 'strike1.level': 0.5 }, turn: {} },
   { at: 42, name: 'and it goes on dancing', show: 'video1', set: look('all colours'), turn: {} },
   { at: 44, name: 'what have we done', show: 'video1', set: {}, turn: { 'video1.trails': [0.55, 4] } },
-  { at: AGAIN, name: DANCING, show: 'video1', set: { 'video1.trails': 0.3, 'drums1.pump': 0.2, 'strike1.level': 0.72, 'melody1.level': 0.75, 'drums1.level': 0.6, ...look('red ink') }, turn: {} },
+  { at: AGAIN, name: DANCING, show: 'video1', set: { 'video1.trails': 0.3, ...band(0.5, 0.5, 0.5, 0.42), ...look('red ink') }, turn: {} },
   { at: AGAIN + 2, name: DANCING, show: 'video1', set: look('heat'), turn: {} },
   { at: AGAIN + 4, name: DANCING, show: 'video1', set: look('all colours'), turn: {} },
   { at: AGAIN + 6, name: DANCING, show: 'video1', set: look('heat'), turn: {} },
-  { at: ASHES, name: 'ashes', show: 'strike1', halt: ['video1'], set: { 'drums1.on': 0, 'drums1.pump': 0, 'strike1.level': 0.9 }, turn: { 'blip1.level': [0.4, 2], 'puff1.cutoff': [0.2, 4] } },
+  { at: ASHES, name: 'ashes', show: 'strike1', halt: ['video1'], set: { 'drums1.on': 0, 'strike1.level': 0.85, 'poly1.level': 0.6 }, turn: { 'blip1.level': [0.4, 2], 'puff1.cutoff': [0.2, 4] } },
 ];
 // the film stops on its last "ruing" and says it on every beat; the chorus comes in with its upbeat, a beat early
 const CUTS = { [STUCK]: [RUING, RUING, RUING, RUING], [STUCK + 1]: [RUING, RUING, RUING, CHORUS], [AGAIN - 1]: [null, null, null, CHORUS] };
