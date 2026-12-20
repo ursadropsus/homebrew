@@ -215,7 +215,8 @@ function addDevice(type) {
     // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
     const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
     const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
-    const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? studio.add('melody');
+    const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
+    if (type === 'marbles' && !all.includes(lead)) { lead.p.thing.set(1, 'ui'); lead.p.where.set(0.95, 'ui'); }      // wooden bars
     opts = { target: lead.id };
   } else if (isEffect(type)) {
     // behind the selected device, else behind the newest sound
@@ -514,7 +515,7 @@ function lamps() {
     if (!inst) continue;
     let s = screens.get(el);
     if (!s) {
-      const r = el.getBoundingClientRect(), b = el.querySelector('hb-screen')?.getBoundingClientRect(), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
+      const r = el.getBoundingClientRect(), b = el.querySelector('hb-screen, .board')?.getBoundingClientRect(), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
       screens.set(el, s = [...(b ? [b.left - r.left, b.top - r.top, b.width, b.height] : [0, 0, 0, 0]), ...[1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2)]);
     }
     const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;

@@ -35,13 +35,13 @@ export class Player extends Device {
     const id = setTimeout(() => { this.timers.delete(id); fn(); }, Math.max(0, (t - this.ac.currentTime) * 1000 - 25));
     this.timers.add(id);
   }
-  // call just before t. end: when to let go, unless a newer note has taken over (null = tied)
-  play(hz, t, end) {
+  // call just before t. end: when to let go, unless a newer note has taken over (null = tied). loud: 0..1, left out = as ever
+  play(hz, t, end, loud) {
     const target = this.host.seqTarget(this.id), note = ++this.count;
     if (!target?.dev) return;
     if (this.playing && this.playing !== target) this.playing.dev?.noteOff(this.id);
     this.playing = target;
-    target.dev.noteOn(this.id, hz, t);
+    target.dev.noteOn(this.id, hz, t, loud);
     if (end != null) this.later(end, () => { if (this.count === note) target.dev?.noteOff(this.id, end); });
   }
   // let go of the current note and forget the ones lined up

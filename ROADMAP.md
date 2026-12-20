@@ -34,8 +34,9 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)
 - [x] BEAT REPEAT in the light: the place replays the moments that are heard again, and every repeat leaves a ring of light (2026-12-20)
 - [x] FREEZE and DELAY in the light: the place freezes over and thaws, echoes are copies of the light to the left and right (2026-12-20)
-- [x] STRIKE: a string, bar, plate, bell, skin or tube to hit, pluck, bow or scrape, in the studio (2026-12-20). The user still has to play it
-- [ ] Next: MARBLES (falling marbles play the notes), built in the studio from the start. Plan and more ideas: `docs/new-modules.md`
+- [x] STRIKE: a string, bar, plate, bell, skin or tube to hit, pluck, bow or scrape, in the studio (2026-12-20). Played and approved
+- [x] MARBLES: marbles fall on pegs and bars you place, every hit is a note, as loud as it lands (2026-12-20). The user still has to play it
+- [ ] Next: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 
 ## What we're making

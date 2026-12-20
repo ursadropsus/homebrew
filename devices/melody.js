@@ -55,6 +55,8 @@ export class Melody extends Device {
     this.held = []; // note stack: [{ id, hz }], last = sounding
     this.gate = false;
     this.leadLvl = this.gain(0);
+    this.vel = this.gain(1);      // how loud this note is, for players that say so
+    this.vel.connect(this.leadLvl);
     this.vib = ac.createOscillator();
     this.vib.frequency.value = 5.2;
     this.vibG = this.gain(0); // patches wire this into their oscillators' detune
@@ -84,8 +86,9 @@ export class Melody extends Device {
 
   // ---- notes ----
   // at: exact audio time to start or end (the sequencer's); omitted = now
-  noteOn(id, hz, at) {
+  noteOn(id, hz, at, loud = 1) {
     if (!this.host.running) return false;
+    if (loud !== this.loud) { this.loud = loud; this.vel.gain.setTargetAtTime(loud ** 1.5, at ?? this.ac.currentTime, 0.004); }
     const legato = this.gate;
     this.held = this.held.filter(h => h.id !== id);
     this.held.push({ id, hz });
@@ -119,7 +122,7 @@ export class Melody extends Device {
       setTimeout(() => { old.dispose(); setTimeout(() => old.out.disconnect(), 6000); }, 1200);
     }
     const out = this.ac.createGain();
-    out.connect(this.leadLvl);
+    out.connect(this.vel);
     this.patch = new LEADS[name][0](this, out);
     this.patchName = name;
     this.patch.update({ wave: p.wave.option, colour: p.colour.value });

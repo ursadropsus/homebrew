@@ -32,7 +32,7 @@
     "line": "happy electric",
     "idea": "Bright plastic for every home. Round, friendly, and it smiles when you switch it on.",
     "colors": {"body": "#ff7d6b", "deep": "#ea5d55", "ink": "#fff8e8", "accent": "#ffd23f"},
-    "devices": ["drums", "melody", "arp"],
+    "devices": ["drums", "melody", "arp", "marbles"],
     "label": {"w": 0.68, "weight": 0.19, "corner": 0.4, "steps": 5, "round": true, "space": 0.15},
     "display": {"w": 1.04, "weight": 0.29, "corner": 0.5, "steps": 7, "round": true, "space": 0.07}
   },

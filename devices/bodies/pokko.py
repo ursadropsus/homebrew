@@ -6,7 +6,7 @@ soft = lambda w, h, r, z0, z1, cut, n=8: edge(lambda i: rounded(w, h, r, i, 20),
 part('tray', loft('tray', soft(W, H, L['corner'] + 3, -D, -13, 9), M['tray'], 70))
 part('shell', loft('shell', soft(W - 6, H - 6, L['corner'], -18, 0, 11, 10), M['paint'], 70))
 M['title'] = material('title', WHITE, 0.3, 0, 0.6)
-part('title', *raised('title', lettering.text(L['title']['text'], MAKER['display'], L['title']['cap'])[0], 5, 1.5, M['title']))
+part('title', *raised('title', lettering.text(L['title']['text'], {**MAKER['display'], **L['title'].get('style', {})}, L['title']['cap'])[0], 5, 1.5, M['title']))
 def window(q, rim=6, r=14):                 # a dark opening with a soft white rim around it
     w, h = q['w'], q['h']
     return (loft('windowback', [(rounded(w + 2, h + 2, r, 0), 0), (rounded(w + 2, h + 2, r, 0), .5)], M['dark'], 20),

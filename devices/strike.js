@@ -1,6 +1,6 @@
 // STRIKE: things that ring when they're hit, plucked, bowed or scraped: a string, a bar, a plate, a bell, a skin, a tube.
 // The sound is in the 'hb-strike' worklet (kit/worklets/strike.js), the things themselves are tables in objects.js.
-// Notes in by id, like the lead: noteOn(id, hz, at) / noteOff(id, at). A hit rings out by itself; bow and scrape go on while
+// Notes in by id, like the lead: noteOn(id, hz, at, loud) / noteOff(id, at); loud (0..1) is how much of HOW HARD it's hit with. A hit rings out by itself; bow and scrape go on while
 // the note is held. Its IN: any sound strikes the notes played last. That cable takes the sound straight from the module it
 // comes from (before its mixer channel), so a muted DRUMS still plays the bell.
 import { Device } from '../kit/device.js';
@@ -14,6 +14,7 @@ export const BOW = HITTERS.indexOf('bow');          // from here on: hitters tha
 export class StrikeBox extends Device {
   static type = 'strike';
   static family = 'instrument';
+  many = true;                     // every note rings on its own (MARBLES asks)
   static params() {
     return [
       { id: 'thing', label: 'thing', options: THING_NAMES, mod: true, default: 0 },
@@ -65,14 +66,14 @@ export class StrikeBox extends Device {
   // the note a click on the thing plays
   again() { return this.last ?? this.base(); }
 
-  noteOn(id, hz, at = 0) {
+  noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running) return false;
     const { p } = this, t = Math.max(at, this.ac.currentTime + 0.003), kind = p.hit.value, notes = chordHz(p.chord.option, hz, this.host.home(), p);
     this.letGo(id, t, notes);
     this.held = [...this.held.filter(h => h.id !== id), { id, hz }];
     this.sounding.set(id, notes);
     this.last = hz;
-    for (const f of notes) this.say({ at: t, hz: f, kind, force: p.force.value, where: p.where.value, around: this.side, amp: 1 / Math.sqrt(notes.length) });
+    for (const f of notes) this.say({ at: t, hz: f, kind, force: p.force.value * loud, where: p.where.value, around: this.side, amp: 1 / Math.sqrt(notes.length) });
     this.hits.push({ t, kind, where: p.where.value, side: this.side });
     if (this.hits.length > 40) this.hits.shift();
     this.host.noted?.(this.id, true, t);

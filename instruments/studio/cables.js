@@ -1,6 +1,6 @@
 // Patch cables, drawn over the whole page. Three kinds, and a cable only fits its own kind:
 //   audio  OUT of a sound or effect → IN of an effect, or a mixer channel
-//   notes  SEQUENCER / ARPEGGIATOR → a device that plays notes
+//   notes  SEQUENCER / ARPEGGIATOR / MARBLES → a device that plays notes
 //   knob   LFO / ENVELOPE / VOLUME FOLLOWER → any knob that can move
 // A sound's OUT also fits the IN of a VOLUME FOLLOWER. That one only listens: the sound keeps its own way, and the
 // cable is another way to set LISTENS TO. The IN of DRUMS is the same: it says where GRAB takes a beat from. So is the IN
@@ -30,7 +30,7 @@ const port = (kind, label, title) => `<span><button class="jack" data-port="${ki
 export function portsFor(type) {
   const audio = isSource(type) || isEffect(type);
   const html = (hasTwo(type) ? ['in', 'b'].map((k, i) => port(k, 'ab'[i], `sound ${'AB'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
-    + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER or ARPEGGIATOR plugs in here') : '')
+    + (isPlayable(type) ? port('notes', 'notes', 'a SEQUENCER, ARPEGGIATOR or MARBLES plugs in here') : '')
     + (audio ? port('out', 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type]) : '')
     + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, STRIKE, SAMPLER or TEXTURE') : '');
@@ -160,7 +160,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     tag.textContent = fits ? t.done : t && !t.same ? t.why : hint();
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
-  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER or TEXTURE' : 'drop on a SEQUENCER or ARPEGGIATOR')
+  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER or TEXTURE' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
     : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE, STRIKE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'strike' ? 'drop on the sound that strikes it' : drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;

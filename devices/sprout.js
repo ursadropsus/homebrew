@@ -59,7 +59,7 @@ export class Sprout extends Device {
   // ---- when it is heard ----
   hush(t) { const g = this.gate.gain; if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); } return g; }
   reset() { this.loud = 0; this.hush(this.ac.currentTime).setTargetAtTime(this.p.plays.value === ALWAYS || (this.p.plays.value === NOTES && this.held.length) ? 1 : 0, this.ac.currentTime, 0.04); }
-  open(t) { if (this.p.on.value) this.layer.speak(t); this.hush(t).setTargetAtTime(1, t, this.p.rise.value / 3); }
+  open(t, to = 1) { if (this.p.on.value) this.layer.speak(t); this.hush(t).setTargetAtTime(to, t, this.p.rise.value / 3); }
   shut(t) { this.gate.gain.setTargetAtTime(0, t, this.p.fall.value / 4); }
   burst(t) { this.open(t); this.shut(t + this.p.rise.value); }
   // drums report their hits here. With a DRUMS plugged into its IN it only hears that one
@@ -80,13 +80,13 @@ export class Sprout extends Device {
   whole() { if (CHOPS[this.p.chop.option]) return; const t = this.ac.currentTime, g = this.chop.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, 0.01); }
 
   // ---- notes ----
-  noteOn(id, hz, at = 0) {
+  noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running) return false;
     const t = Math.max(at, this.ac.currentTime + 0.003);
     this.held = [...this.held.filter(h => h.id !== id), { id, hz }];
     this.layer.tape.play(hz / this.host.textureHz(0, 0), t);
     this.noted = true;
-    if (this.p.plays.value === NOTES) this.open(t);
+    if (this.p.plays.value === NOTES) this.open(t, loud ** 1.5);
     this.host.noted?.(this.id, true, t);
     return true;
   }

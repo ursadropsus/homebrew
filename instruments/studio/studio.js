@@ -18,7 +18,7 @@ import { Air } from '../../devices/air.js';
 import { Ensemble } from '../../devices/ensemble.js';
 import { Nebula } from '../../devices/nebula.js';
 import { PipOut } from '../../devices/pipout.js';
-import { Melody, SCALES } from '../../devices/melody.js';
+import { Melody, SCALES, keyOf } from '../../devices/melody.js';
 import { Sprout, ALWAYS, NOTES, WITH_IN, ANY_DRUM } from '../../devices/sprout.js';
 import { Zap } from '../../devices/zap.js';
 import { Drums } from '../../devices/drums.js';
@@ -35,13 +35,14 @@ import { Sampler } from '../../devices/sampler.js';
 import { BeatRepeat } from '../../devices/repeat.js';
 import { Crossfader } from '../../devices/crossfader.js';
 import { Video } from '../../devices/video.js';
+import { Marbles } from '../../devices/marbles.js';
 import { StrikeBox } from '../../devices/strike.js';
 import { sampleStore } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike'];
@@ -156,6 +157,8 @@ export class Studio extends EventTarget {
   // does a SEQUENCER or ARPEGGIATOR play this one?
   played(id) { return [...this.inst.values()].some(i => TYPES[i.type].family === 'player' && i.p.on.value && this.seqTarget(i.id)?.id === id); }
   // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale
+  // the pitch of step d of the scale an instrument plays in
+  noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
   tuning(inst) { return inst.p.scale ? inst.p : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
   // a TEXTURE that gets a cable (or loses it) starts to play with it
   suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
@@ -266,7 +269,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;

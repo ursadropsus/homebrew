@@ -25,6 +25,7 @@ import sproutBody from './bodies/sprout.js';
 import puffBody from './bodies/puff.js';
 import polyBody from './bodies/poly.js';
 import strikeBody from './bodies/strike.js';
+import marblesBody from './bodies/marbles.js';
 import ensembleBody from './bodies/ensemble.js';
 import samplerBody from './bodies/sampler.js';
 import seqBody from './bodies/seq.js';
@@ -154,6 +155,12 @@ export const FACES = {
     blurb: 'turns held keys into a running pattern',
     ...arpBody,
   },
+  marbles: {
+    family: 'player', label: 'marbles', model: 'MARBLES', icon: 'arp', jp: 'ビー玉', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'marbles fall on pegs you place: every hit is a note',
+    ...marblesBody,
+  },
 
   poly: {
     family: 'instrument', label: 'poly synth', model: 'POLY SYNTH', icon: 'chord', jp: 'ポリシンセ', deco: 'dots',
@@ -220,7 +227,7 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
@@ -228,7 +235,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}`;
 // what the list on the left offers, in this order
 export const GROUPS = [
   ['sounds', ['blip', 'sprout', 'air', 'melody', 'poly', 'strike', 'drums', 'sampler', 'video']],
-  ['play and move by itself', ['seq', 'arp', 'lfo', 'env', 'follow']],
+  ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow']],
   ['effects', ['nebula', 'delay', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],
 ];

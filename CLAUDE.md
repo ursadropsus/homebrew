@@ -105,6 +105,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `variants` in a layout = the same body in other paint: one picture each (`make.py -- blip --only body --variant 1`), picked by the module's number.
   A slider is an `hb-knob` with `slide` (travel) and `cap` (length) in px; in a layout: a kind with `style: fader`, `travel`, `long`;
   `across` lays it on its side. `switch.id` = the setting a footswitch turns (default `on`).
+  `title.style` in a layout changes the maker's lettering for that one title (`space`, `swap` = other strokes for a letter that comes out broken).
   `names.js` is for every maker: names around a stepped knob, the module's number, `place()` for a layout rectangle.
   Keys of a step grid are in the picture; `kit/grid.js` lies over them and only draws the light (`hb-grid` rules in `bodies.css`).
 - TEXTURE: `devices/sprout.js` (texture → gate → chop → out) over `devices/textures.js`. Textures are made live, not played back: SPEED and notes
@@ -158,6 +159,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   The thing, what holds it and the hitters are pictures of their own: `extras` in a layout (`make.py -- strike --only extras`), each showing only the parts
   in its `show`; the body's picture leaves them out. The page bends them with the modes the worklet reports (`dev.swing`). Reading a place off the stage = `under()`, back = `spot()`.
   Only for measuring: `lab/strike.html`; after a change run `torture()` and `levels()` from `lab/strike.js` in the console (it renders faster than real time, no speaker).
+- MARBLES: `devices/marbles.js` (a `Player`: the fall, hits, timing), `devices/bodies/marbles.js` (board, pieces, picture). The physics has fixed small steps and no dice, so the same
+  start is the same fall; only CHANCE adds luck. Marbles are worked out ahead and hits scheduled exactly; the picture runs a little faster or slower between hits so it lands on the sound.
+  Pieces are params (`k1` kind, `x1`, `y1`, `t1` turn, up to `PIECES`), so saving, codes and undo need nothing extra. Changing a piece recomputes what hasn't sounded yet (`again()`).
+  Never change the physics' numbers lightly: saved boards would play other tunes.
+- Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
 - `prototypes/` frozen sketches.

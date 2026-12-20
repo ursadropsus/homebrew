@@ -1,6 +1,6 @@
 // Shared note handling for devices that play several notes at once (SAMPLER, POLY SYNTH):
 // chords, hold, a voice limit, exact start and end times. Notes in by id, like the lead:
-// noteOn(id, hz, at) / noteOff(id, at).
+// noteOn(id, hz, at, loud) / noteOff(id, at). loud: 0..1, 1 = as loud as the knobs say.
 // A subclass needs params chord, attack, release, hold, scale, oct; calls setup(node) in its
 // constructor; and gives voice(hz, t, g) → extras for a new voice, incl. srcs: Set of sources.
 import { Device } from '../kit/device.js';
@@ -10,6 +10,7 @@ const MAX_VOICES = 12;
 
 export class Voices extends Device {
   static family = 'instrument';
+  many = true;                   // every note can have a voice of its own (MARBLES asks)
   setup(into) {
     this.into = into;            // voices plug in here
     this.voices = [];
@@ -22,7 +23,7 @@ export class Voices extends Device {
     g.setValueAtTime(0, t);
     g.linearRampToValueAtTime(peak, t + this.p.attack.value);
   }
-  noteOn(id, hz, at = 0) {
+  noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running || !this.canPlay()) return false;
     const t = Math.max(at, this.ac.currentTime + 0.003);
     // held notes give way to the next one; so does the same key played again
@@ -32,7 +33,7 @@ export class Voices extends Device {
     const notes = chordHz(this.p.chord.option, hz, this.host.home(), this.p);
     for (const f of notes) {
       const g = this.gain(0);
-      this.swell(g.gain, t, 1 / Math.sqrt(notes.length));
+      this.swell(g.gain, t, loud ** 1.5 / Math.sqrt(notes.length));
       g.connect(this.into);
       this.voices.push({ id, g, t0: t, ...this.voice(f, t, g) });
     }

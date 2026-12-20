@@ -1,7 +1,7 @@
 # New modules: ideas
 
 Written 2026-12-20 as the start for a fresh session. **Picked by the user the same day: STRINGS & BARS and
-MARBLES (next section). STRIKE (STRINGS & BARS) is built; everything else is still a proposal.**
+STRIKE (STRINGS & BARS) and MARBLES, both built (next section). Everything else is still a proposal.**
 `CLAUDE.md` has the working rules, `ROADMAP.md` what exists.
 
 ## Picked: STRINGS & BARS and MARBLES
@@ -13,7 +13,12 @@ on the beat when it's added (the knob still goes to free).
 
 **STRIKE is in the studio (2026-12-20):** by Casa Lumen, a small stage with the thing on it. Click the thing to hit it there; with bow and scrape, hold and drag.
 Notes come from the keys, SEQUENCER or ARPEGGIATOR, and IN lets any sound strike it. The engine is `kit/worklets/strike.js`, the things are in `devices/objects.js`;
-`lab/strike.js` measures (`levels()`, `bowing()`, `torture()`). The user hasn't played it yet. Then comes MARBLES.
+`lab/strike.js` measures (`levels()`, `bowing()`, `torture()`). Played and approved by the user.
+
+**MARBLES is in the studio (2026-12-20):** by Pokko, a dark board with a lane per note. Drag pegs and bars, pull a bar's end to turn it, throw a piece off the board,
+take new ones from the tray, click an empty spot and a marble falls from there. Pieces sit freely, without a grid: the lanes already say which note a place plays.
+NEW BOARD makes a few dozen and keeps the liveliest. Notes now carry how loud they are. The user hasn't played it yet.
+Not done: a marble's landing place also being where a STRIKE is hit.
 - Its picture costs about 0.1 ms per frame while it swings, 0.5 at most. 2.5 minutes of random knobs and notes on two of them, one striking the other: no NaN.
 - A new thing needs its levels measured (`trim`, `bowed`, `scraped`): hits land near -18 dB, bow and scrape near -17.
 - A bow finds its own pitch. `wide` and `hold` decide whether that is the note played; check with `bowing()`.
