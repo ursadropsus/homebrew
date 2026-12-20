@@ -7,7 +7,8 @@ for name, *look in (('floor', '#c58a4a', .42, 0, .5), ('birch', '#e6c18e', .4, 0
 grain(M['floor'], '#a2642c', '#dca662'); next(n for n in M['floor'].node_tree.nodes if n.type == 'MAPPING').inputs['Scale'].default_value = (.35, 4, 3)
 
 part('stage', rim(lambda i: rounded(g['w'] + 14, g['h'] + 14, 12, i, 12)), flat(rounded(g['w'] + 1, g['h'] + 1, 6)))
-part('plate', loft('plate', edge(lambda i: rounded(120, 20, 4, i, 8), -1, 6, 2, 4), M['ivory'], 40))
+for w in {k['w'] for k in L['keys']}: part(f'plate{w}', loft('plate', edge(lambda i: rounded(w, 20, 4, i, 8), -1, 6, 2, 4), M['ivory'], 40))
+part('join', loft('join', edge(lambda i: rounded(16, 20, 4, i, 8), -1, 5, 1.6, 4), M['dark'], 40))
 part('cover', loft('cover', edge(lambda i: rounded(124, 58, 6, i, 8), -1, 2.4, 1, 3), M['satin'], 40), *[loft('rivet', [([(x + s * 53, y) for x, y in circle(3.2 * math.cos(a), 24)], 2.4 + 2 * math.sin(a)) for a in (0, .5, 1, 1.4)], M['brass'], 60) for s in (-1, 1)])
 
 # ---------- the hall: things have a place (across, deep, up), seen from a little above ----------
@@ -102,6 +103,60 @@ q = L['sheet']; cw, ch = q['cell']; fx, fy = q['foot']
 def stand_at(i, ms, up=0): return [seen(m, i * cw + fx, -fy + up, 0) for m in ms]
 cast = [m for a, kind in enumerate(q['players']) for b in range(q['looks']) for m in stand_at(a * q['looks'] + b, player(kind, b))] + stand_at(12, conductor()) + stand_at(13, conductorarm(), 46)
 part('cast', *cast)
+# ---------- percussion, harp and keys: everyone stands behind what they play ----------
+def ring_(r, t, mat, at, *turns, n=56):                # a hoop
+    return move([rod('hoop', [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), 0) for i in range(n + 1)], t, mat, 10)], place3(*at, *turns))
+def disc(path, mat, at, *turns): return move([lathe('disc', path, mat, 56)], place3(*at, *turns))
+def mallets(coat, skin, y=-15, up=32, wide=9): return arm(coat, skin, [(8, -1, 31), (14, -7, 27), (wide, y, up)]) + arm(coat, skin, [(-8, -1, 31), (-14, -7, 27), (-wide, y, up)])
+def back(ms, y): return move(ms, Matrix.Translation((0, y * U, 0)))
+for name, *look in (('copper', '#c8733c', .25, 1), ('hide', '#f0e2c2', .5), ('bronze', '#b98a3c', .32, 1), ('steel', '#dfe5ea', .16, 1), ('perc', '#6d4a9a', .35, 0, .6), ('keys', '#2f7d55', .35, 0, .6), ('rose', '#7a3320', .3, 0, .7), ('white', '#f6f0e2', .3, 0, .4)): M[name] = material(name, *look)
+def band_(kind):
+    if kind == 'timpani':
+        out = back(person('perc', 'skin2', 'hair0', 0) + mallets('perc', 'skin2', -16, 33, 12), 14)
+        for x, r in ((-19, 17.5), (20, 15.5)):
+            out += disc([(2, 5), (r * .5, 7), (r * .85, 13), (r, 22), (r, 27)], M['copper'], (x, -12, 0)) + disc([(r - .3, 27), (r - 1, 28), (.2, 28.2)], M['hide'], (x, -12, 0)) + ring_(r + .5, 1.3, M['brass'], (x, -12, 27))
+            out += [rod('leg', [(x + dx * r * .75, -12 + dy * 9, 15), (x + dx * r * .9, -12 + dy * 11, 0)], 1, M['metal'], 8) for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1))]
+    if kind == 'bells':
+        out = move(person('perc', 'skin0', 'hair2', 2), place3(40, -2, 0, ('Z', -30))) + [rod('post', [(s * 26, -6, 0), (s * 26, -6, 78)], 1.7, M['rose']) for s in (-1, 1)] + [rod('beam', [(-28, -6, 77), (28, -6, 77)], 2.4, M['rose']), rod('low', [(-26, -6, 9), (26, -6, 9)], 1.4, M['rose'])]
+        out += [box('foot', s * 26 - 3, s * 26 + 3, -14, 3, 0, 2.5, M['rose']) for s in (-1, 1)]
+        for i in range(9): x = -21 + i * 5.25; out += [rod('tube', [(x, -8, 74), (x, -8, 18 + i * 3.2)], 1.75, M['gold'], 14), rod('cap', [(x, -8, 74), (x, -8, 71)], 2.1, M['brass'], 14)]
+        out += arm('perc', 'skin0', [(32, -5, 31), (25, -14, 38), (20, -14, 50)])
+    if kind == 'bassdrum':
+        out = move(person('perc', 'skin1', 'hair1', 1), place3(-24, 6, 0, ('Z', 35))) + arm('perc', 'skin1', [(-17, 3, 31), (-13, -14, 33), (-5, -21, 29)])
+        tilt = (('Z', 16), ('X', 90))
+        out += disc([(24, -9), (24.6, -8.6), (24.6, 8.6), (24, 9)], M['cello'], (8, -4, 29), *tilt) + disc([(24, 9), (23, 9.6), (.2, 9.8)], M['hide'], (8, -4, 29), *tilt)
+        for z in (-8.5, 8.8): out += move(ring_(24.8, 1.5, M['rose'], (0, 0, z)), place3(8, -4, 29, *tilt))
+        out += [rod('stand', [(8 + s * 20, -5, 14), (8 + s * 15, -5, 0)], 1.6, M['ebony']) for s in (-1, 1)]
+    if kind == 'cymbals':
+        out = move(person('perc', 'skin0', 'hair1', 0), Matrix.Rotation(math.radians(-22), 4, 'Z'))
+        plate_ = [(17, 0), (16.6, .7), (9, 1.8), (5, 2.6), (4.4, 4), (2.6, 5.2), (.2, 5.4)]
+        out += disc(plate_, M['gold'], (10, -20, 30), ('Z', -35), ('Y', 74)) + disc(plate_, M['gold'], (-7, -21, 34), ('Z', -5), ('Y', -74))
+        out += arm('perc', 'skin0', [(8, -2, 31), (18, -10, 28), (16, -20, 31)]) + arm('perc', 'skin0', [(-8, -3, 31), (-18, -12, 29), (-13, -21, 35)])
+    if kind == 'gong':
+        out = move(person('perc', 'skin2', 'hair3', 2), place3(-27, 4, 0, ('Z', 20))) + arm('perc', 'skin2', [(-20, 1, 31), (-15, -12, 36), (-7, -20, 38)])
+        out += [rod('post', [(8 + s * 28, 0, 0), (8 + s * 28, 0, 70)], 2, M['ebony']) for s in (-1, 1)] + [rod('beam', [(-22, 0, 69), (38, 0, 69)], 2.6, M['ebony'])] + [orb('knob', 3.2, M['gold'], (8 + s * 30, 0, 69)) for s in (-1, 1)]
+        out += disc([(23, 0), (23.4, 1.5), (22.6, 3), (17, 3.4), (16.4, 4.2), (6.5, 4.8), (5.6, 6.4), (3, 7.6), (.2, 7.8)], M['bronze'], (8, 0, 37), ('X', 90)) + [rod('cord', [(8 + s * 12, 0, 57), (8 + s * 13, 0, 69)], .7, M['hide'], 8) for s in (-1, 1)]
+    if kind == 'harp':
+        out = move(person('keys', 'skin1', 'hair1', 1), place3(-18, 2, 0, ('Z', 40)))
+        neck = [(-9 + 40 * k, -8, 62 + 14 * k - 13 * math.sin(math.pi * k) + 4 * math.sin(math.tau * k)) for k in [i / 20 for i in range(21)]]
+        out += [rod('pillar', [(31, -8, 4), (31, -8, 78)], [2.6, 2.3], M['gold'], 20), orb('crown', 4, M['gold'], (31, -8, 80)), lathe('ring', [(3.4, 72), (4.4, 73.5), (3.4, 75)], M['gold']), rod('neck', neck, 2.8, M['gold'], 14),
+                rod('box', [(-9, -8, 62), (4, -8, 34), (24, -8, 7)], [2.6, 4.6, 6.4], M['varnish'], 20), box('foot', 14, 37, -15, -1, 0, 5, M['gold'])]
+        move([out[-4]], Matrix.Translation((31 * U, -8 * U, 0)))
+        for i in range(13):
+            k = .1 + .83 * i / 12; a = neck[round(k * 20)]; x = a[0]; y = float(np.interp(x, [-9, 4, 24, 31], [62, 34, 7, 6])); out.append(rod('string', [(x, -8, a[2]), (x, -8, y)], .38, M['shirt' if i % 4 else 'cheek'], 6))
+        out += arm('keys', 'skin1', [(-11, 5, 31), (-4, -6, 36), (9, -12, 44)]) + arm('keys', 'skin1', [(-20, -6, 31), (-12, -16, 30), (6, -14, 33)])
+    if kind == 'celesta':
+        out = back(person('keys', 'skin2', 'hair2', 2), 10)
+        out += [box('case', -27, 27, -14, 0, 4, 27, M['rose']), box('lid', -28.5, 28.5, -15.5, 1.5, 27, 29.5, M['rose']), box('panel', -22, 22, -14.6, -14, 8, 23, M['birch']), box('plinth', -28, 28, -15, 1, 0, 4, M['ebony'])]
+        out += [box('key', -22 + i * 3.4, -19 + i * 3.4, 1, 8, 24, 26, M['white']) for i in range(13)] + [orb('foot', 1.6, M['gold'], (s * 18, -15, 15.5)) for s in (-1, 0, 1)] + arm('keys', 'skin2', [(8, 9, 31), (15, 5, 29), (9, 3, 30)]) + arm('keys', 'skin2', [(-8, 9, 31), (-15, 5, 29), (-9, 3, 30)])
+    if kind == 'glockenspiel':
+        out = back(person('keys', 'skin0', 'hair0', 0) + mallets('keys', 'skin0', -13, 33), 13)
+        out += [mesh('tray', [(x * U, y * U, z * U) for z in (19, 22) for x, y in ((-27, -20), (27, -15), (27, -3), (-27, 2))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], M['rose'], 10)]
+        for i in range(12): x = -24.5 + i * 4.2; h = 10.5 - i * .42; out.append(box('bar', x, x + 3.4, -9 - h, -9 + h, 23, 24.6, M['steel']))
+        out += [rod('leg', [(s * 22, -9 + d * 5, 20), (s * 18, -9 - d * 7, 0)], 1.1, M['metal'], 8) for s in (-1, 1) for d in (-1, 1)]
+    return out
+b = L['band']
+part('band', *[seen(m, i * b['cell'][0] + b['foot'][0], -b['foot'][1], 0) for i, k in enumerate(b['players']) for m in band_(k)])
 # for the small picture in the module list: a few of them, large
 def poster():
     out = []
@@ -112,6 +167,8 @@ if 'thumb' in ONLY: part('poster', *poster())
 else: part('poster', box('nothing', 0, 1, 0, 1, 0, 1, M['ivory']))
 
 def assemble():
-    stand(); put('stage', 'stage', *MID); put('hall', 'hall', *MID); put('cast', 'cast', 0, 0); put('poster', 'poster', *MID)
-    for k in L['keys']: put(f"plate{k['id']}", 'plate', k['x'] + k['w'] / 2, k['y'] + k['h'] / 2)
+    stand(); put('stage', 'stage', *MID); put('hall', 'hall', *MID); put('cast', 'cast', 0, 0); put('band', 'band', 0, 0); put('poster', 'poster', *MID)
+    for k in L['keys']:
+        if 'join' in k: put(f"join{k['id']}", 'join', k['join'] + 3, k['y'] + k['h'] / 2)
+        put(f"plate{k['id']}", f"plate{k['w']}", k['x'] + k['w'] / 2, k['y'] + k['h'] / 2)
     for i, (x, y) in enumerate(L['covers']): put(f'cover{i}', 'cover', x, y)

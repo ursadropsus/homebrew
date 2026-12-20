@@ -3,7 +3,7 @@
 // the hall and the main OUT. Needs the 'hb-players' worklet. New sections go at the END of SECTIONS: the param `keys` stores their place.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
-import { SCALES } from './melody.js';
+import { SCALES, keyOf } from './melody.js';
 
 // low, high: what they can play (Hz); seat: [where they sit, how wide] -1..1; peaks: what the wood does [Hz, narrow, dB]; vibrato: [times a second, cents];
 // ring: how long a plucked string sounds (s at 220 Hz)
@@ -13,11 +13,30 @@ export const INSTRUMENTS = {
   cello: { low: 65.4, high: 1050, seat: [0.4, 0.22], floor: 56, tone: 2000, vibrato: [5.2, 16], gain: 1, pluck: 1.5, ring: 1.1, rasp: 0.8, peaks: [[102, 4, 3], [185, 4, 4], [260, 4, 3], [600, 1.4, -3], [1400, 1, 5]] },
   bass: { low: 30.8, high: 400, seat: [0.72, 0.16], floor: 28, tone: 1100, vibrato: [4.8, 10], gain: 0.9, pluck: 1.7, ring: 1.5, rasp: 0.7, peaks: [[62, 3, 3], [105, 3, 4], [400, 1.4, -2], [900, 1.1, 4]] },
 };
+// ---------- what is struck: modes = [times the pitch, loudness, seconds it fades (T60), seconds it takes to come up] ----------
+// fixed: it has its own pitch; ref: the pitch its times are for; tone: how hard its sticks are (Hz); noise: [loudness, seconds, from Hz, to Hz]; rolls: hits a second
+const metal = (n, top, low, high, rise, seed) => { const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, (_, i) => { const r = 1 + (top - 1) * ((i + dice() * 0.8) / n) ** 1.5; return [r, (0.5 + dice()) / r ** 0.35, low + (high - low) * (i / n) ** 0.6, rise(i / n)]; }); };
+const plain = { floor: 25, peaks: [] };
+Object.assign(INSTRUMENTS, {
+  timpani: { low: 65, high: 270, seat: [0.32, 0.1], gain: 1.05, tone: 420, ref: 110, rolls: 13, noise: [0.5, 0.06, 60, 900], modes: [[0.85, 0.55, 0.3], [1, 1, 2.6], [1.5, 0.62, 1.9], [1.99, 0.42, 1.4], [2.44, 0.25, 1], [2.89, 0.17, 0.8]], ...plain },
+  bells: { low: 255, high: 710, seat: [-0.25, 0.12], gain: 0.52, tone: 2600, ref: 440, rolls: 9, modes: [[0.62, 0.1, 6], [1.21, 0.3, 5.5], [2, 1, 5], [2.99, 0.8, 4], [4.17, 0.55, 2.8], [5.56, 0.35, 1.9], [7.14, 0.2, 1.2]], ...plain },
+  bassdrum: { fixed: 43, seat: [0.5, 0.1], gain: 1.5, tone: 190, rolls: 12, noise: [0.7, 0.05, 40, 500], modes: [[1, 1, 1.3], [1.59, 0.6, 0.8], [2.14, 0.45, 0.55], [2.65, 0.3, 0.45], [3.16, 0.2, 0.35], [4.2, 0.12, 0.25]], ...plain },
+  cymbals: { fixed: 310, seat: [0.42, 0.35], gain: 0.18, tone: 5200, rolls: 15, noise: [2.2, 1.5, 3500, 9500], modes: metal(64, 34, 3.6, 1.6, u => 0.002 + 0.02 * u, 11), ...plain },
+  gong: { fixed: 66, seat: [0.6, 0.3], gain: 0.23, tone: 1200, rolls: 11, modes: metal(60, 42, 13, 3.5, u => 0.012 + 0.5 * u ** 0.7, 77), ...plain },
+  harp: { low: 32, high: 3200, seat: [-0.72, 0.1], harp: 0.8, floor: 30, tone: 4000, vibrato: [5, 0], gain: 1, pluck: 2, ring: 4, rasp: 0, rolls: 11, peaks: [[190, 2, 3], [420, 2, 2], [2400, 1, -3]] },
+  celesta: { low: 255, high: 4300, seat: [-0.6, 0.08], gain: 1.1, tone: 2600, ref: 523, rolls: 11, noise: [0.12, 0.012, 300, 2500], modes: [[1, 1, 2.2], [2.01, 0.1, 1.2], [3.98, 0.16, 0.5], [9.9, 0.07, 0.15]], ...plain },
+  glockenspiel: { low: 780, high: 4300, seat: [-0.45, 0.08], gain: 0.7, tone: 7000, ref: 1568, rolls: 12, modes: [[1, 1, 3.2], [2.756, 0.42, 1.2], [5.404, 0.3, 0.5], [8.933, 0.12, 0.2]], ...plain },
+});
 const NAMES = Object.keys(INSTRUMENTS);
+// The same seven knobs mean a little different things for `struck` sections: PLAYERS picks who plays (of, or everyone by pitch), VIBRATO is how long it rings.
 // who: who plays a note, from its pitch · everyone: how the section joins in when all play together
 export const SECTIONS = {
   high: { label: 'high strings', of: ['violin', 'viola'], players: 12, oct: 1, who: hz => (hz >= 196 ? 'violin' : 'viola') },
   low: { label: 'low strings', of: ['cello', 'bass'], players: 10, oct: -1, who: hz => (hz >= 82 ? 'cello' : 'bass'), lowest: true },
+  perc: { label: 'percussion', struck: true, of: ['timpani', 'bells', 'bassdrum', 'cymbals', 'gong'], names: ['timpani', 'tubular bells', 'bass drum', 'cymbals', 'gong', 'by pitch'], players: 5, oct: -1, lowest: true, late: true,
+    ways: ['ringing', 'short', 'double', 'roll'], who: hz => (hz < 50 ? 'gong' : hz < 80 ? 'bassdrum' : hz < 258 ? 'timpani' : hz < 1000 ? 'bells' : 'cymbals') },
+  harp: { label: 'harp and keys', struck: true, of: ['harp', 'celesta', 'glockenspiel'], names: ['harp', 'celesta', 'glockenspiel', 'by pitch'], players: 0, oct: 1, late: true,
+    ways: ['ringing', 'short', 'sweep', 'trembling'], who: hz => (hz < 520 ? 'harp' : hz < 1400 ? 'celesta' : 'glockenspiel') },
 };
 export const WAYS = ['long', 'short', 'plucked', 'trembling'];      // grows at the END
 const PARTS = Object.keys(SECTIONS), octave = v => (v > 0 ? '+' : '') + v;
@@ -36,6 +55,7 @@ class Section extends Device {
     this.meter = this.ac.createAnalyser(); this.meter.fftSize = 512; this.lvl.connect(this.meter);
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.ins.notes = { kind: 'note', node: this };
+    this.hand = null;                                            // who was clicked on the stage: they play that note, whatever the knob says
     this.watch([p.level, p.vib, p.tone, p.conduct]);
   }
   apply() {
@@ -44,10 +64,12 @@ class Section extends Device {
     this.to(set.get('dyn'), p.conduct.value, 0.03); this.to(set.get('vib'), p.vib.value, 0.03); this.to(set.get('tone'), p.tone.value, 0.03);
   }
   // notes nobody here can play move by octaves until somebody can
-  fit(hz) { const low = Math.min(...this.q.of.map(n => INSTRUMENTS[n].low)), high = Math.max(...this.q.of.map(n => INSTRUMENTS[n].high)); while (hz < low * 0.98) hz *= 2; while (hz > high * 1.02) hz /= 2; return hz; }
+  fit(hz, of = this.q.of) { const low = Math.min(...of.map(n => INSTRUMENTS[n].low ?? 0)), high = Math.max(...of.map(n => INSTRUMENTS[n].high ?? 1e5)); while (hz < low * 0.98) hz *= 2; while (hz > high * 1.02) hz /= 2; return hz; }
   noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running) return false;
-    const { p } = this, t = Math.max(at, this.ac.currentTime + 0.003), how = p.how.value, f = this.fit(hz), who = this.q.who(f);
+    const { p } = this, t = Math.max(at, this.ac.currentTime + 0.003), how = p.how.value;
+    if (this.q.struck) return this.strike(id, hz, t, how, loud);
+    const f = this.fit(hz), who = this.q.who(f);
     if (this.held.some(h => h.id === id)) this.noteOff(id, t);
     this.held.push({ id, hz });
     // several notes: the players share them out
@@ -57,6 +79,28 @@ class Section extends Device {
     if (this.notes.length > 40) this.notes.shift();
     this.host.noted?.(this.id, true, t);
     return true;
+  }
+  strike(id, hz, t, how, loud) {
+    const { p, q } = this, who = (id === 'click' && this.hand) || (q.of[p.players.value] ?? q.who(hz)), f = this.fit(hz, [who]), ROLL = 3;
+    if (this.held.some(h => h.id === id)) this.noteOff(id, t);
+    this.held.push({ id, hz });
+    const hit = (at, hz, loud, how) => {
+      this.node.port.postMessage({ on: id, at, hz, ins: NAMES.indexOf(who), how, n: 1, loud: 0.15 + 0.85 * loud ** 1.4, bow: p.bow.value, ring: p.vib.value });
+      this.notes.push({ id, ins: who, hz, how, loud, t: at, end: how === ROLL ? Infinity : at + 0.22 });
+    };
+    if (how === 2 && q.ways[2] === 'double') { hit(t, f, loud * 0.45, 0); hit(t + 0.045, f, loud, 0); }
+    else if (how === 2) this.run(f).forEach((hz, i) => hit(t + i * 0.055, hz, loud * (0.75 + 0.03 * i), 0));
+    else hit(t, f, loud, how);
+    if (this.notes.length > 40) this.notes.splice(0, this.notes.length - 40);
+    this.host.noted?.(this.id, true, t);
+    return true;
+  }
+  // eight notes up the scale
+  run(hz) {
+    const s = SCALES[this.p.scale.option];
+    if (!s) return [0, 2, 4, 7, 9, 12, 14, 16].map(n => hz * 2 ** (n / 12));
+    const K = keyOf(this.host.home(), this.p); let d = -6 * s.length; while (d < 9 * s.length && K.degreeHz(d) < hz * 0.99) d++;
+    return Array.from({ length: 8 }, (_, i) => hz * K.degreeHz(d + i) / K.degreeHz(d)).filter(x => x < 4300);
   }
   noteOff(id, at = 0) {
     if (!this.held.some(h => h.id === id)) return;
@@ -86,19 +130,21 @@ export class Orchestra extends Device {
       { id: 'scale', label: 'scale', options: Object.keys(SCALES), default: 4 },
       { id: 'level', label: 'level', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       { id: 'keys', label: 'keyboard plays', options: ['everyone', ...PARTS.map(k => SECTIONS[k].label)], default: 0, mod: false },
-      ...PARTS.flatMap(k => { const { label, players, oct } = SECTIONS[k]; return [
-        { id: k + 'How', label: `${label} how`, options: WAYS, mod: true, default: 0 },
-        { id: k + 'Players', label: `${label} players`, min: 1, max: 12, step: 1, mod: true, default: players, fmt: v => (v === 1 ? 'solo' : v + ' players') },
-        { id: k + 'Bow', label: `${label} bow`, min: 0, max: 1, default: 0.5, fmt: v => (v < 0.35 ? 'soft' : v > 0.65 ? 'hard' : 'medium') + ' · ' + fmt.pct(v) },
-        { id: k + 'Vib', label: `${label} vibrato`, min: 0, max: 1, default: 0.5, fmt: fmt.pct },
+      ...PARTS.flatMap(k => { const { label, players, oct, struck, names, ways, late } = SECTIONS[k]; return [
+        { id: k + 'How', label: `${label} how`, options: ways ?? WAYS, mod: true, default: 0 },
+        struck ? { id: k + 'Players', label: `${label} who`, options: names, mod: true, default: players } : { id: k + 'Players', label: `${label} players`, min: 1, max: 12, step: 1, mod: true, default: players, fmt: v => (v === 1 ? 'solo' : v + ' players') },
+        { id: k + 'Bow', label: `${label} ${struck ? 'touch' : 'bow'}`, min: 0, max: 1, default: 0.5, fmt: v => (v < 0.35 ? 'soft' : v > 0.65 ? 'hard' : 'medium') + ' · ' + fmt.pct(v) },
+        { id: k + 'Vib', label: `${label} ${struck ? 'ring' : 'vibrato'}`, min: 0, max: 1, default: 0.5, fmt: fmt.pct },
         { id: k + 'Tone', label: `${label} brightness`, min: 0, max: 1, default: 0.5, fmt: fmt.pct },
         { id: k + 'Oct', label: `${label} octave`, min: -2, max: 3, step: 1, mod: true, bipolar: true, default: oct, fmt: octave },
         { id: k + 'Level', label: `${label} level`, min: 0, max: 1, default: 0.75, fmt: fmt.pct },
+        // sections that came later are out by default, so that older racks sound as they did (a new module has them in: FRESH in studio.js)
+        { id: k + 'Join', label: `${label} with everyone`, options: ['off', 'on'], default: late ? 0 : 1 },
       ]; }),
     ];
   }
   // a section's own settings, by their short names
-  static partParams(p, k) { return { how: p[k + 'How'], players: p[k + 'Players'], bow: p[k + 'Bow'], vib: p[k + 'Vib'], tone: p[k + 'Tone'], oct: p[k + 'Oct'], level: p[k + 'Level'], scale: p.scale, conduct: p.conduct }; }
+  static partParams(p, k) { return { how: p[k + 'How'], players: p[k + 'Players'], bow: p[k + 'Bow'], vib: p[k + 'Vib'], tone: p[k + 'Tone'], oct: p[k + 'Oct'], level: p[k + 'Level'], join: p[k + 'Join'], scale: p.scale, conduct: p.conduct }; }
   // which part the keyboard plays: its name, or null = everyone
   static picked(p) { return PARTS[p.keys.base - 1] ?? null; }
   constructor(host, p, opts) {
@@ -129,7 +175,7 @@ export class Orchestra extends Device {
   noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running) return false;
     this.held = [...this.held.filter(h => h.id !== id), { id, hz, loud }];
-    this.each((s, q) => { if (q.lowest) this.ground(s, at); else s.noteOn('all:' + id, hz * 2 ** s.p.oct.value, at, loud); });
+    this.each((s, q) => { if (!s.p.join.value) return; if (q.lowest) this.ground(s, at); else s.noteOn('all:' + id, hz * 2 ** s.p.oct.value, at, loud); });
     return true;
   }
   noteOff(id, at = 0) {
@@ -137,7 +183,7 @@ export class Orchestra extends Device {
     this.each((s, q) => { if (q.lowest) this.ground(s, at); else s.noteOff('all:' + id, at); });
   }
   ground(s, at) {
-    const low = this.held.reduce((a, b) => (a && a.hz <= b.hz ? a : b), null), was = s.ground;
+    const low = s.p.join.value ? this.held.reduce((a, b) => (a && a.hz <= b.hz ? a : b), null) : null, was = s.ground;
     if (low && was && was.id === low.id && was.hz === low.hz && this.held.length > 1) return;
     if (was) s.noteOff('all', at);
     s.ground = low;

@@ -7,41 +7,48 @@ import { frames } from './grundwerk.js';
 import { SECTIONS, WAYS } from '../orchestra.js';
 
 const PARTS = Object.keys(SECTIONS), SECTION_KNOBS = ['How', 'Players', 'Bow', 'Vib', 'Tone', 'Oct', 'Level'];
-const pictures = Object.fromEntries(['stage', 'players'].map(f => { const img = new Image(); img.src = new URL(`orchestra/${f}.webp`, import.meta.url).href; return [f, img]; }));
+const pictures = Object.fromEntries(['stage', 'players', 'band'].map(f => { const img = new Image(); img.src = new URL(`orchestra/${f}.webp`, import.meta.url).href; return [f, img]; }));
 // where the bow crosses the strings, from a player's foot, how it lies (an angle) and how long it is
 const BOWS = { violin: { x: 13, y: -38, a: 1.05, long: 30 }, viola: { x: 16, y: -35, a: 1.1, long: 31 }, cello: { x: -8, y: -23, a: 0.1, long: 34 }, bass: { x: -7, y: -23, a: 0.06, long: 36 } };
+// percussion and keys: where a hand is and where its stick lands, from the player's foot; and which octave a click on them plays in
+const STICKS = { timpani: [[-11, -27, -23, -20], [11, -27, 22, -20]], bells: [[20, -50, 15, -56]], bassdrum: [[-6, -16, 5, -24]], gong: [[-8, -22, 6, -31]], glockenspiel: [[-9, -27, -11, -16], [9, -27, 12, -16]] };
+const CLICKS = { timpani: { up: -1, steps: [0, 4], wide: 70 }, bells: { up: 1, wide: 46 }, harp: { up: 0, wide: 64 }, celesta: { up: 2, wide: 54 }, glockenspiel: { up: 3, wide: 54 } };
 const PLUCK = WAYS.indexOf('plucked'), SHORT = WAYS.indexOf('short'), TREMBLE = WAYS.indexOf('trembling');
 
 export default await makeBody('orchestra', [36, 21], {
-  extra: (L, n) => `<div class="hall" role="img" aria-label="the orchestra on its stage" style="${place(L.stage)}" title="click a player to hear them · drag the conductor up and down"><canvas></canvas></div>
-    ${L.keys.map(k => `<button class="who" data-who="${k.id}" title="${k.id ? `the knobs and the keyboard are for the ${k.label}` : 'the knobs and the keyboard are for all sections together'}" style="${place(k)};${raised(L, 6)}">${k.label}</button>`).join('')}
+  extra: (L, n, q) => `<div class="hall" role="img" aria-label="the orchestra on its stage" style="${place(L.stage)}" title="click a player to hear them · drag the conductor up and down"><canvas></canvas></div>
+    ${L.keys.map(k => `<button class="who" data-who="${k.id}" title="${k.id ? `the knobs and the keyboard are for the ${k.label}` : 'the knobs and the keyboard are for all sections together'}" style="${place(k)};${raised(L, 6)}">${k.label}</button>${k.join ? `<button class="join" data-toggle="${q(PARTS[k.id - 1] + 'Join')}" aria-label="${k.label} with everyone" title="${k.label}: play along when everyone plays. Off: only with their own cable or plate" style="${place({ x: k.join - 5, y: k.y, w: 16, h: k.h })};${raised(L, 5)}"></button>` : ''}`).join('')}
     <span class="whose" style="left:60px;top:478px"></span>
     ${WAYS.map((w, i) => { const q = L.knobs[0], left = i < 2, high = i === 1 || i === 2; return `<span class="option" data-way="${i}" style="left:${q.x + (left ? -26 : 26)}px;top:${q.y + (high ? -17 : 17)}px;transform:translate(${left ? -100 : 0}%,-50%)">${w}</span>`; }).join('')}
     ${number('ORCHESTRA', n, 'right:32px;top:40px')}`,
   mount(el, inst, host, L, pickKnobs) {
     const { p } = inst, hall = el.querySelector('.hall'), canvas = hall.firstChild, c = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const { w: W, h: H } = L.stage, { cell: [CW, CH], foot: [FX, FY], players: KINDS, looks: LOOKS } = L.sheet, tilt = L.hall.tilt * Math.PI / 180, sin = Math.sin(tilt), cos = Math.cos(tilt);
+    const { w: W, h: H } = L.stage, { cell: [CW, CH], foot: [FX, FY], players: KINDS, looks: LOOKS } = L.sheet, { cell: [BW, BH], foot: [BX, BY], players: BAND } = L.band, tilt = L.hall.tilt * Math.PI / 180, sin = Math.sin(tilt), cos = Math.cos(tilt);
     const on = (x, deep, up) => [W / 2 + x, L.hall.front - deep * sin - up * cos];
     const { tiers, wide, centre } = L.hall, seatAt = (r, a) => on(r * wide * Math.cos(a * Math.PI / 180), centre + r * Math.sin(a * Math.PI / 180), Math.max(0, ...tiers.filter(([q]) => q < r).map(q => q[1])));
     // everybody, the back rows first
     const seats = PARTS.flatMap(part => {
       const count = {};
-      return L.seats[part].map(([who, r, a], i) => { const [x, y] = seatAt(r, a), nth = count[who] = (count[who] ?? -1) + 1; return { part, who, nth, i, x, y, look: (i * 2 + (who === 'viola' || who === 'bass')) % LOOKS, glow: 0, turn: i * 1.7 }; });
+      return L.seats[part].map(([who, r, a], i) => { const [x, y] = seatAt(r, a), nth = count[who] = (count[who] ?? -1) + 1; return { part, who, nth, i, x, y, struck: !!SECTIONS[part].struck, hits: 0, look: (i * 2 + (who === 'viola' || who === 'bass')) % LOOKS, glow: 0, turn: i * 1.7 }; });
     }).sort((a, b) => a.y - b.y);
     const crew = {}; for (const s of seats) crew[s.who] = (crew[s.who] ?? 0) + 1;
     // clicking along a section goes up the scale, from its left to its right
-    for (const part of PARTS) seats.filter(s => s.part === part).sort((a, b) => a.x - b.x).forEach((s, i, all) => { s.step = part === 'low' ? all.length - 1 - i : i; });
+    for (const part of PARTS) if (!SECTIONS[part].struck) seats.filter(s => s.part === part).sort((a, b) => a.x - b.x).forEach((s, i, all) => { s.step = part === 'low' ? all.length - 1 - i : i; });
 
     // ---------- who the knobs and keys are for ----------
     let shown = Math.max(0, p.keys.base - 1), moving = false;
     const plates = [...el.querySelectorAll('.who')], ways = [...el.querySelectorAll('[data-way]')], whose = el.querySelector('.whose');
-    const way = () => ways.forEach((o, i) => o.classList.toggle('picked', i === p[PARTS[shown] + 'How'].base));
+    const way = () => {
+      const part = PARTS[shown], { struck, ways: words = WAYS, of, label } = SECTIONS[part];
+      ways.forEach((o, i) => { o.textContent = words[i]; o.classList.toggle('picked', i === p[part + 'How'].base); });
+      whose.textContent = !p.keys.base ? 'all sections together' : struck ? `${label} · ${p[part + 'Players'].option}` : label;
+    };
+    PARTS.forEach(part => { if (SECTIONS[part].struck) for (const [id, text] of [['Players', 'who'], ['Bow', 'touch'], ['Vib', 'ring']]) el.querySelector(`hb-knob[param="${p[part + id].id}"] .lbl`).textContent = text; });
     const choose = () => {
       const k = p.keys.base;
-      if (k) shown = k - 1;
+      shown = Math.max(0, k - 1);
       pickKnobs(shown);
       plates.forEach(b => { b.setAttribute('aria-pressed', +b.dataset.who === k); });
-      whose.textContent = k ? SECTIONS[PARTS[shown]].label : 'all sections together';
       way(); drawn = '';
     };
     plates.forEach(b => b.addEventListener('click', () => p.keys.set(+b.dataset.who, 'ui')));
@@ -50,10 +57,10 @@ export default await makeBody('orchestra', [36, 21], {
       const q = p[part + id]; let was = q.base;
       inst.unsubs.push(q.on((_, __, src) => {
         const d = q.base - was; was = q.base;
-        if (id === 'How') way();
+        if (id === 'How' || id === 'Players') way();
         if (moving || p.keys.base || i !== shown || (src && src !== 'ui' && src !== 'reset') || (!d && src !== 'reset')) return;
         moving = true;
-        for (const other of PARTS) if (other !== part) { const o = p[other + id]; if (src === 'reset') o.reset(); else o.set(id === 'How' ? q.base : o.base + d, 'ui'); }
+        for (const other of PARTS) if (other !== part && (SECTIONS[other].struck === SECTIONS[part].struck || !['Players', 'Vib'].includes(id))) { const o = p[other + id]; if (src === 'reset') o.reset(); else o.set(id === 'How' ? q.base : o.base + d, 'ui'); }
         moving = false;
       }));
     });
@@ -64,14 +71,17 @@ export default await makeBody('orchestra', [36, 21], {
     const [, podium] = on(0, centre, 11), arms = () => podium - 34;
     const at = e => { const b = hall.getBoundingClientRect(); return [(e.clientX - b.x) / b.width * W, (e.clientY - b.y) / b.height * H]; };
     const baton = ([x, y]) => Math.abs(x - W / 2) < 44 && y > podium - 76;
-    const near = ([x, y]) => { let best = null, far = 34; for (const s of seats) { const d = Math.hypot(x - s.x, (y - s.y + 28) * 0.8); if (d < far) { far = d; best = s; } } return best; };
+    const near = ([x, y]) => { let best = null, far = 1; for (const s of seats) { const d = Math.hypot(x - s.x, (y - s.y + 28) * 0.8) / (s.struck ? 44 : 34); if (d < far) { far = d; best = s; } } return best; };
     let hand = null;
     const lift = () => { if (hand?.seat) host.lift(inst.parts.get(hand.seat.part), 'click'); if (hand) hand.seat = null; };
-    const play = s => {
-      if (!s || s === hand.seat) return;
-      lift(); hand.seat = s;
+    const play = (s, x) => {
+      // on a harp or a row of bells it matters where
+      const k = CLICKS[s?.who], steps = k?.steps ?? [0, 1, 2, 3, 4, 5, 6, 7], step = k ? steps[Math.max(0, Math.min(steps.length - 1, Math.floor(((x - s.x) / k.wide + 0.5) * steps.length)))] : s?.step ?? 0;
+      if (!s || (s === hand.seat && step === hand.step)) return;
+      lift(); hand.seat = s; hand.step = step;
       const part = inst.parts.get(s.part);
-      host.press(part, 'click', host.noteOf(part, s.step));
+      part.dev.hand = s.struck ? s.who : null;
+      host.press(part, 'click', host.noteOf(part, step) * (k ? 2 ** (k.up - part.p.oct.value) : 1));
     };
     hall.addEventListener('pointerdown', e => {
       if (e.button) return;
@@ -81,7 +91,7 @@ export default await makeBody('orchestra', [36, 21], {
         const s = near(q); if (!s) return;
         p.keys.set(PARTS.indexOf(s.part) + 1, 'ui');
         if (!inst.on()) { host.say('press space', 'to start'); return; }
-        hand = { id: e.pointerId, play: true, seat: null }; play(s);
+        hand = { id: e.pointerId, play: true, seat: null }; play(s, q[0]);
       }
       hall.setPointerCapture(e.pointerId); e.preventDefault();
     });
@@ -89,7 +99,7 @@ export default await makeBody('orchestra', [36, 21], {
       const q = at(e);
       hall.classList.toggle('conducts', !hand?.play && (hand != null || baton(q)));
       if (hand?.id !== e.pointerId) return;
-      if (hand.play) play(near(q)); else p.conduct.setNorm(Math.max(0, Math.min(1, hand.from + (hand.y - q[1]) / (e.shiftKey ? 900 : 180))), 'ui');
+      if (hand.play) play(near(q), q[0]); else p.conduct.setNorm(Math.max(0, Math.min(1, hand.from + (hand.y - q[1]) / (e.shiftKey ? 900 : 180))), 'ui');
     });
     const let_go = () => { lift(); hand = null; };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hall.addEventListener(ev, let_go);
@@ -112,12 +122,14 @@ export default await makeBody('orchestra', [36, 21], {
     }
     inst.level = () => Math.max(...Object.values(level));
     // how many of them take part: at the section's usual size everyone does
-    const seated = s => Math.max(1, Math.round(crew[s.who] * Math.min(1, p[s.part + 'Players'].value / SECTIONS[s.part].players)));
+    const picked = s => { const of = SECTIONS[s.part].of[p[s.part + 'Players'].value]; return !of || of === s.who; };
+    const seated = s => s.struck ? (picked(s) ? 1 : 0) : Math.max(1, Math.round(crew[s.who] * Math.min(1, p[s.part + 'Players'].value / SECTIONS[s.part].players)));
     // who plays which note now: the notes are shared out among those who play that instrument
     function busy(s, now) {
       if (!inst.on()) return null;
       const notes = inst.dev.parts[s.part].notes.filter(n => n.ins === s.who && n.t <= now && now < n.end + 0.08).slice(-4);
       if (!notes.length) return null;
+      if (s.struck) return notes.at(-1);
       const share = seated(s);
       return s.nth < share ? notes[s.nth % notes.length] : null;
     }
@@ -133,6 +145,17 @@ export default await makeBody('orchestra', [36, 21], {
       c.strokeStyle = '#4c1d10'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-len / 2, 0); c.quadraticCurveTo(0, -1.4, len / 2, 0); c.stroke();
       c.restore();
     }
+    // sticks come down as the note sounds, the hands take turns
+    function sticks(s, note, now) {
+      if (note && note !== s.was) { s.was = note; s.hits++; }
+      const all = STICKS[s.who]; if (!all) return;
+      all.forEach(([hx, hy, tx, ty], i) => {
+        const age = s.was ? now - s.was.t : 9, mine = all.length < 2 || s.hits % all.length === i, up = calm.matches ? 0.6 : note?.how === 3 ? Math.abs(Math.sin(now * 20 + i * Math.PI / 2)) : mine ? 1 - Math.exp(-Math.max(0, age) / 0.1) : 1;
+        const x = tx + (hx < 0 && all.length < 2 ? -5 : 0) * up, y = ty - 11 * up;
+        c.lineCap = 'round'; c.strokeStyle = '#ecd3a0'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(hx, hy); c.lineTo(x, y); c.stroke();
+        c.fillStyle = s.who === 'glockenspiel' || s.who === 'bells' ? '#7a3320' : '#fff6e4'; c.beginPath(); c.arc(x, y, s.who === 'glockenspiel' ? 2 : s.who === 'gong' || s.who === 'bassdrum' ? 4 : 2.9, 0, 7); c.fill();
+      });
+    }
     const person = i => c.drawImage(pictures.players, i * CW * 2, 0, CW * 2, CH * 2, -FX, -FY, CW, CH);
     function conductor(now, any) {
       const v = p.conduct.value, swing = calm.matches ? 0 : any * 0.16 * Math.sin(beat * Math.PI), lift = -0.35 + 1.15 * v;
@@ -145,7 +168,7 @@ export default await makeBody('orchestra', [36, 21], {
       person(12); c.restore();
     }
     frames(inst, dt => {
-      if (!seen || !pictures.players.complete || !pictures.stage.complete) return;
+      if (!seen || !pictures.players.complete || !pictures.stage.complete || !pictures.band.complete) return;
       const any = listen(dt), now = inst.on() ? inst.dev.ac.currentTime : 0, ratio = Math.min(3, Math.max(1, devicePixelRatio || 1));
       time += dt; beat = inst.on() ? host.position(now) / 4 : 0;
       let awake = any > 0.01 || hand != null;
@@ -168,11 +191,12 @@ export default await makeBody('orchestra', [36, 21], {
         const plays = s.nth < seated(s), q = s.note, kick = q && !calm.matches ? Math.exp(-(now - q.t) / 0.09) : 0;
         const sway = calm.matches || !s.glow ? 0 : s.glow * 0.06 * Math.sin(time * 2.1 + s.turn);
         c.save(); c.translate(s.x, s.y);
-        c.fillStyle = 'rgba(50,16,8,.34)'; c.beginPath(); c.ellipse(4, 1, 15, 6.5, 0, 0, 7); c.fill();
-        c.rotate(sway); c.translate(0, -2.4 * kick * (q?.how === PLUCK || q?.how === SHORT ? 1 : 0.5));
-        c.filter = s.glow ? `brightness(${(1 + s.glow * 0.4).toFixed(2)})` : plays ? 'none' : 'brightness(.5) saturate(.6)';
-        person(KINDS.indexOf(s.who) * LOOKS + s.look); c.filter = 'none';
-        if (plays) bow(s, q, now);
+        c.fillStyle = 'rgba(50,16,8,.34)'; c.beginPath(); c.ellipse(4, s.struck ? -3 : 1, s.struck ? 36 : 15, s.struck ? 9 : 6.5, 0, 0, 7); c.fill();
+        c.rotate(s.struck ? sway * 0.3 : sway); c.translate(0, -2.4 * kick * (s.struck || q?.how === PLUCK || q?.how === SHORT ? 1 : 0.5));
+        c.filter = s.glow ? `brightness(${(1 + s.glow * 0.4).toFixed(2)})` : plays ? 'none' : 'brightness(.6) saturate(.7)';
+        if (s.struck) c.drawImage(pictures.band, BAND.indexOf(s.who) * BW * 2, 0, BW * 2, BH * 2, -BX, -BY, BW, BH); else person(KINDS.indexOf(s.who) * LOOKS + s.look);
+        c.filter = 'none';
+        if (s.struck) sticks(s, q, now); else if (plays) bow(s, q, now);
         c.restore();
       }
       conductor(now, any);

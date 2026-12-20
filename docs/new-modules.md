@@ -69,12 +69,13 @@ A whole orchestra in a box over the full width of the rack, by Casa Lumen, built
 seen from behind the conductor, each with its own NOTES (in) and OUT. All sound is computed: a characterful miniature, not a sample library.
 
 1. **In the studio:** stage, HIGH STRINGS (violins, violas), LOW STRINGS (cellos, basses), conductor, hall, sockets per section and for everyone. To be played by the user.
-2. Percussion (timpani, bass drum, cymbals, gong, tubular bells; partly the model of STRIKE) at the back, harp and keys (harp, celesta, glockenspiel) on the left.
+2. **In the studio:** PERCUSSION (timpani, tubular bells, bass drum, cymbals, gong) around the back, HARP AND KEYS (harp, celesta, glockenspiel) on the left.
+   WHO picks one of them or shares the notes out by pitch. Rolls, sweeps, and clicking an instrument on the stage plays just that one. To be played by the user.
 3. Brass: horns, trumpets, trombones and tuba, behind the middle.
 4. Woodwinds: flutes, oboes, clarinets, bassoons, in the middle.
 5. Sections you drag closer (dry) or back (roomy), chords shared out over everyone, maybe a choir.
 
-Brass covers and empty chairs mark the places of what's missing. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,
+Brass covers and empty chairs mark the places of what's missing. A section added later is out of EVERYONE by default (`late`, with `…Join: 1` in `FRESH`), so older racks keep their sound. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,
 its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`, its line in `help.js`.
 
 ## What we have, and what's missing

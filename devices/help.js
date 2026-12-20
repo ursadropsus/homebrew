@@ -77,5 +77,9 @@ export const HELP = {
   const each = { How: 'How they play: long notes, short ones, plucked with a finger, or trembling', Players: 'How many of them play. One is a soloist', Bow: 'How the bow starts a note: a soft swell, or a hard attack',
     Vib: 'How much the notes waver', Tone: 'Dark and covered, or bright', Oct: 'Higher or lower by whole octaves', Level: 'How loud this section is next to the others' };
   for (const part of ['high', 'low']) for (const k in each) HELP.orchestra[part + k] = each[k];
+  for (const k in each) HELP.orchestra['perc' + k] = HELP.orchestra['harp' + k] = each[k];
+  for (const part of ['perc', 'harp']) Object.assign(HELP.orchestra, { [part + 'Bow']: 'Soft and round, or hard and bright', [part + 'Vib']: 'How long everything rings' });
+  Object.assign(HELP.orchestra, { percPlayers: 'Who plays the notes. BY PITCH: low notes go to the gong and drums, high ones to bells and cymbals', harpPlayers: 'Who plays the notes. BY PITCH: the harp takes the low ones, the bells the high ones',
+    percHow: 'Let it ring, stop it at once, two hits close together, or a roll for as long as the note lasts', harpHow: 'Let it ring, stop it at once, sweep up the scale, or tremble for as long as the note lasts' });
 }
 export const helpFor = (type, local) => HELP[type]?.[local] ?? '';
