@@ -42,6 +42,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] ORCHESTRA, step 2: percussion (timpani, tubular bells, bass drum, cymbals, gong), harp, celesta and glockenspiel, and a key per section to play along with everyone or not (2026-12-20)
 - [x] ORCHESTRA, step 3: brass (horns, trumpets, trombones, tuba); real recordings (CC0) mixed with the made players; REAL, MADE OF, SIZE, SLOW and LOOSE per section; a mixing desk with two plug-ins per strip; fourteen templates (2026-12-20)
 - [x] ORCHESTRA, step 4: woodwinds (flutes, oboes, clarinets, bassoons), made and recorded, with trills to the next note of the scale (2026-12-20)
+- [x] ORCHESTRA, the stage as an instrument: what you play by hand lands on the beat and in the scale that is heard, a click locks a player in (2026-12-20)
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

@@ -80,6 +80,8 @@ export const HELP = {
     Size: 'Tiny instruments or giant ones, at the same pitch', Slow: 'How long notes take to come and go: from at once to slow clouds', Loose: 'From playing like one person to everybody out of tune and out of time', Pan: 'Moves the section left or right' });
   const desk = i => ({ [`Fx${i}`]: 'An effect for this section', [`Amt${i}`]: 'How much of the plug-in you hear', [`Set${i}`]: 'What this does depends on the plug-in: point at its name to see' });
   for (const part of ['high', 'low', 'perc', 'harp', 'brass', 'wood', 'all']) for (const [k, text] of Object.entries({ ...(part === 'all' ? {} : each), ...desk(1), ...desk(2) })) HELP.orchestra[part + k] = text;
+  HELP.orchestra.beat = 'What you play by hand on the stage waits for the next beat: every 16th, 8th or quarter note. FREE: at once';
+  HELP.orchestra.round = 'How often a player who is locked in comes back. They start where in the bar you clicked them';
   HELP.orchestra.brassHow = 'How they play: long notes, short ones, with a mute in the bell, or swelling from soft to loud';
   HELP.orchestra.woodHow = 'How they play: long notes, short ones, trills to the next note of the scale, or swelling from soft to loud';
   HELP.orchestra.woodVib = 'How much the notes waver. Far left they are played quite straight';

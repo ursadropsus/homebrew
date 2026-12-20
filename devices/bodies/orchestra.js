@@ -1,25 +1,26 @@
 // ORCHESTRA: a stage in a box by Casa Lumen. The plates under the stage say who the knobs and the keyboard are for: a section, or everyone.
-// Click a player to hear them (hold and drag for more of them), drag the conductor up and down to swell everybody.
+// Hold a player to hear them and drag along for more, on the beat (HAND ON). Click one to lock them in: they come back by themselves (AGAIN EVERY)
+// until they're clicked again. What they play and when is in devices/orchestra.js (touch, lock). Drag the conductor up and down to swell everybody.
 // Below it: what shapes the section that is picked, and a mixing desk with a strip for each (two plug-ins, level, left / right); the one
 // under EVERYONE is for the whole orchestra. SOUNDS LIKE sets all of it at once (TEMPLATES).
 // The stage and the players are pictures ("extras" in layout.json); who sits where is in there too. Players light up and bow when they really play.
 import { makeBody } from './body.js';
 import { number, place, raised } from './names.js';
 import { frames } from './grundwerk.js';
-import { SECTIONS, WAYS, MADE_OF, STRUCK_OF, TEMPLATES, template } from '../orchestra.js';
+import { SECTIONS, WAYS, MADE_OF, STRUCK_OF, TEMPLATES, CLICKS, CROWD, BEATS, ROUNDS, template } from '../orchestra.js';
 import { PLUGINS, PLUGIN_NAMES } from '../plugins.js';
 
 const PARTS = Object.keys(SECTIONS), SECTION_KNOBS = ['How', 'Players', 'Bow', 'Vib', 'Tone', 'Oct', 'Real', 'Made', 'Size', 'Slow', 'Loose'], KIN = ['Players', 'Vib', 'Made'];      // KIN: only means the same for sections of one kind
 const pictures = Object.fromEntries(['stage', 'players', 'band', 'winds'].map(f => { const img = new Image(); img.src = new URL(`orchestra/${f}.webp`, import.meta.url).href; return [f, img]; }));
 // where the bow crosses the strings, from a player's foot, how it lies (an angle) and how long it is
 const BOWS = { violin: { x: 13, y: -38, a: 1.05, long: 30 }, viola: { x: 16, y: -35, a: 1.1, long: 31 }, cello: { x: -8, y: -23, a: 0.1, long: 34 }, bass: { x: -7, y: -23, a: 0.06, long: 36 } };
-// percussion and keys: where a hand is and where its stick lands, from the player's foot; and which octave a click on them plays in
+// percussion and keys: where a hand is and where its stick lands, from the player's foot
 const STICKS = { timpani: [[-11, -27, -23, -20], [11, -27, 22, -20]], bells: [[20, -50, 15, -56]], bassdrum: [[-6, -16, 5, -24]], gong: [[-8, -22, 6, -31]], glockenspiel: [[-9, -27, -11, -16], [9, -27, 12, -16]] };
-const CLICKS = { timpani: { up: -1, steps: [0, 4], wide: 70 }, bells: { up: 1, wide: 46 }, harp: { up: 0, wide: 64 }, celesta: { up: 2, wide: 54 }, glockenspiel: { up: 3, wide: 54 } };
 const PLUCK = WAYS.indexOf('plucked'), SHORT = WAYS.indexOf('short'), TREMBLE = WAYS.indexOf('trembling');
 
 export default await makeBody('orchestra', [36, 27], {
-  extra: (L, n, q) => `<div class="hall" role="img" aria-label="the orchestra on its stage" style="${place(L.stage)}" title="click a player to hear them · drag the conductor up and down"><canvas></canvas></div>
+  extra: (L, n, q) => `<div class="hall" role="application" tabindex="0" aria-label="the orchestra on its stage: arrows pick a player, enter locks them in or lets them go" style="${place(L.stage)}" title="hold and drag to play · click a player to lock them in, click again to let go · drag the conductor up and down"><canvas></canvas></div><button class="letgo" style="left:42px;top:356px" title="everybody who is locked in stops" hidden></button>
+    ${L.windows.map(w => `<select class="plugin win" data-win="${w.id}" aria-label="${w.id === 'beat' ? 'what you play by hand lands on' : 'players who are locked in come back every'}" title="${w.id === 'beat' ? 'what you play by hand on the stage waits for the next beat. free: at once' : 'how often a player who is locked in comes back'}" style="${place(w)}">${Object.keys(w.id === 'beat' ? BEATS : ROUNDS).map((o, i) => `<option value="${i}">${o}</option>`).join('')}</select>`).join('')}
     ${L.keys.map(k => `<button class="who" data-who="${k.id}" title="${k.id ? `the knobs and the keyboard are for the ${k.label}` : 'the knobs and the keyboard are for all sections together'}" style="${place(k)};${raised(L, 6)}">${k.label}</button>${k.join ? `<button class="join" data-toggle="${q(PARTS[k.id - 1] + 'Join')}" aria-label="${k.label} with everyone" title="${k.label}: play along when everyone plays. Off: only with their own cable or plate" style="${place({ x: k.join - 5, y: k.y, w: 16, h: k.h })};${raised(L, 5)}"></button>` : ''}`).join('')}
     <span class="whose" style="left:60px;top:482px"></span><span class="whose made" style="left:506px;top:482px"></span>
     ${L.slots.map(s => `<select class="plugin" data-slot-of="${q(s.id)}" aria-label="${s.id.startsWith('all') ? 'whole orchestra' : SECTIONS[s.id.slice(0, -3)].label}: plug-in ${s.id.at(-1)}" style="${place(s)}">${PLUGIN_NAMES.map((name, i) => `<option value="${i}">${i ? name : '· · ·'}</option>`).join('')}</select>`).join('')}
@@ -80,6 +81,7 @@ export default await makeBody('orchestra', [36, 27], {
       box.addEventListener('change', () => { q.set(+box.value, 'ui'); box.blur(); });
       inst.unsubs.push(q.on(show)); show();
     }
+    for (const { id } of L.windows) { const box = el.querySelector(`[data-win="${id}"]`), show = () => { box.value = p[id].base; }; box.addEventListener('change', () => { p[id].set(+box.value, 'ui'); box.blur(); }); inst.unsubs.push(p[id].on(show)); show(); }
     const like = el.querySelector('.like'), all = Object.keys(TEMPLATES).map(name => [name, Object.entries(template(name, p))]); let asking = 0;
     const which = () => { asking = 0; like.value = all.find(([, want]) => want.every(([id, v]) => Math.abs(p[id].base - v) < 0.004))?.[0] ?? ''; };
     like.addEventListener('change', () => {
@@ -96,16 +98,27 @@ export default await makeBody('orchestra', [36, 27], {
     const at = e => { const b = hall.getBoundingClientRect(); return [(e.clientX - b.x) / b.width * W, (e.clientY - b.y) / b.height * H]; };
     const baton = ([x, y]) => Math.abs(x - W / 2) < 44 && y > podium - 76;
     const near = ([x, y]) => { let best = null, far = 1; for (const s of seats) { const d = Math.hypot(x - s.x, (y - s.y + 28) * 0.8) / (s.struck ? 44 : 34); if (d < far) { far = d; best = s; } } return best; };
-    let hand = null;
-    const lift = () => { if (hand?.seat) host.lift(inst.parts.get(hand.seat.part), 'click'); if (hand) hand.seat = null; };
+    let hand = null, over = null;                        // over: who the mouse (or the keyboard) points at
+    const locked = s => (inst.opts.locked ?? []).some(l => l[0] === s.part && l[1] === s.i), by = s => ({ who: s.who, seat: s.i });
+    // on a harp or a row of bells it matters where
+    const place_ = (s, x) => { const k = CLICKS[s.who], steps = k?.steps ?? [0, 1, 2, 3, 4, 5, 6, 7]; return k ? steps[Math.max(0, Math.min(steps.length - 1, Math.floor(((x - s.x) / k.wide + 0.5) * steps.length)))] : s.step ?? 0; };
+    const lift = () => { if (hand?.arp) host.lift(hand.arp, 'click'); inst.dev?.touch(null); if (hand) hand.arp = hand.x = null; };
     const play = (s, x) => {
-      // on a harp or a row of bells it matters where
-      const k = CLICKS[s?.who], steps = k?.steps ?? [0, 1, 2, 3, 4, 5, 6, 7], step = k ? steps[Math.max(0, Math.min(steps.length - 1, Math.floor(((x - s.x) / k.wide + 0.5) * steps.length)))] : s?.step ?? 0;
-      if (!s || (s === hand.seat && step === hand.step)) return;
-      lift(); hand.seat = s; hand.step = step;
-      const part = inst.parts.get(s.part);
-      part.dev.hand = s.who;
-      host.press(part, 'click', host.noteOf(part, step) * (k ? 2 ** (k.up - part.p.oct.value) : 1));
+      const step = s && place_(s, x); if (!s || (s === hand.seat && step === hand.step)) return;
+      const run = s === hand.seat && s.struck; if (hand.seat) hand.moved = true;
+      hand.seat = s; hand.step = step;
+      if (locked(s)) { lift(); return; }                 // they play already
+      const part = inst.parts.get(s.part), hz = inst.dev.pitch({ part: s.part, who: s.who, step });
+      if (host.arpFor(part)) { lift(); hand.arp = part; part.dev.hand = by(s); host.press(part, 'click', hz); return; }      // an ARPEGGIATOR has a beat of its own
+      if (hand.arp) lift();
+      host.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
+      inst.dev.touch(hand.x = { part: s.part, ...by(s), step, run });
+    };
+    const toggle = (s, step, x) => {
+      if (locked(s)) { inst.dev.free(s.part, s.i); host.say(s.who, 'let go', 1200); }
+      else if ((inst.opts.locked ?? []).filter(l => l[0] === s.part).length >= CROWD) { lift(); host.say(`${SECTIONS[s.part].label}: ${CROWD} locked in`, 'let somebody go first', 2200); return; }
+      else { inst.dev.lock(x ?? { part: s.part, ...by(s), step }); host.say(`${s.who} locked in`, `again every ${p.round.option} · click again to let go`, 1800); }
+      host.dispatchEvent(new Event('links'));
     };
     hall.addEventListener('pointerdown', e => {
       if (e.button) return;
@@ -115,18 +128,38 @@ export default await makeBody('orchestra', [36, 27], {
         const s = near(q); if (!s) return;
         p.keys.set(PARTS.indexOf(s.part) + 1, 'ui');
         if (!inst.on()) { host.say('press space', 'to start'); return; }
-        hand = { id: e.pointerId, play: true, seat: null }; play(s, q[0]);
+        hand = { id: e.pointerId, play: true, seat: null, since: performance.now() }; play(s, q[0]);
       }
       hall.setPointerCapture(e.pointerId); e.preventDefault();
     });
     hall.addEventListener('pointermove', e => {
-      const q = at(e);
-      hall.classList.toggle('conducts', !hand?.play && (hand != null || baton(q)));
+      const q = at(e), lead = !hand?.play && (hand != null || baton(q));
+      hall.classList.toggle('conducts', lead); over = lead ? null : near(q);
       if (hand?.id !== e.pointerId) return;
       if (hand.play) play(near(q), q[0]); else p.conduct.setNorm(Math.max(0, Math.min(1, hand.from + (hand.y - q[1]) / (e.shiftKey ? 900 : 180))), 'ui');
     });
-    const let_go = () => { lift(); hand = null; };
+    hall.addEventListener('pointerleave', () => { over = null; });
+    // a short click locks a player in, or lets them go
+    hall.addEventListener('pointerup', () => {
+      if (!hand?.play || hand.moved || !inst.on() || performance.now() - hand.since > 450) return;
+      const { seat, step, x, arp } = hand; if (arp) lift();
+      toggle(seat, step, x);
+    });
+    const let_go = () => { if (hand) lift(); hand = null; };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hall.addEventListener(ev, let_go);
+    hall.addEventListener('keydown', e => {
+      const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
+      if (go) {
+        // the nearest one that way
+        const from = over ?? { x: W / 2, y: H / 2 }; let best = null, far = Infinity;
+        for (const s of seats) { const x = s.x - from.x, y = s.y - from.y, along = x * go[0] + y * go[1], off = Math.abs(x * go[1]) + Math.abs(y * go[0]); if (s !== over && along > 3 && along + off * 2 < far) { far = along + off * 2; best = s; } }
+        over = best ?? over; if (over) host.say(over.who, locked(over) ? 'locked in · enter lets go' : 'enter locks them in', 1400);
+      } else if (e.code === 'Enter' && over && !e.repeat) { if (inst.on()) toggle(over, over.step ?? 0); else host.say('press space', 'to start'); } else return;
+      e.preventDefault(); e.stopPropagation();
+    });
+    hall.addEventListener('blur', () => { over = null; });
+    const letgo = el.querySelector('.letgo'); let count = 0;
+    letgo.addEventListener('click', () => { if (inst.dev) inst.dev.free(); else delete inst.opts.locked; host.dispatchEvent(new Event('links')); letgo.blur(); });
     inst.unsubs.push(let_go);
 
     // ---------- the picture ----------
@@ -151,9 +184,10 @@ export default await makeBody('orchestra', [36, 27], {
     // who plays which note now: the notes are shared out among those who play that instrument
     function busy(s, now) {
       if (!inst.on()) return null;
-      const notes = inst.dev.parts[s.part].notes.filter(n => n.ins === s.who && n.t <= now && now < n.end + 0.08).slice(-4);
+      const notes = inst.dev.parts[s.part].notes.filter(n => n.ins === s.who && (n.seat == null || n.seat === s.i) && n.t <= now && now < n.end + 0.08).slice(-4);
       if (!notes.length) return null;
       if (s.struck) return notes.at(-1);
+      const own = notes.findLast(n => n.seat != null); if (own) return own;
       const share = seated(s);
       return s.nth < share ? notes[s.nth % notes.length] : null;
     }
@@ -193,6 +227,7 @@ export default await makeBody('orchestra', [36, 27], {
       person(12); c.restore();
     }
     frames(inst, dt => {
+      const crowd = inst.opts.locked?.length ?? 0; if (crowd !== count) { count = crowd; letgo.hidden = !crowd; letgo.textContent = `${crowd} locked in · let go`; }
       if (!seen || !pictures.players.complete || !pictures.stage.complete || !pictures.band.complete || !pictures.winds.complete) return;
       const busyLoading = PARTS.some(k => inst.dev?.parts[k]?.loading === 'on its way'); if (busyLoading !== loading) { loading = busyLoading; way(); }
       const any = listen(dt), now = inst.on() ? inst.dev.ac.currentTime : 0, ratio = Math.min(3, Math.max(1, devicePixelRatio || 1));
@@ -200,10 +235,10 @@ export default await makeBody('orchestra', [36, 27], {
       let awake = any > 0.01 || hand != null;
       for (const s of seats) {
         s.note = busy(s, now);
-        const goal = s.note ? 0.35 + 0.65 * level[s.part] : 0; s.glow += (goal - s.glow) * (1 - Math.exp(-dt / (goal > s.glow ? 0.03 : 0.2)));
+        const goal = s.note ? 0.35 + 0.65 * level[s.part] : hand?.seat === s ? 0.3 : 0; s.glow += (goal - s.glow) * (1 - Math.exp(-dt / (goal > s.glow ? 0.03 : 0.2)));
         if (s.glow > 0.01) awake = true; else s.glow = 0;
       }
-      const state = awake ? '' : [p.conduct.value, p.keys.base, ratio, ...PARTS.flatMap(k => [p[k + 'How'].value, p[k + 'Players'].value])].join();
+      const state = awake ? '' : [over?.x, over?.y, JSON.stringify(inst.opts.locked ?? 0), p.conduct.value, p.keys.base, ratio, ...PARTS.flatMap(k => [p[k + 'How'].value, p[k + 'Players'].value])].join();
       if (state && state === drawn) return;                  // nobody moves: the picture stays as it is
       drawn = state;
       if (canvas.width !== Math.round(W * ratio)) { canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio); }
@@ -213,8 +248,15 @@ export default await makeBody('orchestra', [36, 27], {
       c.globalCompositeOperation = 'lighter';
       for (const s of seats) if (s.glow) { c.save(); c.translate(s.x, s.y); c.scale(1, 0.5); const g = c.createRadialGradient(0, 0, 4, 0, 0, 46); g.addColorStop(0, `rgba(255,190,90,${(s.glow * 0.5).toFixed(3)})`); g.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = g; c.fillRect(-46, -46, 92, 92); c.restore(); }
       c.globalCompositeOperation = 'source-over';
+      // a ring round the feet: gold for who is locked in, thin for who the mouse points at
       for (const s of seats) {
-        const plays = s.nth < seated(s), q = s.note, kick = q && !calm.matches ? Math.exp(-(now - q.t) / 0.09) : 0;
+        const on = locked(s); if (!on && s !== over) continue;
+        const pulse = on && s.note && !calm.matches ? Math.exp(-(now - s.note.t) / 0.25) : 0, r = (s.struck ? 34 : 19) + 5 * pulse;
+        c.lineWidth = on ? 2.4 + 1.6 * pulse : 1.2; c.strokeStyle = on ? '#ffc54a' : 'rgba(255,240,210,.65)'; c.beginPath(); c.ellipse(s.x, s.y - 1, r, r * 0.42, 0, 0, 7); c.stroke();
+        if (on) { c.fillStyle = `rgba(255,197,74,${(0.18 + 0.3 * pulse).toFixed(2)})`; c.fill(); }
+      }
+      for (const s of seats) {
+        const q = s.note, plays = s.nth < seated(s) || !!q || locked(s), kick = q && !calm.matches ? Math.exp(-(now - q.t) / 0.09) : 0;
         const sway = calm.matches || !s.glow ? 0 : s.glow * 0.06 * Math.sin(time * 2.1 + s.turn);
         c.save(); c.translate(s.x, s.y);
         c.fillStyle = 'rgba(50,16,8,.34)'; c.beginPath(); c.ellipse(4, s.struck ? -3 : 1, s.struck ? 36 : 15, s.struck ? 9 : 6.5, 0, 0, 7); c.fill();

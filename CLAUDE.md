@@ -182,6 +182,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `wave` on an instrument = the shape a made one starts from (woodwinds: 3 hollow, 4 nearly pure).
   `MEANS` turns the words on HOW into messages for the worklet. Its desk: `SLOTS` plug-ins per strip (`devices/plugins.js`: grows at the END; a class as in `fx.js` + what SHAPE does), `all…` = the whole orchestra, after the hall.
   `TEMPLATES` name only what differs from a new module; after changing one, compare loudness with the others. In the worklet never raise something that can be a hair below 0 to a power: NaN.
+  Played by hand on the stage: `touch` (waits for the next step the clock gives out, see `steps`), `lock` / `free`. Who is locked in is `opts.locked` = [part, seat, who, step, when (0..31)],
+  read afresh on every step, so undo, codes and other racks need nothing else. `lines` = what they play now. A new seat goes at the END of its section in `seats`, or saved ones would move.
+  `pitch()` takes the scale from `studio.harmony()` (what a SEQUENCER plays in right now) and of scales with seven notes only five, so that any mixture sounds well.
 - Parts of a module: a device class with `static parts` gets little instruments inside it, each with an address like `orchestra1:high` (`splitId`, `Rack` and `partsOf` in `studio.js`; sockets `notes:high`, `out:high`).
   `studio.inst.get()` finds a part, `values()` gives whole modules only. Wires, targets, `opts.hears` and save codes take the address. A part without a cable in its OUT plays in the module's own mix (`split()`).
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.

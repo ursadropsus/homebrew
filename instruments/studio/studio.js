@@ -175,6 +175,12 @@ export class Studio extends EventTarget {
   // the pitch of step d of the scale an instrument plays in
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
   tuning(inst) { return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
+  // the scale that is heard: the one a SEQUENCER or the like plays in right now, else the module's own. For notes that should fit in (an ORCHESTRA's stage)
+  harmony(id) {
+    const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTarget(i.id)).filter(Boolean), own = t => splitId(t.id)[0] === id;
+    const t = all.some(own) ? null : all.find(t => t.p.scale);
+    return (t ?? this.inst.get(id)).p.scale;
+  }
   // a TEXTURE that gets a cable (or loses it) starts to play with it
   suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
   // position in 16th notes since the start, without swing
@@ -288,7 +294,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size))); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;

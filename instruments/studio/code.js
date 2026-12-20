@@ -65,6 +65,7 @@ const OPTS = {
   hears: v => v === null || (Array.isArray(v) && v.length === 2 && PART.test(v[0]) && num(v[1])),
   cues: v => Array.isArray(v) && v.length <= 8 && v.every(x => x === null || (num(x) && x >= 0)),
   beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),
+  locked: v => Array.isArray(v) && v.length <= 60 && v.every(x => Array.isArray(x) && x.length === 5 && /^[a-z]{1,14}$/.test(x[0]) && /^[a-z]{1,14}$/.test(x[2]) && [x[1], x[3], x[4]].every(n => Number.isInteger(n) && n >= 0 && n < 64)),
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
 };
 const options = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => (Object.hasOwn(OPTS, k) ? OPTS[k](v) : /^\w{1,20}$/.test(k) && (num(v) || typeof v === 'boolean'))));

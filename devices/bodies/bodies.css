@@ -263,12 +263,15 @@
 
 /* ORCHESTRA: the stage, and the plates that say who the knobs are for */
 .lumen .hall { border-radius: 6px; overflow: hidden; cursor: pointer; touch-action: none; } .lumen .hall.conducts { cursor: ns-resize; } .lumen .hall canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.lumen .hall:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 5px; }
+.lumen .plugin[data-win="beat"] { font: 700 11px/19px var(--sans); text-transform: none; }      /* the 8 of the lettering looks like a 0 */
+.lumen .letgo { border: 0; padding: 0 9px; border-radius: 4px; background: #1d0a10d9; color: #ffc54a; font: 10px/20px var(--letters); text-transform: uppercase; white-space: nowrap; cursor: pointer; } .lumen .letgo[hidden] { display: none; } .lumen .letgo:hover { background: #4d1226; } .lumen .letgo:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .lumen .who { border: 0; padding: 0; border-radius: 4px; background: none; color: #3a1620; font: 11px/20px var(--letters); text-transform: uppercase; text-align: center; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
 .lumen .who:hover { background: rgba(217, 164, 65, .25); } .lumen .who[aria-pressed="true"] { background: linear-gradient(#ffd27a, #f2a52f); box-shadow: 0 2px 16px #f2a52f99; } .lumen .who:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .lumen .join { border: 0; padding: 0; border-radius: 4px; background: none; cursor: pointer; transform: translate(var(--up)); } .lumen .join::before { content: ""; position: absolute; left: 4px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #5a2a1c; }
 .lumen .join[aria-pressed="true"]::before { background: #ffc54a; box-shadow: 0 0 8px 2px #f2a52f; } .lumen .join:hover { background: rgba(217, 164, 65, .25); } .lumen .join:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .lumen .plugin { appearance: none; box-sizing: border-box; border: 0; padding: 0 5px; border-radius: 2px; background: #1d0a10; color: #d8b37a88; font: 10px/18px var(--letters); text-transform: uppercase; letter-spacing: .03em; text-align: center; text-align-last: center; cursor: pointer; }
-.lumen .plugin.used, .lumen .plugin.like { color: #ffc54a; text-shadow: 0 0 6px #f2a52f99; } .lumen .plugin:hover { background: #34121d; } .lumen .plugin:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.lumen .plugin.used, .lumen .plugin.like, .lumen .plugin.win { color: #ffc54a; text-shadow: 0 0 6px #f2a52f99; } .lumen .plugin:hover { background: #34121d; } .lumen .plugin:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .lumen .plugin option { background: #2a0d16; color: #f8e3b4; text-shadow: none; } .lumen hb-knob.idle { opacity: .45; } .lumen hb-knob.idle:is(:hover, :focus-within) { opacity: 1; }
 .lumen .whose { font: 10px/1 var(--letters); color: #ffc54a; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
 

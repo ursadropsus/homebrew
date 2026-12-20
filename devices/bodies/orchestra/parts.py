@@ -11,6 +11,7 @@ for w in {k['w'] for k in L['keys']}: part(f'plate{w}', loft('plate', edge(lambd
 part('join', loft('join', edge(lambda i: rounded(16, 20, 4, i, 8), -1, 5, 1.6, 4), M['dark'], 40))
 for i, (_, _, w, h) in enumerate(L['covers']): part(f'cover{i}', loft('cover', edge(lambda i: rounded(w, h, 6, i, 8), -1, 2.4, 1, 3), M['satin'], 40), *[loft('rivet', [([(x + s * 53, y) for x, y in circle(3.2 * math.cos(a), 24)], 2.4 + 2 * math.sin(a)) for a in (0, .5, 1, 1.4)], M['brass'], 60) for s in (-1, 1)])
 s = L['slots'][0]; part('slot', frame('slot', s['w'] + 5, s['h'] + 5, 4, 2.5, 3, 1, M['brass']), flat(rounded(s['w'] + 1, s['h'] + 1, 2)))
+for s in L['windows']: part('win_' + s['id'], frame('win', s['w'] + 5, s['h'] + 5, 4, 2.5, 3, 1, M['brass']), flat(rounded(s['w'] + 1, s['h'] + 1, 2)))
 s = L['like']; part('like', frame('like', s['w'] + 5, s['h'] + 5, 4, 2.5, 3, 1, M['brass']), flat(rounded(s['w'] + 1, s['h'] + 1, 2)))
 
 # ---------- the hall: things have a place (across, deep, up), seen from a little above ----------
@@ -218,4 +219,5 @@ def assemble():
         put(f"plate{k['id']}", f"plate{k['w']}", k['x'] + k['w'] / 2, k['y'] + k['h'] / 2)
     for i, (x, y, _, _) in enumerate(L['covers']): put(f'cover{i}', f'cover{i}', x, y)
     for s in L['slots']: put('slot_' + s['id'], 'slot', s['x'] + s['w'] / 2, s['y'] + s['h'] / 2)
+    for s in L['windows']: put('win_' + s['id'], 'win_' + s['id'], s['x'] + s['w'] / 2, s['y'] + s['h'] / 2)
     s = L['like']; put('like', 'like', s['x'] + s['w'] / 2, s['y'] + s['h'] / 2); put('winds', 'winds', 0, 0)
