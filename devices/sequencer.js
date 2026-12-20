@@ -1,12 +1,17 @@
 // SEQUENCER: plays a LEAD by itself: up to 16 steps, each a note of the lead's scale or a rest.
 // It makes no sound of its own. The host's clock calls step(); host.seqTarget(id) names the lead.
+// FIT: a SEQUENCER can follow another one, the hook (host.hookFor(id): the first one that is `alone`). The hook's notes say which chords go with it
+// (harmony.js), and the follower's notes are bent to those while they play: its own pattern stays as it is.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { keyOf } from './melody.js';
+import { HALF, chordsFor, semi, bend, bass, beside } from './harmony.js';
 
 export const SEQ_STEPS = 16, SEQ_ROWS = 10, REST = -1;
 const RATES = { '1/4': 4, '1/8': 2, '1/16': 1, '1/2': 8 };     // in 16th notes; new ones at the END
 const ORDERS = ['forward', 'backward', 'back + forth', 'random'];
+export const FITS = ['alone', 'in harmony', 'as bass', 'second voice', 'answers'];      // new ones at the END
+const HARMONY = 1, BASS = 2, SECOND = 3, ANSWERS = 4, mod12 = x => ((x % 12) + 12) % 12;
 const TUNE = [0, -1, 2, -1, 4, -1, 3, -1, 5, -1, 4, 2, -1, 1, -1, -1];
 
 // a random tune: mostly small steps up and down the scale, some rests
@@ -19,6 +24,20 @@ export function randomTune(length = SEQ_STEPS) {
     if (d < 0 || d >= SEQ_ROWS) d = Math.floor(Math.random() * 5) + 2;
     return v;
   });
+}
+
+// a part that goes with a hook: where it has room, and which way it moves. at(s): does the hook start a note there?
+export function partFor(fit, div, length, at) {
+  let d = fit === BASS ? 1 : 3 + Math.floor(Math.random() * 3);
+  const part = Array.from({ length: SEQ_STEPS }, (_, i) => {
+    const s = i * div, odds = fit === BASS ? (s % HALF === 0 ? 1 : 0.25) : fit === ANSWERS ? (at(s) ? 0.1 : 0.75) : s % HALF === 0 ? 0.85 : at(s) ? 0.2 : 0.5;
+    if (i >= length || Math.random() > odds) return REST;
+    const v = d, [low, high] = fit === BASS ? [0, 4] : [1, 8];
+    d += [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]; if (d < low) d = low + 1; if (d > high) d = high - 1;
+    return v;
+  });
+  if (part.every(v => v === REST)) part[0] = d;
+  return part;
 }
 
 // a device that plays another one (host.seqTarget(id)): exact notes, just-in-time timers
@@ -66,12 +85,73 @@ export class Sequencer extends Player {
       { id: 'gate', label: 'note length', min: 0.05, max: 1, default: 0.6, fmt: v => (v > 0.98 ? 'tied' : fmt.pct(v)) },
       { id: 'order', label: 'order', options: ORDERS, mod: true, default: 0 },
       { id: 'chance', label: 'chance', min: 0, max: 1, default: 1, fmt: fmt.pct },
+      { id: 'fit', label: 'fit', options: FITS, default: 0, mod: false },
       ...TUNE.map((d, i) => ({ id: `s${i + 1}`, label: `step ${i + 1}`, min: REST, max: SEQ_ROWS - 1, step: 1, default: d, fmt: v => (v < 0 ? 'rest' : `note ${v + 1}`) })),
     ];
   }
   constructor(host, p, opts) {
     super(host, p, opts);
     this.now = -1;                 // step being heard (for the panel)
+    this.heard = null;             // { hz, chord } of a follower's note, for the panel
+    this.turns = new Map();        // what chance decided for a step, so that a second voice hears the same
+    this.unsubs.push(p.fit.on(() => { this.drop(); this.wait = this.last = this.heard = null; }));
+  }
+  // step k since the start: which column, and does it play?
+  turn(k) {
+    const n = this.p.length.value; let x = this.turns.get(k);
+    if (!x || x.n !== n) { this.turns.set(k, (x = { n, i: this.position(k, n), luck: Math.random() })); if (this.turns.size > 40) this.turns.delete(this.turns.keys().next().value); }
+    return x;
+  }
+  // ---------- being followed ----------
+  scale() { const t = this.host.seqTarget(this.id); return t ? this.host.tuning(t).scale.option : 'minor pent'; }
+  // the note that starts at 16th s, in semitones (null: none)
+  starts(s) {
+    const { p } = this, div = RATES[p.rate.option]; if (s % div) return null;
+    const { i, luck } = this.turn(s / div), d = p[`s${i + 1}`].value;
+    return d < 0 || luck > p.chance.value ? null : semi(this.scale(), d);
+  }
+  // the one that sounds then
+  sounds(s) { const { p } = this, div = RATES[p.rate.option], into = s % div; return into < div * p.gate.value ? this.starts(s - into) : null; }
+  // the chords that go with it, worked out again when something in it changed
+  chords() {
+    const { p } = this, div = RATES[p.rate.option], n = p.length.value, name = this.scale(), order = p.order.value, steps = Array.from({ length: n }, (_, i) => p[`s${i + 1}`].value), key = [div, name, order, ...steps].join();
+    if (this.known?.key !== key) {
+      const round = order === 2 ? Math.max(1, 2 * n - 2) : n, slots = [], starts = [];
+      for (let k = 0; k < round; k++) { const d = steps[order === 3 ? k : this.position(k, n)]; for (let q = 0; q < div; q++) { slots.push(d < 0 ? null : mod12(semi(name, d))); starts.push(q === 0 && d >= 0); } }
+      this.known = { key, list: chordsFor(slots, starts, name), gaps: steps.some(d => d < 0) || p.gate.value < 0.5 };
+    }
+    return this.known;
+  }
+  chordAt(s) { const { list } = this.chords(); return list[Math.floor(s / HALF) % list.length]; }
+  // ---------- following ----------
+  along(hook, s, t, dur) {
+    const { p } = this, fit = p.fit.value, own = RATES[p.rate.option], target = this.host.seqTarget(this.id), home = this.host.home(), name = hook.scale(), chord = hook.chordAt(s);
+    const hz = x => home * 2 ** (x / 12), key = target && keyOf(home, this.host.tuning(target)), want = d => 12 * Math.log2(key.degreeHz(d) / home);
+    let out = null, long = own, i;
+    if (fit === SECOND) {
+      const div = RATES[hook.p.rate.option]; if (s % div) return;
+      const note = hook.starts(s); long = div; i = hook.turn(s / div).i;
+      if (note != null && target) out = beside(note, want(4), { chord, name, strong: s % 4 === 0 });
+    } else {
+      if (s % own) return;
+      i = this.turn(s / own).i;
+      let d = p[`s${i + 1}`].value; const now = hook.sounds(s);
+      if (fit === ANSWERS && hook.chords().gaps) {
+        // a note that would fall on one of the hook's waits for the next gap, a beat at most
+        if (now != null) { if (d >= 0) this.wait = { d, until: s + 4 }; d = REST; }
+        else { if (d < 0 && this.wait?.until >= s) d = this.wait.d; this.wait = null; }
+      }
+      if (d >= 0 && target) {
+        const w = want(d);
+        out = fit === BASS ? bass(w, { chord, first: s % HALF === 0 }) : bend(w, { chord, name, strong: s % 4 === 0 || own >= 4, hook: now == null ? null : mod12(now), last: this.last });
+        this.last = { want: w, out };
+      }
+    }
+    const plays = out != null && target?.dev && Math.random() <= p.chance.value, end = p.gate.value > 0.98 ? null : t + dur * long * p.gate.value;
+    this.later(t, () => {
+      this.now = i; this.heard = { hz: plays ? hz(out) : null, chord };
+      if (!plays) target?.dev?.noteOff(this.id, t); else if (p.on.value) this.play(hz(out), t, end);
+    });
   }
   position(k, n) {                 // k: how many steps have passed since the start
     switch (this.p.order.value) {
@@ -83,13 +163,16 @@ export class Sequencer extends Player {
   }
   step(s, t, dur) {
     const { p } = this, div = RATES[p.rate.option];
-    if (!p.on.value || s % div) return;
-    const i = this.position(s / div, p.length.value), d = p[`s${i + 1}`].value;
-    this.later(t, () => { this.now = i; });
+    if (!p.on.value) return;
+    const hook = p.fit.value ? this.host.hookFor?.(this.id)?.dev : null;
+    if (hook) { this.along(hook, s, t, dur); return; }
+    if (s % div) return;
+    const { i, luck } = this.turn(s / div), d = p[`s${i + 1}`].value;
+    this.later(t, () => { this.now = i; this.heard = null; });
     const target = this.host.seqTarget(this.id);
-    if (d < 0 || !target?.dev || Math.random() > p.chance.value) { this.later(t, () => target?.dev?.noteOff(this.id, t)); return; }
+    if (d < 0 || !target?.dev || luck > p.chance.value) { this.later(t, () => target?.dev?.noteOff(this.id, t)); return; }
     const end = p.gate.value > 0.98 ? null : t + dur * div * p.gate.value, hz = keyOf(this.host.home(), this.host.tuning(target)).degreeHz(d);
     this.later(t, () => { if (p.on.value) this.play(hz, t, end); });
   }
-  silence() { super.silence(); this.now = -1; }
+  silence() { super.silence(); this.now = -1; this.heard = null; }
 }

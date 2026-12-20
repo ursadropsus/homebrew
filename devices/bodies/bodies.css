@@ -208,6 +208,10 @@
 .depot .cap.sample { font-size: 14px; } .depot .cap.sample .led { width: 9px; height: 9px; background: #5a150c; }
 .depot .cap.sample.rec { background: rgba(255, 90, 60, .55); box-shadow: 0 0 22px #ff4a2c; } .depot .cap.sample.rec .led { background: #fff; box-shadow: 0 0 10px #fff; }
 .dev.depot .plays { margin: 0; font: 9px/11px var(--letters); letter-spacing: 0; color: var(--ink); text-align: center; text-transform: uppercase; } .dev.depot .plays.lost { color: #ffb37d; }
+.depot .chord { font: 700 11px/13px var(--sans); color: #ffb37d; }      /* Gm and GM are two chords: no capitals here */
+.depot .fit { appearance: none; box-sizing: border-box; border: 0; padding: 0 4px; border-radius: 2px; background: #14150f; color: #c9c3a2; font: 10px/18px var(--letters); text-transform: uppercase; text-align: center; text-align-last: center; cursor: pointer; }
+.depot .fit.on { color: #ff9a55; text-shadow: 0 0 6px #ff6a1a88; } .depot .fit:hover { background: #26271d; } .depot .fit:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; } .depot .fit option { background: #1d1e1a; color: #f3ecd0; text-shadow: none; }
+.depot hb-grid .cell.heard::before, .depot hb-grid .cell.now.heard[aria-pressed="true"]::before { background: #fff3dc; box-shadow: 0 0 16px 3px #ff8a3d; } .depot .notegrid.bends .cell.now[aria-pressed="true"]:not(.heard)::before { background: linear-gradient(#ffb061, #f0641f); box-shadow: none; opacity: .7; }
 .dev.depot hb-grid.notegrid { gap: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 .dev.depot hb-grid button { position: relative; height: auto; background: none; box-shadow: none; filter: none; }
 .dev.depot hb-grid .name { padding-left: 10px; font: 10px/1 var(--letters); letter-spacing: 0; color: #d9d3b4; }

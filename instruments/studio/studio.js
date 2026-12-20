@@ -169,6 +169,8 @@ export class Studio extends EventTarget {
     const want = this.inst.get(this.inst.get(id)?.opts.target);
     return want && isPlayable(want.type) ? want : (this.inst.get(id)?.type === 'pinball' ? null : [...this.inst.values()].find(i => isSynth(i.type)) ?? null);
   }
+  // the SEQUENCER that others follow (their FIT): the first one that is `alone`, rather one that's on
+  hookFor(id) { const all = [...this.inst.values()].filter(i => i.type === 'seq' && i.id !== id && !i.p.fit.value); return all.find(i => i.p.on.value) ?? all[0] ?? null; }
   // does a SEQUENCER or ARPEGGIATOR play this one?
   played(id) { return [...this.inst.values()].some(i => isPlayer(i.type) && i.p.on.value && this.seqTarget(i.id)?.id === id); }
   // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale

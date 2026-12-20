@@ -233,6 +233,8 @@ function addDevice(type) {
   }
   const inst = studio.add(type, { where, opts });
   if (opts?.target) studio.suits(opts.target, NOTES);
+  // a second SEQUENCER comes with a part that goes with the first
+  if (type === 'seq' && studio.hookFor(inst.id)) inst.join?.();
   // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
   // something you do rather than something that's already true
   if (type === 'blip' && currentGoal(ctx())?.id === 'company') {

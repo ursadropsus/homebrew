@@ -9,6 +9,7 @@
   "plug": 33,
   "maker": "depot",
   "grid": {"x": 22, "y": 24, "w": 530, "h": 194, "left": 64, "top": 26, "step": 30.2, "row": 19, "rows": 10, "lift": 4},
+  "window": {"x": 256, "y": 310, "w": 102, "h": 18},
   "buttons": [{"id": "new", "label": "new tune", "x": 372, "y": 316, "w": 92, "h": 26, "lift": 5, "color": "orange"}, {"id": "clear", "label": "clear", "x": 476, "y": 316, "w": 70, "h": 26, "lift": 5, "color": "drab"}],
   "knobs": [{"id": "rate", "x": 112, "y": 256, "kind": "small", "color": "orange"}, {"id": "length", "x": 188, "y": 256, "kind": "small", "color": "dark"}, {"id": "gate", "x": 266, "y": 256, "kind": "small", "color": "dark"}, {"id": "order", "x": 346, "y": 256, "kind": "sel", "color": "dark"}, {"id": "chance", "x": 424, "y": 256, "kind": "small", "color": "dark"}],
   "kinds": {"small": {"r": 16, "h": 16}, "sel": {"r": 16, "h": 16, "style": "pointer"}},
@@ -16,6 +17,6 @@
   "jacks": [{"id": "play", "x": 518, "y": 252, "label": [518, 276]}],
   "screws": [[14, 14], [560, 14], [14, 350], [560, 350]],
   "inks": {"deep": "#4a575b", "ink": "#ece5c9", "accent": "#e8a11f"},
-  "print": [{"ink": "accent", "poly": [[[237.4, 318], [245.4, 318], [240.0, 327], [232, 327]], [[253.4, 318], [261.4, 318], [256.0, 327], [248, 327]], [[269.4, 318], [277.4, 318], [272.0, 327], [264, 327]], [[285.4, 318], [293.4, 318], [288.0, 327], [280, 327]], [[301.4, 318], [309.4, 318], [304.0, 327], [296, 327]], [[317.4, 318], [325.4, 318], [320.0, 327], [312, 327]], [[333.4, 318], [341.4, 318], [336.0, 327], [328, 327]]]}, {"ink": "ink", "text": "SEQUENCER", "cut": "display", "at": [28, 342], "cap": 28}, {"ink": "ink", "text": "DEPOT 44", "cut": "label", "at": [232, 342], "cap": 7}],
+  "print": [{"ink": "ink", "text": "FIT", "cut": "label", "at": [232, 324], "cap": 7}, {"ink": "ink", "text": "SEQUENCER", "cut": "display", "at": [28, 342], "cap": 28}, {"ink": "ink", "text": "DEPOT 44", "cut": "label", "at": [232, 342], "cap": 7}],
   "colors": {"paint": "#5f6f74", "under": "#8f4a30", "metal": "#b4b5ab", "dark": "#1d1e1a", "steel": "#a9aba0", "red": "#c93a22", "orange": "#e8501f", "key": "#2e3029", "beat": "#4a4d40", "drab": "#3b3e30"}
 }

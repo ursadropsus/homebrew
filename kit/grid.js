@@ -2,6 +2,7 @@
 // Keyboard: tab into it, arrows move, Enter or Space switches.
 // setup({ cols, rows: [label], value(r, c) → bool, set(r, c, on), playhead() → col or -1,
 //         active(c) → is this column in use, hit(r) → optional: clicking a row's label,
+//         heard() → optional: the row that really sounds now, -1 = none (a SEQUENCER that follows another one bends its notes),
 //         feel(r, c) → 0 | 1 hard | 2 soft and shade(r, c) → optional: a right click (or H) changes how a step is played })
 // Call render() after the data changes.
 class Grid extends HTMLElement {
@@ -21,6 +22,8 @@ class Grid extends HTMLElement {
         this.cells.forEach(el => el.classList.toggle('now', +el.dataset.c === c));
         this.col = c;
       }
+      const r = o.heard && c >= 0 ? o.heard() : -1, lit = r >= 0 ? this.at(r, c) : null;
+      if (lit !== this.lit) { this.lit?.classList.remove('heard'); lit?.classList.add('heard'); this.lit = lit; }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

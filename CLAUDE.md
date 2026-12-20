@@ -159,6 +159,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   The thing, what holds it and the hitters are pictures of their own: `extras` in a layout (`make.py -- strike --only extras`), each showing only the parts
   in its `show`; the body's picture leaves them out. The page bends them with the modes the worklet reports (`dev.swing`). Reading a place off the stage = `under()`, back = `spot()`.
   Only for measuring: `lab/strike.html`; after a change run `torture()` and `levels()` from `lab/strike.js` in the console (it renders faster than real time, no speaker).
+- SEQUENCER's FIT: `devices/sequencer.js` (`along` = following, `starts` / `sounds` / `chords` = being followed), `devices/harmony.js` (pure sums: a chord per half bar from the hook's notes,
+  then `bend`, `bass`, `beside`). The hook is the first SEQUENCER that is `alone` (`studio.hookFor`). Patterns are never rewritten, only bent while they play; the grid lights what really sounds (`heard`).
+  What chance decides for a step is kept in `turn(k)`, so a second voice hears the same. A new one added next to another gets a part of its own (`inst.join`, `partFor`). Default `alone`: older racks don't change.
 - MARBLES: `devices/marbles.js` (a `Player`: the fall, hits, timing), `devices/bodies/marbles.js` (board, pieces, picture). The physics has fixed small steps and no dice, so the same
   start is the same fall; only CHANCE adds luck. Marbles are worked out ahead and hits scheduled exactly; the picture runs a little faster or slower between hits so it lands on the sound.
   Pieces are params (`k1` kind, `x1`, `y1`, `t1` turn, up to `PIECES`), so saving, codes and undo need nothing extra. Changing a piece recomputes what hasn't sounded yet (`again()`).
