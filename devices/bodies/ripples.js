@@ -13,9 +13,9 @@ const CELL = 3, GW = Math.ceil(WATER.w / CELL), GH = Math.ceil(WATER.h / CELL), 
 // a ring seen from the side: a crest with a trough before and behind it
 const CREST = Float32Array.from({ length: 129 }, (_, i) => { const d = (i / 64 - 1) * 2.2; return Math.cos(d * 2.1) * Math.exp(-d * d * 1.1); });
 
-export default await makeBody('ripples', [20, 17], {
+export default await makeBody('ripples', [20, 21], {
   extra: (L, n) => `<button class="board water" style="${place(L.board)}" aria-label="water: enter lets a drop fall at the buoy, left and right pick a stone, shift and arrows move it, delete removes it" title="click: a drop falls in · drag the stones · the orange buoy is where rings start · drag a stone off the tray to remove it"><canvas></canvas></button>
-    ${fromTray(1, 'stone', L.nest, cutout(L, SHEET, L.board, L.sheet.stone[4], 44, 40))}${number('RIPPLES', n, 'left:319px;top:457px')}`,
+    ${fromTray(1, 'stone', L.nest, cutout(L, SHEET, L.board, L.sheet.stone[4], 44, 40))}${number('RIPPLES', n, 'left:223px;top:458px')}<span class="says" style="left:112px;top:496px"></span>`,
   mount(el, inst, host, L) {
     const { p } = inst, board = el.querySelector('.board'), canvas = board.firstChild, c = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
     const { w: W, h: H } = L.board;
@@ -25,6 +25,11 @@ export default await makeBody('ripples', [20, 17], {
     const set = pieces({ el, inst, host, board, W, H, max: STONES, edge: [14, 14, 14, 14], far: (n, dx, dy) => Math.hypot(dx, dy) - WATER.stone, look, enter: () => drop(...buoy()),
       hear: n => drop(...set.spot(n)), empty: (x, y, e) => (Math.hypot(x - buoy()[0], y - buoy()[1]) < 20 ? hold(e, x, y) : drop(x, y)) });
     inst.unsubs.push(...[p.x, p.y, p.on, p.follow].map(q => q.on(look)));
+    // which sound a drop has; turning one of its knobs lets a drop fall, so you hear what you do (unless drops fall already)
+    const says = el.querySelector('.says'), name = () => { says.textContent = p.sound.option; };
+    name(); inst.unsubs.push(p.sound.on(name), ...['sound', 'pitch', 'bend', 'length', 'bright'].map(k => p[k].on((v, q, src) => {
+      const { dev } = inst; if (src === 'ui' && inst.on() && !p.drops.value && dev.ac.currentTime > (dev.fell ?? 0) + 0.22) dev.plop(...buoy());
+    })));
     // the buoy floats: dragged by itself
     let held = null;
     function hold(e, x, y) { const [bx, by] = buoy(); held = { id: e.pointerId, dx: x - bx, dy: y - by, moved: false, x: e.clientX, y: e.clientY }; board.setPointerCapture(e.pointerId); }

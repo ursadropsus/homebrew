@@ -8,7 +8,22 @@ import { GRID } from './marbles.js';
 export const WATER = { w: 522, h: 284, stone: 15 };          // px
 export const STONES = 8;
 export const DROPS = { off: 0, 'every beat': 4, 'every 2 beats': 8, 'every bar': 16, 'every 2 bars': 32, 'every 3 steps': 3, 'every 6 steps': 6 };      // in 16th notes; grows at the END
+// what a drop sounds like. tones: [times the note, how loud, how long (s)], noise: [times the note, narrow, how loud, how long];
+// bend: how far from its note it starts (semitones), slide: how long it takes to get there (s). New ones go at the END
+export const DROP_SOUNDS = {
+  water: { tones: [[2, 1, 0.055]], bend: -20.28, slide: 0.014, hold: 0.016 },
+  bubble: { tones: [[2, 1, 0.07]], bend: -12, slide: 0.07, rise: 0.012, hold: 0.06 },
+  bell: { tones: [[2, 0.62, 0.5], [5.52, 0.26, 0.28], [10.8, 0.12, 0.13], [1, 0.16, 0.6]], rise: 0.002 },
+  glass: { tones: [[4, 0.5, 0.3], [9.3, 0.22, 0.16], [4.03, 0.28, 0.36], [16.2, 0.1, 0.06]], rise: 0.0015 },
+  wood: { tones: [[2, 1, 0.045], [7.8, 0.3, 0.014]], noise: [[6, 1.5, 0.5, 0.005]], rise: 0.0015 },
+  pluck: { tones: [[2, 0.6, 0.2], [4, 0.34, 0.13], [6, 0.22, 0.08], [8, 0.14, 0.05], [10, 0.09, 0.035]], rise: 0.0015 },
+  soft: { tones: [[1, 0.5, 0.35], [2, 0.42, 0.3], [2.01, 0.3, 0.32], [3, 0.1, 0.2]], rise: 0.06, hold: 0.08 },
+  tick: { tones: [[8, 0.35, 0.007]], noise: [[14, 1.2, 1.6, 0.009]], rise: 0.0008 },
+};
+const MOST = 16;              // drops that can ring at once
+const hiss = ac => { const b = ac.createBuffer(1, ac.sampleRate >> 1, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; return b; };
 const START = [[.24, .3], [.7, .22], [.84, .7], [.36, .8]], STILL = { mod: false };
+const semis = v => (v > 0 ? '+' : '') + v + ' st';
 const FAR = Math.hypot(WATER.w, WATER.h);
 
 export class Ripples extends Device {
@@ -28,6 +43,12 @@ export class Ripples extends Device {
       { id: 'follow', label: 'follow hits', options: ['off', 'on'], default: 1 },
       { id: 'drops', label: 'drops', options: Object.keys(DROPS), default: 0 },
       { id: 'drop', label: 'drop level', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
+      { id: 'sound', label: 'sound', options: Object.keys(DROP_SOUNDS), mod: true, default: 0 },
+      { id: 'pitch', label: 'pitch', min: -24, max: 24, step: 1, mod: true, bipolar: true, default: 0, fmt: semis },
+      { id: 'range', label: 'range', min: 1, max: 20, step: 1, mod: true, default: 12, fmt: v => (v === 1 ? 'one note' : v + ' notes') },
+      { id: 'bend', label: 'bend', min: -24, max: 24, bipolar: true, default: 0, fmt: v => semis(Math.round(v)) },
+      { id: 'length', label: 'length', min: 0.25, max: 8, curve: 'log', default: 1, fmt: fmt.pct },
+      { id: 'bright', label: 'tone', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'x', label: 'buoy across', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'y', label: 'buoy down', min: 0, max: 1, default: 0.55, fmt: fmt.pct },
       ...Array.from({ length: STONES }, (_, i) => { const n = i + 1, [x = 0.5, y = 0.5] = START[i] ?? []; return [
@@ -115,14 +136,43 @@ export class Ripples extends Device {
     far.forEach((f, i) => { if (f == null) return; let s = this.secs(f), v = level * this.loud(f), k = i; for (let n = 0; n < 12 && v > 0.05; n++) { out.push([k, s, v]); s += d2[k]; k = to[k]; v *= back * 0.85; } });
     return out.sort((a, b) => a[1] - b[1]).slice(0, 40);
   }
-  // a drop of water: a short blip that jumps up, on a note of the scale
+  // something falls in: one of DROP_SOUNDS, on a note of the scale (left low, right high)
   plop(x, y, t = this.ac.currentTime + 0.01, v = 1) {
     this.from(t - 0.002, [x, y]);
-    this.hitAt = t; this.hitPlace = [x, y];
-    const hz = this.host.noteOf(this, Math.min(11, Math.floor(x / WATER.w * 12))), o = this.ac.createOscillator(), g = this.gain(0), peak = this.p.drop.value ** 1.5 * 0.5 * v;
-    o.frequency.setValueAtTime(hz * 0.62, t); o.frequency.setTargetAtTime(hz * 2, t + 0.004, 0.014);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.004); g.gain.setTargetAtTime(0, t + 0.02, 0.055);
-    o.connect(g).connect(this.into); o.start(t); o.stop(t + 0.6); o.onended = () => g.disconnect();
+    this.hitAt = t; this.hitPlace = [x, y]; this.fell = t;
+    const { p } = this, range = p.range.value, hz = this.host.noteOf(this, Math.min(range - 1, Math.floor(x / WATER.w * range))) * 2 ** (p.pitch.value / 12);
+    this.drip(DROP_SOUNDS[p.sound.option], hz, t, p.drop.value ** 1.5 * 0.5 * v);
+  }
+  drip(q, hz, t, peak) {
+    const { p, ac } = this, more = (p.bright.value - 0.5) * 2, long = p.length.value, rise = (q.rise ?? 0.004) * 2 ** (Math.max(0, -more) * 4), from = 2 ** (((q.bend ?? 0) + p.bend.value) / 12), slide = q.slide ?? 0.03;
+    const out = this.gain(1), dark = more < -0.02 ? this.biquad('lowpass', Math.min(18000, hz * q.tones[0][0] * 2 ** (5 + more * 4)), -3) : null;
+    if (dark) out.connect(dark).connect(this.into); else out.connect(this.into);
+    const me = { out, nodes: [] }, ringing = (this.ringing ??= []);
+    let last = null, end = 0;
+    const voice = (node, v, len, into = node) => {
+      const g = this.gain(0), l = len * long, hold = (q.hold ?? 0) * long, stop = t + rise + hold + l * 7 + 0.05;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * peak, t + rise); g.gain.setTargetAtTime(0, t + rise + hold, l);
+      into.connect(g).connect(out); node.start(t); node.stop(stop); me.nodes.push(node);
+      if (stop > end) { end = stop; last = node; }
+    };
+    // TONE: to the right the overtones come up and a short bright edge is added, to the left they go and it starts softer
+    const edge = more > 0 ? [[3.01, 0.3 * more, 0.02], [5.03, 0.22 * more, 0.012]] : [];
+    const tones = [...q.tones.map(([ratio, v, len]) => [ratio, v * 2 ** (ratio > q.tones[0][0] ? more * Math.min(2, Math.log2(ratio / q.tones[0][0])) : 0), len]), ...edge], sum = l => l.reduce((a, b) => a + b[1], 0);
+    // brighter, not louder; and many at once don't pile up
+    out.gain.value = Math.min(1, sum(q.tones) / sum(tones)) * Math.min(1, Math.sqrt(4 / (ringing.length + 1)));
+    for (const [ratio, v, len] of tones) {
+      const f = hz * ratio; if (f > 16000) continue;
+      const o = ac.createOscillator();
+      o.frequency.setValueAtTime(Math.min(16000, f * from), t); if (from !== 1) o.frequency.setTargetAtTime(f, t + rise, slide);
+      voice(o, v, len);
+    }
+    for (const [ratio, quality, v, len] of q.noise ?? []) {
+      const s = ac.createBufferSource(); s.buffer = this.hiss ??= hiss(ac); s.loop = true;
+      voice(s, v * 2 ** (more * 0.5), len, s.connect(this.biquad('bandpass', Math.min(16000, hz * ratio), quality)));
+    }
+    last.onended = () => { out.disconnect(); dark?.disconnect(); const i = ringing.indexOf(me); if (i >= 0) ringing.splice(i, 1); };
+    ringing.push(me);
+    if (ringing.length > MOST) { const old = ringing.shift(); old.out.gain.setTargetAtTime(0, t, 0.03); old.nodes.forEach(n => n.stop(t + 0.25)); }
   }
   step(s, t) { const every = DROPS[this.p.drops.option]; if (every && s % every === 0) this.plop(...this.buoy(), t); }
   // no hits for a while: rings start at the buoy again

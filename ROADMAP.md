@@ -36,8 +36,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] FREEZE and DELAY in the light: the place freezes over and thaws, echoes are copies of the light to the left and right (2026-12-20)
 - [x] STRIKE: a string, bar, plate, bell, skin or tube to hit, pluck, bow or scrape, in the studio (2026-12-20). Played and approved
 - [x] MARBLES: marbles fall on pegs and bars you place, every hit is a note, as loud as it lands (2026-12-20). Played and approved
-- [x] RIPPLES: an echo made of rings on water, stones you place are the echoes (2026-12-20). The user still has to play it
-- [x] PINBALL: a table that plays itself until you take the flippers, every bumper is a drum or a bell (2026-12-20). The user still has to play it
+- [x] RIPPLES: an echo made of rings on water, stones you place are the echoes, and drops with eight sounds of their own (2026-12-20). Played and approved
+- [x] PINBALL: a table that plays itself until you take the flippers, every bumper is a drum or a bell (2026-12-20). Played and approved
 - [ ] Next: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 

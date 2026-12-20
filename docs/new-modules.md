@@ -56,9 +56,10 @@ Both must work alone; together, a hit on the table starts a ring at the same spo
 
 - **RIPPLES is in the studio**, by Sundvakt: a tray of water, up to eight stones. Every sound that comes in drops a ring, every stone it reaches plays it.
   Distance = time and loudness, left to right = where you hear it. Hits from MARBLES start their ring where they landed (FOLLOW HITS), everything else at the buoy.
-  Click the water for a drop. The user hasn't played it yet.
+  Click the water for a drop: eight sounds with PITCH, RANGE, BEND, LENGTH and TONE (added after the user played it: the fixed blip was too little).
+  Played and approved otherwise.
 - **PINBALL is in the studio**, by Rattle & Son: up to twelve bottle-cap bumpers (kick, snare, hi-hat, clap, tom, bell), two flippers, a plunger, up to four balls.
-  Works alone with the kits of DRUMS and its own bells; its NOTES cable lets the bells play a STRIKE or synth instead. Hits start rings in RIPPLES. The user hasn't played it yet.
+  Works alone with the kits of DRUMS and its own bells; its NOTES cable lets the bells play a STRIKE or synth instead. Hits start rings in RIPPLES. Played and approved by the user.
   Not done: balls don't hit each other, and with several balls each one is flipped by itself (PLAYS ITSELF), so a raised flipper can pass a ball it isn't meant for.
 - Runners-up: PENDULUMS (weights that drift apart and line up again) and SPRING (a spring reverb to pull and kick).
 

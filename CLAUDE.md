@@ -165,6 +165,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Never change the physics' numbers lightly: saved boards would play other tunes.
 - RIPPLES: `devices/ripples.js` (who reaches which stone when), `kit/worklets/ripples.js` (one line per stone, written ahead, so the starting place can change between two hits),
   `devices/bodies/ripples.js` (the water). Stones pass sound on round a circle: each gives 1 and gets 1 in all, so it dies away whatever the distances. A full matrix is NOT safe with ways of different length.
+  Its own drops are `DROP_SOUNDS` (tables of tones and noise; grows at the END), played by `drip()`. `water` at its defaults is the drop from before there was a choice.
   Who hits something at a place tells the host: `host.landed(id of what sounds, x, y, t)`; every RIPPLES that sound runs through starts its ring there.
 - PINBALL: `devices/pinball.js` (table, ball, flippers, sound), `devices/bodies/pinball.js` (picture and hands). Family `instrument`, but it also sends notes: ask `isPlayer(type)`, not the family.
   It plays another instrument only when plugged in (`seqTarget` gives null otherwise). Drum sounds come from `Hits` in `drumkit.js`, shared with DRUMS.
