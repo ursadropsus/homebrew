@@ -13,7 +13,7 @@ on the beat when it's added (the knob still goes to free).
 (`lab/strike.js` measures: `levels()`, `bowing()`, `torture()`). Next: the user listens and says what stays and what changes; then the module.
 - A new thing needs its levels measured (`trim`, `bowed`, `scraped`): hits land near -18 dB, bow and scrape near -17.
 - A bow finds its own pitch. `wide` and `hold` decide whether that is the note played; check with `bowing()`.
-- Measured: ten notes cost 4 to 11% of one core, bowed up to 15%. 20 minutes of random knobs, hits and input: no NaN.
+- Measured: ten notes cost 4 to 11% of one core, bowed up to 15%. 16 minutes of random knobs, hits and input: no NaN.
 
 They are two modules that also belong together: marbles are what hits the strings and bars. Each must be good alone.
 The rest of this section is a starting point, not decided; settle the open questions with the user first.
