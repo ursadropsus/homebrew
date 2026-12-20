@@ -4,21 +4,23 @@
 //   score   [{ at: bar, name, show: the module to look at, set: knobs that jump, turn: { knob: [to, over how many bars] }, plays: { seq1: [who it plays] } }]
 //   gate, bite, lines, wow   accents and slides note by note (see boots.js)
 //   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat] }
+//   notes   [[step, who, note (60 = middle C), how many steps, how loud]]: played on an instrument directly, for long notes a SEQUENCER would start again
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
 import { SILENT, tokens } from './demos/notes.js';
 import boots from './demos/boots.js';
 import orchestra from './demos/orchestra.js';
 import undead from './demos/undead.js';
+import flower from './demos/flower.js';
 
-export const DEMOS = [boots, orchestra, undead];
+export const DEMOS = [boots, orchestra, undead, flower];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
 
 // Plays a demo on a studio that holds its rack. The studio's clock calls step() just before its devices get the same step, so
 // what is written here is what they play. onPart(part), onEnd() come when that moment is heard. A hand on a knob wins.
-export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE = {}, bite: BITE = {}, page }, { onPart, onEnd } = {}) {
+export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE = {}, bite: BITE = {}, notes = [], page }, { onPart, onEnd } = {}) {
   const hands = new Set(), turns = new Map(), aimed = new Map(), timers = new Set(), offs = [];
   const ids = new Set([...SCORE.flatMap(c => [...Object.keys(c.set), ...Object.keys(c.turn)]), ...Object.values(BITE).map(b => b[0]), ...Object.keys(GATE).map(id => `${id}.gate`)]);
   for (let b = 0; b < BARS; b++) Object.keys(page(b).set).forEach(id => ids.add(id));
@@ -71,8 +73,16 @@ export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE =
     for (const id of part.halt ?? []) heard(t, () => put(`${id}.play`, 0));
     heard(t, () => onPart?.(part));
   }
+  const played = Map.groupBy(notes.map((n, i) => [...n, `score${i}`]), n => n[0]);
+  function sing([, who, note, long, loud, id], t, dur) {
+    const to = studio.inst.get(who)?.dev;
+    if (!to) return;
+    to.noteOn(id, 440 * 2 ** ((note - 69) / 12), t, loud);
+    heard(t + long * dur - 0.05, () => studio.inst.get(who)?.dev?.noteOff(id, t + long * dur));
+  }
   return {
     step(s, t, dur) {
+      played.get(s)?.forEach(n => sing(n, t, dur));
       const bar = Math.floor(s / BAR), i = s % BAR;
       if (bar >= BARS) { if (s === BARS * BAR) heard(t, () => onEnd?.()); return; }
       if (!i) turnPage(bar, t, dur);

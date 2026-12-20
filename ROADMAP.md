@@ -47,6 +47,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] One SEQUENCER (or ARPEGGIATOR, MARBLES, PINBALL) plays as many instruments as you plug in (2026-12-20)
 - [x] Several demos, picked from a list: Bop Bop Boots, and Small Tune, Big Room (an ORCHESTRA that follows one tune) (2026-12-20)
 - [x] A demo written around a video: Undead Orchestra, live players in front of a clip (2026-12-20)
+- [x] Flower: a demo around music without a beat, where everything follows the film's swells (2026-12-21)
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

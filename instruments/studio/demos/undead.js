@@ -6,11 +6,10 @@ import { PLUGIN_NAMES } from '../../../devices/plugins.js';
 import { FITS } from '../../../devices/sequencer.js';
 import { SOUND_NAMES } from '../../../devices/drums.js';
 import { MIRRORS } from '../../../kit/picture.js';
-import { readClip, keepClip } from '../../../kit/clips.js';
+import { clipBringer, WAITS } from './clip.js';
 import { steps, local, beat } from './notes.js';
 
 const BPM = 116, BAR = 240 / BPM, FIRST = 0.18;            // the clip's own tempo, and where its first bar starts (s)
-const CLIP = 'demo_undead', FILE = new URL('undead.mp4', import.meta.url);
 const cue = bar => +(FIRST + bar * BAR).toFixed(3);
 const [START, , BIG, OUT, E, F, G, H] = [0, 1, 2, 3, 4, 5, 6, 7], CUES = [0, 8, 16, 24, 16.5, 20, 22.5, 12].map(cue);
 
@@ -33,7 +32,7 @@ const seq = (n, to, params) => ({ id: `seq${n}`, type: 'seq', n, opts: { target:
 const RACK = {
   format: 'homebrew-rack', version: 2, instrument: 'studio',
   devices: [
-    { id: 'video1', type: 'video', n: 1, opts: { wants: 'on its way', beat: { bpm: BPM, at: FIRST }, cues: CUES }, params: { play: 0, sync: 1, loop: 0, level: 0.85 } },
+    { id: 'video1', type: 'video', n: 1, opts: { wants: WAITS, beat: { bpm: BPM, at: FIRST }, cues: CUES }, params: { play: 0, sync: 1, loop: 0, level: 0.85 } },
     { id: 'repeat1', type: 'repeat', n: 1, params: { chance: 0, every: 5, size: 3, length: 1 } },
     { id: 'orchestra1', type: 'orchestra', n: 1, params: { ...Orchestra.fresh, scale: MINOR, conduct: 0.4, hall: 0.55, level: 0.8, harpPlayers: CELESTA, harpLevel: 0.8, harpVib: 0.7, highHow: how('high', 'trembling'), highLevel: 0.7, lowHow: how('low', 'trembling'), lowLevel: 0.75,
       woodLevel: 0.6, brassHow: how('brass', 'short'), brassLevel: 0.65, percPlayers: TIMPANI, percLevel: 0.6, allFx1: PLUGIN_NAMES.indexOf('squeeze'), allAmt1: 0.4, allSet1: 0.35 } },
@@ -80,18 +79,6 @@ function page(bar) {
   const lines = { seq1: bar >= 48 ? HOME : big ? BIGGER : TUNE, seq2: LOW, seq3: STABS, seq5: bar === 6 || bar === 7 || bar === 22 || bar === 23 ? LOW : DRUM };
   return { set: { ...Object.assign({}, ...Object.entries(lines).map(([id, text]) => steps(id, text))), 'drums1.which': [7, 23, 35, 39].includes(bar) ? FILL : part, 'repeat1.chance': bar === 39 ? 1 : 0 }, cuts: CUT[bar] && { video1: CUT[bar] } };
 }
-// read once, then kept in memory; given to the VIDEO once it's there (later than the first bar is fine: it starts with its next cue)
-let reading = null;
-async function bring(studio) {
-  reading ??= fetch(FILE).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => readClip(new File([b], 'undead orchestra.mp4', { type: 'video/mp4' })));
-  try {
-    const clip = await reading, inst = studio.inst.get('video1');
-    if (!inst || inst.opts.wants !== RACK.devices[0].opts.wants) return;      // another rack by now
-    keepClip(CLIP, clip);
-    delete inst.opts.wants;
-    inst.opts.sample = CLIP;
-    inst.dev?.recall();
-  } catch (err) { reading = null; console.info('the clip did not come, the orchestra plays alone:', err.message); }
-}
+const bring = clipBringer('undead.mp4', 'undead orchestra');
 const seated = async studio => { while (Object.values(studio.inst.get('orchestra1')?.dev?.parts ?? {}).some(p => p.loading !== 'here')) await new Promise(r => setTimeout(r, 100)); };
 export default { title: 'Undead Orchestra', about: 'zombies on film, and a live orchestra in front of them', rack: RACK, score: SCORE, bars: BARS, page, ready: studio => Promise.all([bring(studio), seated(studio)]) };
