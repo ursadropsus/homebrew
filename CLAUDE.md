@@ -78,9 +78,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
   SAVE CODE (`code.js`): the rack doc minus everything at its default, deflated, as text. So never change a param's default, and a new key
   in a device's `opts` that isn't a number or boolean must be added to `OPTS` there, or codes drop it. Codes come from strangers: `rebuild()` checks all of it.
-  DEMO (`demo.js`): a rack plus a score that plays itself. `studio.conductor.step()` runs just before the devices get the same step, so steps and knobs
+  DEMOS (`demo.js` = the list and what conducts them, one file each in `demos/`): a rack plus a score that plays itself, picked from the list under the DEMOS key. New ones go in `DEMOS`.
+  A score can also move note cables (`plays`), and `ready` waits for an ORCHESTRA's recordings. Check a new one with `lab/ears.js`: as loud as the others, and loud parts really louder than quiet ones. `studio.conductor.step()` runs just before the devices get the same step, so steps and knobs
   it writes are heard exactly there. While it plays (`demo` in main.js) nothing is saved, undone or discovered; `endDemo()` puts the player's rack back, and
-  anything that replaces the rack must call it first. It is an original piece: borrow a style, never notes, samples or sounds from someone's track.
+  anything that replaces the rack must call it first. They are original pieces: borrow a style, never notes, samples or sounds from someone's track.
   Recordings live in IndexedDB (`kit/samples.js`); `opts.sample` holds the id, unused ones are dropped on page load.
   Mixer (`desk.js`): an upright strip per channel, seven in a bank, covers over unused places; below them the reverb bus and master. `render()` keeps
   the strips it has and only rewrites the names on the tape. Volumes are vertical faders. "Row" in code = a channel; the page always says channel.

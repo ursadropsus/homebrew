@@ -16,7 +16,7 @@ import { LESSONS } from './lessons.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
-import { RACK, TITLE, createConductor } from './demo.js';
+import { DEMOS, lengthOf, createConductor } from './demo.js';
 import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
 
 const $ = id => document.getElementById(id);
@@ -30,7 +30,7 @@ studio.say = say;
 studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
-let demo = null;                // while the demo plays: { rack, on } = what to put back afterwards
+let demo = null;                // while a demo plays: { which, all, rack, on }, the last two are what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
 
 // stable pseudo-random per id
@@ -684,23 +684,29 @@ const DB4 = {
 };
 $('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 loaded', 'ctrl+z brings yours back', 2600); });
 
-// ---------- demo: the studio plays a track by itself (demo.js), then the player's rack comes back ----------
+// ---------- demos: the studio plays a track by itself (demo.js), then the player's rack comes back ----------
 // Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step of the tutorial.
-async function startDemo() {
-  if (demo) return;
-  history.hold(true);
-  const mine = demo = { rack: studio.doc(), on: wanted };
+// all: one after another. From one demo to the next the player's rack stays put away
+async function startDemo(which, all = false) {
+  const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted }, { title, rack, ready } = which;
+  if (demo) { studio.conductor?.stop(); studio.conductor = null; studio.stop(); } else history.hold(true);
+  demo = mine;
   select(null);
-  load(RACK);
+  load(rack);
   document.body.classList.add('demo');
-  $('demo').setAttribute('aria-pressed', true);
-  stage(); beacon();
+  renderDemos(); stage(); beacon();
   await setPower(true);                   // also starts counting at step 0
   if (demo !== mine) return;              // stopped while the sound was starting
-  studio.conductor = createConductor(studio, { onPart: part => {
-    say(TITLE, part.name, 4000);
+  if (ready) {
+    say(title, 'the players are sitting down', 6000);
+    await Promise.race([ready(studio), new Promise(r => setTimeout(r, 8000))]);
+    if (demo !== mine) return;
+    studio.restart();
+  }
+  studio.conductor = createConductor(studio, which, { onPart: part => {
+    say(title, part.name, 4000);
     if (!mine.still) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-  }, onEnd: () => endDemo() });
+  }, onEnd: () => { const next = mine.all && DEMOS[DEMOS.indexOf(which) + 1]; if (next) startDemo(next, true); else endDemo(); } });
 }
 // on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
 function endDemo(on = demo?.on) {
@@ -714,14 +720,32 @@ function endDemo(on = demo?.on) {
   demo = null;
   history.hold(false);
   document.body.classList.remove('demo');
-  $('demo').setAttribute('aria-pressed', false);
+  renderDemos();
   setPower(on);
   stage(); clearKey(); renderQuest();
   say('demo over', 'your rack is back', 2600);
 }
 // the view follows the music until the player takes over
 for (const type of ['wheel', 'pointerdown']) $('rackwrap').addEventListener(type, () => { if (demo) demo.still = true; }, { passive: true });
-$('demo').addEventListener('click', () => { if (demo) endDemo(); else startDemo(); });
+// the list under the DEMOS key (a popover: the browser opens and closes it)
+function renderDemos() {
+  const time = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`, now = demo?.which;
+  $('demo').setAttribute('aria-pressed', !!demo);
+  $('demos').innerHTML = DEMOS.map((d, i) => `<button data-demo="${i}"${d === now ? ' class="now" aria-current="true"' : ''}><b>${d.title}</b><i>${d === now ? 'playing' : time(lengthOf(d))}</i><small>${d.about}</small></button>`).join('')
+    + `<button data-demo="all"><b>play them all</b><i>${time(DEMOS.reduce((a, d) => a + lengthOf(d), 0))}</i></button>${demo ? '<button data-demo="stop" class="stop"><b>stop</b><small>your own rack comes back</small></button>' : ''}`;
+}
+$('demos').addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const r = $('demo').getBoundingClientRect();
+  $('demos').style.left = `${Math.max(8, Math.min(innerWidth - 328, r.left))}px`; $('demos').style.top = `${r.bottom + 14}px`;
+});
+$('demos').addEventListener('click', e => {
+  const pick = e.target.closest('button')?.dataset.demo;
+  if (!pick) return;
+  $('demos').hidePopover();
+  if (pick === 'stop') endDemo(); else startDemo(DEMOS[pick === 'all' ? 0 : +pick], pick === 'all');
+});
+renderDemos();
 
 // ---------- save code: the rack as a line of text (code.js) ----------
 const codeBox = $('codebox'), codeIn = $('codein');

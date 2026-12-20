@@ -157,6 +157,8 @@ export class Studio extends EventTarget {
     setTimeout(() => this.clock(now, now + 0.15));     // after the key is registered
     return true;
   }
+  // count from 0 again, now
+  restart() { Object.assign(this.beat, { step: 0, next: this.ac.currentTime + 0.06, heard: [] }); }
   // the 16th note being heard right now (-1 when stopped), for playheads
   heardStep() {
     if (!this.running) return -1;
