@@ -44,6 +44,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] ORCHESTRA, step 4: woodwinds (flutes, oboes, clarinets, bassoons), made and recorded, with trills to the next note of the scale (2026-12-20)
 - [x] ORCHESTRA, the stage as an instrument: what you play by hand lands on the beat and in the scale that is heard, a click locks a player in (2026-12-20)
 - [x] SEQUENCERs that go together: FIT bends a tune to the chords of the first one (in harmony, as bass, second voice, answers), and a newly added one brings a part that fits (2026-12-20)
+- [x] One SEQUENCER (or ARPEGGIATOR, MARBLES, PINBALL) plays as many instruments as you plug in (2026-12-20)
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

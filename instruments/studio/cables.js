@@ -10,6 +10,7 @@
 //   drag from a socket, drop on the other end    plug in (the whole panel counts: a knob cable takes the nearest knob that fits)
 //   the same with Shift held                     audio: add a cable, keep the ones already there
 //   drag from a plugged IN                       pick that cable up again
+//   notes                                        a cable more each time: one SEQUENCER plays as many instruments as you like
 //   drop on nothing                              unplug (a sound then gets its own mixer channel)
 //   click a socket, then click the other end     the same without dragging (Enter works too); Esc cancels
 import { getParam } from '../../kit/params.js';
@@ -33,7 +34,7 @@ export function portsFor(type) {
     + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) + port('out:' + k, 'out', `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
     + (audio ? port('out', 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type]) : '')
-    + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, STRIKE, SAMPLER or TEXTURE') : '');
+    + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, ORCHESTRA, STRIKE, SAMPLER or TEXTURE · again to another: it plays both') : '');
   return html && `<div class="ports">${html}${audio ? '<em class="dest"></em>' : ''}</div>`;
 }
 
@@ -103,9 +104,10 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     if (other && other.id === splitId(inst.id)[0]) return { el: dev, same: true, why: 'same device' };
     if (kind === 'notes') {
       if (!other) return null;
-      const [player, plays] = end === 'to' ? [inst, isPlayable(other.type) ? partAt(other, el) : other] : [other, inst];
+      if (only && isPlayer(other.type)) return { el: dev, why: '', go: () => { studio.aimNot(inst.id, only); studio.aimAlso(other.id, only); }, done: `${nameOf(other)} plays ${nameOf(studio.inst.get(only))}` };
+      const [player, plays] = end === 'to' ? [inst, isPlayable(other.type) ? partAt(other, el) : other] : [other, inst], had = isPlayer(player.type) ? studio.seqTargets(player.id).filter(t => t.id !== only && t !== plays).length : 0;
       const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !isPlayable(plays.type) ? "it doesn't play notes" : '';
-      return { el: dev, why, go: () => studio.aim(player.id, plays.id), done: `${nameOf(player)} plays ${nameOf(plays)}` };
+      return { el: dev, why, go: () => (only ? studio.aimInstead(player.id, only, plays.id) : studio.aimAlso(player.id, plays.id)), done: `${nameOf(player)} ${had ? 'also plays' : 'plays'} ${nameOf(plays)}` };
     }
     const strip = el.closest('.strip[data-row]');
     if (end === 'from' && listens(inst.type)) {
@@ -139,8 +141,8 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     if (port === 'play') return { kind: 'notes', inst, end: 'to' };
     if (port === 'out') return { kind: 'audio', inst, end: 'to', only: null };
     if (port === 'notes') {
-      const player = all().findLast(i => isPlayer(i.type) && studio.seqTarget(i.id) === inst);
-      return player ? { kind: 'notes', inst: player, end: 'to' } : { kind: 'notes', inst, end: 'from' };
+      const player = all().findLast(i => isPlayer(i.type) && studio.seqTargets(i.id).includes(inst));
+      return player ? { kind: 'notes', inst: player, end: 'to', only: inst.id } : { kind: 'notes', inst, end: 'from' };
     }
     if (port === 'listen') return { kind: 'audio', inst, end: 'from' };
     const second = port === 'b' ? 'b' : null, from = studio.wires.findLast(w => w[1] === inst.id && (w[2] ?? null) === second)?.[0];
@@ -167,7 +169,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     tag.textContent = fits ? t.done : t && !t.same ? t.why : hint();
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
-  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.end === 'to' ? 'drop on a synth, SAMPLER, TEXTURE or ORCHESTRA' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
+  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.only ? 'drop on another instrument or SEQUENCER · on nothing: unplug' : drag.end === 'to' ? 'drop on a synth, SAMPLER, TEXTURE or ORCHESTRA' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
     : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE, STRIKE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'strike' ? 'drop on the sound that strikes it' : drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;
@@ -194,7 +196,11 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     }
     let where = '';
     if (kind === 'knob') { if (!inst.opts.links?.[slot]) return missed(); studio.link(inst.id, slot, null); }
-    else if (kind === 'notes') studio.aim(inst.id, null);
+    else if (kind === 'notes') {
+      const all = studio.seqTargets(inst.id), one = only ?? (all.length === 1 ? all[0].id : null);
+      if (!one) return all.length ? say('not plugged in', 'to unplug one, pull it out of the instrument it plays', 3200) : missed();
+      studio.aimNot(inst.id, one); where = `${nameOf(studio.inst.get(one))}`;
+    }
     else {
       if (!studio.unplug(inst.id, only)) return;
       if (inst.part) where = `${inst.label} are back with the others`;
@@ -325,9 +331,8 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     for (const f of all()) if (listens(f.type) && f.p.from.base && !(drag?.inst === f && drag.end === 'from')) {
       for (const a of studio.insOf('ch' + f.p.from.base)) draw(`${a}~${f.id}`, portOf(a, 'out'), portOf(f.id, 'listen'), colorOf(a), 'audio listen');
     }
-    for (const i of all()) if (isPlayer(i.type) && !(drag?.kind === 'notes' && drag.inst === i)) {
-      const to = studio.seqTarget(i.id);
-      if (to) draw(`${i.id}>${to.id}`, portOf(i.id, 'play'), portOf(to.id, 'notes'), NOTES, 'notes');
+    for (const i of all()) if (isPlayer(i.type)) for (const to of studio.seqTargets(i.id)) {
+      if (!(drag?.kind === 'notes' && drag.inst === i && drag.only === to.id)) draw(`${i.id}>${to.id}`, portOf(i.id, 'play'), portOf(to.id, 'notes'), NOTES, 'notes');
     }
     if (drag && drag.kind !== 'knob') {
       const { kind, inst, end } = drag, mine = kind === 'audio' ? (end === 'to' ? 'out' : listens(inst.type) ? 'listen' : drag.port ?? 'in') : end === 'to' ? 'play' : 'notes';

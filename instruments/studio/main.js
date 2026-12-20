@@ -215,8 +215,8 @@ function addDevice(type) {
   if (FACES[type].family === 'player') {
     // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
     const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
-    const busy = new Set(all.filter(i => i.type === type).map(i => studio.seqTarget(i.id)?.id));
-    const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTarget(q.id)?.id === s.id)) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
+    const busy = new Set(all.filter(i => i.type === type).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
+    const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTargets(q.id).includes(s))) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
     const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
     if (type === 'marbles' && !all.includes(lead)) { lead.p.thing.set(1, 'ui'); lead.p.where.set(0.95, 'ui'); }      // wooden bars
     opts = { target: part(lead).id };
@@ -569,7 +569,7 @@ function kindOf([a, b]) {
   const pick = f => [a, b].map(d => JSON.stringify(f(d))), differ = f => { const [x, y] = pick(f); return x !== y; };
   const n = b.devices.length - a.devices.length;
   if (differ(d => d.devices.map(x => x.id).sort())) return Math.abs(n) === 1 ? (n > 0 ? 'device back' : 'device taken out') : 'rack';
-  if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.target])])) return 'cable';
+  if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.target, x.opts.also])])) return 'cable';
   if (differ(d => d.devices.map(x => [x.id, x.x, x.y]))) return 'move';
   return 'knobs';
 }

@@ -12,6 +12,12 @@ export function pick(el, inst, id) {
   const all = [...el.querySelectorAll(`.option[data-of="${id}"]`)], show = () => all.forEach((o, i) => o.classList.toggle('picked', i === inst.p[id].base));
   inst.unsubs.push(inst.p[id].on(show)); show();
 }
+// on a module that plays others: which ones. say: the words before it, none: what it says without a cable
+export function plays(el, host, id, none, say = 'plays') {
+  const all = host.seqTargets(id).map(t => host.nameOf(t));
+  el.textContent = !all.length ? none : all.length === 1 ? `${say} ${all[0]}` : `${say} ${all.length} instruments`;
+  el.title = all.length > 1 ? all.join('\n') : '';
+}
 // where something from the layout goes; inset: smaller all round, so text stays clear of round corners
 export const place = (q, inset = 0) => `left:${q.x + inset}px;top:${q.y + inset}px;width:${q.w - inset * 2}px;height:${q.h - inset * 2}px`;
 // how far a thing this high above the front has moved in the picture: for what HTML prints on keys and buttons

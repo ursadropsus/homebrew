@@ -1,6 +1,6 @@
 // ARPEGGIATOR by Pokko: the running notes on one wide screen.
 import { makeBody } from './body.js';
-import { around, number, pick, place } from './names.js';
+import { around, number, pick, place, plays as tell } from './names.js';
 import { arpPainter } from '../painters.js';
 
 // up, down, up + down, as played, random
@@ -11,7 +11,7 @@ export default await makeBody('arp', [20, 10], {
   mount(el, inst, host) {
     const plays = el.querySelector('.plays'), follow = () => {
       const to = host.seqTarget(inst.id);
-      plays.textContent = to ? `plays ${host.nameOf(to)}` : 'plug it into a LEAD';
+      tell(plays, host, inst.id, 'plug it into a LEAD');
       plays.classList.toggle('lost', !to);
     };
     host.addEventListener('change', follow);

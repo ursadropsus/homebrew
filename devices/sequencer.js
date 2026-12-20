@@ -40,13 +40,16 @@ export function partFor(fit, div, length, at) {
   return part;
 }
 
-// a device that plays another one (host.seqTarget(id)): exact notes, just-in-time timers
+// a device that plays others: exact notes, just-in-time timers. host.seqTargets(id) are the ones it's plugged into. The first (host.seqTarget)
+// decides the scale; all play the same notes, each in its own octave.
 export class Player extends Device {
   static family = 'player';
   constructor(host, p, opts) {
     super(host, p, opts);
     this.timers = new Set();
-    this.count = 0;                // numbers the notes
+    this.count = this.rung = 0;    // numbers the notes
+    this.playing = new Set();      // who sounds our note now
+    this.live = new Map();         // notes of their own (ring): note id → the device it sounds on
     this.unsubs.push(p.on.on(v => { if (!v) this.silence(); }));
   }
   // run just before audio time t; the note itself is scheduled exactly at t
@@ -56,19 +59,47 @@ export class Player extends Device {
   }
   // call just before t. end: when to let go, unless a newer note has taken over (null = tied). loud: 0..1, left out = as ever
   play(hz, t, end, loud) {
-    const target = this.host.seqTarget(this.id), note = ++this.count;
-    if (!target?.dev) return;
-    if (this.playing && this.playing !== target) this.playing.dev?.noteOff(this.id);
-    this.playing = target;
-    target.dev.noteOn(this.id, hz, t, loud);
-    if (end != null) this.later(end, () => { if (this.count === note) target.dev?.noteOff(this.id, end); });
+    this.start(this.everyone(hz), t, end, loud);
+  }
+  // who plays a note, and how high: [{ to, hz }]. hz is the first one's; the others are whole octaves from it
+  everyone(hz) {
+    const { host } = this, all = host.seqTargets(this.id), oct = to => host.tuning(to).oct.value;
+    return all.filter(to => to.dev).map(to => ({ to, hz: hz * 2 ** (oct(to) - oct(all[0])) }));
+  }
+  start(list, t, end, loud) {
+    const note = ++this.count, now = new Set(list.map(x => x.to));
+    for (const to of this.playing) if (!now.has(to)) to.dev?.noteOff(this.id);
+    this.playing = now;
+    for (const { to, hz } of list) to.dev.noteOn(this.id, hz, t, loud);
+    if (end != null && list.length) this.later(end, () => { if (this.count === note) this.rest(end); });
+  }
+  rest(t) { for (const to of this.playing) to.dev?.noteOff(this.id, t); }
+  // hits that may overlap: an instrument with many voices gets each as a note of its own; a LEAD goes from one to the next
+  ring(hz, t, end, loud) {
+    if (!hz) return;
+    const list = this.everyone(hz), one = list.filter(x => !x.to.dev.many);
+    if (one.length) this.start(one, t, end, loud);
+    for (const x of list) {
+      if (!x.to.dev.many) continue;
+      const id = `${this.id}:${(this.rung = (this.rung + 1) % 10000)}`;
+      if (x.to.dev.noteOn(id, x.hz, t, loud) === false) continue;
+      this.live.set(id, x.to);
+      this.later(end, () => { this.live.delete(id); x.to.dev?.noteOff(id, end); });
+    }
+  }
+  // unplugged from this one
+  leave(to) {
+    if (this.playing.delete(to)) to.dev?.noteOff(this.id);
+    for (const [id, x] of this.live) if (x === to) { x.dev?.noteOff(id); this.live.delete(id); }
   }
   // let go of the current note and forget the ones lined up
   drop() {
     this.timers.forEach(clearTimeout);
     this.timers.clear();
-    this.playing?.dev?.noteOff(this.id);
-    this.playing = null;
+    for (const to of this.playing) to.dev?.noteOff(this.id);
+    this.playing.clear();
+    for (const [id, to] of this.live) to.dev?.noteOff(id);
+    this.live.clear();
   }
   silence() { this.drop(); }
   allNotesOff() { this.silence(); }
@@ -150,7 +181,7 @@ export class Sequencer extends Player {
     const plays = out != null && target?.dev && Math.random() <= p.chance.value, end = p.gate.value > 0.98 ? null : t + dur * long * p.gate.value;
     this.later(t, () => {
       this.now = i; this.heard = { hz: plays ? hz(out) : null, chord };
-      if (!plays) target?.dev?.noteOff(this.id, t); else if (p.on.value) this.play(hz(out), t, end);
+      if (!plays) this.rest(t); else if (p.on.value) this.play(hz(out), t, end);
     });
   }
   position(k, n) {                 // k: how many steps have passed since the start
@@ -170,7 +201,7 @@ export class Sequencer extends Player {
     const { i, luck } = this.turn(s / div), d = p[`s${i + 1}`].value;
     this.later(t, () => { this.now = i; this.heard = null; });
     const target = this.host.seqTarget(this.id);
-    if (d < 0 || !target?.dev || luck > p.chance.value) { this.later(t, () => target?.dev?.noteOff(this.id, t)); return; }
+    if (d < 0 || !target?.dev || luck > p.chance.value) { this.later(t, () => this.rest(t)); return; }
     const end = p.gate.value > 0.98 ? null : t + dur * div * p.gate.value, hz = keyOf(this.host.home(), this.host.tuning(target)).degreeHz(d);
     this.later(t, () => { if (p.on.value) this.play(hz, t, end); });
   }

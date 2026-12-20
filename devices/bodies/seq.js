@@ -1,6 +1,6 @@
 // SEQUENCER: a board of rubber keys by Depot 44. Columns are steps, rows the notes of the scale, highest at the top.
 import { makeBody } from './body.js';
-import { around, number, pick, place, raised } from './names.js';
+import { around, number, pick, place, raised, plays as who } from './names.js';
 import { fmt } from '../../kit/params.js';
 import { keyOf } from '../melody.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, FITS, randomTune, partFor } from '../sequencer.js';
@@ -22,8 +22,8 @@ export default await makeBody('seq', [20, 13], {
     const steps = Array.from({ length: SEQ_STEPS }, (_, i) => p[`s${i + 1}`]), rowOf = d => SEQ_ROWS - 1 - d;
     pick(el, inst, 'order');
     const SECOND = FITS.indexOf('second voice'), chordName = c => fmt.note(host.home() * 2 ** (c.root / 12)).split(' ')[0].replace(/-?\d+$/, '') + c.kind;
-    let chord = '', playsWho = '';
-    const tell = () => { plays.textContent = playsWho; el.querySelector('.chord').textContent = chord; };
+    let chord = '';
+    const tell = () => { el.querySelector('.chord').textContent = chord; };
     const names = () => {
       const lead = host.seqTarget(inst.id);
       return Array.from({ length: SEQ_ROWS }, (_, r) => (lead ? fmt.note(keyOf(host.home(), host.tuning(lead)).degreeHz(rowOf(r))).split(' ')[0] : '·'));
@@ -45,7 +45,7 @@ export default await makeBody('seq', [20, 13], {
     const relabel = () => grid.label(names());
     const follow = () => {
       const lead = host.seqTarget(inst.id);
-      playsWho = lead ? `plays ${host.nameOf(lead)}` : 'plug it into a LEAD'; if (!inst.on() || !p.fit.value) chord = ''; tell();
+      who(plays, host, inst.id, 'plug it into a LEAD'); if (!inst.on() || !p.fit.value) chord = ''; tell();
       plays.classList.toggle('lost', !lead);
       if (lead !== following) {
         offs.forEach(f => f());

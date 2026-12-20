@@ -61,6 +61,7 @@ const OPTS = {
   sample: v => typeof v === 'string' && /^[\w]{1,40}$/.test(v),
   wants: v => typeof v === 'string' && v.length <= 120,
   target: v => v === 'none' || PART.test(v),
+  also: v => Array.isArray(v) && v.length <= 60 && v.every(x => typeof x === 'string' && PART.test(x)),
   links: v => Array.isArray(v) && v.length <= 8 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),
   hears: v => v === null || (Array.isArray(v) && v.length === 2 && PART.test(v[0]) && num(v[1])),
   cues: v => Array.isArray(v) && v.length <= 8 && v.every(x => x === null || (num(x) && x >= 0)),

@@ -65,7 +65,6 @@ export class Pinball extends Hits(Player) {
     this.hits = [];                        // what sounded, for the picture: [{ t, n, loud }]
     this.hands = { left: false, right: false };
     this.mine = -1;                        // until when the player has the flippers
-    this.live = new Map();                 // note id → the device it sounds on
     this.beatAt = null;
     this.score = 0; this.best = 0; this.lost = null;
     this.read();
@@ -249,6 +248,8 @@ export class Pinball extends Hits(Player) {
 
   // ---------- sound ----------
   degree(x) { const n = this.p.range.value; return Math.max(0, Math.min(n - 1, Math.floor(x / LANE * n))); }
+  // the ids of what a hit sounds on
+  heardOn(kind) { const to = kind === BELL ? this.host.seqTargets(this.id) : []; return to.length ? to.map(x => x.id) : [this.id]; }
   target() { return this.host.seqTarget(this.id); }
   hzOf(x) { const to = this.target(); return this.host.noteOf(to ?? this, this.degree(x)) * (to ? 1 : 2); }
   sound(node) {
@@ -260,8 +261,7 @@ export class Pinball extends Hits(Player) {
       this.hits.push({ t: at, n: q.n, loud });
       if (this.hits.length > 60) this.hits.shift();
       this.score++;
-      const to = q.kind === BELL ? this.target() : null;
-      this.host.landed?.(to ? to.id : this.id, q.x / LANE, q.y / H, at);
+      this.host.landed?.(this.heardOn(q.kind), q.x / LANE, q.y / H, at);
       this.hit(q.kind, q.x, at, loud);
     });
   }
@@ -275,19 +275,10 @@ export class Pinball extends Hits(Player) {
   bell(hz, t, loud) { const len = this.p.length.value; this.made = []; for (const [r, v, l] of [[1, 0.34, 1.6], [2.76, 0.14, 0.8], [5.4, 0.07, 0.4], [0.5, 0.06, 1.8]]) if (hz * r < 15000) this.tone(t, hz * r, hz * r, 0.01, v * loud, len * l * 2); this.host.noted?.(this.id, true, t); this.later(t + len, () => this.host.noted?.(this.id, false, t + len)); }
   // the machine itself: coils and wood
   clack(t, v, f) { const k = v * this.p.noise.value; if (k < 0.01) return; this.made = []; this.tone(t, f * 1.7, f, 0.008, 0.5 * k, 0.05, { type: 'triangle' }); this.burst(t, 'bandpass', f * 5, 1, 0.45 * k, 0.018); }
-  ring(hz, t, end, loud) {
-    const to = this.target();
-    if (!to?.dev) return;
-    if (!to.dev.many) { this.play(hz, t, end, loud); return; }
-    const id = `${this.id}:${(this.count = (this.count + 1) % 1000)}`;
-    if (to.dev.noteOn(id, hz, t, loud) === false) return;
-    this.live.set(id, to);
-    this.later(end, () => { this.live.delete(id); to.dev?.noteOff(id, end); });
-  }
-  hear(n) { const q = this.pieces.find(q => q.n === n), t = this.ac.currentTime + 0.01; if (!q) return; this.hits.push({ t, n, loud: 0.8 }); this.host.landed?.((q.kind === BELL && this.target()?.id) || this.id, q.x / LANE, q.y / H, t); this.hit(q.kind, q.x, t); }
+  hear(n) { const q = this.pieces.find(q => q.n === n), t = this.ac.currentTime + 0.01; if (!q) return; this.hits.push({ t, n, loud: 0.8 }); this.host.landed?.(this.heardOn(q.kind), q.x / LANE, q.y / H, t); this.hit(q.kind, q.x, t); }
   // switched off it stops playing itself; the ball stays in play
   silence() {}
-  allNotesOff() { this.balls = []; this.hits = []; this.hands = { left: false, right: false }; this.mine = -1; this.drop(); for (const [id, to] of this.live) to.dev?.noteOff(id); this.live.clear(); }
+  allNotesOff() { this.balls = []; this.hits = []; this.hands = { left: false, right: false }; this.mine = -1; this.drop(); }
   dispose() { this.allNotesOff(); super.dispose(); }
 }
 

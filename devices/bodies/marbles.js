@@ -2,7 +2,7 @@
 // away, take new ones from the tray. Click where there's nothing and a marble falls from there.
 // The pieces and marbles are cut from one picture (pieces.webp, "sheet" in the layout says where each one is).
 import { makeBody } from './body.js';
-import { number, place } from './names.js';
+import { number, place, plays as tell } from './names.js';
 import { frames } from './grundwerk.js';
 import { clamp, cutout, fromTray, pieces } from './board.js';
 import { fmt } from '../../kit/params.js';
@@ -36,7 +36,7 @@ export default await makeBody('marbles', [20, 20], {
     };
     const follow = () => {
       const to = host.seqTarget(inst.id);
-      plays.textContent = to ? `plays ${host.nameOf(to)}` : 'plug it into a STRIKE or a synth';
+      tell(plays, host, inst.id, 'plug it into a STRIKE or a synth');
       plays.classList.toggle('lost', !to);
       if (to !== following) { offs.forEach(f => f()); offs = to ? ['scale', 'oct'].map(k => host.tuning(to)[k].on?.(relabel)).filter(Boolean) : []; following = to; }
       relabel();

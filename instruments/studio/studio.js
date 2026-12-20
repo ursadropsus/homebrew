@@ -163,25 +163,29 @@ export class Studio extends EventTarget {
     const t = this.ac.currentTime;
     return this.beat.heard.findLast(x => x.t <= t)?.s ?? -1;
   }
-  // which device a sequencer plays: the one it was added to, else the first that takes notes
-  seqTarget(id) {
-    if (this.inst.get(id)?.opts.target === 'none') return null;      // unplugged by hand
-    const want = this.inst.get(this.inst.get(id)?.opts.target);
-    return want && isPlayable(want.type) ? want : (this.inst.get(id)?.type === 'pinball' ? null : [...this.inst.values()].find(i => isSynth(i.type)) ?? null);
+  // the devices a sequencer plays: `opts.target` and, with more cables, `opts.also`. Plugged into nothing yet: the first that takes notes
+  seqTargets(id) {
+    const i = this.inst.get(id);
+    if (!i || i.opts.target === 'none') return [];      // unplugged by hand
+    const list = [...new Set([i.opts.target, ...(i.opts.also ?? [])])].map(t => this.inst.get(t)).filter(x => x && isPlayable(x.type));
+    const any = !list.length && i.type !== 'pinball' && [...this.inst.values()].find(x => isSynth(x.type));
+    return any ? [any] : list;
   }
+  // the first of them: its scale is the one the notes are from
+  seqTarget(id) { return this.seqTargets(id)[0] ?? null; }
   // the SEQUENCER that others follow (their FIT): the first one that is `alone`, rather one that's on
   hookFor(id) { const all = [...this.inst.values()].filter(i => i.type === 'seq' && i.id !== id && !i.p.fit.value); return all.find(i => i.p.on.value) ?? all[0] ?? null; }
   // does a SEQUENCER or ARPEGGIATOR play this one?
-  played(id) { return [...this.inst.values()].some(i => isPlayer(i.type) && i.p.on.value && this.seqTarget(i.id)?.id === id); }
+  played(id) { return [...this.inst.values()].some(i => isPlayer(i.type) && i.p.on.value && this.seqTargets(i.id).some(t => t.id === id)); }
   // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale
   // the pitch of step d of the scale an instrument plays in
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
   tuning(inst) { return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
   // the scale that is heard: the one a SEQUENCER or the like plays in right now, else the module's own. For notes that should fit in (an ORCHESTRA's stage)
   harmony(id) {
-    const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTarget(i.id)).filter(Boolean), own = t => splitId(t.id)[0] === id;
-    const t = all.some(own) ? null : all.find(t => t.p.scale);
-    return (t ?? this.inst.get(id)).p.scale;
+    const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTargets(i.id)).filter(l => l.length), own = t => splitId(t.id)[0] === id;
+    const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].p.scale) ?? all.find(l => l[0].p.scale);
+    return (l && !own(l[0]) ? l[0] : this.inst.get(id)).p.scale;
   }
   // a TEXTURE that gets a cable (or loses it) starts to play with it
   suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
@@ -189,10 +193,11 @@ export class Studio extends EventTarget {
   position(now) { const b = this.beat; return b.next == null ? 0 : b.step - (b.next - now) * this.tempo.value / 15; }
 
   // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
-  arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTarget(i.id) === inst)?.dev; }
+  arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).includes(inst))?.dev; }
   press(inst, id, hz) {
     this.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
-    const arp = this.arpFor(inst); if (arp) arp.press(id, hz); else inst.dev?.noteOn(id, hz);
+    // an ARPEGGIATOR counts from the octave of the first one it plays
+    const arp = this.arpFor(inst); if (arp) arp.press(id, hz * 2 ** (this.tuning(this.seqTarget(arp.id)).oct.value - this.tuning(inst).oct.value)); else inst.dev?.noteOn(id, hz);
   }
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen
@@ -200,7 +205,7 @@ export class Studio extends EventTarget {
   // is this sound heard through that effect?
   through(id, fx) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !row?.p.mute.value && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
   // a MARBLES or PINBALL hit something at x, y (0..1) at time t, and this device sounds: RIPPLES start their ring there
-  landed(id, x, y, t) { if (id) for (const i of this.inst.values()) if (i.type === 'ripples' && i.dev && this.through(id, i.id)) i.dev.landed(x, y, t); }
+  landed(ids, x, y, t) { for (const i of this.inst.values()) if (i.type === 'ripples' && i.dev && ids.some(id => this.through(id, i.id))) i.dev.landed(x, y, t); }
   // a BEAT REPEAT plays its slice again (or stops): for the light. Only what can be heard counts
   repeated(dev, m) {
     const inst = [...this.inst.values()].find(i => i.dev === dev);
@@ -238,15 +243,21 @@ export class Studio extends EventTarget {
     inst.opts.links = Object.assign([null, null, null, null], inst.opts.links, { [slot]: param });
     this.dispatchEvent(new Event('links'));
   }
-  // a SEQUENCER's or ARPEGGIATOR's notes: which device they play (null = none)
-  aim(id, target) {
-    const inst = this.inst.get(id), was = this.seqTarget(id);
-    inst.dev?.drop();
-    inst.opts.target = target ?? 'none';
-    if (was && was.id !== target && was.p.plays?.base === NOTES && !this.played(was.id)) this.suits(was.id, ALWAYS);
-    if (target) this.suits(target, NOTES);
+  // a SEQUENCER's or ARPEGGIATOR's notes: which devices they play (their ids, the first one decides the scale)
+  aim(id, ids) {
+    const { opts, dev } = this.inst.get(id), was = this.seqTargets(id);
+    const [first, ...also] = new Set(ids);
+    opts.target = first ?? 'none';
+    if (also.length) opts.also = also; else delete opts.also;
+    const now = this.seqTargets(id);
+    for (const t of was) if (!now.includes(t)) { dev?.leave(t); if (t.p.plays?.base === NOTES && !this.played(t.id)) this.suits(t.id, ALWAYS); }
+    for (const t of now) if (!was.includes(t)) this.suits(t.id, NOTES);
     this.changed();
   }
+  // one more cable / one less / a cable moved from one instrument to another
+  aimAlso(id, t) { this.aim(id, [...this.seqTargets(id).map(x => x.id), t]); }
+  aimNot(id, t) { this.aim(id, this.seqTargets(id).map(x => x.id).filter(x => x !== t)); }
+  aimInstead(id, old, t) { this.aim(id, this.seqTargets(id).map(x => (x.id === old ? t : x.id))); }
   // the mixer row a sound ends up on, as a VOLUME FOLLOWER counts them (0 = none)
   rowNumber(id) { const n = +(this.channelOf(id)?.id.slice(2) ?? 0); return n <= 24 ? n : 0; }
   // a VOLUME FOLLOWER's IN: follow this sound wherever it's plugged in, or (no sound) just this row
@@ -368,9 +379,17 @@ export class Studio extends EventTarget {
     const inst = this.inst.get(id);
     if (!inst) return;
     this.detach(id);
-    const plays = isPlayer(inst.type) ? this.seqTarget(id) : null;
+    const plays = isPlayer(inst.type) ? this.seqTargets(id) : [];
     this.inst.delete(id);
-    if (plays?.p.plays?.base === NOTES && !this.played(plays.id)) this.suits(plays.id, ALWAYS);      // a TEXTURE goes on by itself
+    for (const t of plays) if (t.p.plays?.base === NOTES && !this.played(t.id)) this.suits(t.id, ALWAYS);      // a TEXTURE goes on by itself
+    // what played it and others too goes on with the others
+    for (const i of this.inst.values()) {
+      if (!i.opts.also) continue;
+      const left = [i.opts.target, ...i.opts.also].filter(t => splitId(t)[0] !== id);
+      if (left.length > i.opts.also.length) continue;
+      i.opts.target = left[0] ?? i.opts.target;
+      if (left.length > 1) i.opts.also = left.slice(1); else delete i.opts.also;
+    }
     this.retire(inst);
     this.changed();
   }

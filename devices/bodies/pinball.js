@@ -1,7 +1,7 @@
 // PINBALL: a tin table by Rattle & Son. The left half of the table is the left flipper, the right half the right one; pull the plunger down
 // and let go to shoot. Bumpers are bottle caps: drag them about, take new ones from the tray, throw one off the table to lose it.
 import { makeBody } from './body.js';
-import { number, place } from './names.js';
+import { number, place, plays as tell } from './names.js';
 import { frames } from './grundwerk.js';
 import { cutout, fromTray, pieces } from './board.js';
 import { fmt } from '../../kit/params.js';
@@ -32,7 +32,7 @@ export default await makeBody('pinball', [20, 24], {
     const plays = el.querySelector('.plays'); let offs = [], following;
     const follow = () => {
       const to = host.seqTarget(inst.id);
-      plays.textContent = to ? `bells play ${host.nameOf(to)}` : '';
+      tell(plays, host, inst.id, '', 'bells play');
       if (to !== following) { offs.forEach(f => f()); offs = to ? ['scale', 'oct'].map(k => host.tuning(to)[k].on?.(look)).filter(Boolean) : []; following = to; }
       look();
     };

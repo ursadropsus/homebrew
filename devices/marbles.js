@@ -73,7 +73,6 @@ export class Marbles extends Player {
     super(host, p, opts);
     this.marbles = [];
     this.hits = [];                // what sounded, for the picture: [{ t, piece, loud }]
-    this.live = new Map();         // note id → the device it sounds on
     this.beatAt = null;            // a step of the rack's clock: { s, t (without swing), dur }
     this.read();
     const moved = () => { if (!this.due) { this.due = true; queueMicrotask(() => { this.due = false; this.read(); this.again(); }); } };
@@ -183,24 +182,14 @@ export class Marbles extends Player {
     const { p } = this, loud = 1 - p.touch.value * (1 - Math.max(0.12, Math.min(1, q.speed / 480) ** 0.8));
     this.hits.push({ t: q.at, n: q.n, loud, x: q.x });
     if (this.hits.length > 60) this.hits.shift();
-    this.later(q.at, () => this.host.landed?.(this.host.seqTarget(this.id)?.id, q.x / BOARD.w, q.y / BOARD.h, q.at));
+    this.later(q.at, () => this.host.landed?.(this.host.seqTargets(this.id).map(to => to.id), q.x / BOARD.w, q.y / BOARD.h, q.at));
     this.later(q.at, () => this.ring(this.hzOf(q.x), q.at, q.at + p.length.value, loud));
-  }
-  // an instrument with many voices gets every hit as a note of its own; a LEAD goes from one to the next
-  ring(hz, t, end, loud) {
-    const target = this.host.seqTarget(this.id);
-    if (!target?.dev || !hz) return;
-    if (!target.dev.many) { this.play(hz, t, end, loud); return; }
-    const id = `${this.id}:${(this.count = (this.count + 1) % 1000)}`;
-    if (target.dev.noteOn(id, hz, t, loud) === false) return;
-    this.live.set(id, target);
-    this.later(end, () => { this.live.delete(id); target.dev?.noteOff(id, end); });
   }
   // a piece touched by hand: hear its note
   hear(x, n) { const t = this.ac.currentTime + 0.01; this.hits.push({ t, n, loud: 0.8, x }); this.ring(this.hzOf(x), t, t + this.p.length.value, 0.8); }
   // switched off, no more marbles come by themselves; those in the air fall on
   silence() {}
-  stop() { this.marbles = []; this.hits = []; super.drop(); for (const [id, target] of this.live) target.dev?.noteOff(id); this.live.clear(); }
+  stop() { this.marbles = []; this.hits = []; super.drop(); }
   allNotesOff() { this.stop(); }
   dispose() { this.stop(); super.dispose(); }
 }
