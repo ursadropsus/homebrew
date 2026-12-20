@@ -3,7 +3,8 @@
 //   lines    words on the film's clock (s), so they come again when the film jumps back, and stop when it stops:
 //            { from, to, at: [when each word starts], say: [words], script: [the same words in Urdu], means } or with `big: [numbers of the words thrown large]`
 //   titles   words on the demo's clock: { bar, to, big | script + say + means + at }
-//   fx       how strong an effect is, by bar: { film | red | dust | bolt | strings | snake | fire | embers: [[bar, 0..1], …] }, straight lines in between
+//   fx       how strong an effect is, by bar: { film | red | dust | bolt | strings | snake | fire | embers | stars | rings | thread: [[bar, 0..1], …] }, straight lines in between
+//   whale    [{ from, to }]: the bars in which it swims across
 //   cut      { bar, at: [when each string snaps, on the film's clock] }
 // Drawn in dots of about 3 px, like the LED screens. Nothing here flashes: one bolt a bar at most, and the film comes through makePicture, which limits it.
 import { pixelText, textWidth } from '../../kit/pixel.js';
@@ -34,7 +35,7 @@ export function makeProjector(studio, beam, { film = 'video1', calm = false } = 
   const layer = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d')]; };
   const g = el.getContext('2d'), draw = makePicture(), [small, sg] = layer(), [fire, fg] = layer();
   let frame = 0, last = 0, W = 0, H = 0, dot = 3, heat = null, burnt = 0, shown = 0, was = 0, font = false, lastLine = null;
-  if ([...beam.lines, ...beam.titles ?? []].some(l => l.script)) {
+  if ([...beam.lines ?? [], ...beam.titles ?? []].some(l => l.script)) {
     const face = new FontFace('hb-nastaliq', `url(${new URL('demos/fonts/NotoNastaliqUrdu.ttf', import.meta.url)})`, { weight: '400 700' });
     face.load().then(f => { document.fonts.add(f); font = true; }).catch(() => {});                          // without it the words stand in our letters only
   }
@@ -159,6 +160,88 @@ export function makeProjector(studio, beam, { film = 'video1', calm = false } = 
     }
   }
 
+  // ---- space: stars, rings, a thread between the modules, a whale ----
+  // stars flying towards you out of the middle; the stronger, the faster
+  const far = Array.from({ length: 170 }, (_, i) => ({ a: dice(i) * 6.283, r: 0.06 + dice(i + 300), z: dice(i + 600) }));
+  function stars(k, room, dt) {
+    const cx = room.x + room.w / 2, cy = room.y + room.h * 0.45, big = Math.hypot(room.w, room.h) * 0.16;
+    far.forEach((s, i) => {
+      s.z -= dt * (0.05 + 0.5 * k * k);
+      if (s.z < 0.06) s.z += 0.94;
+      const at = z => [cx + Math.cos(s.a) * s.r * big / z, cy + Math.sin(s.a) * s.r * big / z], [x, y] = at(s.z), [x2, y2] = at(s.z + 0.012 + 0.07 * k * k);
+      if (x < room.x || x > room.x + room.w || y < room.y || y > room.y + room.h) return;
+      g.strokeStyle = `rgba(${i % 5 ? '255,236,214' : '120,226,255'},${clamp((1 - s.z) * 1.3) * Math.min(1, k * 1.6)})`; g.lineWidth = s.z < 0.3 ? 2 : 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(Math.max(room.x, Math.min(room.x + room.w, x2)), y2); g.stroke();
+    });
+  }
+  const glow = (colour, size) => { const [c, q] = layer(); c.width = c.height = size; const r = q.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); colour.forEach(([s, v]) => r.addColorStop(s, v)); q.fillStyle = r; q.fillRect(0, 0, size, size); return c; };
+  const bead = glow([[0, '#fff6c8'], [0.22, '#ffc93d'], [0.5, 'rgba(255,122,10,.55)'], [1, 'rgba(255,70,0,0)']], 32), knot = glow([[0, '#ffffff'], [0.25, '#8ff2ff'], [0.55, 'rgba(0,190,255,.5)'], [1, 'rgba(0,120,255,0)']], 32);
+  // three rings of glowing beads, tilted and turning. They swell on every beat
+  function rings(k, room, t, kick) {
+    const cx = room.x + room.w / 2, cy = room.y + room.h * 0.46;
+    g.save(); g.beginPath(); g.rect(room.x, room.y, room.w, room.h); g.clip(); g.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < 3; j++) {
+      const r = room.w * (0.2 + 0.15 * j) * (1 + 0.035 * kick), flat = 0.3 + 0.16 * Math.sin(t * 0.23 + j * 0.9), lean = 0.28 * Math.sin(t * 0.17 + j * 2), n = 44 + j * 26, c = Math.cos(lean), s = Math.sin(lean);
+      for (let i = 0; i < n; i++) {
+        const a = i / n * 6.283 + t * (j % 2 ? -0.16 : 0.12), x = Math.cos(a) * r, y = Math.sin(a) * r * flat, near = 0.5 + 0.5 * Math.sin(a), size = (7 + 9 * dice(i + j * 100)) * (0.55 + 0.6 * near) * (1 + 0.55 * kick);
+        g.globalAlpha = k * (0.22 + 0.5 * near); g.drawImage(bead, cx + x * c - y * s - size / 2, cy + x * s + y * c - size / 2, size, size);
+      }
+    }
+    g.restore();
+  }
+  // a thread from module to module, a new one on every beat, and it weaves on as long as it is there
+  function thread(k, room, bar, kick) {
+    const spots = [...document.querySelectorAll('.case .dev')].map(d => { const r = d.getBoundingClientRect(); return [(r.left + r.width / 2) / dot, (r.top + r.height / 2) / dot]; }).filter(([, y]) => y > room.y - 60 && y < room.y + room.h + 60);
+    if (spots.length < 2) return;
+    const beat = bar * 4, n = Math.floor(beat), step = Math.min(1, (beat - n) * 1.7) ** 0.7, at = i => spots[((i * (spots.length > 4 && spots.length % 3 ? 3 : 1)) % spots.length + spots.length) % spots.length];
+    g.save(); g.beginPath(); g.rect(room.x, room.y, room.w, room.h); g.clip(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (let i = n - 9; i <= n; i++) {
+      const [x0, y0] = at(i - 1), [x1, y1] = at(i), mx = (x0 + x1) / 2 + (y1 - y0) * 0.22 * (i % 2 ? 1 : -1), my = (y0 + y1) / 2 - (x1 - x0) * 0.22 * (i % 2 ? 1 : -1), end = i === n ? step : 1, old = k * (1 - (beat - i) / 10);
+      for (const [w, c] of [[6, `rgba(0,150,255,${0.16 * old})`], [2.6, `rgba(40,215,255,${0.5 * old})`], [1, `rgba(225,252,255,${0.9 * old})`]]) {
+        g.strokeStyle = c; g.lineWidth = w; g.beginPath();
+        for (let q = 0; q <= 22; q++) { const u = q / 22 * end, v = 1 - u, x = v * v * x0 + 2 * v * u * mx + u * u * x1, y = v * v * y0 + 2 * v * u * my + u * u * y1; q ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+      const s = (i === n - 1 ? 30 + 26 * kick : 16) * (0.4 + 0.6 * old); g.globalAlpha = clamp(old * 1.2); g.drawImage(knot, x0 - s / 2, y0 - s / 2, s, s); g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+  // the whale, drawn once in dots: facing left, with a city on its back whose windows are lit anew on every beat
+  const WHALE = [236, 112];
+  let body = null, windows = [];
+  function build() {
+    const [c, q] = layer(); [c.width, c.height] = WHALE;
+    const fill = (colour, d) => { q.fillStyle = colour; q.fill(new Path2D(d)); };
+    const back = x => 60 - 25 * Math.sin(clamp((x - 8) / 176) * Math.PI) ** 0.62;
+    for (let x = 62, i = 0; x < 150; i++) {                 // the city
+      const w = 5 + Math.floor(dice(i + 5) * 5), tall = 8 + 34 * Math.exp(-(((x - 104) / 24) ** 2)) * (0.65 + 0.5 * dice(i + 20)), top = back(x) - tall;
+      q.fillStyle = i % 2 ? '#541018' : '#6d1720'; q.fillRect(x, top, w, tall + 8);
+      q.fillStyle = '#92242c'; q.fillRect(x, top, 1, tall + 4);
+      for (let y = Math.ceil(top) + 2; y < back(x) - 1; y += 3) for (let u = x + 2; u < x + w - 1; u += 2) windows.push([u, y]);
+      x += w + (dice(i + 60) > 0.7 ? 2 : 0);
+    }
+    q.fillStyle = '#92242c'; q.fillRect(105, 2, 1, 16);
+    fill('#7a161d', 'M6 63 Q22 40 62 35 Q118 29 156 47 Q176 57 194 57 Q206 50 226 33 Q226 50 206 61 Q220 70 230 88 Q208 80 190 67 Q168 76 128 86 Q70 98 30 84 Q10 76 6 63Z');
+    q.globalCompositeOperation = 'source-atop';
+    q.fillStyle = '#a8282e'; for (let i = 0; i < 9; i++) q.fillRect(20 + i * 6, 38 + i * 0.6, 150 - i * 12, 1);
+    q.strokeStyle = '#4b0c14'; q.lineWidth = 1.2;
+    for (let i = 0; i < 7; i++) { q.beginPath(); q.moveTo(9 + i * 1.5, 67 + i * 2.5); q.quadraticCurveTo(50, 76 + i * 3.1, 96 - i * 3, 78 + i * 2.6); q.stroke(); }
+    for (let y = 30; y < 100; y += 2) for (let x = y % 4 ? 0 : 1; x < 236; x += 2) if (dice(x * 3.1 + y * 7.7) > 0.78) { q.fillStyle = 'rgba(20,0,6,.35)'; q.fillRect(x, y, 1, 1); }      // rough, like stone
+    q.globalCompositeOperation = 'source-over';
+    fill('#5e1219', 'M74 80 Q66 96 48 109 Q80 106 100 82Z');
+    q.fillStyle = '#ffd98a'; q.fillRect(40, 60, 3, 2);
+    body = c;
+  }
+  function whale(k, room, bar, u) {
+    if (!body) build();
+    const [w, h] = WHALE, s = room.w * 0.72 / w, x0 = mix(room.x + room.w, room.x - w * s, u), y0 = room.y + room.h * 0.3 + Math.sin(bar * 1.57) * 8, n = Math.floor(bar * 4);
+    const bend = x => Math.sin(bar * 3.14 - x / w * 3.4) * (1 + 13 * (x / w) ** 2);               // the tail does the swimming
+    g.save(); g.beginPath(); g.rect(room.x, room.y, room.w, room.h); g.clip(); g.globalAlpha = k; g.imageSmoothingEnabled = false;
+    for (let x = 0; x < w; x += 2) g.drawImage(body, x, 0, 2, h, x0 + x * s, y0 + bend(x) * s, 2 * s + 0.6, h * s);
+    windows.forEach(([x, y], i) => { const lit = dice(i + n * 3.3); if (lit < 0.45) return; g.fillStyle = lit > 0.9 ? '#fff3c4' : '#ffbe4d'; g.fillRect(x0 + x * s, y0 + (y + bend(x)) * s, Math.max(1, s), Math.max(1, s)); });
+    g.restore();
+  }
+
   // ---- words ----
   // something dark behind them: the rack has white modules too
   const shade = (cx, cy, w, h, k) => {
@@ -231,18 +314,23 @@ export function makeProjector(studio, beam, { film = 'video1', calm = false } = 
     room.h = Math.min(room.h, H - room.y);
     const t = ac.currentTime - (ac.outputLatency || 0), bar = barNow(t), clock = now / 1000, inst = studio.inst.get(film), dev = inst?.dev, rolls = !!dev?.clip && !!inst.p.play.value, pos = rolls ? dev.heard() : -1;
     const fx = name => along(beam.fx[name], bar), on = (name, fn) => { const k = fx(name); if (k > 0.01) fn(k); };
+    const kick = Math.exp(-(bar * 4 % 1) * 5);               // 1 on the beat, then down
     if (rolls) on('film', k => picture(inst, pos, dt, k * (calm ? 0.5 : 1), room));
     on('red', k => red(k, room));
     if (!calm) {
+      on('stars', k => stars(k, room, dt));
+      on('rings', k => rings(k, room, clock, kick));
       on('dust', k => dust(k, room, clock));
       on('bolt', k => bolt(k, room, bar));
       if (fx('fire') > 0.01 || heat.some(v => v > 0.5)) flames(fx('fire'), room, dt);
       on('embers', k => embers(k, room, clock));
     }
     on('strings', k => strings(k, room, t, pos, beam.cut && bar >= beam.cut.bar ? beam.cut.at : null));
+    on('thread', k => thread(k, room, bar, calm ? 0 : kick));
+    for (const p of beam.whale ?? []) if (bar >= p.from && bar < p.to) whale(1, room, calm ? p.from : bar, calm ? 0.5 : (bar - p.from) / (p.to - p.from));
     on('snake', k => { const b = box(`.dev[data-id="${film}"]`); if (b) snake(k, b, calm ? 0 : clock); });
     // the words last, on top. When the film stops in the middle of a line, it fades
-    const line = rolls ? beam.lines.findLast(l => pos >= l.from - 0.06 && pos < l.to) : null;
+    const line = rolls ? beam.lines?.findLast(l => pos >= l.from - 0.06 && pos < l.to) : null;
     shown = clamp(shown + (line ? dt / 0.12 : -dt / 0.25));
     if (line) { lastLine = line; was = pos; }
     if (lastLine && shown > 0) speak(lastLine, was, room, shown * clamp((lastLine.to - was) / 0.2));
