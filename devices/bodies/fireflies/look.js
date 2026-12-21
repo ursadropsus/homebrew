@@ -17,7 +17,7 @@ void main() {
     float d = length(cross(q.xyz - ro, rd)), g = q.w;
     vec3 tint = mix(green, warm, .5 + .5 * sin(float(i) * 2.3 + seed));
     float r = 3.5 + 8. * g;
-    col += tint * (g * 2.2 + .12) * exp(-d * d / (2.5 + 6. * g));                 // the fly itself, faintly there even when dark
+    col += tint * (g * 2.6 + .1) * exp(-d * d / (3. + 6. * g));                 // the fly itself, faintly there even when dark
     col += tint * g * .45 * exp(-d * d / (2. * r * r));                           // its halo: it ends, or the whole box would glow
   }
   // the haze: where this ray is inside the glass, a few looks into drifting noise, lit by the flies near each

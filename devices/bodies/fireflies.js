@@ -33,7 +33,9 @@ export default await makeBody('fireflies', [13, 14], {
       if (r > lim) { q.x = X + ox / r * lim; q.z = Z + oz / r * lim; q.vx *= -0.3; q.vz *= -0.3; }
       q.y = Math.max(FLOOR + 8, Math.min(TOP - 6, q.y));
       // how bright: the device's flash, or a faint glow while it sleeps
-      const want = d && look.running ? d.flies[i].glow : 0.06 + 0.05 * Math.sin(now * 0.8 + i * 1.7);
+      // between flashes a fly still glows a little, each at its own slow pace, or the lantern looks empty
+      const ember = 0.16 + 0.06 * Math.sin(now * (0.7 + 0.13 * (i % 5)) + i * 1.7);
+      const want = d && look.running ? Math.max(ember, d.flies[i].glow) : ember * 0.55;
       q.g += (want - q.g) * Math.min(1, dt * (want > q.g ? 40 : 14));
       f.set([q.x, q.y, q.z, q.g], i * 4);
     }

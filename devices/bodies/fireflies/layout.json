@@ -12,29 +12,29 @@
   "lantern": {"x": 188, "z": -100, "r": 70, "h": 168, "glass": 2.4, "bars": 8},
   "creature": {"x": 188, "z": -100, "floor": 210, "top": 64, "r": 62, "rect": [100, -30, 336, 226]},
   "knobs": [
-    {"id": "from", "x": 84, "y": 250, "kind": "small", "color": "white"},
-    {"id": "pull", "x": 150, "y": 250, "kind": "small", "color": "amber"},
-    {"id": "every", "x": 216, "y": 250, "kind": "small", "color": "amber"},
-    {"id": "count", "x": 282, "y": 250, "kind": "small", "color": "amber"},
-    {"id": "amt1", "x": 70, "y": 312, "kind": "amount", "color": "dark"},
-    {"id": "amt2", "x": 164, "y": 312, "kind": "amount", "color": "dark"},
-    {"id": "amt3", "x": 258, "y": 312, "kind": "amount", "color": "dark"},
-    {"id": "amt4", "x": 352, "y": 312, "kind": "amount", "color": "dark"}
+    {"id": "from", "x": 84, "y": 244, "kind": "small", "color": "white"},
+    {"id": "pull", "x": 150, "y": 244, "kind": "small", "color": "amber"},
+    {"id": "every", "x": 216, "y": 244, "kind": "small", "color": "amber"},
+    {"id": "count", "x": 282, "y": 244, "kind": "small", "color": "amber"},
+    {"id": "amt1", "x": 70, "y": 298, "kind": "amount", "color": "dark"},
+    {"id": "amt2", "x": 164, "y": 298, "kind": "amount", "color": "dark"},
+    {"id": "amt3", "x": 258, "y": 298, "kind": "amount", "color": "dark"},
+    {"id": "amt4", "x": 352, "y": 298, "kind": "amount", "color": "dark"}
   ],
   "kinds": {"small": {"r": 15, "h": 14, "style": "dial"}, "amount": {"r": 12, "h": 12, "style": "dial"}},
-  "toggles": [{"id": "on", "label": "on", "x": 342, "y": 248, "tip": "switches the swarm on and off"}],
+  "toggles": [{"id": "on", "label": "on", "x": 342, "y": 242, "tip": "switches the swarm on and off"}],
   "jacks": [
-    {"id": "listen", "x": 28, "y": 250, "label": [28, 276]},
-    {"id": "out1", "slot": 0, "x": 28, "y": 312},
-    {"id": "out2", "slot": 1, "x": 122, "y": 312},
-    {"id": "out3", "slot": 2, "x": 216, "y": 312},
-    {"id": "out4", "slot": 3, "x": 310, "y": 312}
+    {"id": "listen", "x": 28, "y": 244, "label": [28, 270]},
+    {"id": "out1", "slot": 0, "x": 28, "y": 298},
+    {"id": "out2", "slot": 1, "x": 122, "y": 298},
+    {"id": "out3", "slot": 2, "x": 216, "y": 298},
+    {"id": "out4", "slot": 3, "x": 310, "y": 298}
   ],
   "out": 84,
   "extras": [{"file": "glass", "clear": true, "show": ["lantern"], "rect": [100, -30, 336, 226]}, {"file": "still", "show": ["flies"], "rect": [100, -30, 336, 226]}],
   "thumb": ["lantern", "flies"],
   "print": [],
-  "title": {"text": "FIREFLIES", "cap": 11, "at": [22, 385]},
+  "title": {"text": "FIREFLIES", "cap": 11, "at": [22, 376]},
   "colors": {"paint": "#1c2747", "metal": "#d8b36a", "white": "#efe4c8", "amber": "#f0b13c", "dark": "#2a1d14", "glass": "#5a2a12"},
   "finish": {"white": [0.3, 0, 0.5], "amber": [0.25, 0, 0.8], "dark": [0.3, 0, 0.8]}
 }
