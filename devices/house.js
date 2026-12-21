@@ -1,7 +1,7 @@
 // HOUSE DRUMS: a drum machine for house and dance music that you steer rather than program. Its sound is twelve drum circuits made
 // live in 'hb-house' (kit/worklets/house.js). What it plays is worked out step by step from rules, never from a stored pattern:
 //   STYLE    deep house, disco, tech house, garage, breakbeat: which drums go where, and how much they shuffle
-//   ENERGY   brings the layers in one after another (kick and hats first, percussion and ride last)
+//   ENERGY   brings the layers in one after another (kick and hats first, percussion and tambourine last)
 //   SECTION  INTRO, GROOVE or BREAK, from the next bar; BUILD (a key, not a setting) rolls up to the next four-bar line and drops there
 //   VARIETY  ghost notes, small fills at the end of a phrase, percussion that moves every eight bars
 //   FEEL     the drums apart in time (clap a little late, hats a little early, the off-beats shuffled) and never quite the same loudness
@@ -10,7 +10,7 @@ import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 
 // the drums, in the order the worklet knows them. New ones go at the END
-export const VOICES = ['kick', 'clap', 'snare', 'rim', 'closed hat', 'open hat', 'ride', 'crash', 'shaker', 'low conga', 'high conga', 'cowbell'];
+export const VOICES = ['kick', 'clap', 'snare', 'rim', 'closed hat', 'open hat', 'tambourine', 'crash', 'shaker', 'low tom', 'high tom', 'zap'];
 const V = Object.fromEntries(VOICES.map((n, i) => [n, i]));
 const LOUD = { X: 1.15, x: 0.85, g: 0.4 };
 // a lane: [drum, the ENERGY it comes in at, 16 steps (X accent, x hit, g ghost), { vary: moves every 8 bars, alt: another pattern for some phrases }]
@@ -20,32 +20,32 @@ export const STYLES = {
   'deep house': { swing: 0.25, fills: [0, 2, 3], lanes: [
     lane('kick', 0, 'X...X...X...X...'), lane('open hat', 0.12, '..x...x...x...x.'), lane('clap', 0.3, '....x.......x...'),
     lane('closed hat', 0.42, '.g.g.g.g.g.g.g.g'), lane('shaker', 0.55, 'ggxgggxgggxgggxg'), lane('rim', 0.68, '...x.....x....x.', { vary: true }),
-    lane('low conga', 0.78, '......x....x..x.', { vary: true }), lane('high conga', 0.86, '...x.x.....x....', { vary: true }), lane('ride', 0.93, 'x...x...x...x...')] },
+    lane('low tom', 0.78, '......x.......x.', { vary: true }), lane('high tom', 0.86, '...x.......x....', { vary: true }), lane('tambourine', 0.93, '....x.g.....x.g.')] },
   disco: { swing: 0.1, fills: [0, 1, 2], lanes: [
     lane('kick', 0, 'X...X...X...X...'), lane('open hat', 0.08, '..X...X...X...X.'), lane('snare', 0.22, '....x.......x...'),
-    lane('closed hat', 0.35, 'xg.gxg.gxg.gxg.g'), lane('clap', 0.45, '....x.......x...'), lane('high conga', 0.58, '..x..x....x..x..', { vary: true }),
-    lane('low conga', 0.66, 'x......x..x.....', { vary: true }), lane('shaker', 0.74, 'gggggggggggggggg'), lane('cowbell', 0.86, '.....x.x.....x..', { vary: true })] },
+    lane('closed hat', 0.35, 'xg.gxg.gxg.gxg.g'), lane('clap', 0.45, '....x.......x...'), lane('tambourine', 0.58, 'x.x.X.x.x.x.X.x.'),
+    lane('high tom', 0.66, '..........x.....', { vary: true }), lane('shaker', 0.74, 'gggggggggggggggg'), lane('zap', 0.86, '.............x..', { vary: true })] },
   'tech house': { swing: 0.15, fills: [2, 3, 1], lanes: [
     lane('kick', 0, 'X...X...X...X...'), lane('closed hat', 0.1, 'gg.ggg.ggg.ggg.g'), lane('clap', 0.2, '....x.......x...'),
     lane('open hat', 0.3, '..x...x...x...x.'), lane('rim', 0.45, '...x..x...x..x..', { vary: true }), lane('shaker', 0.58, '.g.x.g.x.g.x.g.x'),
-    lane('low conga', 0.7, '......x.......x.', { vary: true }), lane('high conga', 0.8, '...x.......x..x.', { vary: true }), lane('cowbell', 0.9, '..........x.....', { vary: true }),
-    lane('ride', 0.96, 'x...x...x...x...')] },
+    lane('low tom', 0.7, '......x.......x.', { vary: true }), lane('high tom', 0.8, '...x.......x....', { vary: true }), lane('zap', 0.9, '..........x.....', { vary: true }),
+    lane('tambourine', 0.96, '..g...g...g...g.')] },
   garage: { swing: 0.55, fills: [0, 2], lanes: [
     lane('kick', 0, 'X.........x.....', { alt: 'X......x..x.....' }), lane('snare', 0.08, '....x.......x...'), lane('closed hat', 0.15, 'x.xgx.x.x.xgx.x.'),
     lane('clap', 0.3, '....x.......x...'), lane('open hat', 0.45, '......x.......x.'), lane('rim', 0.55, '...x..x..x....x.', { vary: true }),
-    lane('shaker', 0.68, 'gggggggggggggggg'), lane('high conga', 0.8, '.......x.....x..', { vary: true }), lane('ride', 0.94, 'x...x...x...x...')] },
+    lane('shaker', 0.68, 'gggggggggggggggg'), lane('high tom', 0.8, '.......x........', { vary: true }), lane('tambourine', 0.94, '....x.......x..g')] },
   breakbeat: { swing: 0.2, fills: [0, 1], lanes: [
     lane('kick', 0, 'X.....x...x.....', { alt: 'X......x..x...x.' }), lane('snare', 0, '....X.......X...'), lane('closed hat', 0.12, 'x.x.x.x.x.x.x.x.'),
     lane('open hat', 0.35, '..............x.'), lane('snare', 0.4, '.......g.g....g.'), lane('clap', 0.62, '....x.......x...'),
-    lane('rim', 0.7, '..x.......x.....', { vary: true }), lane('low conga', 0.8, '...........x..x.', { vary: true }), lane('high conga', 0.86, '.......x.x......', { vary: true }),
-    lane('ride', 0.93, 'x.x.x.x.x.x.x.x.')] },
+    lane('rim', 0.7, '..x.......x.....', { vary: true }), lane('low tom', 0.8, '...........x..x.', { vary: true }), lane('high tom', 0.86, '.......x.x......', { vary: true }),
+    lane('tambourine', 0.93, 'g.x.g.x.g.x.g.x.')] },
 };
 export const SECTIONS = ['intro', 'groove', 'break'];
 // how many ms each drum sits behind (or, below 0, ahead of) the beat at full FEEL, and which of them shuffle
 const LATE = [0, 7, 5, 3, -3, -2, -2, 0, 2, 4, 2, 0];
-const SWINGS = new Set([V.rim, V['closed hat'], V['open hat'], V.ride, V.shaker, V['low conga'], V['high conga'], V.cowbell]);
-const INTRO = new Set([V.kick, V['closed hat'], V['open hat'], V.shaker, V.rim, V.ride]);
-const BUILDS = new Set([V['closed hat'], V['open hat'], V.shaker, V.ride]);
+const SWINGS = new Set([V.rim, V['closed hat'], V['open hat'], V.tambourine, V.shaker, V['low tom'], V['high tom']]);
+const INTRO = new Set([V.kick, V['closed hat'], V['open hat'], V.shaker, V.rim, V.tambourine]);
+const BUILDS = new Set([V['closed hat'], V['open hat'], V.shaker, V.tambourine]);
 const STRUCK = ['kick', 'snare', 'snare', 'snare', 'hat', 'hat', 'hat', 'hat', 'hat'];
 
 // chance that is the same every time for the same bar and step
@@ -83,12 +83,11 @@ export class House extends Device {
     this.unsubs.push(host.onKey(() => this.apply()));
     this.watch();
   }
-  // the kick in the key (on its fifth when the root is too low for a kick), the congas on the root and its fifth
+  // the kick in the key (on its fifth when the root is too low for a kick), the toms and the zap on the kick's note further up
   knobs() {
     const { p } = this, home = this.host.home(), r = 2 ** (p.tune.value / 12);
     let kick = home / 4; if (kick < 43) kick *= 1.5;
-    const conga = home < 160 ? home * 1.5 : home;
-    return { kick: kick * r, conga: conga * r, tone: p.tone.value, drive: p.drive.value, tail: p.tail.value };
+    return { kick: kick * r, tone: p.tone.value, drive: p.drive.value, tail: p.tail.value };
   }
   apply() {
     this.node.port.postMessage({ set: this.knobs() });
@@ -133,7 +132,7 @@ export class House extends Device {
       if (fill === 3 && L.v === V.kick && i === 12) return;                          // the kick drops out for a beat
       if (fill >= 0 && fill !== 3 && i >= 12 && (L.v === V.clap || L.v === V.snare)) return;
       if (c === '.') {                                                               // ghost notes between
-        if ([V['closed hat'], V.shaker, V.rim, V['high conga']].includes(L.v) && i % 2 && hash(bar, i, n, 3) < variety * 0.12 * here) add(L.v, 0.28);
+        if ([V['closed hat'], V.shaker, V.rim, V.tambourine].includes(L.v) && i % 2 && hash(bar, i, n, 3) < variety * 0.12 * here) add(L.v, 0.28);
         return;
       }
       if (here < 1 && hash(bar, i, n, 1) > here) return;
@@ -144,7 +143,7 @@ export class House extends Device {
       add(L.v, loud);
     });
     if (fill === 0 && i >= 12) add(V.snare, [0.5, 0.65, 0.8, 1][i - 12]);
-    if (fill === 1 && i >= 8) add(i % 2 ? V['low conga'] : V['high conga'], 0.55 + 0.05 * (i - 8));
+    if (fill === 1 && i >= 8) add(i < 12 ? V['high tom'] : V['low tom'], 0.6 + 0.05 * (i - 8));
     if (fill === 2 && [12, 14, 15].includes(i)) add(V.clap, i === 15 ? 1 : 0.75);
     if (fill === 3 && i === 14) add(V['open hat'], 1.15);
     if (sec === 'build') { const every = q < 0.34 ? 4 : q < 0.67 ? 2 : 1; if (i % every === 0) add(V.snare, 0.4 + 0.7 * q); }

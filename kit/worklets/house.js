@@ -1,10 +1,11 @@
 // HOUSE DRUMS' sound: twelve drum circuits made live, sample by sample, the way the old analog drum machines make them, never played back.
-// A kick is a sine whose pitch falls fast from a click, the way a struck resonant circuit behaves; hats, ride and crash are six square
+// A kick is a sine whose pitch falls fast from a click, the way a struck resonant circuit behaves; hats and crash are six square
 // oscillators at unrelated pitches through band and high filters (that metallic shimmer); a clap is a few quick bursts of filtered
-// noise and a tail; congas and rim are short resonances; the cowbell is two squares through a narrow band. Every hit drifts a little
-// in pitch, length and loudness, as parts do in a real circuit. A closed hat cuts an open one.
+// noise and a tail; the toms are big falling sines driven into a soft clip; the tambourine is noise ringing through narrow jingle bands,
+// shaken twice; the zap is a sine swept down fast, the disco syndrum. Every hit drifts a little in pitch, length and loudness, as parts
+// do in a real circuit. A closed hat cuts an open one.
 // Made with processorOptions { set, hits, sweeps } (hits and sweeps for measuring offline, where messages come too late).
-// Messages: { set: { kick (Hz), conga (Hz), tone 0..1, drive 0..1, tail 0..1 } } · { hit: { v (voice), at (context time, s), loud 0..1.3 } }
+// Messages: { set: { kick (Hz), tone 0..1, drive 0..1, tail 0..1 } } · { hit: { v (voice), at (context time, s), loud 0..1.3 } }
 //   · { sweep: { hp, lp (Hz), at, over (s) } } the whole kit through a high and a low filter, for builds and breaks · 'hush' · 'stop'
 const TAU = 2 * Math.PI;
 const knee = x => (x > 0.7 ? 0.7 + 0.3 * Math.tanh((x - 0.7) / 0.3) : x < -0.7 ? -0.7 - 0.3 * Math.tanh((-x - 0.7) / 0.3) : x);     // never past 1
@@ -26,13 +27,13 @@ class SVF {
 }
 
 // where each voice sits, left (-1) to right (1); the order of VOICES in devices/house.js
-const PAN = [0, 0.05, 0, -0.32, 0.28, 0.3, -0.36, 0.22, -0.44, 0.34, -0.2, 0.26];
+const PAN = [0, 0.05, 0, -0.32, 0.28, 0.3, -0.36, 0.22, -0.44, -0.28, 0.24, 0.3];
 const METAL = [205.3, 304.4, 369.6, 522.7, 540, 800];        // six squares with no common pitch
 
 class House extends AudioWorkletProcessor {
   constructor({ processorOptions = {} } = {}) {
     super();
-    this.k = { kick: 50, conga: 200, tone: 0.5, drive: 0.3, tail: 0.5 };
+    this.k = { kick: 50, tone: 0.5, drive: 0.3, tail: 0.5 };
     this.v = []; this.q = []; this.sweeps = []; this.at = 0; this.seed = 11;
     this.hp = 20; this.lp = 20000; this.ramp = null;
     this.f = [[new SVF(20), new SVF(20000)], [new SVF(20), new SVF(20000)]];
@@ -97,22 +98,20 @@ class House extends AudioWorkletProcessor {
         e *= a; c *= b; this.e = Math.max(e, c); return hp.hp * 0.9;
       } };
     }
-    if (n >= 4 && n <= 7) {                                    // the metal: closed, open, ride, crash
+    if (n === 4 || n === 5 || n === 7) {                       // the metal: closed, open, crash
       const [scale, f, q, hpf, long, grit, rise] = [
         [1, 7600, 1.3, 6800, 0.016 + 0.02 * loud, 0.15, 0],
         [1, 7400, 1.2, 6200, 0.1 + 0.32 * tail, 0.18, 0],
-        [1.51, 4300, 0.8, 2600, 0.45 + 0.9 * tail, 0.22, 0],
+        null,                                                   // (6 is the tambourine)
         [1.23, 5600, 0.55, 3000, 0.55 + 1.3 * tail, 0.6, 0.004],
       ][n - 4];
       const bright = 0.8 + 0.45 * tone, inc = METAL.map(x => x * scale * bright * this.drift(0.004) / sr), ph = inc.map(() => Math.random());
       const bp = new SVF(f * bright, q), hp = new SVF(hpf * bright), d = fade(long * this.drift(0.05)), up = rise ? 1 / (rise * sr) : 1;
-      const bell = n === 6 ? [TAU * 620 / sr, TAU * 935 / sr] : null;
-      let e = rise ? 0 : 1, peak = !rise, b1 = 0, b2 = 0, be = 0.35;
+      let e = rise ? 0 : 1, peak = !rise;
       const voice = { e: 1, choke: false, run() {
         let s = 0; for (let i = 0; i < 6; i++) { ph[i] += inc[i]; if (ph[i] >= 1) ph[i] -= 1; s += sq(ph[i]); }
         bp.tick(s / 6 + N() * grit); hp.tick(bp.bp);
-        let y = hp.hp;
-        if (bell) { b1 += bell[0]; b2 += bell[1]; y += (Math.sin(b1) + Math.sin(b2) * 0.6) * be * 0.25; be *= d; }
+        const y = hp.hp;
         if (!peak) { e += up; if (e >= 1) { e = 1; peak = true; } } else e *= this.choke ? 0.996 : d;
         this.e = e; return y * e * (n === 7 ? 1.5 : 2);
       } };
@@ -127,24 +126,37 @@ class House extends AudioWorkletProcessor {
         this.e = peak ? e : 1; return bp.bp * e * 1.7;
       } };
     }
-    if (n === 9 || n === 10) {                                 // congas, tuned to the rack's key, the high one a fifth up
-      const f0 = k.conga * (n === 10 ? 1.5 : 1) * this.drift(0.004), d = fade(n === 10 ? 0.11 : 0.15), d2 = fade(0.035), pd = fade(0.009), sd = fade(0.004);
-      const slap = new SVF(2400 + 900 * tone, 1.2);
-      let p1 = 0, p2 = 0, e = 1, e2 = 0.3, pe = 1, s = 0.5;
+    if (n === 6) {                                             // tambourine: noise ringing in the jingles' narrow bands, shaken twice
+      const bright = 0.85 + 0.35 * tone, bands = [5400, 7100, 9300, 11800].map((f, i) => new SVF(f * bright * this.drift(0.01), 7 + i));
+      const hp = new SVF(4000), d = fade(0.05 + 0.1 * tail), sd = fade(0.006), again = Math.round((0.011 + 0.004 * N()) * sr);
+      let e = 0.75, t = 0, s = 1;
       return { e: 1, run() {
-        p1 += TAU * f0 * (1 + 0.1 * pe) / sr; p2 += TAU * f0 * 1.58 / sr; pe *= pd;
-        slap.tick(N());
-        const y = Math.sin(p1) * e + Math.sin(p2) * e2 + slap.bp * s;
-        e *= d; e2 *= d2; s *= sd; this.e = e; return y * 0.9;
+        if (t++ === again) { e = Math.max(e, 1); s = 1; }
+        const x = N() * (0.25 + s);
+        let y = 0; for (const b of bands) { b.tick(x); y += b.bp; }
+        hp.tick(y + x * 0.12);
+        e *= d; s *= sd; this.e = t < again ? 1 : e; return hp.hp * e * 1.4;
       } };
     }
-    // cowbell: two squares through a narrow band, a quick drop and a ringing tail
-    const bp = new SVF(2640, 2.5), i1 = 540 / sr, i2 = 800 / sr, d1 = fade(0.012), d2 = fade(0.08 + 0.2 * tail);
-    let p1 = 0, p2 = 0, a = 0.7, b = 0.3;
+    if (n === 9 || n === 10) {                                 // toms, on the kick's note an octave and more up, the high one a fifth above
+      const f0 = k.kick * (n === 10 ? 3.3 : 2.2) * this.drift(0.005), d = fade((n === 10 ? 0.16 : 0.22) + 0.35 * tail), pd = fade(0.045), cd = fade(0.003);
+      const click = new SVF(1800 + 1600 * tone, 0.9);
+      let p1 = 0, p2 = 0, e = 1, pe = 1, c = 0.6;
+      return { e: 1, run() {
+        const f = f0 * (1 + 0.9 * pe); pe *= pd;
+        p1 += TAU * f / sr; p2 += TAU * f * 1.6 / sr; if (p1 > TAU) p1 -= TAU; if (p2 > TAU) p2 -= TAU;
+        click.tick(N());
+        const y = Math.tanh((Math.sin(p1) + Math.sin(p2) * 0.22 * e) * e * 1.8) + click.bp * c;
+        e *= d; c *= cd; this.e = e; return y * 0.85;
+      } };
+    }
+    // zap: a sine swept down fast from high up, with a little grit, the disco syndrum
+    const lo = k.kick * 2.5, hi = 1500 + 900 * tone, sd = fade(0.035), d = fade(0.1 + 0.25 * tail);
+    let ph = 0, s = 1, e = 1;
     return { e: 1, run() {
-      p1 += i1; if (p1 >= 1) p1 -= 1; p2 += i2; if (p2 >= 1) p2 -= 1;
-      bp.tick(sq(p1) + sq(p2));
-      a *= d1; b *= d2; this.e = a + b; return bp.bp * (a + b) * 1.1;
+      ph += (lo + (hi - lo) * s) / sr; if (ph >= 1) ph -= 1; s *= sd;
+      const y = Math.tanh((Math.sin(TAU * ph) + 0.25 * (ph < 0.5 ? 1 : -1)) * 1.6) * e;
+      e *= d; this.e = e; return y * 0.75;
     } };
   }
   strike(n, loud) {
