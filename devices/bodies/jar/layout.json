@@ -13,8 +13,8 @@
   "margin": {
     "left": 30,
     "top": 36,
-    "right": 90,
-    "bottom": 70
+    "right": 200,
+    "bottom": 160
   },
   "sweep": [
     -135,
