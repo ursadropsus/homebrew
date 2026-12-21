@@ -1,7 +1,7 @@
 // The economy's first part (docs/creatures.md): creatures turn what they eat into points, and the till on the top bar keeps them.
 // Points are earned only while a creature is fed (something plugged into its IN), switched on, and the rack runs; never while a
 // demo plays. The wallet is the player's, not the rack's: it isn't in rack docs, undo or save codes (homebrew.studio.wallet).
-// Later the points buy modules in a shop; for now they are only counted.
+// In a career they buy modules (career.js): spend() takes them out again.
 import { KINDS, SPECIES } from '../../devices/creature.js';
 import { modeKey } from './modes.js';
 
@@ -55,8 +55,19 @@ export function createTill({ studio, els, till, quiet }) {
       { transform: `translate(calc(-50% + ${dx * 0.35}px), calc(-50% + ${dy * 0.15 - 40}px)) scale(1)`, opacity: 1, offset: 0.5 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.4)`, opacity: 0.2 }], { duration: 1500, easing: 'cubic-bezier(.4, 0, .6, 1)' }).onfinish = () => m.remove();
   }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(wallet)); } catch {} };
   setInterval(tick, 25);
-  setInterval(() => { if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(wallet)); } catch {} }, 2000);
-  addEventListener('pagehide', () => { try { localStorage.setItem(KEY, JSON.stringify(wallet)); } catch {} });
-  return { wallet };
+  setInterval(() => { if (!dirty) return; dirty = false; keep(); }, 2000);
+  addEventListener('pagehide', keep);
+  // pay a price ({ kind: points }): false, and nothing taken, if there isn't enough of every kind
+  function spend(price) {
+    if (Object.entries(price).some(([k, v]) => Math.floor(wallet[k] ?? 0) < v)) return false;
+    for (const [k, v] of Object.entries(price)) { wallet[k] -= v; show(k); }
+    keep();
+    return true;
+  }
+  // points per minute of each kind, over the last minute or so (for "about 4 min" on a price)
+  const rate = Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), was = { ...wallet };
+  setInterval(() => { for (const k of Object.keys(KINDS)) { rate[k] = rate[k] * 0.8 + Math.max(0, wallet[k] - was[k]) * 6 * 0.2; was[k] = wallet[k]; } }, 10000);
+  return { wallet, spend, rate };
 }

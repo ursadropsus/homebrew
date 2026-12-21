@@ -10,13 +10,16 @@ const go = m => {
   document.removeEventListener('keydown', keys);
   el.classList.add('leaving');
   setTimeout(() => { el.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
-  import('./main.js');
+  load();
 };
 function keys(e) {
   if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); go(mode()); }
 }
 
-if (MODES[new URLSearchParams(location.search).get('mode')]) import('./main.js');
+// a studio that fails to load says why (a dynamic import would swallow it)
+function load() { import('./main.js').catch(err => { console.error(err); document.body.insertAdjacentHTML('beforeend', `<p class="broken">the studio didn't load: ${err.message}</p>`); }); }
+
+if (MODES[new URLSearchParams(location.search).get('mode')]) load();
 else {
   const last = mode();
   const draw = () => {

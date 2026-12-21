@@ -1,0 +1,61 @@
+// A career's catalogue (docs/career.md): which shop sells what, what it costs, what is given. Data and small sums only;
+// main.js shows it in the module list, and the shops in the scenes (later) sell from it.
+// Prices are in creature points (devices/creature.js KINDS). Tune them, never the creatures' rates: players have wallets.
+import { KINDS } from '../../devices/creature.js';
+
+// each place is a shop of the makers that belong there (makers.json says who makes what)
+export const SHOPS = {
+  campfire: ['rattle', 'saaz'],
+  balcony: ['pokko', 'depot'],
+  beach: ['sundvakt'],
+  orbit: ['vantis', 'institut'],
+  foundry: ['grundwerk'],
+  coast: ['veloura', 'lumen'],
+};
+// a journey to another place
+export const TRAVEL = { light: 10 };
+
+// s = slime, l = light, w = warmth. The rush first (CAMPFIRE, slime only: that is all a career starts making),
+// then mid modules, then instruments in mixed points, then the rare pieces.
+const P = (s = 0, l = 0, w = 0) => Object.fromEntries([['slime', s], ['light', l], ['warmth', w]].filter(([, v]) => v));
+export const PRICES = {
+  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders
+  // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
+  puff: P(3), sprout: P(6), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), pinball: P(300, 200, 150),
+  // CITY BALCONY: Pokko, Depot 44
+  air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), seq: P(20, 60), sampler: P(100, 0, 60), marbles: P(0, 200, 100),
+  // BEACH: Sundvakt
+  nebula: P(0, 0, 30), delay: P(0, 40), repeat: P(0, 90), ripples: P(0, 100, 220),
+  // ORBIT: Vantis, Institut K
+  lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), video: P(300, 900, 300),
+  // FOUNDRY: Grundwerk
+  drive: P(30), eq: P(40), comp: P(50), cross: P(60),
+  // NEON COAST: Veloura, the Casa Lumen lounge
+  ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
+};
+// what a career starts with, and what it is given on the way (creatures are never sold)
+export const FIRST = ['blip', 'slime'];
+export const GIFTS = [
+  { type: 'fireflies', after: 2, why: 'it makes LIGHT, which pays for journeys' },
+  { type: 'polyp', after: 4, why: 'it makes WARMTH' },
+];
+
+let makers = null;
+export async function loadMakers() {
+  if (makers) return makers;
+  const m = await (await fetch(new URL('../../devices/makers/makers.json', import.meta.url))).json();
+  return (makers = Object.fromEntries(Object.entries(m).filter(([, v]) => v?.devices)));
+}
+// where a type is sold: { scene, maker } or null (makers must be loaded)
+export function soldAt(type) {
+  for (const [scene, list] of Object.entries(SHOPS)) for (const maker of list) if (makers?.[maker]?.devices.includes(type)) return { scene, maker, name: makers[maker].name };
+  return null;
+}
+export const priceOf = type => PRICES[type] ?? null;
+export const giftOf = type => GIFTS.find(g => g.type === type) ?? null;
+// what is still missing to pay this, by kind ({} = enough)
+export function missing(wallet, price) {
+  return Object.fromEntries(Object.entries(price ?? {}).map(([k, v]) => [k, v - Math.floor(wallet[k] ?? 0)]).filter(([, v]) => v > 0));
+}
+// a price in words, short: "25 slime · 10 warmth"
+export const say = price => Object.entries(price ?? {}).map(([k, v]) => `${v} ${KINDS[k]?.label ?? k}`).join(' · ');

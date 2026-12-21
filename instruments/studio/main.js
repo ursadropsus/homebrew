@@ -13,9 +13,12 @@ import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, MODES } from './modes.js';
+import { FIRST, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers } from './career.js';
+import { KINDS } from '../../devices/creature.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
 const MODE = mode();
-const OWNED_FIRST = ['blip', 'slime'];      // what a career starts with
+let till = null;      // the points (till.js), set once the page is built
+const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
@@ -24,7 +27,7 @@ import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, lengthOf, createConductor } from './demo.js';
 import { LENGTHS, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
-import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
+import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
 import { createTill } from './till.js';
 
 const $ = id => document.getElementById(id);
@@ -569,14 +572,15 @@ function renderBrowser() {
   for (const k of b.querySelectorAll('[data-by]')) k.addEventListener('click', () => { listing.by = k.dataset.by; keepShelf(); renderBrowser(); });
   $('shelffold').addEventListener('click', () => foldShelf(!listing.folded));
   sealed = GROUPS.flatMap(g => g[1]).filter(t => !open.has(t)).length;
+  const career = MODE === 'career';
   for (const { title, line, accent, types } of shelfGroups()) {
-    if (!types.some(t => open.has(t))) continue;
+    if (!types.some(t => open.has(t) || (career && FACES[t]))) continue;
     b.insertAdjacentHTML('beforeend', `<h4 class="tape"${accent ? ` style="--accent: ${accent}"` : ''}>${title}</h4>${line ? `<small class="line">${line}</small>` : ''}`);
     const tiles = document.createElement('div');
     tiles.className = 'tiles';
     for (const type of types) {
       const face = FACES[type];
-      if (!open.has(type)) continue;
+      if (!open.has(type)) { if (career && face) tiles.append(forSale(type)); continue; }
       const it = document.createElement('button');
       it.dataset.type = type;
       if (freshTypes.has(type)) it.classList.add('fresh');
@@ -589,13 +593,58 @@ function renderBrowser() {
     }
     b.append(tiles);
   }
-  if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
+  if (sealed && !career) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
   b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob or a module here to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
   b.scrollTop = top;
+  markPrices();
   foldShelf(listing.folded);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
+
+// ---------- a career: modules to buy (career.js). Until the shops in the scenes are built, the list sells them ----------
+const placeName = id => SCENES.find(s => s.id === id)?.name ?? id;
+const chips = price => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}" data-kind="${k}">${v}</i>`).join('');
+function forSale(type) {
+  const face = FACES[type], gift = giftOf(type), at = soldAt(type), price = priceOf(type);
+  const it = document.createElement('button');
+  it.className = 'item forsale'; it.dataset.type = type; it.dataset.theme = face.theme(1);
+  it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b>`
+    + (gift ? `<span class="tag gift">a gift</span>` : price ? `<span class="tag">${chips(price)}</span><small class="where"></small>` : ''));
+  it.title = gift ? `${face.model}: ${face.blurb}\nA gift after your ${['first', 'second', 'third', 'fourth', 'fifth'][gift.after - 1]} purchase: ${gift.why}.` : `${face.model}: ${face.blurb}`;
+  it.addEventListener('click', () => buy(type));
+  return it;
+}
+// what can be bought here and now: called often, it only changes classes and words
+function markPrices() {
+  if (MODE !== 'career' || !till) return;
+  const here = backdrop.scene.id;
+  for (const it of $('browser').querySelectorAll('.forsale')) {
+    const type = it.dataset.type, at = soldAt(type), price = priceOf(type);
+    if (!at || !price) continue;
+    const gap = short(till.wallet, price), local = at.scene === here;
+    it.classList.toggle('here', local);
+    it.classList.toggle('afford', local && !Object.keys(gap).length);
+    for (const i of it.querySelectorAll('.tag i')) i.classList.toggle('short', !!gap[i.dataset.kind]);
+    const mins = Math.max(0, ...Object.entries(gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
+    it.querySelector('.where').textContent = !local ? `at ${placeName(at.scene)}` : Object.keys(gap).length ? (mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures') : 'click to buy';
+  }
+}
+function buy(type) {
+  const face = FACES[type], gift = giftOf(type), at = soldAt(type), price = priceOf(type);
+  if (gift) { say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200); return; }
+  if (!at || !price) return;
+  if (at.scene !== backdrop.scene.id) { say(face.model.toLowerCase(), `sold by ${at.name} at ${placeName(at.scene)}`, 2600); return; }
+  if (!till.spend(price)) { say('not yet', `${face.model}: ${sayPrice(short(till.wallet, price))} to go`, 2600); return; }
+  own(type);
+  progress.bought = (progress.bought ?? 0) + 1;
+  say('yours', `${face.model}, from ${at.name}`, 2600);
+  for (const g of GIFTS) if (progress.bought >= g.after && !progress.owned.includes(g.type)) { own(g.type); setTimeout(() => say('a gift', `${FACES[g.type].model}: ${g.why}`, 3400), 2700); }
+  saveProgress();
+  shelf = unlocked();
+  renderBrowser();
+}
+function own(type) { if (!progress.owned.includes(type)) progress.owned.push(type); freshTypes.add(type); }
 
 // ---------- mixer ----------
 const chipColor = inst => getComputedStyle(els.get(inst.id) ?? document.body).getPropertyValue('--glow').trim() || '#ccc';
@@ -763,7 +812,10 @@ function replaceRack(doc) {
 function clearKey() {
   const empty = !studio.inst.size;
   $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = !!goalNow();
-  if (MODE === 'career') $('codekey').hidden = true;                  // codes are for SANDBOX (a career will take them as loans)
+  if (MODE === 'career') {
+    $('codekey').hidden = true;                  // codes are for SANDBOX (a career will take them as loans)
+    $('jarkey').hidden ||= !progress.owned?.includes('jar');      // INTO A JAR is the JAR's: bought at NEON COAST
+  }
   $('jarkey').disabled = empty;
   $('clear').disabled = $('clearcover').disabled = empty && !history.canUndo;
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
@@ -981,7 +1033,8 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 createCables({ studio, els, say, describe, nameOf });
-createTill({ studio, els, till: $('till'), quiet: () => !!demo });
+till = createTill({ studio, els, till: $('till'), quiet: () => !!demo });
+if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 const CABLES = storeKey('homebrew.studio.hideCables');
 function showCables(on) {

@@ -215,3 +215,21 @@ hb-knob.beacon { border-radius: 50%; }
 .bar .till .pot.got i::after { animation: till-got .6s ease-out; }
 @keyframes till-got { 0% { filter: brightness(2.2); box-shadow: 0 0 14px 3px var(--c); } 100% { filter: none; } }
 .mote { position: fixed; z-index: 60; pointer-events: none; font: 600 11px/1 var(--mono, monospace); color: var(--c); text-shadow: 0 0 8px var(--c), 0 1px 0 #000; }
+/* a career: modules for sale (main.js forSale). Dim until they can be bought here; the price in point chips */
+.browser .item.forsale img { filter: grayscale(.85) brightness(.7); }
+.browser .item.forsale b { color: #a9a596; }
+.browser .item.forsale.here img { filter: grayscale(.35) brightness(.9); }
+.browser .item.forsale.afford img { filter: none; }
+.browser .item.forsale.afford b { color: #f4efe1; }
+.browser .item.forsale.afford { animation: hb-afford 1.6s ease-in-out infinite alternate; }
+@keyframes hb-afford { to { box-shadow: 0 0 0 2px #9ee05a, 0 0 16px rgba(158, 224, 90, .55); } }
+.browser .item .tag { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.browser .item .tag i { font: 10px/1 "grundwerk label", var(--sans); font-style: normal; padding: 3px 5px 2px 13px; border-radius: 8px; position: relative;
+  background: rgba(0, 0, 0, .35); color: #efe8d6; }
+.browser .item .tag i::before { content: ""; position: absolute; left: 4px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 5px var(--c); }
+.browser .item .tag i.short { color: #ff9a7a; }
+.browser .item .tag.gift { font: 9px/1 "grundwerk label", var(--sans); text-transform: uppercase; letter-spacing: .08em; color: #ffd27a; }
+.browser .item .where { font: 9px/1 "grundwerk label", var(--sans); text-transform: uppercase; letter-spacing: .04em; color: #8e8a7e; }
+.browser .item.afford .where { color: #b8ec84; }
+@media (prefers-reduced-motion: reduce) { .browser .item.forsale.afford { animation: none; box-shadow: 0 0 0 2px #9ee05a; } }

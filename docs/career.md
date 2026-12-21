@@ -20,10 +20,12 @@ Then each next thing takes a little longer, and the big modules are long goals.
 
 | Phase | Play time | What happens |
 |---|---|---|
-| Rush | 0–5 min | 4–5 small modules, 5 to 25 points each. FIREFLIES arrives as a gift after the second purchase (it makes LIGHT, needed to travel). |
-| Opening up | 5–20 min | First journey (about 10 LIGHT). Mid modules, 40 to 120. POLYP arrives with the first instrument bought. |
+| Rush | 0–6 min | 4–5 small modules, 3 to 20 points each (a lone DRONE feeds a SLIME about 4 a minute). FIREFLIES arrives as a gift after the second purchase (it makes LIGHT, needed to travel). |
+| Opening up | 5–20 min | First journey (about 10 LIGHT). Mid modules, 40 to 120. |
 | Settling | 20–60 min | Instruments and players, 150 to 400, in mixed kinds of points: keeping several creatures fed is the way to afford them. |
 | Rare | 1 h+ | The large pieces (ORCHESTRA, PINBALL, VIDEO, JAR), 600 to 1500 in a mix of all kinds. |
+
+POLYP comes with the fourth purchase.
 
 A career starts at CAMPFIRE with a DRONE plugged into a SLIME, so points flow from the first second. Earnings rise as you add
 creatures and feed them different things; a creature that hears the same thing for long fills up and slows down (`Belly.full`),
@@ -73,6 +75,7 @@ is no shortcut. Buying one from its tag makes it yours on the spot. SANDBOX take
 
 1. **Modes:** opening screen, a rack, progress and wallet per mode (store keys get the mode), resets. *Done (`modes.js`, `start.js`).*
 2. **Owning:** the career's owned list, prices per module (data), the module list shows locked modules with their prices, a gift list.
+   *Done (`career.js`). Until the shops are built, the list sells what the place you are in sells: click one you can afford.*
 3. **The shop in the scene:** spots per scene, tags, mouse-overs, the phrase played.
 4. **Spending and travel:** the motes, the stamp, the card; LIGHT for a journey.
 5. **Loans.**
