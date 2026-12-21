@@ -157,7 +157,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   After changing a shader open `lab/light-shaders.html`: one bad shader can take WebGL away from the whole browser (a vec2 `?:` did).
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
-  `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies).
+  `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies). `untangle()` keeps outlines from crossing
+  themselves: Blender's fill turns a crossing into a dark notch in the letter (bodies printed before 2026-12-21 may still show one on R, P or A).
 - STRIKE: `devices/strike.js` (the module), `devices/bodies/strike.js` (the stage), `devices/objects.js` = the things (string, bar, plate, bell, skin, tube) as tables of modes: pitch, shape, fading.
   `kit/worklets/strike.js` rings them; hits are messages with an exact time (`at`, `hz`, `kind`, `force`, `where`, `around`), and any input strikes the last notes.
   `where` is 0 at the edge and 1 in the middle on everything. High modes are fed by low ones (`bloom`) one way only: never back, or it feeds itself.
@@ -214,6 +215,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   strokes by step: theka, DENSITY, then a fill or a tihai at its end, from a seeded random per cycle) + `kit/worklets/tabla.js` (`STROKES`: modes per stroke; dry ones stop
   their drum). One matra = a quarter note and the cycle counts from the rack's step 0, so taals of 6, 7 or 10 cross bar lines on purpose. The dayan is Sa between 200 and 400 Hz.
   Hits reach envelopes as kick (bayan) / snare / hat. `devices/bodies/tabla.js` writes the bols on the strip (class `now`: never `lit`, a global style takes it).
+- SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
+  pitch). Mono: a new note replucks, or is pulled (`slide`: the string's length glides, no pluck) or plucked on the fret below and pulled up (`from`). Slides are an ornament:
+  at most two in a row. The tarafs are tuned to the SCALE from the Sa an octave up and only listen (fed by the main string, never feeding back). CHIKARI strokes come from
+  `step()` while it is being played; the worklet drops one that lands within 25 ms of a pluck. `devices/bodies/sitar.js` draws the strings live: the finger behind the fret
+  of `seen.base` (semitones above the open string, Ma below Sa; `frets` / `fret_x` in its layout), bent sideways as far as the note is pulled.
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back

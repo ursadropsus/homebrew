@@ -1,0 +1,300 @@
+{
+ "about": "SITAR, lying across a board of tun wood: gourd on the left, the long neck with its brass frets to the right, a small second gourd under the neck near the head. The main string, the two chikari strings and the eleven sympathetic strings (tarafs, from their own low bridge to pegs along the neck's side) are drawn live (HTML canvas), so a pulled note can bend the string across its fret. `frets` = semitones above the open main string (Ma below Sa) for every fret, `fret_x` where they sit. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+ "size": [
+  814,
+  244
+ ],
+ "depth": 36,
+ "corner": 12,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 36,
+  "right": 70,
+  "bottom": 70
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "saaz",
+ "gourd": {
+  "x": 128,
+  "y": 112,
+  "r": 92,
+  "h": 60
+ },
+ "tumba": {
+  "x": 664,
+  "y": 112,
+  "r": 38,
+  "h": 22
+ },
+ "neck": {
+  "x0": 196,
+  "x1": 720,
+  "y": 112,
+  "w": 44,
+  "h": 26
+ },
+ "head": {
+  "x0": 716,
+  "x1": 778,
+  "w": 46,
+  "h": 28
+ },
+ "bridge": {
+  "x": 112,
+  "w": 13,
+  "h": 40,
+  "z": 56
+ },
+ "tbridge": {
+  "x": 140,
+  "w": 7,
+  "h": 26,
+  "z": 52
+ },
+ "tail": {
+  "x": 44,
+  "z": 32
+ },
+ "nut": {
+  "x": 716,
+  "z": 29
+ },
+ "frets": [
+  2,
+  4,
+  5,
+  6,
+  7,
+  9,
+  11,
+  12,
+  13,
+  14,
+  16,
+  17,
+  18,
+  19,
+  21,
+  23,
+  24,
+  26,
+  28
+ ],
+ "fret_x": [
+  650.1,
+  591.4,
+  564.5,
+  539.1,
+  515.1,
+  471.1,
+  432.0,
+  414.0,
+  397.1,
+  381.1,
+  351.7,
+  338.2,
+  325.5,
+  313.6,
+  291.6,
+  272.0,
+  263.0,
+  246.5,
+  231.8
+ ],
+ "main": {
+  "bridge": 106,
+  "nut": 109
+ },
+ "chikari": [
+  {
+   "bridge": 95,
+   "pin": [
+    552,
+    97
+   ]
+  },
+  {
+   "bridge": 99.5,
+   "pin": [
+    596,
+    99
+   ]
+  }
+ ],
+ "tarafs": {
+  "bridge": [
+   130,
+   117
+  ],
+  "pins": [
+   300,
+   336,
+   372,
+   408,
+   444,
+   480,
+   516,
+   552,
+   588,
+   624,
+   640
+  ],
+  "pin_y": 130,
+  "peg_y": 142
+ },
+ "pegs": [
+  {
+   "x": 736,
+   "y": 112,
+   "z": 28,
+   "up": false
+  },
+  {
+   "x": 756,
+   "y": 112,
+   "z": 28,
+   "up": false
+  },
+  {
+   "x": 552,
+   "y": 86,
+   "up": true,
+   "small": true
+  },
+  {
+   "x": 596,
+   "y": 86,
+   "up": true,
+   "small": true
+  }
+ ],
+ "knobs": [
+  {
+   "id": "pull",
+   "x": 280,
+   "y": 196,
+   "kind": "big",
+   "color": "rose"
+  },
+  {
+   "id": "buzz",
+   "x": 360,
+   "y": 196,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "taraf",
+   "x": 440,
+   "y": 196,
+   "kind": "big",
+   "color": "rose"
+  },
+  {
+   "id": "chikari",
+   "x": 520,
+   "y": 196,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "tone",
+   "x": 600,
+   "y": 196,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "level",
+   "x": 676,
+   "y": 196,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "scale",
+   "x": 436,
+   "y": 42,
+   "kind": "small",
+   "color": "rose"
+  },
+  {
+   "id": "oct",
+   "x": 498,
+   "y": 42,
+   "kind": "small",
+   "color": "bone"
+  }
+ ],
+ "kinds": {
+  "big": {
+   "r": 21,
+   "h": 18,
+   "style": "dial"
+  },
+  "small": {
+   "r": 15,
+   "h": 14,
+   "style": "dial"
+  }
+ },
+ "jacks": [
+  {
+   "id": "notes",
+   "x": 640,
+   "y": 38,
+   "label": [
+    627,
+    62
+   ]
+  },
+  {
+   "id": "out",
+   "x": 688,
+   "y": 38,
+   "label": [
+    680,
+    62
+   ]
+  }
+ ],
+ "title": {
+  "text": "SITAR",
+  "cap": 15,
+  "at": [
+   232,
+   54
+  ]
+ },
+ "maker_at": [
+  234,
+  72,
+  6
+ ],
+ "colors": {
+  "paint": "#8a4b2a",
+  "metal": "#c9a25a",
+  "bone": "#efe4c8",
+  "rose": "#3a1d12"
+ },
+ "finish": {
+  "bone": [
+   0.32,
+   0,
+   0.4
+  ],
+  "rose": [
+   0.3,
+   0,
+   0.6
+  ]
+ }
+}
