@@ -43,12 +43,13 @@ import { StrikeBox } from '../../devices/strike.js';
 import { Jar, seal, SEAM } from '../../devices/jar.js';
 import { Tanpura } from '../../devices/tanpura.js';
 import { Bansuri } from '../../devices/bansuri.js';
+import { Tabla } from '../../devices/tabla.js';
 import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri, tabla: Tabla };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri'];
@@ -312,7 +313,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -573,7 +574,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

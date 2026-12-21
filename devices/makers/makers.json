@@ -77,7 +77,7 @@
     "line": "strung and blown by hand",
     "idea": "A family workshop of strung and blown instruments. Seasoned tun wood, dried gourds, bone inlay and brass pegs. Letters drawn with a reed pen: thick going down, thin going across, leaning a little.",
     "colors": {"body": "#8a4b2a", "deep": "#5e2f19", "ink": "#f1e6cc", "accent": "#f2a31b"},
-    "devices": ["tanpura", "bansuri"],
+    "devices": ["tanpura", "bansuri", "tabla"],
     "label": {"w": 0.62, "weight": 0.19, "thin": 0.08, "corner": 0.42, "steps": 6, "round": true, "slant": 0.08, "space": 0.17, "wobble": 0.025, "swap": {"B": [[[0, 0], [0, 1]], [[0, 1], [0.9, 1, 1], [0.9, 0.53, 1], [0, 0.53]], [[0, 0.53], [1, 0.53, 1], [1, 0, 1], [0, 0]]]}},
     "display": {"w": 0.86, "weight": 0.27, "thin": 0.07, "corner": 0.48, "steps": 7, "round": true, "slant": 0.12, "space": 0.12, "wobble": 0.03, "swap": {"B": [[[0, 0], [0, 1]], [[0, 1], [0.9, 1, 1], [0.9, 0.53, 1], [0, 0.53]], [[0, 0.53], [1, 0.53, 1], [1, 0, 1], [0, 0]]]}}
   }

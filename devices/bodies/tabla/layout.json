@@ -1,0 +1,31 @@
+{
+  "about": "TABLA, the pair of drums seen from above on a board of tun wood: the bayan (big, copper) on the left, the dayan (small, wooden) on the right, with a bone strip below where the taal's bols are written live and light up as they are played. Struck heads ripple (drawn live). 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [694, 274],
+  "depth": 36,
+  "corner": 12,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "saaz",
+  "bayan": {"x": 128, "y": 112, "r": 70, "head": 58, "h": 46, "syahi": [-13, 9, 21]},
+  "dayan": {"x": 292, "y": 104, "r": 52, "head": 43, "h": 62, "syahi": [0, 0, 17], "straps": 16},
+  "strip": {"x": 34, "y": 204, "w": 352, "h": 30},
+  "knobs": [
+    {"id": "taal", "x": 456, "y": 140, "kind": "sel", "color": "rose"},
+    {"id": "density", "x": 566, "y": 140, "kind": "big", "color": "rose"},
+    {"id": "fills", "x": 640, "y": 140, "kind": "small", "color": "bone"},
+    {"id": "tihai", "x": 438, "y": 222, "kind": "small", "color": "bone"},
+    {"id": "bend", "x": 494, "y": 222, "kind": "small", "color": "bone"},
+    {"id": "tune", "x": 550, "y": 222, "kind": "small", "color": "bone"},
+    {"id": "tone", "x": 604, "y": 222, "kind": "small", "color": "bone"},
+    {"id": "level", "x": 658, "y": 222, "kind": "small", "color": "bone"}
+  ],
+  "kinds": {"big": {"r": 21, "h": 18, "style": "dial"}, "small": {"r": 15, "h": 14, "style": "dial"}, "sel": {"r": 18, "h": 16, "style": "pointer"}},
+  "toggles": [{"id": "on", "label": "on", "x": 604, "y": 40, "tip": "plays the taal, or stops"}],
+  "jacks": [{"id": "out", "x": 658, "y": 40, "label": [650, 64]}],
+  "title": {"text": "TABLA", "cap": 15, "at": [424, 50]},
+  "maker_at": [426, 68, 6],
+  "colors": {"paint": "#8a4b2a", "metal": "#c9a25a", "bone": "#efe4c8", "rose": "#3a1d12"},
+  "finish": {"bone": [0.32, 0, 0.4], "rose": [0.3, 0, 0.6]}
+}

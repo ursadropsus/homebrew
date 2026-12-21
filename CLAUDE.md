@@ -210,6 +210,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `meend` slides, `kan` = a quick touch of the scale note above first, `andolan` sways). Its pitch comes from a measured fit (`SLOPE`, `EXTRA`, and the open end's
   filter delay taken off in `length()`): after changing anything in the loop, measure again (within ±8 cents from 196 to 1400 Hz at every brightness).
   `devices/bodies/bansuri.js` draws fingers on the holes the note closes (`CLOSED`, by semitones above Sa). Saaz Ghar draws its own B (`swap` in makers.json).
+- TABLA: `devices/tabla.js` (`TAALS` = theka by matra + where sections start, grows at the END; `BOLS` = which strokes a bol is; `write(cycle)` = one cycle's
+  strokes by step: theka, DENSITY, then a fill or a tihai at its end, from a seeded random per cycle) + `kit/worklets/tabla.js` (`STROKES`: modes per stroke; dry ones stop
+  their drum). One matra = a quarter note and the cycle counts from the rack's step 0, so taals of 6, 7 or 10 cross bar lines on purpose. The dayan is Sa between 200 and 400 Hz.
+  Hits reach envelopes as kick (bayan) / snare / hat. `devices/bodies/tabla.js` writes the bols on the strip (class `now`: never `lit`, a global style takes it).
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back

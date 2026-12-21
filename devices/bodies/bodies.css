@@ -317,3 +317,13 @@
 .saaz canvas.strings, .saaz canvas.fingers { position: absolute; pointer-events: none; }
 .saaz .number { color: var(--ink); opacity: .7; }
 
+.saaz canvas.heads { position: absolute; pointer-events: none; }
+.saaz .bols { position: absolute; display: flex; align-items: stretch; padding: 0 4px; box-sizing: border-box; pointer-events: none; }
+.saaz .bol { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; border-left: 1px solid transparent; }
+.saaz .bol.part { border-left-color: rgba(58, 29, 18, .35); }
+.saaz .bol b { font: 8px/1 var(--letters); color: #5e2f19; text-transform: uppercase; letter-spacing: .02em; transition: color .08s; }
+.saaz .bol i { position: absolute; left: 2px; top: 2px; font: 6px/1 var(--letters); font-style: normal; color: #8a4b2a; }
+.saaz .bol b.other { color: #a8321f; }
+.saaz .bol.now { background: radial-gradient(closest-side, rgba(242, 163, 27, .55), rgba(242, 163, 27, 0)); }
+.saaz .bol.now b { color: #2a1206; }
+@media (prefers-reduced-motion: reduce) { .saaz .bol b { transition: none; } }
