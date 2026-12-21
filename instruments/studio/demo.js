@@ -18,8 +18,9 @@ import samiya from './demos/samiya.js';
 import astra from './demos/astra.js';
 import saaz from './demos/saaz.js';
 import marbles from './demos/marbles.js';
+import felt from './demos/felt.js';
 
-export const DEMOS = [boots, orchestra, undead, flower, flicker, samiya, astra, saaz, marbles];
+export const DEMOS = [boots, orchestra, undead, flower, flicker, samiya, astra, saaz, marbles, felt];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
