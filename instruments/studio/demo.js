@@ -16,8 +16,10 @@ import flower from './demos/flower.js';
 import flicker from './demos/flicker.js';
 import samiya from './demos/samiya.js';
 import astra from './demos/astra.js';
+import saaz from './demos/saaz.js';
+import marbles from './demos/marbles.js';
 
-export const DEMOS = [boots, orchestra, undead, flower, flicker, samiya, astra];
+export const DEMOS = [boots, orchestra, undead, flower, flicker, samiya, astra, saaz, marbles];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;

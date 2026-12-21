@@ -54,6 +54,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] JAR: the whole rack recorded into one loop in a glass jar (fireflies glow with it), the rack it came from kept inside; OPEN brings it back, jars go in jars (2026-12-21)
 - [ ] JAR, next: takes A to D for variety, a row of jars to start on the beat (a launcher), jarring part of the rack, refilling from the recipe when a code arrives without its sound
 - [x] TANPURA by a new maker, Saaz Ghar: four strings plucked round and round with a jawari bridge, Sa on the rack's KEY; raags in every scale list (2026-12-21)
+- [x] Demos: Evening in Bhupali (the four Saaz Ghar instruments, written as notes) and Marbles and Pinball (the author's own rack from a JAR, in steps) (2026-12-21)
 - [x] SITAR by Saaz Ghar: main string pulled into notes (meend), eleven sympathetic strings tuned to the scale, chikari up to jhala; the finger and the bend drawn on the neck (2026-12-21)
 - [x] TABLA by Saaz Ghar: bayan and dayan made live, five taals with theka, density, fills and tihais landing on sam; bols lit on a strip (2026-12-21)
 - [x] BANSURI by Saaz Ghar: made live (breath, meend, kan, andolan); fingers on six holes that open as it plays (2026-12-21). No CC0 bansuri notes found; CC BY with credit would be an option
