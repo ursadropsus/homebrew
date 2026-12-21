@@ -58,9 +58,13 @@ point icons, maker. Owned ones say so and stay dimmed. Mouse over: the module li
 does, what's missing) and grows upward where it stands. Too dear: the missing points show in red, and how long that is at the
 present rate ("about 4 min"). Still to come: a short phrase of the module when the mouse is over it.
 
-*Built (`shop.js`, `shop.css`).* The spots were read off each scene by eye, in a 16:9 window (`PLACES` in shop.js, kept as picture
-coordinates). If some read badly, a better way is to render a few pedestals or a counter into each scene in Blender and take
-the spots from there.
+*Built (`shop.js`, `shop.css`).* Every place has stands of its own, rendered into its scene in Blender: tree stumps at the
+campfire, low wooden boxes on the balcony counter, driftwood planks on the beach, hologram emitters on the station
+desk (the module floats in a fading beam), iron blocks in the foundry, white plinths with a neon line at the coast. `make.py -- --only shop` (`shop()` in
+`scenes/blend.py`) finds the surface under each spot with a ray from the camera, builds the stand there, renders it in the
+scene's light with the place as a shadow catcher (shadows, and hidden where the place stands in front) and writes
+`shop.webp` + `shop.json` (camera, the top of each stand, how high a module looks there). To move a stand, change its spot
+in that make.py and run it again.
 
 ## Spending
 

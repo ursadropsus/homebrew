@@ -6,24 +6,18 @@ import { SHOPS, PRICES, soldAt, priceOf, missing } from './career.js';
 import { KINDS } from '../../devices/creature.js';
 import { FACES } from '../../devices/faces.js';
 
-// Where things stand, read off each scene in a 16:9 window: [x, y of the spot they stand on (0..1 of the window), size].
-// Turned into the picture's own coordinates (picture()), so they stay put in any window. The cheapest gets the first spot.
-// light: how the place lights what stands in it (a CSS filter).
+// Where things stand is the scene's: `make.py -- --only shop` renders stands into it (shop.webp, see blend.py) and writes
+// shop.json: the camera, and for every stand where its top is in the picture and how high a module looks there. The cheapest
+// module gets the first stand. light: how the place lights the modules (a CSS filter); glow: the colour of a lit sign; shade: how dark it is behind a sign; sign: signs smaller (crowded places).
 const PLACES = {
-  campfire: { light: 'brightness(.82) sepia(.28) saturate(1.15)', glow: '255, 170, 90',
-    spots: [[.36, .9, 1], [.8, .93, 1], [.21, .97, 1.05], [.49, .99, 1.1], [.92, .86, .9], [.09, .89, .95], [.67, .99, 1.15]] },
-  balcony: { light: 'brightness(.86) sepia(.15)', glow: '255, 190, 120',
-    spots: [[.44, .835, .8], [.54, .835, .8], [.2, .835, .8], [.63, .835, .8], [.84, .765, .75], [.95, .835, .8], [.765, .845, .8]] },
-  beach: { light: 'brightness(.9) sepia(.2) saturate(1.1)', glow: '255, 150, 100',
-    spots: [[.36, .9, 1], [.52, .96, 1.1], [.84, .95, 1.05], [.1, .93, 1.1]] },
-  orbit: { light: 'brightness(.88) saturate(.95)', glow: '200, 220, 255',
-    spots: [[.1, .81, .85], [.24, .815, .85], [.4, .82, .85], [.16, .74, .7], [.38, .745, .7], [.8, .745, .7], [.68, .82, .85], [.88, .815, .85]] },
-  foundry: { light: 'brightness(.78) sepia(.3)', glow: '255, 120, 50',
-    spots: [[.2, .86, 1], [.42, .81, .9], [.63, .83, .95], [.83, .88, 1.05]] },
-  coast: { light: 'brightness(.88) saturate(1.1) hue-rotate(-8deg)', glow: '255, 90, 180',
-    spots: [[.08, .86, .9], [.22, .95, 1.05], [.89, .87, .95], [.76, .94, 1.05], [.27, .8, .8], [.95, .96, 1], [.8, .79, .8]] },
+  campfire: { shade: .3, light: 'brightness(.82) sepia(.28) saturate(1.15)', glow: '255, 170, 90' },
+  balcony: { sign: .8, shade: .75, light: 'brightness(.86) sepia(.15)', glow: '255, 190, 120' },
+  beach: { shade: .35, light: 'brightness(.9) sepia(.2) saturate(1.1)', glow: '255, 150, 100' },
+  orbit: { sign: .78, shade: .4, light: 'brightness(.88) saturate(.95)', glow: '200, 220, 255' },
+  foundry: { shade: .3, light: 'brightness(.78) sepia(.3)', glow: '255, 120, 50' },
+  coast: { shade: .45, light: 'brightness(.88) saturate(1.1) hue-rotate(-8deg)', glow: '255, 90, 180' },
 };
-const TALL = 0.105;      // height of a size-1 module, share of the window's height
+const WIDEST = 1.9;      // a module's picture is at most this many times as wide as high (shop.css: max-width), so wide ones are drawn lower
 const MODULE = 0.3, SIGN = 0.85, TURN = 0.4;      // a module's height in metres; a sign's size against its natural size there; how far signs are turned (radians)
 
 // the CSS matrix that lays an element of w × h px onto four points on the window (top left, top right, bottom right, bottom left)
@@ -33,15 +27,15 @@ function matrix(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
   const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
   return `matrix3d(${[a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].join(',')})`;
 }
-// a place's camera, as Blender had it
-const CAMERAS = {};
-async function camera(id) {
-  if (!CAMERAS[id]) {
-    let p = {};
-    try { p = await (await fetch(new URL(`../../scenes/${id}/place.json`, import.meta.url))).json(); } catch {}
-    CAMERAS[id] = { height: 1.5, pitch: 0, lens: 26, ...p.camera, A: p.size ? p.size[0] / p.size[1] : 2048 / 1296 };
+// a place's stands and camera, as Blender had them
+const STANDS = {};
+async function stands(id) {
+  if (!STANDS[id]) {
+    let p = { spots: [] };
+    try { p = await (await fetch(new URL(`../../scenes/${id}/shop.json`, import.meta.url))).json(); } catch {}
+    STANDS[id] = { ...p, camera: { height: 1.5, pitch: 0, lens: 26, ...p.camera, A: 2048 / 1296 } };
   }
-  return CAMERAS[id];
+  return STANDS[id];
 }
 
 // where the picture lies in the window: the same sums as frameOf() in scenes/stage-worker.js (change them together)
@@ -51,8 +45,6 @@ function frame(w, h, A = 2048 / 1296) {
   const x = Math.min(1 - cw - 0.0125, Math.max(0.0125, (1 - cw) * 0.5 + (0.975 - cw) * 0.24));
   return { cw, ch, x, y: tall - ch + 0.01 };
 }
-const REF = frame(16, 9);
-const picture = ([sx, sy]) => [REF.x + sx * REF.cw, REF.y + sy * REF.ch];
 const onWindow = ([u, v], F) => [(u - F.x) / F.cw, (v - F.y) / F.ch];
 
 const placeName = id => SCENES.find(s => s.id === id)?.name ?? id;
@@ -63,7 +55,7 @@ const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i s
 export function createShop({ el, place, till, owned, buy, shown, makers }) {
   let open = false, here = null, hint = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  el.innerHTML = `<header class="sign"><small>for sale at</small><h2></h2><p></p></header><div class="goods"></div>
+  el.innerHTML = `<img class="stands" alt="" draggable="false"><header class="sign"><small>for sale at</small><h2></h2><p></p></header><div class="goods"></div>
     <div class="purse"></div><p class="news" aria-live="polite"></p>
     <button class="key leave" title="back to the rack (esc)"><span>leave</span></button>`;
   const goods = el.querySelector('.goods'), news = el.querySelector('.news');
@@ -75,23 +67,26 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
     .sort((a, b) => worth(PRICES[a]) - worth(PRICES[b]));
   const worth = p => Object.values(p).reduce((a, b) => a + b, 0);
 
-  let cam = null;
+  let cam = null, relay = null;
   async function build() {
-    here = place(); cam = await camera(here);
+    here = place(); const S = await stands(here); cam = S.camera;
+    const img = el.querySelector('.stands'); img.src = new URL(`../../scenes/${here}/shop.webp`, import.meta.url).href;
     const P = PLACES[here], list = forSale(here);
     el.querySelector('.sign h2').textContent = placeName(here);
     el.querySelector('.sign p').textContent = (SHOPS[here] ?? []).map(m => makers()[m]?.name).filter(Boolean).join(' · ');
     el.style.setProperty('--lit', P?.light ?? 'none');
     el.style.setProperty('--glow', P?.glow ?? '255, 255, 255');
+    el.style.setProperty('--shade', P?.shade ?? .35);
     goods.innerHTML = '';
     list.forEach((type, i) => {
-      const face = FACES[type], at = soldAt(type), spot = P?.spots[i] ?? [0.1 + i * 0.12, 0.9, 1];
+      const face = FACES[type], at = soldAt(type), spot = S.spots[i] ?? { at: [0.1 + i * 0.1, 0.8], tall: 0.08 };
       const g = document.createElement('div');
       g.className = 'good'; g.dataset.type = type; g.style.setProperty('--i', i);
       g.innerHTML = `<button class="thing" aria-label="${face.model}: buy"><span class="shadow"></span><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></button>
         <div class="tag"><p class="top"><b>${face.model}</b><span class="price"></span></p><small class="maker">${at?.name ?? ''}</small>
           <span class="line">${face.blurb ?? ''}</span><span class="state"></span></div>`;
-      g.spot = { at: picture(spot), size: spot[2] };
+      g.spot = spot;
+      g.querySelector('.thing img').addEventListener('load', () => { clearTimeout(relay); relay = setTimeout(lay, 30); });
       const thing = g.querySelector('.thing');
       thing.addEventListener('click', () => pay(type, g));
       for (const t of [thing, g.querySelector('.tag')]) {
@@ -114,39 +109,52 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
     if (!cam) return;
     const W = innerWidth, H = innerHeight, F = frame(W, H, cam.A), wide = 36 / cam.lens, c = Math.cos(cam.pitch), s = Math.sin(cam.pitch);
     const focal = W / F.cw / wide;
+    Object.assign(el.querySelector('.stands').style, { left: `${-F.x / F.cw * W}px`, top: `${-F.y / F.ch * H}px`, width: `${W / F.cw}px`, height: `${H / F.ch}px` });
     const seen = ([x, y, z]) => { const dz = z - cam.height, ahead = y * c + dz * s, up = dz * c - y * s;
       return [(0.5 + x / ahead / wide - F.x) / F.cw * W, (0.5 - up / ahead / wide * cam.A - F.y) / F.ch * H]; };
     const at = (X, Y, a) => { const u = F.x + X / W * F.cw, v = F.y + Y / H * F.ch, r = (u - 0.5) * wide, q = (0.5 - v) * wide / cam.A;
       return [r * a, a * (c - q * s), cam.height + a * (s + q * c)]; };
     const list = [...goods.children], taken = [];
     for (const g of list) {
-      const [u, y] = onWindow(g.spot.at, F), x = Math.min(0.94, Math.max(0.06, u)), h = Math.round(H * TALL * g.spot.size);
+      const [x, y] = onWindow(g.spot.at, F), h = Math.round(g.spot.tall / F.ch * H);
       Object.assign(g.style, { left: `${x * 100}%`, top: `${y * 100}%` });
       g.style.setProperty('--h', h + 'px');
       g.classList.toggle('left', x >= 0.5);
     }
-    for (const g of list) { const r = g.querySelector('.thing img').getBoundingClientRect(); taken.push([r.left, r.top, r.right, r.bottom]); }
+    for (const g of list) {      // what each module's picture really covers (drawn at the bottom of its box, as wide as it may be)
+      const img = g.querySelector('.thing img'), r = img.getBoundingClientRect(), q = img.naturalWidth ? img.naturalWidth / img.naturalHeight : 1;
+      const w = Math.min(r.height * WIDEST, r.height * q), hh = w / q, mid = (r.left + r.right) / 2;
+      taken.push([mid - w / 2, r.bottom - hh, mid + w / 2, r.bottom]);
+    }
     for (const g of list) {
       const tag = g.querySelector('.tag'), h = parseFloat(g.style.getPropertyValue('--h'));
-      const X = parseFloat(g.style.left) / 100 * W, Y = parseFloat(g.style.top) / 100 * H, left = X < W / 2;
-      const a = MODULE * focal / h, P = at(X, Y, a), k = a / focal * SIGN, turn = (left ? 1 : -1) * TURN;
-      const R = [Math.cos(turn) * k, Math.sin(turn) * k, 0];
-      // the sign at a height above its module: drawn at the size it has now, so it grows upwards when it says more
-      g.sign = lift => {
+      const X = parseFloat(g.style.left) / 100 * W, Y = parseFloat(g.style.top) / 100 * H, inward = X < W / 2;
+      const a = MODULE * focal / h, P = at(X, Y, a), k = a / focal * SIGN * (PLACES[here]?.sign ?? 1);
+      // where the module's picture really ends: a wide one is drawn lower than a square one
+      const img = g.querySelector('.thing img'), top = MODULE * (img.naturalWidth ? Math.min(1, WIDEST * img.naturalHeight / img.naturalWidth) : 1) + MODULE * 0.08;
+      // the sign above its module, reaching towards the middle (or away from it, if that's where there's room), turned the same
+      // way; drawn at the size it has now, so it grows upwards when it says more
+      g.sign = (lift, left) => {
+        const turn = (inward ? 1 : -1) * TURN * (left === inward ? 1 : 0.35), R = [Math.cos(turn) * k, Math.sin(turn) * k, 0];
         const w = tag.offsetWidth, ht = tag.offsetHeight, start = left ? -0.18 * w : -0.82 * w;
-        const corner = (px, py) => seen([P[0] + R[0] * (start + px), P[1] + R[1] * (start + px), P[2] + MODULE * 1.1 + lift + (ht - py) * k]);
+        const corner = (px, py) => seen([P[0] + R[0] * (start + px), P[1] + R[1] * (start + px), P[2] + top + lift + (ht - py) * k]);
         const quad = [corner(0, 0), corner(w, 0), corner(w, ht), corner(0, ht)];
+        g.classList.toggle('left', !left);
         tag.style.transform = matrix(w, ht, quad);
         return quad;
       };
-      let lift = 0, box;
-      for (let n = 0; n < 16; n++) {
-        const quad = g.sign(lift), xs = quad.map(q => q[0]), ys = quad.map(q => q[1]);
-        box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-        if (!taken.some(t => box[0] < t[2] + 4 && box[2] > t[0] - 4 && box[1] < t[3] + 4 && box[3] > t[1] - 4)) break;
-        lift += tag.offsetHeight * k * 0.34;
+      const free = quad => {
+        const xs = quad.map(q => q[0]), ys = quad.map(q => q[1]), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        return b[0] > 0 && b[2] < W && !taken.some(t => b[0] < t[2] + 4 && b[2] > t[0] - 4 && b[1] < t[3] + 4 && b[3] > t[1] - 4) && b;
+      };
+      let lift = 0, side = inward, box = null;
+      for (let n = 0; n < 24 && !box; n++) {
+        for (const s of [inward, !inward]) if (!box && (box = free(g.sign(lift, s)))) side = s;
+        if (!box) lift += tag.offsetHeight * k * 0.2;
       }
-      g.lift = lift;
+      if (!box) { const q = g.sign(lift = 0, side = inward), xs = q.map(v => v[0]), ys = q.map(v => v[1]); box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+      g.lift = lift; g.side = side;
+      g.sign(lift, side);
       taken.push(box);
     }
   }
@@ -154,7 +162,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
   function near(g, on) {
     if (g.classList.contains('near') === on) return;
     g.classList.toggle('near', on);
-    g.sign?.(g.lift);
+    g.sign?.(g.lift, g.side);
   }
   // prices, what's missing, what's owned: called every second while open
   let shape = '';

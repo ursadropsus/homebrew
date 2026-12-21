@@ -25,7 +25,10 @@ PLACE = HERE / 'place.json'
 place = json.loads(PLACE.read_text()) if PLACE.exists() else {'gain': {}}
 place['size'] = [2048, 1296]
 only = lambda name, every: name in opt('only', every).split(',')
-def finish(): PLACE.write_text(json.dumps(place, indent=1) + '\n', newline='\n'); say('done')
+SHOPPING = opt('only', '') == 'shop'                 # only the stands for the shop: place.json stays as it is
+def finish():
+    if not SHOPPING: PLACE.write_text(json.dumps(place, indent=1) + '\n', newline='\n')
+    say('done')
 
 def save(name, light, alpha=None, clip=99.8):
     """light: linear, premultiplied, top row first"""
@@ -172,3 +175,103 @@ def render(layer, shots, clip=99.8):
                 if isinstance(w, tuple): w[0].default_value = w[1] if group in groups else 0
                 else: w.hide_render = group not in groups
         a = shoot(); save(layer + (name and '-' + name), a[..., :3], None if i else a[..., 3], clip)
+
+# ---------- a shop's stands (instruments/studio/shop.js) ----------
+# `make.py -- --only shop` → shop.webp (the stands, with their shadows, cut where the place stands in front of them) + shop.json.
+# Spots are read off the picture in a 16:9 window: [x, y, size] (0..1 of the window; size 1 = a module 10.5% of the window high).
+# A ray from the camera finds the surface under each; the stand is built there facing the camera, the module stands on its top.
+def frame16(A=2048 / 1296, w=16, h=9):
+    """where the picture lies in a window: the same sums as frameOf() in stage-worker.js"""
+    tall = .89; cw = .975; ch = cw * A * h / w
+    if ch > tall: cw *= tall / ch; ch = tall
+    return cw, ch, min(1 - cw - .0125, max(.0125, (1 - cw) * .5 + (.975 - cw) * .24)), tall - ch + .01
+def _mat(name, color, rough=.8, metal=0.0, vary=.12, bump=.15):
+    return M.get(name) or material(name, color, rough, vary, 18, bump, metal)
+def stand(kind, i, at, m, turn, glow):
+    """builds stand number i at `at` for a module m metres high; returns how high its top is"""
+    rnd = random.Random(i * 7 + 3); L = 'shop'
+    def block(name, w, d, h, mat, z=0, y=0): put(L, box(name, (-w / 2 * m, (y - d / 2) * m, z * m), (w / 2 * m, (y + d / 2) * m, (z + h) * m), mat), at, (0, 0, turn))
+    if kind == 'stump':                                # a sawn log end, standing
+        h = rnd.uniform(.5, .8); r = rnd.uniform(.72, .85)
+        put(L, tube('stump', (0, 0, -.1 * m), (0, 0, h * m), r * m, r * .93 * m, _mat('stump bark', (.16, .1, .06), .9, 0, .3, .6).name, 20, .05, None), at, (0, 0, rnd.uniform(0, 6)))
+        put(L, lathe('stump top', [(0, h * m + .001), (r * .93 * m, h * m + .001)], _mat('stump wood', (.55, .38, .22), .8).name, 24), at)
+        return h * m
+    if kind == 'crate':                                # a trader's crate, slats and corner posts
+        wood = _mat('crate wood', (.42, .3, .18), .85).name; dark = _mat('crate dark', (.25, .17, .1), .9).name
+        block('crate', 1.9, 1.0, .72, wood)
+        for z in (.05, .3, .55): block('slat', 1.94, 1.04, .12, dark, z)
+        return .72 * m
+    if kind == 'drift':                                # a weathered plank on two stones
+        pale = _mat('driftwood', (.62, .55, .46), .9).name
+        for x in (-.6, .6): put(L, box('stone', (x * m - .22 * m, -.25 * m, 0), (x * m + .22 * m, .25 * m, .32 * m), pale), at, (0, 0, turn))
+        block('plank', 2.0, .8, .14, pale, .32)
+        return .46 * m
+    if kind == 'riser':                                # a low wooden box on a counter
+        block('riser', 1.85, .85, .2, _mat('riser wood', (.36, .22, .12), .6).name)
+        return .2 * m
+    if kind == 'glass':                                # a dark display slab with a lit edge
+        block('slab', 1.9, .9, .16, _mat('slab', (.03, .035, .045), .25, .3, 0, 0).name)
+        block('edge', 1.9, .04, .03, (M.get('shop edge') or shining('shop edge', glow, 9, 'shop')).name, .13, -.45)
+        return .16 * m
+    if kind == 'holo':                                 # a hologram emitter: a dark disc with a lit ring, and a beam fading upwards
+        r = .8 * m
+        put(L, lathe('emitter', [(0, .07 * m), (r, .07 * m), (r * 1.04, .03 * m), (r * 1.04, 0)], _mat('emitter', (.025, .028, .035), .3, .7, 0, 0).name, 48), at)
+        put(L, lathe('ring', [(r * .86, .072 * m), (r * .96, .072 * m)], (M.get('shop ring') or shining('shop ring', glow, 14, 'shop')).name, 48), at)
+        if 'shop beam' not in M:
+            m_ = bpy.data.materials.new('shop beam'); m_.use_nodes = True; t = m_.node_tree; t.nodes.clear()
+            out, mix, tr, em = (t.nodes.new(k) for k in ('ShaderNodeOutputMaterial', 'ShaderNodeMixShader', 'ShaderNodeBsdfTransparent', 'ShaderNodeEmission'))
+            tc, sep, ramp, lw = t.nodes.new('ShaderNodeTexCoord'), t.nodes.new('ShaderNodeSeparateXYZ'), t.nodes.new('ShaderNodeValToRGB'), t.nodes.new('ShaderNodeLayerWeight')
+            em.inputs['Color'].default_value = (*glow, 1); lit['shop'].append((em.inputs['Strength'], 2.2))
+            ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0, (.5, .5, .5, 1)
+            ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 1, (0, 0, 0, 1)
+            mul = t.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; lw.inputs['Blend'].default_value = .35
+            t.links.new(tc.outputs['Generated'], sep.inputs[0]); t.links.new(sep.outputs['Z'], ramp.inputs[0])
+            t.links.new(ramp.outputs[0], mul.inputs[0]); t.links.new(lw.outputs['Facing'], mul.inputs[1])
+            t.links.new(mul.outputs[0], mix.inputs[0]); t.links.new(tr.outputs[0], mix.inputs[1]); t.links.new(em.outputs[0], mix.inputs[2])
+            t.links.new(mix.outputs[0], out.inputs['Surface']); m_.blend_method = 'BLEND' if hasattr(m_, 'blend_method') else None; M['shop beam'] = m_
+        put(L, lathe('beam', [(r * .9, .075 * m), (r * 1.02, 1.6 * m)], 'shop beam', 48), at)
+        return .2 * m
+    if kind == 'iron':                                 # a cast iron block with a slab on top
+        iron = _mat('shop iron', (.09, .085, .08), .55, .6).name
+        block('block', 1.6, .9, .55, iron); block('slab', 2.0, 1.1, .1, iron, .55)
+        return .65 * m
+    if kind == 'plinth':                               # a white plinth with a neon line round its top
+        block('plinth', 1.8, .95, .75, _mat('plinth', (.8, .78, .8), .35, 0, .03, 0).name)
+        block('neon', 1.84, .99, .04, (M.get('shop neon') or shining('shop neon', glow, 12, 'shop')).name, .68)
+        return .75 * m
+    raise ValueError(kind)
+def shop(spots, kind, groups, exposure, skip=(), glow=(1, .4, .8)):
+    """groups: the lights the stands are seen in; exposure: the scene's, in its look.js (finish(c, exposure)); skip: layers a
+    spot's ray passes through (grass close by). The picture is developed as the scene's shader develops light, so it is shown as it is."""
+    cam = scene.camera; lens = cam.data.lens; cw, ch, fx, fy = frame16()
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    passing = {o.name for k in skip for o in layers[k]}; cx = cam.location.x; spots_out = []
+    for i, (sx, sy, size) in enumerate(spots):
+        u, v = fx + sx * cw, fy + sy * ch
+        d = (cam.matrix_world.to_3x3() @ Vector(((u - .5) * 36 / lens, (.5 - v) * 36 / lens * H / W, -1))).normalized()
+        o = cam.location.copy()
+        for _ in range(40):
+            hit, at, normal, _, obj, _ = scene.ray_cast(dg, o, d)
+            if not hit or not (obj.name in passing or obj.name.startswith('tuft')): break
+            o = at + d * .002
+        if not hit: say('spot', i, 'hits nothing'); continue
+        ahead = (cam.matrix_world.inverted() @ at).z * -1
+        m = .105 * size * ch * 36 / lens * H / W * ahead          # how high a module looks right there
+        top = stand(kind, i, at, m, math.atan2(cx - at.x, at.y - cam.location.y), glow)
+        t = at + Vector((0, 0, top)); a, b = spot(t), spot(t + Vector((0, 0, m)))
+        spots_out.append({'at': a, 'tall': round(a[1] - b[1], 4)})
+    # the place only catches shadows and hides what's behind it; all its lights on
+    for k, group in layers.items():
+        for ob in group: ob.visible_camera = True; ob.is_shadow_catcher = k != 'shop'; ob.hide_render = ob.hide_render or ob.name.startswith('haze')
+    for group, what in lit.items():
+        for w in what:
+            if isinstance(w, tuple): w[0].default_value = w[1] if group in groups + ['shop'] else 0
+            else: w.hide_render = group not in groups
+    a = shoot(); alpha = np.clip(a[..., 3], 0, 1)
+    c = np.maximum(a[..., :3] / np.maximum(alpha[..., None], 1e-3), 0) * exposure            # develop() in stage-worker.js, without frost and grain
+    c = c * (1 + c * .12) / (1 + c); c = np.clip(c, 0, 1) ** (1 / 2.1)
+    out = np.dstack([c, alpha]).astype(np.float32)
+    img = bpy.data.images.new('shop', W, H, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'STRAIGHT'
+    img.pixels.foreach_set(out[::-1].ravel()); f = HERE / 'shop.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=88)
+    say(f'{f.name} {f.stat().st_size // 1024} KB')
+    (HERE / 'shop.json').write_text(json.dumps({'camera': place['camera'], 'spots': spots_out}, indent=1) + '\n', newline='\n')
