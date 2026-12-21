@@ -56,7 +56,7 @@ Each has a sign standing in the place above it, as in Fight Club's catalogue sce
 and turned a little towards the middle, drawn through the scene's own camera so it recedes with the room. Name, price as
 point icons, maker. Owned ones say so and stay dimmed. Mouse over: the module lifts a little, the sign says more (what it
 does, what's missing) and grows upward where it stands. Too dear: the missing points show in red, and how long that is at the
-present rate ("about 4 min"). Still to come: a short phrase of the module when the mouse is over it.
+present rate ("about 4 min"). No phrase plays on mouse-over: decided against (2026-12-22).
 
 *Built (`shop.js`, `shop.css`).* Every place has stands of its own, rendered into its scene in Blender: tree stumps at the
 campfire, low wooden boxes on the balcony counter, driftwood planks on the beach, hologram emitters on the station
@@ -87,7 +87,7 @@ is no shortcut. Buying one from its tag makes it yours on the spot. SANDBOX take
 2. **Owning:** the career's owned list, prices per module (data), the module list shows locked modules with their prices, a gift list.
    *Done (`career.js`).*
 3. **The shop in the scene:** spots per scene, tags, mouse-overs, the phrase played.
-   *Done (`shop.js`), except the phrase. A module in the list that is sold here opens the shop on it.*
+   *Done (`shop.js`); the phrase was dropped. A module in the list that is sold here opens the shop on it.*
 4. **Spending and travel:** the motes, the stamp, the card; LIGHT for a journey.
    *Done: `pay()` in `shop.js` (the module flies from its stand onto the rack; what to try first is `TRY` in `career.js`),
    `travel.js` (in a career the scene key opens the list of places; the remote's arrows are hidden there). Coin and stamp sounds are in `clicks.js`.*
