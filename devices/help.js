@@ -72,6 +72,7 @@ export const HELP = {
   drawpad: { x: 'Where the spot is from left to right: output 1 (ACROSS)', y: 'Where the spot is from bottom to top: output 2 (UP)', z: 'The mouse wheel over the pad turns this: output 3 (WHEEL)',
     spring: 'Left: the spot is where your hand is. Right: it follows on a spring, lags behind and swings past', loop: 'Off: only your hand moves it. 1, 2 or 4 bars: what you draw while holding the button is recorded and plays back in time',
     back: 'On: the spot goes back to the middle when you let go. Off: it stays where you leave it',
+    light: 'On: the spot is a sparkler in the scene behind the rack, and what you draw while pressing hangs there as light for a moment. WHEEL picks its colour',
     ...Object.fromEntries(['across', 'up', 'wheel', 'press'].map((w, i) => [`amt${i + 1}`, `How far output ${i + 1} (${w.toUpperCase()}) pushes its knob: right pushes it up, left pulls it down`])) },
   env: { trigger: 'What sets it off: a note on a LEAD or SAMPLER, a drum hit, or the beat', attack: 'How long it takes to rise', decay: 'How long it takes to fall after the top',
     sustain: 'Where it stays while a note is held', release: 'How long it takes to fall after you let go',

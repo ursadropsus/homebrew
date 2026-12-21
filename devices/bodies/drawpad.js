@@ -14,6 +14,7 @@ export default await makeBody('drawpad', [16, 18], {
     ${around(L, 'loop', ['off', '1', '2', '4'], 25)}
     ${key(L.keys.on, 'on', '<span class="led"></span>on', 'switches the movement on and off', `data-toggle="${q('on')}"`)}
     ${key(L.keys.back, 'back', '<span class="led"></span>returns', 'on: the spot goes back to the middle when you let go · off: it stays where you leave it', `data-toggle="${q('back')}"`)}
+    ${key(L.keys.light, 'light', '<span class="led"></span>scene', 'on: the spot paints light into the scene behind the rack', `data-toggle="${q('light')}"`)}
     ${key(L.keys.clear, 'clear', 'clear loop', 'forget what the loop recorded', 'data-clear')}
     ${number('DRAWPAD', n, 'right:24px;top:486px')}`,
   mount(el, inst, host) {

@@ -249,6 +249,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   cable beads use `out` when a Mover has it) + `devices/bodies/drawpad.js` (Vantis glass; the pad is an `hb-screen`, the mouse sets params `x` / `y`, the wheel `z`).
   SPRING is a damped spring worked out in `advance()`; LOOP writes what is drawn while held into `opts.path` (4 bars × 16 × `RES` points of [x, y, press], 0..100, null = not drawn)
   and plays it back while the hand is off. Fire `links` after drawing so undo and saving see it.
+  SCENE (`light`): every frame `studio.forPaint()` → `backdrop.paint()` → the worker's `scenes/brush.js`, which turns the spot into a long-exposure trail and
+  sparkler sparks among the scene's own dots (so FREEZE, DELAY and BEAT REPEAT act on it). Where the square hangs: `look.paint` in a scene, else `PAINTS` in stage-worker.js.
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its

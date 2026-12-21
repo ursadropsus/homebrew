@@ -234,6 +234,15 @@ export class Studio extends EventTarget {
     }
     return got;
   }
+  // every DRAWPAD that paints the scene: where its spot is now, for the light in the place
+  forPaint() {
+    const out = [];
+    if (this.running) for (const i of this.inst.values()) if (i.type === 'drawpad' && i.dev && i.p.on.value && i.p.light.value) {
+      i.dev.sim();
+      out.push({ id: i.id, x: i.dev.pos.x, y: i.dev.pos.y, press: i.dev.press, z: i.p.z.value });
+    }
+    return out;
+  }
   struck(track, t, from) {
     for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
     if (!this.channelOf(from)?.p.mute.value) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t } }));

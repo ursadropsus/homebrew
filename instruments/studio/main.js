@@ -601,6 +601,7 @@ let outLvl = 0, lastPulse = 0;
 const outBuf = new Float32Array(256), lastQ = new Map();
 function pulse(now) {
   requestAnimationFrame(pulse);
+  backdrop.paint?.(studio.forPaint());
   if (now - lastPulse < 50) return;
   lastPulse = now;
   if (studio.running && studio.meters) {

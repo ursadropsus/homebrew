@@ -74,7 +74,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]] } }) });
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
-  let where = null, walls = [], lookAt = 0, told = '', holds = 'null', echoed = false;
+  let where = null, walls = [], lookAt = 0, told = '', holds = 'null', echoed = false, painting = false;
   const lit = () => { const on = bright.value > 0; for (const c of [cast, flare]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
   function light(boxes, now, { hold = null, echo = null } = {}) {
@@ -142,6 +142,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   const api = {
     get scene() { return scene; },
     light, repeat, get ear() { return ear; },
+    // where every DRAWPAD's spot is, every frame ([] once nobody paints): brush.js turns it into light in the place
+    paint: list => { if (worker && !calm.matches && (list.length || painting)) worker.postMessage({ paint: list }); painting = list.length > 0; },
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
     next(by = 1, places = false) {                                                      // places: only scenes that are a place (not 'none')
       let i = SCENES.indexOf(scene);

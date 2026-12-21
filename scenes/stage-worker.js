@@ -13,6 +13,7 @@
 import { PAINT, createLight } from './light.js';
 import { Replay } from './replay.js';
 import { Ice, Echo, COPIES } from './hold.js';
+import { Brush } from './brush.js';
 
 const FPS = 30, WIDEST = 1920;
 let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
@@ -125,7 +126,9 @@ function fill(prog, values) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
+// where a DRAWPAD's square hangs in the picture, unless the scene's look says (look.paint): its middle, width, how far away
+const PAINTS = { x: 0.5, y: 0.36, w: 0.26, depth: 0.6 };
+const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
@@ -133,7 +136,10 @@ function draw(dt) {
   const { cw, ch, x, y } = frameOf(), when = clock(), world = still ? { dt, jump: 0 } : ice.step(when, dt);
   for (let i = 0; i < world.jump; i++) { time += 1 / FPS; scene.frame(1 / FPS, time, at, m); }                  // a new moment: the world catches up
   time += world.dt;
-  const live = { ...scene.frame(world.dt, time, at, m), music: now.slice(0, 4), mood: now.slice(4), time }, seen = still ? live : ice.look(live);
+  brush.step(world.dt);
+  const made = scene.frame(world.dt, time, at, m), painted = brush.busy ? brush.dots(look.paint ?? PAINTS, place.size[0] / place.size[1]) : null;
+  if (painted) made.dots = [...(made.dots ?? []), ...painted];
+  const live = { ...made, music: now.slice(0, 4), mood: now.slice(4), time }, seen = still ? live : ice.look(live);
   // while a BEAT REPEAT repeats, what's seen is the moment that's heard again
   if (!still) replay.keep(when, seen);
   const { values: own, dots: shown = [], glow, lamp: lit_, music, mood, time: t } = (!still && replay.look(when, dt, look.steady)) || seen;
@@ -197,6 +203,7 @@ onmessage = async ({ data: m }) => {
     if (m.repeat) replay.tell(m.repeat);
     if (m.hold !== undefined) ice.tell(m.hold);
     if (m.echo !== undefined) echo.tell(m.echo, clock());
+    if (m.paint) brush.tell(m.paint, clock());
     if (m.room) room = { ...room, ...m.room };
     if (m.amount != null) amount = m.amount;
     if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }

@@ -22,6 +22,7 @@ export class Drawpad extends Mover {
       { id: 'spring', label: 'spring', min: 0, max: 1, default: 0, fmt: fmt.pct },
       { id: 'loop', label: 'loop', options: LOOPS, default: 0 },
       { id: 'back', label: 'let go', options: ['stays', 'returns'], default: 0 },
+      { id: 'light', label: 'paints the scene', options: ['off', 'on'], default: 1 },
       ...this.amounts(),
     ];
   }
