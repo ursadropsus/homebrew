@@ -1,5 +1,5 @@
 {
-  "about": "TANPURA, lying across a board of tun wood: gourd on the left, the long neck to the right, pegs at the end. The four strings are drawn live (HTML canvas), so they can shiver when plucked. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "about": "TANPURA, lying across a board of tun wood: gourd on the left, the long neck to the right, pegs at the end. The four strings (and a thin fifth one for the notes, `melody` = [at the bridge, at the nut]) are drawn live (HTML canvas), so they can shiver when plucked. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
   "size": [694, 244],
   "depth": 36,
   "corner": 12,
@@ -14,7 +14,7 @@
   "bridge": {"x": 112, "w": 13, "h": 50, "z": 56},
   "tail": {"x": 44, "z": 32},
   "nut": {"x": 584, "z": 29},
-  "strings": {"bridge": [99, 107.6, 116.4, 125], "nut": [104.5, 109.5, 114.5, 119.5]},
+  "strings": {"bridge": [99, 107.6, 116.4, 125], "nut": [104.5, 109.5, 114.5, 119.5], "melody": [132, 124.5]},
   "pegs": [{"x": 604, "y": 112, "z": 28, "up": false}, {"x": 622, "y": 112, "z": 28, "up": false}, {"x": 598, "y": 88, "up": true}, {"x": 616, "y": 88, "up": true}],
   "knobs": [
     {"id": "first", "x": 270, "y": 196, "kind": "sel", "color": "rose"},
@@ -23,11 +23,12 @@
     {"id": "tone", "x": 510, "y": 196, "kind": "small", "color": "bone"},
     {"id": "wander", "x": 584, "y": 196, "kind": "small", "color": "bone"},
     {"id": "level", "x": 654, "y": 196, "kind": "small", "color": "bone"},
-    {"id": "oct", "x": 520, "y": 42, "kind": "small", "color": "bone"}
+    {"id": "scale", "x": 436, "y": 42, "kind": "small", "color": "rose"},
+    {"id": "oct", "x": 498, "y": 42, "kind": "small", "color": "bone"}
   ],
   "kinds": {"big": {"r": 21, "h": 18, "style": "dial"}, "small": {"r": 15, "h": 14, "style": "dial"}, "sel": {"r": 18, "h": 16, "style": "pointer"}},
-  "toggles": [{"id": "on", "label": "on", "x": 586, "y": 38, "tip": "the round of plucks goes on, or stops and lets the strings ring out"}],
-  "jacks": [{"id": "out", "x": 658, "y": 38, "label": [630, 64]}],
+  "toggles": [{"id": "on", "label": "on", "x": 556, "y": 38, "tip": "the round of plucks goes on, or stops and lets the strings ring out"}],
+  "jacks": [{"id": "notes", "x": 610, "y": 38, "label": [597, 62]}, {"id": "out", "x": 658, "y": 38, "label": [650, 62]}],
   "title": {"text": "TANPURA", "cap": 15, "at": [232, 54]},
   "maker_at": [234, 72, 6],
   "colors": {"paint": "#8a4b2a", "metal": "#c9a25a", "bone": "#efe4c8", "rose": "#3a1d12"},

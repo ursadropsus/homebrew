@@ -1,5 +1,6 @@
 // TANPURA: a gourd and a long neck on a board of tun wood by Saaz Ghar. The four strings are drawn live: a plucked one
-// glows for a moment and blurs as wide as it swings, the way a string looks when you watch it ring.
+// glows for a moment and blurs as wide as it swings, the way a string looks when you watch it ring. A thin fifth string beside them
+// shows the notes played on it (the worklet's three note strings, as one).
 import { makeBody } from './body.js';
 import { around, number, pick } from './names.js';
 import { FIRST } from '../tanpura.js';
@@ -16,7 +17,8 @@ export default await makeBody('tanpura', [24, 9], {
 function strings(canvas, inst, L) {
   const cx = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'), S = L.strings;
   const at = (x, y, z) => [x - L.view.side * z, y + L.view.top * z];         // a point this high above the board, as the picture shows it
-  const tail = i => at(L.tail.x, L.gourd.y + (i - 1.5) * 3, L.tail.z), bridge = i => at(L.bridge.x, S.bridge[i], L.bridge.z), nut = i => at(L.nut.x, S.nut[i], L.nut.z);
+  const lie = [...S.bridge, S.melody[0]], top = [...S.nut, S.melody[1]];
+  const tail = i => at(L.tail.x, L.gourd.y + (i - 1.5) * 3, L.tail.z), bridge = i => at(L.bridge.x, lie[i], L.bridge.z), nut = i => at(L.nut.x, top[i], L.nut.z);
   let raf = 0, dpr = 0;
   const frame = now => {
     raf = requestAnimationFrame(frame);
@@ -25,9 +27,10 @@ function strings(canvas, inst, L) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, L.size[0], L.size[1]);
     const seen = inst.on() ? inst.dev?.seen : null, t = now / 1000;
-    for (let i = 0; i < 4; i++) {
-      const amp = seen ? Math.min(1, seen.amp[i] * 6) : 0, since = seen ? seen.pluck[i] : 9, fresh = Math.max(0, 1 - since / 1.2);
-      const [tx, ty] = tail(i), [bx, by] = bridge(i), [nx, ny] = nut(i), thick = i === 3 ? 1.5 : i === 0 ? 1.25 : 1;
+    for (let i = 0; i < 5; i++) {
+      const of = i < 4 ? [i] : [4, 5, 6], took = k => seen?.amp[k] ?? 0;
+      const amp = Math.min(1, Math.max(...of.map(took)) * 6), since = seen ? Math.min(...of.map(k => seen.pluck[k] ?? 9)) : 9, fresh = Math.max(0, 1 - since / 1.2);
+      const [tx, ty] = tail(i), [bx, by] = bridge(i), [nx, ny] = nut(i), thick = i === 3 ? 1.5 : i === 0 ? 1.25 : i === 4 ? 0.75 : 1;
       // behind the bridge: still
       cx.strokeStyle = '#d9d2c2'; cx.lineWidth = thick; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(bx, by); cx.stroke();
       // the part that rings: a blurred band as wide as it swings, with a bright core

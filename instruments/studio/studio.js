@@ -51,8 +51,8 @@ export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puf
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra'];
-export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout';
-// the ones that get notes without being asked: a TEXTURE only plays along when it's plugged in or selected
+export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura';
+// the ones that get notes without being asked: a TEXTURE or TANPURA only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
 // devices that send notes. PINBALL also sounds by itself, so it plays another one only when it's plugged in
