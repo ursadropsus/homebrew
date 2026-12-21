@@ -3,7 +3,7 @@
 import { SCALES } from './melody.js';
 
 export const HALF = 8;                                    // a chord lasts half a bar (in 16th notes)
-const mod = (a, n) => ((a % n) + n) % n, PARENT = { free: 'minor', 'minor pent': 'minor', 'major pent': 'major' };
+const mod = (a, n) => ((a % n) + n) % n, PARENT = { free: 'minor', 'minor pent': 'minor', 'major pent': 'major', bhupali: 'major', malkauns: 'minor' };
 // the seven notes behind a scale: one of five leaves out two, chords need them
 export const seven = name => SCALES[PARENT[name] ?? name];
 // step d of a scale

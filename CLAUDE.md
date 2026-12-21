@@ -105,7 +105,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Modules of one maker share code: `institut.py` (case, run by each parts.py) + `institut.js` (lamp), `pokko.py` (shell, windows, ball switches),
   `grundwerk.py` (casting, plate, bolts, iron letters) + `grundwerk.js` (needle meter, `frames()` for things that move with the sound).
   `sundvakt.py` (steel box, brass rims, rivets; DELAY is older and has its own), `rattle.py` (tin, patches, tape), `lumen.py` (walnut, lacquer, brass),
-  `depot.py` (army steel, rubber keys, `rod`), `vantis.py` (black glass; VIDEO is older and has its own).
+  `depot.py` (army steel, rubber keys, `rod`), `vantis.py` (black glass; VIDEO is older and has its own), `saaz.py` (Saaz Ghar: tun wood board, bone inlay and letters, rosewood, gourd).
   Keys you play (POLY SYNTH, SAMPLER) = `devices/pads.js`: keys in the picture, names and light in HTML (`raised()` in `names.js` moves them to the key's top).
   `pushes` in a layout = keys that travel (MUTE): up, low (on) and down (under a finger) are heights; `makeBody`'s `box` is for a body that isn't on the rack.
   `variants` in a layout = the same body in other paint: one picture each (`make.py -- blip --only body --variant 1`), picked by the module's number.
@@ -200,6 +200,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Anything on a module that is played with the mouse and isn't a button must be in the list in `bindDrag` (main.js), or a press also drags the module and takes the mouse away. Test with real mouse events, not made ones.
 - Parts of a module: a device class with `static parts` gets little instruments inside it, each with an address like `orchestra1:high` (`splitId`, `Rack` and `partsOf` in `studio.js`; sockets `notes:high`, `out:high`).
   `studio.inst.get()` finds a part, `values()` gives whole modules only. Wires, targets, `opts.hears` and save codes take the address. A part without a cable in its OUT plays in the module's own mix (`split()`).
+- TANPURA: `devices/tanpura.js` + `kit/worklets/tanpura.js` (four delay-line strings plucked in a round the worklet times itself; the jawari = a string that
+  gets a little shorter while it swings away from the bridge, so each pluck blooms) + `devices/bodies/tanpura.js` (strings drawn live from `L.strings`). Sa = the rack's KEY.
+  `FIRST` (Pa, Ma, Ni, Sa) grows at the END. Raags are in `SCALES` (melody.js) after the Western ones; five-note ones need a `PARENT` in harmony.js.
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back

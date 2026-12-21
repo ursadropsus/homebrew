@@ -65,9 +65,10 @@ const MARK = {
   rattle: () => `<path d="M4 3 20 5 21 9 9 8 10 22 5 21ZM13 12l7 1-1 8-4-1z"/>`,
   lumen: () => `<path d="M12 1 14 10 23 12 14 14 12 23 10 14 1 12 10 10Z"/>`,
   institut: () => `<path d="M3 2h2v20H3zM7 11h14v2H7zM13 5h2v14h-2z"/>`,
+  saaz: () => `<path d="M12 9.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M10.6 1h2.8v10h-2.8zM7.8 2.6h2.8v1.6H7.8zM13.4 5.6h2.8v1.6h-2.8z"/>`,
 };
-const RADIUS = { sundvakt: 18, grundwerk: 3, vantis: 2, pokko: 30, depot: 6, rattle: 9, lumen: 14, institut: 5 };
-const SIZE = { grundwerk: 23, vantis: 21, pokko: 25, depot: 33, rattle: 27, lumen: 23, institut: 33, sundvakt: 27 };
+const RADIUS = { sundvakt: 18, grundwerk: 3, vantis: 2, pokko: 30, depot: 6, rattle: 9, lumen: 14, institut: 5, saaz: 16 };
+const SIZE = { grundwerk: 23, vantis: 21, pokko: 25, depot: 33, rattle: 27, lumen: 23, institut: 33, sundvakt: 27, saaz: 25 };
 const fonts = Object.keys(M).filter(k => k !== 'about').flatMap(k => ['label', 'display'].map(async cut => document.fonts.add(await new FontFace(`${k}-${cut}`, `url(../devices/makers/${k}-${cut}.ttf)`).load())));
 await Promise.all(fonts);
 for (const [k, m] of Object.entries(M)) {
@@ -75,8 +76,8 @@ for (const [k, m] of Object.entries(M)) {
   const c = m.colors, mark = s => `<svg viewBox="0 0 24 24" style="position:static;width:${s}px;height:${s}px;vertical-align:-.15em;fill:currentColor">${MARK[k](c)}</svg>`;
   document.body.insertAdjacentHTML('beforeend', `<section id="${k}"><div class="who"><h2 style="font-family:'${k}-display';color:${{ rattle: '#e2b179', institut: c.body }[k] ?? c.ink}">${m.name}</h2>
     <div class="line" style="font-family:'${k}-label'">${mark(14)} ${m.line}</div><p>${m.idea}</p>${Object.values(c).map(x => `<i style="background:${x}"></i>`).join('')}</div>
-    <div class="plates">${m.devices.map(d => `<div class="plate" style="--body:${c.body};--ink:${c.ink};--r:${RADIUS[k]}px"><svg viewBox="0 0 ${W} ${H}">${DRAW[d](c)}</svg>
-      <b style="font:${SIZE[k]}px/1 '${k}-display'">${FACES[d].model}</b><small style="font-family:'${k}-label'">${mark(9)} ${m.name}</small><small style="font-family:'${k}-label'">no. 1</small></div>`).join('')}</div></section>`);
+    <div class="plates">${m.devices.map(d => `<div class="plate" style="--body:${c.body};--ink:${c.ink};--r:${RADIUS[k]}px"><svg viewBox="0 0 ${W} ${H}">${DRAW[d]?.(c) ?? ""}</svg>
+      <b style="font:${SIZE[k]}px/1 '${k}-display'">${FACES[d]?.model ?? d.toUpperCase()}</b><small style="font-family:'${k}-label'">${mark(9)} ${m.name}</small><small style="font-family:'${k}-label'">no. 1</small></div>`).join('')}</div></section>`);
 }
 // long names shrink to fit
 for (const h of document.querySelectorAll('.who h2')) if (h.scrollWidth > h.clientWidth) h.style.fontSize = 27 * h.clientWidth / h.scrollWidth + 'px';

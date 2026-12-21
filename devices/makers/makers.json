@@ -59,7 +59,7 @@
     "line": "organi elettrici",
     "idea": "Italian living-room organs. Wine-red lacquer, brass, and thin elegant letters that swell like a chord.",
     "colors": {"body": "#6d1f35", "deep": "#521528", "ink": "#f2dcb3", "accent": "#d9a441"},
-    "devices": ["poly", "ensemble", "strike", "orchestra"],
+    "devices": ["poly", "ensemble", "strike", "orchestra", "jar"],
     "label": {"w": 0.66, "weight": 0.19, "thin": 0.1, "corner": 0.4, "steps": 5, "space": 0.18},
     "display": {"w": 0.98, "weight": 0.26, "thin": 0.055, "corner": 0.5, "steps": 8, "space": 0.14}
   },
@@ -71,5 +71,14 @@
     "devices": ["env", "lfo", "follow"],
     "label": {"w": 0.58, "weight": 0.13, "corner": 0.14, "steps": 3, "space": 0.18},
     "display": {"w": 0.5, "weight": 0.13, "corner": 0.2, "steps": 5, "space": 0.16}
+  },
+  "saaz": {
+    "name": "SAAZ GHAR",
+    "line": "strung and blown by hand",
+    "idea": "A family workshop of strung and blown instruments. Seasoned tun wood, dried gourds, bone inlay and brass pegs. Letters drawn with a reed pen: thick going down, thin going across, leaning a little.",
+    "colors": {"body": "#8a4b2a", "deep": "#5e2f19", "ink": "#f1e6cc", "accent": "#f2a31b"},
+    "devices": ["tanpura"],
+    "label": {"w": 0.62, "weight": 0.19, "thin": 0.08, "corner": 0.42, "steps": 6, "round": true, "slant": 0.08, "space": 0.17, "wobble": 0.025},
+    "display": {"w": 0.86, "weight": 0.27, "thin": 0.07, "corner": 0.48, "steps": 7, "round": true, "slant": 0.12, "space": 0.12, "wobble": 0.03}
   }
 }

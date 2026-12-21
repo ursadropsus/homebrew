@@ -14,6 +14,13 @@ export const SCALES = {
   'dorian': [0, 2, 3, 5, 7, 9, 10],
   'minor': [0, 2, 3, 5, 7, 8, 10],
   'major': [0, 2, 4, 5, 7, 9, 11],
+  // raags (their notes going up; ornaments and the way a raag moves are the player's)
+  'yaman': [0, 2, 4, 6, 7, 9, 11],
+  'bhairav': [0, 1, 4, 5, 7, 8, 11],
+  'todi': [0, 1, 3, 6, 7, 8, 11],
+  'kafi': [0, 2, 3, 5, 7, 9, 10],
+  'bhupali': [0, 2, 4, 7, 9],
+  'malkauns': [0, 3, 5, 8, 10],
 };
 
 // the lead's key, from the host's key centre (home, Hz) and the lead's params: works
