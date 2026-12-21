@@ -4,7 +4,7 @@
 "depth": 60,
 "corner": 14,
 "view": {"side": 0.26, "top": 0.17},
-"margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+"margin": {"left": 30, "top": 60, "right": 130, "bottom": 70},
 "sweep": [-135, 270],
 "plug": 33,
 "maker": "lumen",
