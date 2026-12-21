@@ -23,30 +23,29 @@
   border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
 
 /* ---------- keys: the cap moves, the opening it sits in stays ---------- */
-:is(.bar, .scenebar, .codecard, .browser) .key {
+:is(.bar, .scenebar, .codecard, .browser, .start) .key {
   position: relative; z-index: 0; flex: 0 0 auto; height: 30px; padding: 0 11px; gap: 7px; border-radius: 4px; background: none; box-shadow: none; white-space: nowrap;
   font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .02em; color: #23211d; transform: none; transition: none;
   --cap: url(../../devices/bodies/key/body-0.webp); --x: 2.6px; --y: -1.7px;      /* where the opening is, seen from the cap: the further, the higher the cap */
 }
-:is(.bar, .scenebar, .codecard, .browser) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
+:is(.bar, .scenebar, .codecard, .browser, .start) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
   border-image: var(--cap) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
-:is(.bar, .scenebar, .codecard, .browser) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
+:is(.bar, .scenebar, .codecard, .browser, .start) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
   border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
 /* on: it stays in. under a finger: deeper */
-:is(.bar, .scenebar, .codecard, .browser) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
-:is(.bar, .scenebar, .codecard, .browser) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
-:is(.bar, .scenebar, .codecard, .browser) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
-:is(.bar, .scenebar, .codecard, .browser) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
-:is(.bar, .scenebar, .codecard, .browser) .key:hover::before { filter: brightness(1.07); }
+:is(.bar, .scenebar, .codecard, .browser, .start) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
+:is(.bar, .scenebar, .codecard, .browser, .start) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
+:is(.bar, .scenebar, .codecard, .browser, .start) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
+:is(.bar, .scenebar, .codecard, .browser, .start) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+:is(.bar, .scenebar, .codecard, .browser, .start) .key:hover::before { filter: brightness(1.07); }
 .codecard .key:disabled { opacity: .5; cursor: default; }
 .bar #power { --cap: url(../../devices/bodies/key/body-1.webp); color: #fff3e6; padding: 0 13px; }
 .bar #power kbd { color: inherit; border-color: rgba(255, 255, 255, .35); opacity: .8; }
-.studio .bar .restart { --cap: url(../../devices/bodies/key/body-2.webp); background: none; box-shadow: none; }
 .bar #clear { min-width: 87px; justify-content: center; }      /* it says UNDO after clearing; its neighbours stay put */
 .bar .log b { font: inherit; }
 /* a small lamp with a steel rim */
-:is(.bar, .scenebar, .browser) .key .led { width: 9px; height: 9px; background: radial-gradient(circle at 38% 32%, #a56a58 0 12%, #4a1d12 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 0 2.5px rgba(0, 0, 0, .45); }
-:is(.bar, .scenebar, .browser) .key:is([aria-pressed="true"], .on) .led, :is(.bar, .scenebar, .browser) .key .led.on { background: radial-gradient(circle at 40% 35%, #fff2d8 0 18%, #ff7a2e 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 8px 2px #ff6a1a; }
+:is(.bar, .scenebar, .browser, .start) .key .led { width: 9px; height: 9px; background: radial-gradient(circle at 38% 32%, #a56a58 0 12%, #4a1d12 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 0 2.5px rgba(0, 0, 0, .45); }
+:is(.bar, .scenebar, .browser, .start) .key:is([aria-pressed="true"], .on) .led, :is(.bar, .scenebar, .browser, .start) .key .led.on { background: radial-gradient(circle at 40% 35%, #fff2d8 0 18%, #ff7a2e 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 8px 2px #ff6a1a; }
 
 /* ---------- the list of demos ---------- */
 .demos { position: fixed; inset: auto; width: 320px; box-sizing: border-box; margin: 0; padding: 8px; color: #e6e1d3; background: none; overflow: visible;

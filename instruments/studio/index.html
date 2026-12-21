@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="start.css">
 </head>
 <body class="studio hw">
 <header class="bar section" data-theme="brain">
@@ -30,8 +31,7 @@
       <button class="cover" id="clearcover" aria-label="lift the cover over clear rack" title="lift the cover to clear the rack · ctrl+z brings it back"></button>
     </span>
     <button class="key" id="codekey" hidden title="this rack as a line of text: copy it to keep or send it, paste one to load it">save code</button>
-    <button class="key restart" id="restart" title="wipe this rack and every discovery, and start the tutorial from step 1">↺ tutorial</button>
-    <button class="key" id="sandbox" title="everything unlocked, no goals"><span class="led"></span>sandbox</button>
+    <button class="key mode" id="modekey" title="back to the opening screen: pick another way to play, or start one over · your rack is kept"><span class="led on"></span><span>mode</span></button>
   </div>
 </header>
 
@@ -102,6 +102,13 @@
   </div>
 </div>
 
-<script type="module" src="main.js"></script>
+<div class="start" id="start" hidden>
+  <div class="startplate">
+    <h1>HOMEBREW</h1>
+    <div class="modes" id="modes"></div>
+    <p class="hint">enter: carry on where you were</p>
+  </div>
+</div>
+<script type="module" src="start.js"></script>
 </body>
 </html>

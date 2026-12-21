@@ -3,9 +3,9 @@
 // demo plays. The wallet is the player's, not the rack's: it isn't in rack docs, undo or save codes (homebrew.studio.wallet).
 // Later the points buy modules in a shop; for now they are only counted.
 import { KINDS, SPECIES } from '../../devices/creature.js';
-import { storeKey } from './progress.js';
+import { modeKey } from './modes.js';
 
-const KEY = storeKey('homebrew.studio.wallet');
+const KEY = modeKey('homebrew.studio.wallet');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const readWallet = () => { try { return { ...Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])); } };
 

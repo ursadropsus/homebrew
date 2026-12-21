@@ -1,0 +1,48 @@
+// The three ways to play (docs/career.md), picked on the opening screen (start.js). Each keeps its own rack, progress,
+// finds, wallet and scene: the same storage keys, with the mode in front. TUTORIAL keeps the keys it always had, so a player's
+// tutorial carries on where it was. No side effects on import: start.js uses this before the studio is loaded.
+
+const bench = new URLSearchParams(location.search).has('bench') ? 'bench.' : '';
+// ?bench in the URL keeps test runs in their own storage, away from the player's
+export const storeKey = k => bench + k;
+
+export const MODES = {
+  tutorial: { name: 'tutorial', line: 'Learn the studio one step at a time. New modules open up as you discover what sounds can do.' },
+  career: { name: 'career', line: 'Creatures turn your music into points. Spend them in the shops of each place, and build up your studio.' },
+  sandbox: { name: 'sandbox', line: 'Everything unlocked, no goals. Save codes from others play here.' },
+};
+// what a mode keeps (a reset takes all of these away)
+export const KEPT = ['homebrew.studio.current', 'homebrew.studio.progress', 'homebrew.discoveries', 'homebrew.studio.wallet', 'homebrew.studio.scene'];
+const LAST = storeKey('homebrew.studio.mode'), MOVED = storeKey('homebrew.studio.modes');
+
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+
+export const keyIn = (mode, k) => storeKey(mode === 'tutorial' ? k : `${mode}.${k}`);
+// the mode this page plays in: ?mode=… in the URL, else the one picked last
+export function mode() {
+  const q = new URLSearchParams(location.search).get('mode');
+  if (MODES[q]) return q;
+  const m = get(LAST);
+  return MODES[m] ? m : 'tutorial';
+}
+export const pick = m => put(LAST, m);
+export const modeKey = k => keyIn(mode(), k);
+export const started = m => !!get(keyIn(m, 'homebrew.studio.progress'));
+export function reset(m) { for (const k of KEPT) put(keyIn(m, k), null); }
+// every mode's rack, for keeping the recordings any of them uses
+export const racks = () => Object.keys(MODES).map(m => { try { return JSON.parse(get(keyIn(m, 'homebrew.studio.current'))); } catch { return null; } }).filter(Boolean);
+
+// Before there were modes, the sandbox was a switch in the tutorial's own save. A player who had it on finds that rack in
+// SANDBOX now; the tutorial keeps its steps and finds. Runs once.
+export function moveOldSaves() {
+  if (get(MOVED)) return;
+  put(MOVED, '1');
+  let old = null;
+  try { old = JSON.parse(get(storeKey('homebrew.studio.progress'))); } catch {}
+  if (!old?.sandbox) return;
+  for (const k of KEPT) { const v = get(storeKey(k)); if (v != null) put(keyIn('sandbox', k), v); }
+  put(keyIn('sandbox', 'homebrew.studio.progress'), JSON.stringify({ steps: {}, sandbox: true }));
+  put(storeKey('homebrew.studio.progress'), JSON.stringify({ ...old, sandbox: false }));
+  pick('sandbox');
+}

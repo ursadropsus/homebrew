@@ -63,8 +63,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Both are shown in the MANUAL (`book.js` + `book.css`): a book on the desk over the rack. `renderQuest` (main.js) writes the right page; the left page
   is the ink drawing of what the step's `aim` points at (`devices/bodies/<type>/sketch.webp`, the part circled from its `layout.json`). B or its tab puts it away (shut, its spine lies on the shelf above the scene plate); open, it can be dragged by its cover or paper (kept in `homebrew.studio.book`) and still steps aside on the next page.
   Earlier steps can be leafed back to. Type: Bainsley and ZF2334 in `instruments/studio/fonts` (licences beside them); no Inter, Roboto, Space Grotesk or system fonts.
-  Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
-  `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
+  MODES (`modes.js`, picked on the opening screen `start.js`, which loads `main.js` only then): TUTORIAL, CAREER, SANDBOX. Each keeps its own rack,
+  progress, finds, wallet and scene: store those with `modeKey()` (TUTORIAL has the old keys); anything shared (look, shelf, clicks) with `storeKey()`.
+  A new kept key goes in `KEPT`, so start over clears it. `?mode=…` skips the opening screen. A career owns `progress.owned` (`docs/career.md`).
+  Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
   Bases to extend: `Player` (sequencer.js: timed notes on a target), `Mover` (lfo.js: value + four cable outputs)

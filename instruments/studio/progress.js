@@ -7,9 +7,9 @@ import { fmt } from '../../kit/params.js';
 // Unlocks follow from what's been discovered, so they persist with the catalogue.
 // Sandbox mode unlocks everything.
 
-// ?bench in the URL keeps test runs in their own storage, away from the player's
-export const storeKey = k => (new URLSearchParams(location.search).has('bench') ? 'bench.' : '') + k;
-const KEY = storeKey('homebrew.studio.progress');
+import { modeKey } from './modes.js';
+export { storeKey } from './modes.js';
+const KEY = modeKey('homebrew.studio.progress');      // each mode its own (modes.js)
 export const readProgress = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
 export const writeProgress = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 

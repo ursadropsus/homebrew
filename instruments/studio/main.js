@@ -12,6 +12,10 @@ import { dress } from '../../devices/dress.js';
 import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
+import { mode, modeKey, racks, MODES } from './modes.js';
+// which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
+const MODE = mode();
+const OWNED_FIRST = ['blip', 'slime'];      // what a career starts with
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
@@ -25,7 +29,7 @@ import { createTill } from './till.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
-const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), rack: $('case'), covers: [...document.querySelectorAll('.bar, .scenebar, #mixer')], key: storeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
+const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), rack: $('case'), covers: [...document.querySelectorAll('.bar, .scenebar, #mixer')], key: modeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
 mountDials(document, studio);
 mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
@@ -333,7 +337,8 @@ studio.addEventListener('change', () => {
 studio.addEventListener('links', () => edited());
 
 // ---------- browser ----------
-const unlocked = () => unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES));
+// in a career: what has been bought (and given); elsewhere what the tutorial has opened, or everything
+const unlocked = () => (MODE === 'career' ? new Set(progress.owned ?? OWNED_FIRST) : unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)));
 let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
@@ -735,7 +740,7 @@ addEventListener('drop', e => {
 
 // ---------- saves ----------
 for (const knob of document.querySelectorAll('.bar hb-knob, .scenebar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));
-const CURRENT = storeKey('homebrew.studio.current');
+const CURRENT = modeKey('homebrew.studio.current');
 let loading = false;
 function save() { if (!loading && !demo) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
 function load(doc) {
@@ -758,6 +763,7 @@ function replaceRack(doc) {
 function clearKey() {
   const empty = !studio.inst.size;
   $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = !!goalNow();
+  if (MODE === 'career') $('codekey').hidden = true;                  // codes are for SANDBOX (a career will take them as loans)
   $('jarkey').disabled = empty;
   $('clear').disabled = $('clearcover').disabled = empty && !history.canUndo;
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
@@ -1069,6 +1075,9 @@ renderLog();
 // ---------- pacing: one goal at a time ----------
 const firstRun = !readProgress();
 const progress = readProgress() ?? { steps: {}, sandbox: false };
+// goals are the tutorial's; a career and the sandbox have none, and the whole page is open in them
+progress.sandbox = MODE !== 'tutorial';
+if (MODE === 'career') progress.owned ??= [...OWNED_FIRST];
 const ctx = () => ({ studio, found, steps: progress.steps });
 let shelf = unlocked(), lastGoal = null;
 const saveProgress = () => writeProgress(progress);
@@ -1090,49 +1099,26 @@ setInterval(() => {
   beacon();
 }, 400);
 function newMachine() {
-  load({ devices: [{ id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
+  const drone = { id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } };
+  // a career starts with a DRONE plugged into a SLIME: press start, and points come in from the first second
+  if (MODE === 'career') load({ devices: [drone, { id: 'slime1', type: 'slime', n: 1, opts: { on: 1, seed: 0 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: ['slime1'] }] });
+  else load({ devices: [drone], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
   lastGoal = null;
   history.reset();
 }
-function setSandbox(on) {
-  progress.sandbox = on;
-  saveProgress();
-  $('sandbox').setAttribute('aria-pressed', on);
-  shelf = unlocked();
-  lastGoal = null;
-  renderBrowser(); renderQuest(); stage(); clearKey();
-}
-// the big reset: back to the very first step, nothing found, one sleeping DRONE
-$('restart').addEventListener('click', () => {
-  if (!confirm('Restart the tutorial?\n\nThis clears your rack and every discovery, and starts again from step 1.')) return;
-  endDemo();
-  if (studio.running) $('power').click();
-  for (const k of Object.keys(found)) delete found[k];
-  try { localStorage.removeItem(storeKey('homebrew.discoveries')); } catch {}
-  Object.assign(progress, { steps: {}, sandbox: false, lesson: null, lessons: {}, menu: null });
-  saveProgress();
-  news.length = 0;
-  doneNote = '';
-  freshTypes.clear();
-  shelf = unlocked();
-  newMachine();
-  setSandbox(false);
-  renderLog();
-  layoutAll();
-  questEl.classList.remove('folded');
-  say('tutorial', 'back to step 1');
-});
-$('sandbox').addEventListener('click', () => { endDemo(); setSandbox(!progress.sandbox); });
-setSandbox(progress.sandbox);
+// the mode's key on the top bar goes back to the opening screen (start.js), where another mode can be picked or one started over
+$('modekey').querySelector('span:last-child').textContent = MODES[MODE].name;
+$('modekey').addEventListener('click', () => { endDemo(); save(); location.reload(); });
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));
   if (!firstRun && saved?.devices) {
     load(saved);
     say('studio', 'rack restored');
     // recordings this rack no longer uses are forgotten (only here: never after a failed load)
-    studio.samples.keepOnly(samplesOf(saved)).catch(() => {});
+    studio.samples.keepOnly(racks().flatMap(r => samplesOf(r))).catch(() => {});      // any mode's rack keeps its recordings
   } else newMachine();
 } catch { newMachine(); }
+saveProgress();      // so the opening screen knows this mode has begun
 history.reset();
 clearKey();
 if (lesson()) beginStep();

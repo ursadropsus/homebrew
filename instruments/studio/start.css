@@ -1,0 +1,30 @@
+/* The opening screen (start.js): three ways to play, on a dark bench. The keys are the top bar's keys, made bigger. */
+.start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; color: #d9d5c8;
+  background: radial-gradient(ellipse 70% 55% at 50% 42%, #2b3036 0%, #16181c 60%, #0c0d10 100%); }
+.start::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: radial-gradient(circle, rgba(255, 255, 255, .06) 1px, transparent 1.5px) 0 0 / 22px 22px; }      /* a pegboard, faintly */
+.start[hidden] { display: none; }
+.startplate { position: relative; width: min(980px, 92vw); text-align: center; animation: start-in .7s cubic-bezier(.2, .8, .2, 1) both; }
+.start h1 { margin: 0 0 44px; font: 46px/1 "grundwerk label", var(--sans); letter-spacing: .32em; text-indent: .32em; color: #f0e6cf;
+  text-shadow: 0 2px 0 #000, 0 0 30px rgba(255, 170, 90, .18); }
+.start .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.pickmode { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 20px 18px; border-radius: 10px;
+  background: linear-gradient(#22262b, #1b1e22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 30px rgba(0, 0, 0, .45);
+  transition: transform .25s ease, box-shadow .25s ease; }
+.pickmode:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 38px rgba(0, 0, 0, .55); }
+.pickmode.last { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 140, 60, .35), 0 10px 30px rgba(0, 0, 0, .45); }
+.start .key.big { height: 46px; padding: 0 26px; gap: 12px; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.pickmode p { margin: 0; min-height: 3.9em; font: 16px/1.3 Bainsley, Georgia, serif; color: #c8c1b1; }
+.pickmode small { font: 11px/1 ZF2334, var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #8f8b80; }
+.pickmode.last small { color: #ffb070; }
+.pickmode .over { border: 0; background: none; padding: 4px 8px; font: 11px/1 ZF2334, var(--sans); letter-spacing: .1em; text-transform: uppercase;
+  color: #8f8b80; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.pickmode .over:hover { color: #d9d5c8; }
+.pickmode .over.sure { color: #ff8a5a; text-decoration: none; animation: start-sure 1s ease-in-out infinite alternate; }
+.start .hint { margin: 30px 0 0; font: 11px/1 ZF2334, var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #6f6c64; }
+.start.leaving { pointer-events: none; animation: start-out .45s ease both; }
+@keyframes start-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes start-out { to { opacity: 0; } }
+@keyframes start-sure { to { color: #ffc26b; } }
+@media (prefers-reduced-motion: reduce) { .startplate, .start.leaving, .pickmode .over.sure { animation: none; } .pickmode, .pickmode:hover { transition: none; transform: none; } }
+.bar .key.mode { text-transform: uppercase; }

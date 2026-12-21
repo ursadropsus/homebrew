@@ -71,7 +71,7 @@ is no shortcut. Buying one from its tag makes it yours on the spot. SANDBOX take
 
 ## Building it, in steps
 
-1. **Modes:** opening screen, a rack, progress and wallet per mode (store keys get the mode), resets.
+1. **Modes:** opening screen, a rack, progress and wallet per mode (store keys get the mode), resets. *Done (`modes.js`, `start.js`).*
 2. **Owning:** the career's owned list, prices per module (data), the module list shows locked modules with their prices, a gift list.
 3. **The shop in the scene:** spots per scene, tags, mouse-overs, the phrase played.
 4. **Spending and travel:** the motes, the stamp, the card; LIGHT for a journey.
