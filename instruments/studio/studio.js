@@ -352,12 +352,6 @@ export class Studio extends EventTarget {
   // is a creature fed: a cable into its IN (an effect), or its IN listening to a mixer channel
   fed(inst) { return SPECIES[inst.type]?.listens ? !!inst.p.from?.value : this.wires.some(w => w[1] === inst.id); }
   // a meter to read: 0 = the whole mix, n = the nth mixer row
-  // the sources a creature eats: what reaches its IN, or the channel it listens to (none = the whole mix)
-  eaten(inst) {
-    const n = SPECIES[inst.type]?.listens ? +(inst.p.from?.value ?? 0) : null;
-    const ids = n === null ? this.upstream(inst.id) : n ? this.upstream('ch' + n) : [...this.inst.keys()];
-    return ids.map(id => this.inst.get(id)).filter(i => i && isSource(i.type) && i.p.on?.value !== 0);
-  }
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------

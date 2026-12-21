@@ -13,7 +13,7 @@ import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, MODES } from './modes.js';
-import { FIRST, ALWAYS, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
+import { FIRST, ALWAYS, GIFTS, welcomes, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
 import { KINDS } from '../../devices/creature.js';
@@ -647,7 +647,9 @@ function buy(type) {
   if (gift) return { ok: false, text: `${face.model} is a gift`, more: 'it comes by itself' };
   if (!at || !price) return { ok: false, text: 'not for sale' };
   if (at.scene !== backdrop.scene.id) return { ok: false, text: `sold at ${placeName(at.scene)}` };
-  if (!till.spend(price)) return { ok: false, text: 'not yet', more: `${face.model}: ${sayPrice(short(till.wallet, price))} to go` };
+  const free = freeHere(type);
+  if (!free && !till.spend(price)) return { ok: false, text: 'not yet', more: `${face.model}: ${sayPrice(short(till.wallet, price))} to go` };
+  if (free) (progress.welcomed ??= []).push(at.scene);
   own(type);
   progress.bought = (progress.bought ?? 0) + 1;
   const gifts = GIFTS.filter(g => progress.bought >= g.after && !progress.owned.includes(g.type));
@@ -655,9 +657,11 @@ function buy(type) {
   saveProgress();
   shelf = unlocked();
   renderBrowser();
-  return { ok: true, gifts, text: `${face.model} is yours`, more: gifts.length ? gifts.map(g => `and a gift: ${FACES[g.type].model}. ${g.why[0].toUpperCase() + g.why.slice(1)}.`).join(' ')
+  return { ok: true, gifts, free, text: `${face.model} is yours`, more: gifts.length ? gifts.map(g => `and a gift: ${FACES[g.type].model}. ${g.why[0].toUpperCase() + g.why.slice(1)}.`).join(' ')
     : `from ${at.name} · it's in your module list now` };
 }
+// the first visit's present (career.js WELCOME): one module at this place, if it isn't too dear, until one is taken
+function freeHere(type) { const at = soldAt(type); return MODE === 'career' && !!at && at.scene === backdrop.scene.id && !progress.welcomed?.includes(at.scene) && welcomes(type); }
 function own(type) { if (!progress.owned.includes(type)) progress.owned.push(type); freshTypes.add(type); }
 
 // ---------- mixer ----------
@@ -1094,7 +1098,7 @@ $('remotescreen').paint = (cx, w, h, u, now, col) => {
 };
 // a career: SHOP turns the place into a shop (shop.js). The rack is scrolled to the top meanwhile, so the picture is where the spots were read
 let keptScroll = 0;
-const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow,
+const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },

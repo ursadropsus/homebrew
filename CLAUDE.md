@@ -65,7 +65,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Earlier steps can be leafed back to. Type: Bainsley and ZF2334 in `instruments/studio/fonts` (licences beside them); no Inter, Roboto, Space Grotesk or system fonts.
   MODES (`modes.js`, picked on the opening screen `start.js`, which loads `main.js` only then): TUTORIAL, CAREER, SANDBOX. Each keeps its own rack,
   progress, finds, wallet and scene: store those with `modeKey()` (TUTORIAL has the old keys); anything shared (look, shelf, clicks) with `storeKey()`.
-  A new kept key goes in `KEPT`, so start over clears it. `?mode=…` skips the opening screen. A career owns `progress.owned` (`docs/career.md`); prices, shops and gifts are `career.js`; SHOP (`shop.js`) shows a place's goods on stands rendered into its scene (`make.py -- --only shop` → `shop.webp` + `shop.json`, `shop()` in `scenes/blend.py`), signs laid out with the scene's camera. Buying plays out in `pay()` there; journeys (LIGHT) are `travel.js`.
+  A new kept key goes in `KEPT`, so start over clears it. `?mode=…` skips the opening screen. A career owns `progress.owned` (`docs/career.md`); prices, shops and gifts are `career.js`; SHOP (`shop.js`) shows a place's goods on stands rendered into its scene (`make.py -- --only shop` → `shop.webp` + `shop.json`, `shop()` in `scenes/blend.py`), signs laid out with the scene's camera. Buying plays out in `pay()` there; journeys (LIGHT) are `travel.js`; a place's first visit gives one module up to `WELCOME` points free (`freeHere`, `progress.welcomed`).
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
@@ -258,7 +258,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - DISC PLAYER (type `disc`, Pokko): `devices/disc.js` plays whole tracks from `devices/discs` (the author's own, all rights reserved: README there;
   `TRACKS` grows at the END, each with its measured tempo and a trim to about -24 LUFS). Only the playing track is decoded (`load()`, shared, at most two kept).
   It starts on a beat while the rack runs, keeps its place when stopped, hands over at the end by ORDER; SYNC = rack tempo over the track's (half or double, nearest).
-  `devices/bodies/disc.js` spins the disc (HTML over the window) at the speed it plays. In a career it's always owned (`ALWAYS`), and a creature fed only by it earns at `IDLE` (till.js).
+  `devices/bodies/disc.js` spins the disc (HTML over the window) at the speed it plays. In a career it's always owned (`ALWAYS`).
 - CREATURES (`docs/creatures.md`): SLIME (an effect), FIREFLIES (a mover) and POLYP (an instrument) live in glass on Casa Lumen stands and turn what they hear into points.
   `devices/creature.js` = `SPECIES` (diet, kind of point, words; grows at the END), `KINDS` (the points), `Taste` (what a sound is made of: bands, hits, pulse, held, change)
   and `Belly` (appetite, fullness, points). A creature eats only while fed (`studio.fed`: a cable into an effect's IN, or a listening IN like VOLUME FOLLOWER's), on, and running.

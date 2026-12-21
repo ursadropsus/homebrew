@@ -53,7 +53,8 @@ const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i s
 // el: the shop's element; place(): the scene id; till: the points; owned(): what this career has; buy(type) → { ok, text, more }
 // shown(on): the page hides or comes back
 // land(type): puts a bought module on the rack and gives its element; clicks: the switch sounds (clicks.js)
-export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks }) {
+// free(type): this one is the first visit's present (nothing to pay)
+export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks, free = () => false }) {
   let open = false, here = null, hint = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   el.innerHTML = `<img class="stands" alt="" draggable="false"><header class="sign"><small>for sale at</small><h2></h2><p></p></header><div class="goods"></div>
@@ -172,12 +173,13 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     const mine = new Set(owned());
     el.querySelector('.purse').innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span data-kind="${k}" style="--c:${color}"><i></i><b>${Math.floor(till.wallet[k])}</b><em>${label}</em></span>`).join('');
     for (const g of goods.children) {
-      const type = g.dataset.type, price = priceOf(type), gap = missing(till.wallet, price), have = mine.has(type);
+      const type = g.dataset.type, gift = !mine.has(type) && free(type), price = priceOf(type), gap = gift ? {} : missing(till.wallet, price), have = mine.has(type);
       g.classList.toggle('owned', have);
       g.classList.toggle('afford', !have && !Object.keys(gap).length);
-      g.querySelector('.price').innerHTML = have ? '' : chips(price, gap);
+      g.classList.toggle('free', gift);
+      g.querySelector('.price').innerHTML = have ? '' : gift ? '<i class="onhouse">free</i>' : chips(price, gap);
       const mins = Math.max(0, ...Object.entries(gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
-      g.querySelector('.state').textContent = have ? 'yours' : !Object.keys(gap).length ? 'click to buy'
+      g.querySelector('.state').textContent = have ? 'yours' : gift ? 'first visit: on the house' : !Object.keys(gap).length ? 'click to buy'
         : Object.keys(gap).map(k => `${gap[k]} more ${KINDS[k].label}`).join(', ') + (mins < 60 ? ` · about ${Math.max(1, Math.round(mins))} min` : ' · feed your creatures');
     }
     // tags change size when what they say changes: put them up again then
@@ -191,14 +193,14 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
   async function pay(type, g) {
     if (paying) return;
     if (g.classList.contains('owned')) { tell(`${FACES[type].model} is already yours`); return; }
-    const was = { ...till.wallet }, r = buy(type);
+    const gift = free(type), was = { ...till.wallet }, r = buy(type);
     if (!r.ok) { tell(r.text, r.more); g.classList.remove('nope'); void g.offsetWidth; g.classList.add('nope'); return; }
     paying = true; news.classList.remove('on');
     const quick = calm.matches, hurry = () => { fast = true; for (const a of moving) a.playbackRate = 5; };
     let fast = quick; const moving = new Set();
     el.addEventListener('pointerdown', hurry);
     near(g, true); g.classList.add('paying');
-    await motes(priceOf(type), was, g, moving, () => fast);
+    if (!gift) await motes(priceOf(type), was, g, moving, () => fast);
     g.classList.add('owned', 'stamped'); g.classList.remove('afford', 'paying');
     clicks?.play('stamp', g.querySelector('.tag').getBoundingClientRect().x);
     await rest(fast ? 150 : 1000);
@@ -208,7 +210,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     close();
     const to = land(type);
     if (to) await fly(from, box, to, fast);
-    card(type, r.gifts ?? []);
+    card(type, r.gifts ?? [], r.free && placeName(here));
   }
   const rest = ms => new Promise(ok => setTimeout(ok, ms));
   // the motes: from each pot of the purse into the sign's price, kind after kind; the purse and the price count down as they land
@@ -256,6 +258,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     shown(false);
     el.hidden = false;      // before build: lay() measures the tags
     await build();
+    if (goods.querySelector('.good.free')) setTimeout(() => tell('your first visit: one of these is on the house', 'anything marked FREE · pick the one you want'), 700);
     el.classList.toggle('calm', calm.matches);
     requestAnimationFrame(() => el.classList.add('open'));
     ticking = setInterval(mark, 1000);
@@ -289,10 +292,11 @@ function fly(img, box, to, fast) {
   return a.finished.then(() => { ghost.remove(); to.style.opacity = ''; to.classList.remove('arriving'); void to.offsetWidth; to.classList.add('arriving'); });
 }
 // what was bought: its name, what it does, the one thing to try first, and any gift. Stays until clicked, or long enough to read
-function card(type, gifts) {
+function card(type, gifts, welcome) {
   const face = FACES[type], c = document.createElement('div');
   c.className = 'boughtcard'; c.setAttribute('role', 'status');
   c.innerHTML = `<span class="stampmark">yours</span><b>${face.model}</b><small>${soldAt(type)?.name ?? ''}</small><p>${face.blurb ?? ''}</p>`
+    + (welcome ? `<p class="gift"><em>on the house</em>for your first visit to ${welcome}</p>` : '')
     + (TRY[type] ? `<p class="try"><em>try first</em>${TRY[type]}</p>` : '')
     + gifts.map(g => `<p class="gift"><em>and a gift</em>${FACES[g.type].model}: ${g.why}. It's in your module list.</p>`).join('');
   document.body.append(c);

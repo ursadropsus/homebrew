@@ -14,6 +14,9 @@ export const SHOPS = {
 };
 // a journey to another place
 export const TRAVEL = { light: 10 };
+// the first time a place's shop opens, one module there worth up to this many points in all is on the house (the player picks)
+export const WELCOME = 50;
+export const welcomes = type => !!PRICES[type] && Object.values(PRICES[type]).reduce((a, b) => a + b, 0) <= WELCOME;
 
 // s = slime, l = light, w = warmth. The rush first (CAMPFIRE, slime only: that is all a career starts making),
 // then mid modules, then instruments in mixed points, then the rare pieces.

@@ -6,8 +6,6 @@ import { KINDS, SPECIES } from '../../devices/creature.js';
 import { modeKey } from './modes.js';
 
 const KEY = modeKey('homebrew.studio.wallet');
-// a creature that eats only what a DISC PLAYER plays (a record, left running) makes points at this share of the rate
-export const IDLE = 0.5;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const readWallet = () => { try { return { ...Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])); } };
 
@@ -30,8 +28,7 @@ export function createTill({ studio, els, till, quiet }) {
       if (C.listens) d.taste.follow(inst.p.from?.value ? studio.listen(inst.p.from.value) : null);
       if (studio.running && inst.p.on.value && studio.fed(inst)) {
         d.taste.hear(now, studio);
-        const food = studio.eaten(inst), idle = food.length > 0 && food.every(i => i.type === 'disc');
-        const got = d.belly.eat(d.taste, dt) * (idle ? IDLE : 1);
+        const got = d.belly.eat(d.taste, dt);
         if (!hush && got > 0) earn(C.kind, got, inst);
       } else { d.taste.rest(dt); d.belly.rest(dt); }
     }

@@ -66,12 +66,19 @@ scene's light with the place as a shadow catcher (shadows, and hidden where the 
 `shop.webp` + `shop.json` (camera, the top of each stand, how high a module looks there). To move a stand, change its spot
 in that make.py and run it again.
 
+## A present on the first visit
+
+The first time a place's shop opens, one module there is on the house (2026-12-22): any whose price adds up to at most
+`WELCOME` (50 points, `career.js`), so never the rare pieces. Its tag says FREE; the player picks. It counts as a purchase
+(for GIFTS). Places whose present is taken are `progress.welcomed`. CAMPFIRE has one too: it speeds up the start, and a
+journey (10 LIGHT) pays for itself in the next place's present.
+
 ## Idling: the DISC PLAYER
 
 For when you're stuck and want to let points come in for a while: every career owns a DISC PLAYER (`ALWAYS` in `career.js`, so
 careers started before it existed have it too; never sold). It plays whole tracks while the rack runs (`devices/disc.js`; the tracks
-are the author's own, `devices/discs/README.md`). A creature that eats only what DISC PLAYERs play makes points at half the rate
-(`IDLE` in `till.js`); anything played live in its food brings it back to the full rate. The tracks feed different creatures:
+are the author's own, `devices/discs/README.md`). It earns as much as anything played live (a half rate for it was tried and
+dropped, 2026-12-22: the start was too slow). The tracks feed different creatures:
 the hip hop and the lo-fi are mostly hits and lows (SLIME), the orchestral one long notes (POLYP); FIREFLIES want a steady beat
 on the rack's 16ths, so they only eat well with SYNC on (the track then plays at the rack's tempo).
 

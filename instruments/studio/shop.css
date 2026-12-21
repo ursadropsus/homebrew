@@ -138,3 +138,9 @@
 .arrival b { display: block; margin: 10px 0 8px; font: 700 clamp(44px, 7vw, 92px)/1 Bainsley, serif; letter-spacing: .04em; text-transform: uppercase; }
 .arrival p { margin: 0; font: italic 20px/1.2 Bainsley, serif; color: rgba(255, 245, 225, .85); }
 @media (prefers-reduced-motion: reduce) { .journey, .arrival { transition: opacity .2s; transform: none; } #scene.fed::before { animation: none; } }
+
+/* the first visit's present (career.js WELCOME): the modules it can be say FREE in gold */
+.shop .good .tag .price i.onhouse { padding: 2px 8px 0; border-radius: 3px; background: #ffd65a; color: #2a1d08; font-size: 22px; letter-spacing: .06em; text-transform: uppercase; text-shadow: none; box-shadow: 0 0 14px rgba(255, 214, 90, .7); }
+.shop .good .tag .price i.onhouse::before { display: none; }
+.shop .good.free .tag b { text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 16px rgba(255, 214, 90, .8); }
+.shop .good.free .tag .state { color: #ffe08a; }
