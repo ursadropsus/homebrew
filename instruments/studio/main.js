@@ -13,7 +13,7 @@ import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, MODES } from './modes.js';
-import { FIRST, ALWAYS, GIFTS, welcomes, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
+import { FIRST, ALWAYS, GIFTS, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
 import { KINDS } from '../../devices/creature.js';
@@ -1051,7 +1051,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 createCables({ studio, els, say, describe, nameOf });
-till = createTill({ studio, els, till: $('till'), quiet: () => !!demo });
+till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 const CABLES = storeKey('homebrew.studio.hideCables');
@@ -1116,7 +1116,7 @@ function showScene() {
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
 // in a career the place is somewhere to go to, and going costs LIGHT (travel.js); elsewhere the key just shows the next scene
 const travel = MODE === 'career' && createTravel({ key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
-  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, go: id => { backdrop.set(id); showScene(); } });
+  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, go: id => { backdrop.set(id); showScene(); }, free: () => !!knackOf(progress.origin)?.free });
 if (travel) { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
 $('scene').addEventListener('click', () => { if (travel) { travel.open(); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
@@ -1169,6 +1169,13 @@ const progress = readProgress() ?? { steps: {}, sandbox: false };
 // goals are the tutorial's; a career and the sandbox have none, and the whole page is open in them
 progress.sandbox = MODE !== 'tutorial';
 if (MODE === 'career') progress.owned ??= [...OWNED_FIRST];
+// what the will left (will.js): taken in once, on the career's first run. The heirloom counts as a purchase for the gifts
+const origin = (() => { try { return MODE === 'career' && firstRun ? JSON.parse(localStorage.getItem(modeKey('homebrew.studio.origin'))) : null; } catch { return null; } })();
+if (origin && !progress.origin) {
+  progress.origin = origin;
+  if (origin.heirloom && !progress.owned.includes(origin.heirloom)) progress.owned.push(origin.heirloom);
+  progress.bought = Math.max(progress.bought ?? 0, 1);
+}
 const ctx = () => ({ studio, found, steps: progress.steps });
 let shelf = unlocked(), lastGoal = null;
 const saveProgress = () => writeProgress(progress);
@@ -1195,6 +1202,7 @@ function newMachine() {
   // a career starts with a DRONE plugged into a SLIME: press start, and points come in from the first second
   if (MODE === 'career') load({ devices: [drone, { id: 'slime1', type: 'slime', n: 1, opts: { on: 1, seed: 0 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: ['slime1'] }] });
   else load({ devices: [drone], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
+  if (MODE === 'career' && origin?.heirloom && TYPES[origin.heirloom]) { addDevice(origin.heirloom); freshTypes.add(origin.heirloom); }      // the heirloom is on the rack, next to them
   lastGoal = null;
   history.reset();
 }

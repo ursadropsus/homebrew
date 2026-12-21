@@ -6,20 +6,22 @@ import { SHOPS, TRAVEL, missing, say } from './career.js';
 import { KINDS } from '../../devices/creature.js';
 
 // key: the scene key; till: { wallet, spend }; tillEl: the till on the top bar; go(id): change the place; makers(): makers.json
-export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks }) {
+// free(): journeys cost nothing (the INFOMORPH knack, career.js KNACKS)
+export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, free = () => false }) {
   const box = Object.assign(document.createElement('div'), { className: 'journey', hidden: true });
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'journeys');
   document.body.append(box);
   let busy = false;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const who = id => (SHOPS[id] ?? []).map(m => makers()[m]?.name).filter(Boolean).join(' · ');
-  const cost = Object.entries(TRAVEL).map(([k, v]) => `<i style="--c:${KINDS[k].color}">${v} ${KINDS[k].label}</i>`).join('');
+  const fare = () => (free() ? {} : TRAVEL);
+  const cost = () => (free() ? '<i style="--c:#a98cff">free</i>' : Object.entries(TRAVEL).map(([k, v]) => `<i style="--c:${KINDS[k].color}">${v} ${KINDS[k].label}</i>`).join(''));
 
   function render() {
-    const here = backdrop.scene.id, short = missing(till.wallet, TRAVEL);
-    box.innerHTML = `<header><b>where to?</b><small>a journey costs ${say(TRAVEL)}</small></header>`
+    const here = backdrop.scene.id, short = missing(till.wallet, fare());
+    box.innerHTML = `<header><b>where to?</b><small>${free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`}</small></header>`
       + SCENES.filter(s => s.folder).map(s => `<button class="place${s.id === here ? ' here' : ''}" data-id="${s.id}">
-          <b>${s.name}</b><small>${who(s.id)}</small><span>${s.id === here ? 'you are here' : cost}</span></button>`).join('')
+          <b>${s.name}</b><small>${who(s.id)}</small><span>${s.id === here ? 'you are here' : cost()}</span></button>`).join('')
       + (Object.keys(short).length ? `<p class="short">${say(short)} more to travel${till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}</p>` : '');
     for (const b of box.querySelectorAll('.place')) b.addEventListener('click', () => travel(b.dataset.id, b));
   }
@@ -39,13 +41,13 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks }
     if (busy) return;
     if (id === backdrop.scene.id) { close(); return; }
     const was = { ...till.wallet };
-    if (!till.spend(TRAVEL)) { row.classList.remove('nope'); void row.offsetWidth; row.classList.add('nope'); return; }
+    if (!till.spend(fare())) { row.classList.remove('nope'); void row.offsetWidth; row.classList.add('nope'); return; }
     busy = true; close();
     let fast = calm.matches; const moving = new Set(), hurry = () => { fast = true; for (const a of moving) a.playbackRate = 5; };
     addEventListener('pointerdown', hurry, true);
     // motes from the till into the scene key
     const b = key.getBoundingClientRect(); let n = 0;
-    for (const [k, v] of Object.entries(TRAVEL)) {
+    for (const [k, v] of Object.entries(fare())) {
       const pot = tillEl.querySelector(`[data-kind="${k}"]`), a = pot.querySelector('i').getBoundingClientRect(), count = Math.min(v, 12), each = v / count;
       let left = was[k];
       await Promise.all(Array.from({ length: count }, (_, i) => {

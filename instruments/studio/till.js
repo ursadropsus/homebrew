@@ -10,7 +10,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const readWallet = () => { try { return { ...Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])); } };
 
 // till: the element on the top bar; quiet() says when nothing may be earned (a demo)
-export function createTill({ studio, els, till, quiet }) {
+// boost(kind): how many times as fast this kind of point comes (a career's knack doubles one)
+export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
   const wallet = readWallet(), last = new Map();
   let dirty = false;
   till.innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span class="pot" data-kind="${k}" style="--c:${color}" title="${label}: points made by creatures"><i></i><b>0</b><em>${label}</em></span>`).join('');
@@ -29,7 +30,7 @@ export function createTill({ studio, els, till, quiet }) {
       if (studio.running && inst.p.on.value && studio.fed(inst)) {
         d.taste.hear(now, studio);
         const got = d.belly.eat(d.taste, dt);
-        if (!hush && got > 0) earn(C.kind, got, inst);
+        if (!hush && got > 0) earn(C.kind, got * boost(C.kind), inst);
       } else { d.taste.rest(dt); d.belly.rest(dt); }
     }
   }

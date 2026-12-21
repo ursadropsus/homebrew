@@ -17,6 +17,17 @@ const DRAWN = {
   sandbox: [['drums', 1, 54, 47, -3], ['poly', 52, 56, 47, 2.5], ['delay', 10, 3, 26, -2], ['seq', 46, 4, 49, 2]],
 };
 const go = m => {
+  // a career that hasn't begun begins with the will (will.js): the opening screen gives way to it, and signing starts the studio
+  if (m === 'career' && !started('career')) {
+    pick(m);
+    document.removeEventListener('keydown', keys);
+    el.querySelector(`[data-mode="${m}"]`)?.classList.add('chosen');
+    el.classList.add('leaving');
+    const will = document.getElementById('will');
+    setTimeout(() => { el.hidden = true; }, 900);
+    import('./will.js').then(w => w.showWill(will, () => { load(); setTimeout(() => { will.hidden = true; }, 600); }));
+    return;
+  }
   pick(m);
   document.removeEventListener('keydown', keys);
   el.querySelector(`[data-mode="${m}"]`)?.classList.add('chosen');      // its sheet sweeps over the others, then the studio shows

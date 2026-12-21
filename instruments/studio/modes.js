@@ -12,7 +12,7 @@ export const MODES = {
   sandbox: { name: 'sandbox', short: 'Everything open. No goals.', line: 'Everything unlocked, no goals. Save codes from others play here.' },
 };
 // what a mode keeps (a reset takes all of these away)
-export const KEPT = ['homebrew.studio.current', 'homebrew.studio.progress', 'homebrew.discoveries', 'homebrew.studio.wallet', 'homebrew.studio.scene'];
+export const KEPT = ['homebrew.studio.current', 'homebrew.studio.progress', 'homebrew.discoveries', 'homebrew.studio.wallet', 'homebrew.studio.scene', 'homebrew.studio.origin'];
 const LAST = storeKey('homebrew.studio.mode'), MOVED = storeKey('homebrew.studio.modes');
 
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };

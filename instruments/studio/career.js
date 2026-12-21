@@ -106,3 +106,22 @@ export const TRY = {
   orchestra: 'move the mouse over the players',
   disc: 'plug it into a creature, start the rack and leave it: it plays its tracks one after another',
 };
+
+// The will (docs/career.md, The will): a new career begins with a letter from someone who left you their workshop.
+// Three blanks in it are the player's choices, kept in the career's 'homebrew.studio.origin' and applied once by main.js.
+// heirloom: one module, however dear; it isn't a purchase, but it counts as one for GIFTS (so FIREFLIES come after the first present)
+export const HEIRLOOMS = [
+  { type: 'pinball', what: 'pinball table', why: 'from a bar that closed years ago. It still keeps score' },
+  { type: 'orchestra', what: 'orchestra', why: 'all of them, small enough to sit on a shelf. Be kind to the violas' },
+  { type: 'piano', what: 'felt piano', why: 'the little upright everyone learned on, felt and all' },
+  { type: 'video', what: 'projector', why: 'and the films nobody else has seen' },
+  { type: 'sitar', what: 'sitar', why: 'strung again every winter, whether it needed it or not' },
+];
+// knack: for the whole career. double = a kind of point that comes twice as fast; free journeys for the infomorph
+export const KNACKS = [
+  { id: 'slime', what: 'slime', says: 'SLIME comes twice as fast', double: 'slime', creature: 'slime' },
+  { id: 'light', what: 'fireflies', says: 'LIGHT comes twice as fast', double: 'light', creature: 'fireflies' },
+  { id: 'warmth', what: 'warm sounds', says: 'WARMTH comes twice as fast', double: 'warmth', creature: 'polyp' },
+  { id: 'infomorph', what: 'travelling as an infomorph', says: 'journeys cost nothing: you go as a mind, not a body', free: true },
+];
+export const knackOf = origin => KNACKS.find(k => k.id === origin?.knack) ?? null;
