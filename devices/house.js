@@ -1,4 +1,4 @@
-// HOUSE DRUMS: a drum machine for house and dance music that you steer rather than program. Its sound is twelve drum circuits made
+// GROOVE MAKER: a drum machine for house and dance music that you steer rather than program. Its sound is twelve drum circuits made
 // live in 'hb-house' (kit/worklets/house.js). What it plays is worked out step by step from rules, never from a stored pattern:
 //   STYLE    deep house, disco, tech house, garage, breakbeat: which drums go where, and how much they shuffle
 //   ENERGY   brings the layers in one after another (kick and hats first, percussion and tambourine last)

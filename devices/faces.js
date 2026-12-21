@@ -252,9 +252,9 @@ export const FACES = {
     ...tablaBody,
   },
   house: {
-    family: 'instrument', label: 'house drums', model: 'HOUSE DRUMS', icon: 'drum', jp: 'ハウス', deco: 'dots',
+    family: 'instrument', label: 'groove maker', model: 'GROOVE MAKER', icon: 'drum', jp: 'グルーヴ', deco: 'dots',
     theme: () => 'drums',
-    blurb: 'drums for house and dance music that you steer: style, energy, build and drop',
+    blurb: 'grooves for house, disco, garage and breaks that you steer: style, energy, build and drop',
     ...houseBody,
   },
   bansuri: {

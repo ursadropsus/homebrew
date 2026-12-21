@@ -1,4 +1,4 @@
-// HOUSE DRUMS' sound: twelve drum circuits made live, sample by sample, the way the old analog drum machines make them, never played back.
+// GROOVE MAKER' sound: twelve drum circuits made live, sample by sample, the way the old analog drum machines make them, never played back.
 // A kick is a sine whose pitch falls fast from a click, the way a struck resonant circuit behaves; hats and crash are six square
 // oscillators at unrelated pitches through band and high filters (that metallic shimmer); a clap is a few quick bursts of filtered
 // noise and a tail; the tambourine is noise ringing through narrow jingle bands, shaken

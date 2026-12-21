@@ -1,4 +1,4 @@
-# HOUSE DRUMS: a glass dance floor of twelve smoked tiles in a chrome grid, four lamps under it for the bars of the phrase, a long
+# GROOVE MAKER: a glass dance floor of twelve smoked tiles in a chrome grid, four lamps under it for the bars of the phrase, a long
 # slot for ENERGY and four frosted keys for the sections. The light in the tiles, lamps and keys is drawn live, not here.
 # Runs inside ../make.py
 exec(compile((HERE.parent / 'veloura.py').read_text(encoding='utf-8'), 'veloura.py', 'exec'))

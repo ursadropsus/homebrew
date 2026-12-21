@@ -24,7 +24,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
-  ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX.
+  ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX, house = GROOVE MAKER.
   Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
@@ -215,7 +215,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   strokes by step: theka, DENSITY, then a fill or a tihai at its end, from a seeded random per cycle) + `kit/worklets/tabla.js` (`STROKES`: modes per stroke; dry ones stop
   their drum). One matra = a quarter note and the cycle counts from the rack's step 0, so taals of 6, 7 or 10 cross bar lines on purpose. The dayan is Sa between 200 and 400 Hz.
   Hits reach envelopes as kick (bayan) / snare / hat. `devices/bodies/tabla.js` writes the bols on the strip (class `now`: never `lit`, a global style takes it).
-- HOUSE DRUMS: `devices/house.js` (`VOICES`, `STYLES`: both grow at the END; a style is lanes = [drum, the ENERGY it comes in at, 16 steps]; `hitsAt(bar, i)`
+- GROOVE MAKER (type `house`, once HOUSE DRUMS): `devices/house.js` (`VOICES`, `STYLES`: both grow at the END; a style is lanes = [drum, the ENERGY it comes in at, 16 steps]; `hitsAt(bar, i)`
   works out one step from the rules, with chance as a hash of bar and step, so a rack plays the same groove again) + `kit/worklets/house.js` (twelve drum circuits made
   live: falling-sine kick, six-square metal for hats and crash, burst clap; tambourine, snap, scrape and zap are noise only, so no groove carries a tune; DRIVE and the sweep filters over the whole kit). SECTION changes from the
   next bar; BUILD is a key, not a setting (undo records every setting): a roll up to the next four-bar line at least two bars away, then the drop. FEEL moves drums apart

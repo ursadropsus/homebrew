@@ -329,7 +329,7 @@
 .saaz .bol.now b { color: #2a1206; }
 @media (prefers-reduced-motion: reduce) { .saaz .bol b { transition: none; } }
 
-/* ---------- Veloura: HOUSE DRUMS ---------- */
+/* ---------- Veloura: GROOVE MAKER ---------- */
 .dev.veloura { border-radius: 14px; --ink: #f3e9ff; --muted: #b9a8d6; --letters: "veloura label", var(--sans); }
 .dev.veloura hb-knob .tick { stroke: var(--ink); opacity: .5; } .dev.veloura hb-knob .track { stroke: rgba(255, 255, 255, .08); } .dev.veloura hb-knob .fill { stroke: #ff4fb8; } .dev.veloura hb-knob .glow { display: none; }
 .dev.veloura hb-knob .val { background: #2a1f3a; color: #f3e9ff; }

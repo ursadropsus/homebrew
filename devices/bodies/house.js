@@ -1,4 +1,4 @@
-// HOUSE DRUMS: the glass floor lights up under each drum as it sounds (click a tile to hit that drum), the lamps below count the bars of
+// GROOVE MAKER: the glass floor lights up under each drum as it sounds (click a tile to hit that drum), the lamps below count the bars of
 // the four-bar phrase, and the section keys glow for what plays now and blink for what comes next. BUILD blinks while it waits for
 // its bar and stays lit while it rolls.
 import { makeBody } from './body.js';
@@ -16,7 +16,7 @@ export default await makeBody('house', [26, 10], {
     ${VOICES.map((name, i) => { const t = tile(i); return `<button class="tile" data-v="${i}" title="${name}: click to hit it" aria-label="hit the ${name}" style="left:${t.x}px;top:${t.y}px;width:${F.tile}px;height:${F.tile}px"><i>${SHORT[i]}</i></button>`; }).join('')}
     ${Array.from({ length: F.cols }, (_, c) => `<span class="bar" style="left:${F.x + c * (F.tile + F.gap) + F.tile / 2 - 6}px;top:${L.lamps.y - 6}px"></span>`).join('')}
     ${L.keys.map(k => `<button class="sec" data-sec="${k.id}" title="${k.id === 'build' ? 'a roll that rises to the next four-bar line, then the drop · press again to call it off' : `play the ${k.id} from the next bar`}" style="left:${k.x - k.w / 2}px;top:${k.y - k.h / 2}px;width:${k.w}px;height:${k.h}px">${k.id}</button>`).join('')}
-    ${around(L, 'style', Object.keys(STYLES), 32)}${number('HOUSE DRUMS', n, 'left:224px;top:56px')}`;
+    ${around(L, 'style', Object.keys(STYLES), 32)}${number('GROOVE MAKER', n, 'left:224px;top:56px')}`;
   },
   mount(el, inst, host, L) {
     pick(el, inst, 'style');
