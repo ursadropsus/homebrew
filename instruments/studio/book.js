@@ -2,6 +2,8 @@
 // (renderQuest writes the right-hand page into #questbody); this draws the rest of the spread: the ink drawing of the
 // module a step is about on the left (its body's sketch.webp, `make.py -- <type> --only sketch`), with the knob, switch
 // or socket circled, and it turns pages: forward when the page changes, back through earlier steps (read only, stamped).
+import { storeKey } from './progress.js';
+const PLACE = storeKey('homebrew.studio.book');      // where the book was last put down by hand: { x, y }
 const BODIES = new URL('../../devices/bodies/', import.meta.url);
 const layouts = new Map();
 const layoutOf = type => {
@@ -59,11 +61,53 @@ export class Book {
       el.style.setProperty('--north', `${(rack?.top ?? 64) + 26}px`);
       this.rack = rack;
     };
-    addEventListener('resize', fit); fit();
+    addEventListener('resize', () => { fit(); if (this.el.classList.contains('placed')) this.place(this.at.x, this.at.y); }); fit();
+    this.drag();
+    try { const at = JSON.parse(localStorage.getItem(PLACE)); if (at) this.place(at.x, at.y); } catch {}
   }
-  // never lie on what the step is about: move to another corner of the rack if it would (bottom right first)
+  // put it down at x, y (its top left corner, px), so that open it is all on the screen (shut, it is smaller and lies there too)
+  place(x, y) {
+    const s = parseFloat(getComputedStyle(this.el).getPropertyValue('--s')) || 1, w = 672 * s, h = 440 * s;
+    x = Math.max(12, Math.min(innerWidth - w, x));
+    y = Math.max(76, Math.min(innerHeight - h, y));
+    this.at = { x, y };
+    this.el.style.setProperty('--x', x + 'px'); this.el.style.setProperty('--y', y + 'px');
+    this.el.classList.add('placed');
+  }
+  // pick it up by the cover or the paper (not by a button, a link or the list of lessons) and move it
+  drag() {
+    const el = this.el;
+    let from = null, moved = false;
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('button:not(.fold), a, input, .lessons, .leafkey')) return;
+      const b = el.getBoundingClientRect();
+      from = { x: e.clientX, y: e.clientY, left: b.left, top: b.top, id: e.pointerId }; moved = false;
+    });
+    addEventListener('pointermove', e => {
+      if (!from || e.pointerId !== from.id) return;
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved) { moved = true; el.classList.add('carried'); getSelection()?.removeAllRanges(); }
+      this.place(from.left + dx, from.top + dy);
+    });
+    addEventListener('pointerup', () => {
+      if (!from) return;
+      from = null;
+      if (!moved) return;
+      el.classList.remove('carried');
+      this.heldOn = this.key;          // put down on purpose: it stays there for this page, even on top of the step's target
+      try { localStorage.setItem(PLACE, JSON.stringify(this.at)); } catch {}
+      // the click that ends a drag doesn't open or put away the book
+      const swallow = e => e.stopPropagation();
+      addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => removeEventListener('click', swallow, { capture: true }), 0);
+      setTimeout(() => (moved = false), 0);
+    });
+  }
+  // never lie on what the step is about: move to another corner of the rack if it would (bottom right first).
+  // Where it was put down by hand counts for that page: it only steps aside on the next one.
   dodge(target) {
-    if (!target || this.el.hidden || this.el.classList.contains('folded')) return;
+    if (!target || this.el.hidden || this.el.classList.contains('folded') || this.el.classList.contains('carried') || this.heldOn === this.key) return;
     const t = target.getBoundingClientRect(), b = this.el.getBoundingClientRect();
     const over = (r, s) => r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom;
     if (!t.width || !over(t, b)) return;
@@ -72,7 +116,7 @@ export class Book {
     for (const [we, no] of [[false, false], [true, false], [false, true], [true, true]]) {
       const left = we ? x.west : x.east, top = no ? y.north : y.south;
       if (!over(t, { left, right: left + w, top, bottom: top + h })) {
-        this.el.classList.toggle('west', we); this.el.classList.toggle('north', no);
+        this.el.classList.remove('placed'); this.el.classList.toggle('west', we); this.el.classList.toggle('north', no);
         return;
       }
     }

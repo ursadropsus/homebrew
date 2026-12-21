@@ -121,3 +121,10 @@
 .quest.north { bottom: auto; top: var(--north); transform-origin: right top; }
 .quest.west.north { transform-origin: left top; }
 .quest.folded:is(.north, .west) { top: auto; left: auto; right: 490px; bottom: 36px; transform-origin: right bottom; }
+/* put down by hand (dragged by the cover or the paper): it stays where it was left, open or shut */
+.quest .cover, .quest .page, .quest.folded .fold { cursor: grab; }
+.quest :is(button, a, .lessons, .leafkey) { cursor: pointer; }
+.quest.placed, .quest.placed:is(.folded, .north, .west) { left: var(--x); top: var(--y); right: auto; bottom: auto; transform-origin: left top; }
+.quest.carried { transition: none; cursor: grabbing; user-select: none; }
+.quest.carried * { cursor: grabbing !important; }
+.quest.carried .cover { box-shadow: 0 34px 70px rgba(0, 0, 0, .6), 0 6px 14px rgba(0, 0, 0, .4); }
