@@ -7,6 +7,7 @@ import { creatureFace } from './creatures.js';
 export default await makeBody('slime', [11, 12], {
   ...creatureFace('slime', (inst, look, now, dt) => {
     const d = inst.dev, b = d?.blob, p = inst.p, s = look.s;
+    s.sq ??= 0; s.hitK ??= 0;
     // squash and wobble come from the worklet while it runs; asleep it only breathes
     const sq = b && look.running ? b.x : 0.04 * Math.sin(now * 1.3);
     s.sq += (sq - s.sq) * Math.min(1, dt * 30);

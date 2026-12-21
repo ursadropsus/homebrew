@@ -8,7 +8,7 @@ import { MOST } from '../fireflies.js';
 const L = await (await fetch(new URL('fireflies/layout.json', import.meta.url))).json(), C = L.creature;
 const X = C.x, Z = C.z, FLOOR = -C.floor, TOP = -C.top, R = C.r;
 
-export default await makeBody('fireflies', [11, 14], {
+export default await makeBody('fireflies', [13, 14], {
   ...creatureFace('fireflies', (inst, look, now, dt) => {
     const d = inst.dev, s = look.s, n = inst.p.count.value;
     if (!s.flies) {
@@ -38,5 +38,5 @@ export default await makeBody('fireflies', [11, 14], {
       f.set([q.x, q.y, q.z, q.g], i * 4);
     }
     return { k: [together, n, X, FLOOR, TOP, Z, R], f };
-  }, { outs: ['glow', 'together', 'height', 'flash'] }),
+  }, { outs: ['', '', '', ''] }),
 });

@@ -4,7 +4,7 @@
   "depth": 212,
   "corner": 10,
   "view": {"side": 0.26, "top": 0.17},
-  "margin": {"left": 30, "top": 46, "right": 90, "bottom": 70},
+  "margin": {"left": 30, "top": 46, "right": 150, "bottom": 120},
   "sweep": [-135, 270],
   "plug": 33,
   "maker": "lumen",
@@ -24,7 +24,7 @@
     {"id": "in", "x": 26, "y": 246, "label": [26, 272]},
     {"id": "out", "x": 266, "y": 246, "label": [266, 272]}
   ],
-  "extras": [{"file": "glass", "show": ["bell", "dish"], "rect": [24, -12, 310, 228]}, {"file": "still", "show": ["blob"], "rect": [24, -12, 310, 228]}],
+  "extras": [{"file": "glass", "clear": true, "show": ["bell", "dish"], "rect": [24, -12, 310, 228]}, {"file": "still", "show": ["blob"], "rect": [24, -12, 310, 228]}],
   "thumb": ["bell", "dish", "blob"],
   "print": [],
   "title": {"text": "SLIME", "cap": 12, "at": [22, 302]},

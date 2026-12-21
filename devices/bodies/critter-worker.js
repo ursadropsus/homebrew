@@ -99,7 +99,7 @@ onmessage = async ({ data: m }) => {
     const i = items.get(m.draw);
     if (!i) return;
     i.s = m.s;
-    draw(i);
+    try { draw(i); } catch (err) { postMessage({ drawn: m.draw, error: err.message }); return; }
     postMessage({ drawn: m.draw });
   } else if (m.detach) items.delete(m.detach);
 };

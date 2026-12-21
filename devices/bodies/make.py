@@ -385,6 +385,19 @@ def shoot(x0, y0, x1, y1):
             fx, fy = (px - i)[..., None], (py - j)[..., None]
             acc += (src[j, i] * (1 - fx) + src[j, i + 1] * fx) * (1 - fy) + (src[j + 1, i] * (1 - fx) + src[j + 1, i + 1] * fx) * fy
     return acc / sub ** 2                                        # premultiplied, top row first
+def feather(a, px=28):
+    """a shadow that reaches the picture's edge fades out over its last px (CSS px) instead of stopping in a hard line"""
+    h, w = a.shape[:2]; n = px * SCALE
+    ramp = lambda k: np.clip(np.minimum(np.arange(k), np.arange(k)[::-1]) / n, 0, 1)
+    f = np.outer(ramp(h), ramp(w)); f = f * f * (3 - 2 * f)
+    return a * f[..., None]
+def clear(a, veil=.11):
+    """glass in front of a creature: the flat grey that plain glass comes out as is taken away, so what is behind keeps its colour;
+    its highlights stay, and so does whatever is solid (brass, rubber)"""
+    solid = np.clip((a[..., 3:] - .55) / .35, 0, 1); solid = solid * solid * (3 - 2 * solid)
+    lit = np.maximum(a[..., :3] - veil, 0) * 1.15
+    glow = np.concatenate([lit, lit.max(-1, keepdims=True)], -1)
+    return a * solid + glow * (1 - solid)
 def save(name, a):
     h, w = a.shape[:2]
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
@@ -414,14 +427,14 @@ if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pi
     SCALE, SS = 2 * min(THUMB[0] / (x1 - x0), THUMB[1] / (y1 - y0)), 3
     out(*L.get('thumb', [])); see(*objs); save('thumb', shoot(x0, y0, x1, y1))
 if 'body' in ONLY:
-    out(); see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', shoot(*FULL))
+    out(); see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', feather(shoot(*FULL)))
 wall.hide_render = True
 if 'extras' in ONLY:
     for e in L.get('extras', []):
         out(*e['show']); see(*e['show'])
         rest = [o for k, group in objs.items() if e.get('alone') and k not in loose for o in group]      # alone: the body is not even there (for what is far behind or in front of it)
         for o in rest: o.hide_render = True
-        save(e['file'], shoot(*e['rect']))
+        save(e['file'], clear(shoot(*e['rect'])) if e.get('clear') else shoot(*e['rect']))
         for o in rest: o.hide_render = False
     out()
 if 'switch' in ONLY:

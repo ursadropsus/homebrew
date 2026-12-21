@@ -11,8 +11,8 @@ function start() {
   worker.onmessage = ({ data: m }) => {
     const i = items.get(m.drawn ?? m.broken);
     if (!i) return;
-    if (m.broken) { i.broken = true; i.el.parentElement.dataset.critter = 'broken'; console.warn('creature not drawn:', m.error); }
-    else i.busy = false;
+    if (m.broken) { i.broken = true; i.el.parentElement.dataset.critter = 'broken'; i.el.parentElement.dataset.why = m.error; console.warn('creature not drawn:', m.error); }
+    else { i.busy = false; if (m.error) i.el.parentElement.dataset.why = m.error; }
   };
 }
 function loop(now) {

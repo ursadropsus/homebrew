@@ -11,12 +11,12 @@ vec3 goo;
 float ellipsoid(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
 float smax(float a, float b, float r) { return -smin(-a, -b, r); }
 // the eyes and the mouth: where they sit on the front of the lump
-vec3 onFront(vec3 d) { return C + vec3(0, RY * .8, 0) + normalize(d) * vec3(RX, RY, RX) * .96; }
-vec3 eye(float s) { return onFront(vec3(s * .36 + k[7] * .1, .38, .84)); }
+vec3 onFront(vec3 d) { return C + vec3(0, RY * .62, 0) + normalize(d) * vec3(RX, RY, RX) * .97; }
+vec3 eye(float s) { return onFront(vec3(s * .34 + k[7] * .12, .3, .88)); }
 float lump(vec3 p) {
-  vec3 q = p - C - vec3(0, RY * .8, 0);
+  vec3 q = p - C - vec3(0, RY * .62, 0);
   float a = atan(q.z, q.x), r = length(q.xz);
-  float wave = sin(a * 3. + t * 1.7 + seed * 6.) * .035 + sin(a * 5. - t * 1.1 + seed) * .02 + sin(q.y * .09 + t * 2.3) * .015;
+  float wave = sin(a * 3. + t * 1.7 + seed * 6.) * .022 + sin(a * 5. - t * 1.1 + seed) * .012 + sin(q.y * .09 + t * 2.3) * .01;
   wave += k[2] * .09 * sin(r * .16 - k[9] * 34.) * exp(-k[9] * 2.5);              // a hit runs out from the middle as a ring
   float d = ellipsoid(q, vec3(RX, RY, RX) * (1. + wave));
   // a second, smaller lump that wanders round it and melts into it
@@ -27,7 +27,7 @@ float lump(vec3 p) {
 }
 float face(vec3 p, out float which) {
   float sh = mix(1., .08, k[6]);                                                  // shut eyes are thin lines
-  vec3 er = vec3(R * .11, R * .13 * sh, R * .09);
+  vec3 er = vec3(R * .14, R * .17 * sh, R * .1);
   float e = min(ellipsoid(p - eye(-1.), er), ellipsoid(p - eye(1.), er));
   // the mouth: its width and height follow the vowel (u small and round, a open, e and i wide and flat)
   float v = k[3], open = (.35 + .65 * clamp(k[10] * 2., 0., 1.)) * (1. - k[6] * .8);
@@ -37,17 +37,21 @@ float face(vec3 p, out float which) {
   return min(e, mo);
 }
 float map(vec3 p) { float w; return min(lump(p), face(p, w)); }
-vec3 normal(vec3 p) { vec2 e = vec2(.6, 0); return normalize(vec3(lump(p + e.xyy) - lump(p - e.xyy), lump(p + e.yxy) - lump(p - e.yxy), lump(p + e.yyx) - lump(p - e.yyx))); }
+vec3 normal(vec3 p) { vec2 e = vec2(1.2, 0); return normalize(vec3(lump(p + e.xyy) - lump(p - e.xyy), lump(p + e.yxy) - lump(p - e.yxy), lump(p + e.yyx) - lump(p - e.yyx))); }
 vec3 hue(float h) { return clamp(abs(fract(h + vec3(0, 2, 1) / 3.) * 6. - 3.) - 1., 0., 1.); }
 
 void main() {
-  R = mix(38., 62., k[4]); SQ = k[0];
-  RX = R * (1. + .28 * SQ); RY = R * .62 * (1. - .4 * SQ);
+  R = mix(46., 68., k[4]); SQ = k[0];
+  RX = R * (1. + .25 * SQ); RY = R * .86 * (1. - .35 * SQ);
   // its colour: lime by default; others come with the seed
   goo = mix(vec3(.45, .86, .18), hue(k[8]) * vec3(.9, .95, .8) + .1, step(.001, k[8]) * .85);
   vec3 rd = look(), ro = front() - rd * 160.;
-  float px = rect.z / res.x, d = 1e9, near = 1e9, s = 0.;
-  for (int i = 0; i < 90; i++) { vec3 p = ro + rd * s; d = map(p); near = min(near, d); if (d < .15 || s > 560.) break; s += d * .85; }
+  float px = rect.z / res.x, d = 1e9, near = 1e9, s = 0., end = 0.;
+  // march only where the slime can be: inside a ball round it (the second lump included)
+  vec3 bc = C + vec3(0, RY * .62, 0) - ro; float br = max(RX, RY) * 1.45 + R * .4, bb = dot(bc, rd), bh = bb * bb - dot(bc, bc) + br * br;
+  if (bh > 0.) { s = max(bb - sqrt(bh), 0.); end = bb + sqrt(bh); }
+  for (int i = 0; i < 96; i++) { if (s > end) break; vec3 p = ro + rd * s; d = map(p); near = min(near, d); if (d < .02) break; s += d * .8; }
+  if (d < 1.) for (int i = 0; i < 3; i++) { d = map(ro + rd * s); s += d; }       // settle onto the surface: stopping short leaves rings
   vec3 p = ro + rd * s;
   float cover = clamp(.5 - near / px, 0., 1.);
   // what lies below on the dish: its shadow, and green light that comes through it
@@ -63,15 +67,17 @@ void main() {
   if (isFace) {
     // eyes: black glass with the room in them; the mouth: dark inside
     vec3 en = normalize(p - (which < 1.5 ? eye(p.x < C.x ? -1. : 1.) : p - n));
-    col = which < 1.5 ? vec3(.012, .015, .01) + room(reflect(rd, en)) * .55 : goo * .07 + vec3(.06, .01, .015);
+    col = which < 1.5 ? vec3(.012, .015, .01) + room(reflect(rd, en)) * .55 + vec3(1) * 2.5 * pow(max(dot(reflect(rd, en), KEY), 0.), 40.) : goo * .07 + vec3(.06, .01, .015);
   } else {
     // how thick the goo is along this ray: its colour gets deeper
-    float thick = 0.; vec3 q = p + rd * 1.5;
-    for (int i = 0; i < 10; i++) { float l = lump(q); if (l > 0.) break; thick += 7.; q += rd * 7.; }
-    float through = exp(-thick * .022);
-    vec3 deep = goo * goo * .22, lit = goo * 1.25;
-    float wrap = (dot(n, KEY) + .7) / 1.7, back = pow(max(dot(rd, KEY), 0.), 2.) * .0 + pow(clamp(1. - wrap, 0., 1.), 2.) * .35;
-    col = mix(deep, lit, through) * (.35 + .75 * wrap) + goo * back;
+    // (worked out on the plain ellipsoid: smooth, where stepping through it would leave rings)
+    vec3 er = vec3(RX, RY, RX), qo = (p - C - vec3(0, RY * .62, 0)) / er, qd = rd / er;
+    float qa = dot(qd, qd), qb = dot(qo, qd), qc = dot(qo, qo) - 1., qh = max(qb * qb - qa * qc, 0.);
+    float thick = max((-qb + sqrt(qh)) / qa, 0.);
+    float through = exp(-thick * .009);
+    vec3 deep = goo * goo * .55, lit = goo * 1.7;
+    float wrap = (dot(n, KEY) + .9) / 1.9, back = pow(max(dot(rd, KEY), 0.), 2.) * .0 + pow(clamp(1. - wrap, 0., 1.), 2.) * .35;
+    col = mix(deep, lit, through) * (.45 + .7 * wrap) + goo * back + goo * .12;               // light scattered inside: it never goes dark
     // bubbles rising inside: rings of light where the ray passes through one
     for (int b = 0; b < 5; b++) {
       float fb = float(b), h = fract(t * (.04 + .02 * hash(vec2(fb, seed))) + hash(vec2(seed, fb)));
@@ -81,7 +87,10 @@ void main() {
     }
     // fed, it glows from inside; a hit lights it up
     col += goo * (.18 * awake + .55 * hit * on) * through;
-    col += room(reflect(rd, n)) * (.03 + .9 * fres);
+    // lower down and round the edges it is deeper; wet: a sharp highlight from the soft box and a broad sheen
+    col *= mix(.62, 1.08, smoothstep(C.y, C.y + RY * 1.4, p.y)) * (1. - .35 * fres);
+    vec3 hv = normalize(KEY - rd);
+    col += room(reflect(rd, n)) * (.03 + .7 * fres) + vec3(1, .98, .92) * (pow(max(dot(n, hv), 0.), 36.) * 1.4 + pow(max(dot(n, hv), 0.), 8.) * .16);
   }
   col *= mix(.55, 1., on);
   o = vec4(develop(col) * cover, cover) + under * (1. - cover);

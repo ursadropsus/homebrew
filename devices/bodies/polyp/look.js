@@ -62,7 +62,7 @@ void main() {
   bool hit = inFluid > 0. && d < .12 && s < s1;
   float cover = hit ? 1. : clamp(.5 - near / px, 0., 1.) * step(0., inFluid);
   vec3 amber = vec3(.93, .58, .2), col = vec3(0);
-  float fluidA = clamp(inFluid * .0042, 0., .55);
+  float fluidA = clamp(inFluid * .009, 0., .72);
   if (hit || cover > 0.) {
     vec3 p = ro + rd * s, n = normal(p), v = -rd; float mouth;
     flesh(p, mouth);

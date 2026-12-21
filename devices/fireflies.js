@@ -12,6 +12,9 @@ export const EVERY = { 'every beat': 1, 'every 2 beats': 2, 'every bar': 4, 'eve
 export const MOST = 24;                                     // flies at most
 const TAU = Math.PI * 2;
 
+// what its four outputs are, named on the knob that sets how far each moves
+export const OUTS = ['glow', 'together', 'height', 'flash'];
+
 export class Fireflies extends Mover {
   static type = 'fireflies';
   static creature = SPECIES.fireflies;
@@ -20,9 +23,9 @@ export class Fireflies extends Mover {
       { id: 'on', label: 'fireflies', options: ['off', 'on'], default: 1 },
       { id: 'from', label: 'listens to', min: 0, max: 24, step: 1, default: 0, fmt: v => (v ? 'channel ' + v : 'nothing') },
       { id: 'pull', label: 'pull', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
-      { id: 'every', label: 'flash', options: Object.keys(EVERY), default: 0 },
-      { id: 'count', label: 'swarm', min: 4, max: MOST, step: 1, default: 14, fmt: v => v + ' flies' },
-      ...this.amounts(),
+      { id: 'every', label: 'how often', options: Object.keys(EVERY), default: 0 },
+      { id: 'count', label: 'flies', min: 4, max: MOST, step: 1, default: 14, fmt: v => v + ' flies' },
+      ...this.amounts().map((a, i) => ({ ...a, label: OUTS[i] })),
     ];
   }
   constructor(host, p, opts) {
