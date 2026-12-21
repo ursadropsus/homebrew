@@ -79,7 +79,7 @@ export class Book {
     const el = this.el;
     let from = null, moved = false;
     el.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || e.target.closest('button:not(.fold), a, input, .lessons, .leafkey')) return;
+      if (e.button !== 0 || el.classList.contains('folded') || e.target.closest('button:not(.fold), a, input, .lessons, .leafkey')) return;      // on the shelf it only opens
       const b = el.getBoundingClientRect();
       from = { x: e.clientX, y: e.clientY, left: b.left, top: b.top, id: e.pointerId }; moved = false;
     });

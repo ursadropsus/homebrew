@@ -107,24 +107,39 @@
 .quest .leaf > .front { border-radius: 0 4px 4px 0; }
 .quest .leaf > .rear { transform: rotateY(180deg); border-radius: 4px 0 0 4px; }
 
-/* put away: shut, lying in the corner with its name on the cover */
-.quest.folded { width: 180px; height: 120px; bottom: 36px; transform: scale(var(--s)) rotate(-5deg); }
-.quest.folded :is(.spread, .ribbon, .leaf) { display: none; }
-.quest.folded .fold { inset: -9px -12px; height: auto; padding: 0; border-radius: 6px; background: none; box-shadow: none; display: grid; place-content: center; gap: 6px; text-align: center; color: #e9c46a; }
-.quest.folded .fold span { font: 700 26px/1 var(--book); letter-spacing: .12em; }
-.quest.folded .fold small { font: 10px var(--label); letter-spacing: .16em; text-transform: uppercase; color: #c9d3d8; }
-.quest.folded .fold:hover span { color: #f6dc95; }
+
 
 @media (prefers-reduced-motion: reduce) { .quest { transition: none; } .quest .checks li.ok::after { animation: none; } }
 .quest .numeral { flex: 1; display: grid; place-content: center; font: 700 150px/1 var(--book); color: transparent; -webkit-text-stroke: 1.4px #8a8576; opacity: .55; }
 .quest.west { right: auto; left: var(--west); transform-origin: left bottom; }
 .quest.north { bottom: auto; top: var(--north); transform-origin: right top; }
 .quest.west.north { transform-origin: left top; }
-.quest.folded:is(.north, .west) { top: auto; left: auto; right: 490px; bottom: 36px; transform-origin: right bottom; }
 /* put down by hand (dragged by the cover or the paper): it stays where it was left, open or shut */
-.quest .cover, .quest .page, .quest.folded .fold { cursor: grab; }
+.quest .cover, .quest .page { cursor: grab; }
 .quest :is(button, a, .lessons, .leafkey) { cursor: pointer; }
-.quest.placed, .quest.placed:is(.folded, .north, .west) { left: var(--x); top: var(--y); right: auto; bottom: auto; transform-origin: left top; }
+.quest.placed:not(.folded), .quest.placed:is(.north, .west):not(.folded) { left: var(--x); top: var(--y); right: auto; bottom: auto; transform-origin: left top; }
 .quest.carried { transition: none; cursor: grabbing; user-select: none; }
 .quest.carried * { cursor: grabbing !important; }
 .quest.carried .cover { box-shadow: 0 34px 70px rgba(0, 0, 0, .6), 0 6px 14px rgba(0, 0, 0, .4); }
+
+/* put away: shut and lying flat on the shelf above the scene's plate, only its spine showing.
+   It joins the right-hand column (between the mixer and the plate), so the mixer gives up the room. */
+.side > .mixer { order: 1; } .side > .scenebar { order: 3; }
+.quest.folded, .quest.folded:is(.placed, .north, .west) {
+  order: 2; position: relative; inset: auto; flex: 0 0 auto; width: auto; height: 30px; margin: 8px 16px 0 32px; z-index: 2;
+  transform: none; transition: none; animation: hb-shelve .35s cubic-bezier(.3, 1.3, .5, 1) both;
+}
+@keyframes hb-shelve { from { transform: translateY(-18px) rotate(-1.5deg); opacity: 0; } }
+.quest.folded :is(.spread, .ribbon, .leaf, .cover) { display: none; }
+.quest.folded .fold {
+  position: absolute; inset: 0; height: auto; padding: 0 18px; border-radius: 4px 7px 7px 4px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #e9c46a;
+  background:
+    linear-gradient(90deg, transparent 22px, #c9a24c 22px 24px, transparent 24px 28px, #c9a24c 28px 29px, transparent 29px calc(100% - 29px), #c9a24c calc(100% - 29px) calc(100% - 28px), transparent calc(100% - 28px) calc(100% - 24px), #c9a24c calc(100% - 24px) calc(100% - 22px), transparent calc(100% - 22px)),
+    linear-gradient(#3a5a6e, var(--cloth) 30%, #263d4c 80%, #1d303c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 6px 8px rgba(0, 0, 0, .55);
+}
+.quest.folded .fold span { margin-left: 22px; font: 700 15px/1 var(--book); letter-spacing: .3em; }
+.quest.folded .fold small { margin-right: 22px; font: 9.5px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; color: #c9d3d8; }
+.quest.folded .fold:hover { filter: brightness(1.12); }
+@media (prefers-reduced-motion: reduce) { .quest.folded { animation: none; } }

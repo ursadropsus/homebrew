@@ -61,7 +61,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Lessons (`lessons.js`): data only; each step has text, an aim for the beacon and live `checks(c)`. Quote knob labels
   exactly as the panel shows them. Never add to `GOALS`: it would re-lock finished players.
   Both are shown in the MANUAL (`book.js` + `book.css`): a book on the desk over the rack. `renderQuest` (main.js) writes the right page; the left page
-  is the ink drawing of what the step's `aim` points at (`devices/bodies/<type>/sketch.webp`, the part circled from its `layout.json`). B or its tab puts it away; it can be dragged by its cover or paper (kept in `homebrew.studio.book`) and still steps aside on the next page.
+  is the ink drawing of what the step's `aim` points at (`devices/bodies/<type>/sketch.webp`, the part circled from its `layout.json`). B or its tab puts it away (shut, its spine lies on the shelf above the scene plate); open, it can be dragged by its cover or paper (kept in `homebrew.studio.book`) and still steps aside on the next page.
   Earlier steps can be leafed back to. Type: Bainsley and ZF2334 in `instruments/studio/fonts` (licences beside them); no Inter, Roboto, Space Grotesk or system fonts.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
   `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
