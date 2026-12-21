@@ -1,0 +1,45 @@
+{
+  "about": "HOUSE DRUMS by Veloura: black lacquer with a chrome rim, a glass dance floor of twelve tiles (one per drum, lit live when it plays, click one to hit it), four lamps for the bars of the phrase, a long ENERGY fader, light-up section keys and chrome knobs. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [754, 274],
+  "depth": 34,
+  "corner": 12,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "veloura",
+  "floor": {"x": 30, "y": 70, "tile": 46, "gap": 6, "cols": 4, "rows": 3, "h": 3},
+  "lamps": {"y": 244, "r": 6},
+  "keys": [
+    {"id": "intro", "x": 334, "y": 54, "w": 56, "h": 26},
+    {"id": "groove", "x": 398, "y": 54, "w": 56, "h": 26},
+    {"id": "break", "x": 462, "y": 54, "w": 56, "h": 26},
+    {"id": "build", "x": 548, "y": 54, "w": 70, "h": 26}
+  ],
+  "stripe": {"y": 262, "h": 5},
+  "knobs": [
+    {"id": "energy", "x": 274, "y": 146, "kind": "fader", "color": "jet"},
+    {"id": "style", "x": 398, "y": 142, "kind": "sel", "color": "jet"},
+    {"id": "variety", "x": 540, "y": 142, "kind": "big", "color": "chrome"},
+    {"id": "feel", "x": 640, "y": 142, "kind": "big", "color": "chrome"},
+    {"id": "pump", "x": 350, "y": 222, "kind": "small", "color": "chrome"},
+    {"id": "tune", "x": 418, "y": 222, "kind": "small", "color": "chrome"},
+    {"id": "drive", "x": 486, "y": 222, "kind": "small", "color": "chrome"},
+    {"id": "tail", "x": 554, "y": 222, "kind": "small", "color": "chrome"},
+    {"id": "tone", "x": 622, "y": 222, "kind": "small", "color": "chrome"},
+    {"id": "level", "x": 690, "y": 222, "kind": "small", "color": "chrome"}
+  ],
+  "kinds": {
+    "big": {"r": 21, "h": 18, "style": "knurled"},
+    "small": {"r": 15, "h": 14, "style": "knurled"},
+    "sel": {"r": 18, "h": 16, "style": "pointer"},
+    "fader": {"r": 12, "h": 17, "style": "fader", "travel": 120, "long": 24}
+  },
+  "toggles": [{"id": "on", "label": "on", "x": 652, "y": 46, "tip": "plays, or stops", "color": "jet"}],
+  "jacks": [{"id": "out", "x": 712, "y": 46, "label": [704, 70]}],
+  "title": {"text": "HOUSE DRUMS", "cap": 15, "at": [30, 46]},
+  "maker_at": [224, 46, 7],
+  "screws": [[14, 14], [740, 14], [14, 260], [740, 260]],
+  "colors": {"paint": "#17141c", "metal": "#cfd3da", "chrome": "#d6dae1", "jet": "#16131b", "glass": "#2b2238"},
+  "finish": {"chrome": [0.2, 1, 0], "jet": [0.18, 0, 0.8]}
+}

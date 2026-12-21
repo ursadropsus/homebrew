@@ -105,7 +105,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Modules of one maker share code: `institut.py` (case, run by each parts.py) + `institut.js` (lamp), `pokko.py` (shell, windows, ball switches),
   `grundwerk.py` (casting, plate, bolts, iron letters) + `grundwerk.js` (needle meter, `frames()` for things that move with the sound).
   `sundvakt.py` (steel box, brass rims, rivets; DELAY is older and has its own), `rattle.py` (tin, patches, tape), `lumen.py` (walnut, lacquer, brass),
-  `depot.py` (army steel, rubber keys, `rod`), `vantis.py` (black glass; VIDEO is older and has its own), `saaz.py` (Saaz Ghar: tun wood board, bone inlay and letters, rosewood, gourd).
+  `depot.py` (army steel, rubber keys, `rod`), `vantis.py` (black glass; VIDEO is older and has its own), `saaz.py` (Saaz Ghar: tun wood board, bone inlay and letters, rosewood, gourd), `veloura.py` (Veloura: black lacquer, chrome rim and letters, violet velvet strip).
   Keys you play (POLY SYNTH, SAMPLER) = `devices/pads.js`: keys in the picture, names and light in HTML (`raised()` in `names.js` moves them to the key's top).
   `pushes` in a layout = keys that travel (MUTE): up, low (on) and down (under a finger) are heights; `makeBody`'s `box` is for a body that isn't on the rack.
   `variants` in a layout = the same body in other paint: one picture each (`make.py -- blip --only body --variant 1`), picked by the module's number.
@@ -215,6 +215,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   strokes by step: theka, DENSITY, then a fill or a tihai at its end, from a seeded random per cycle) + `kit/worklets/tabla.js` (`STROKES`: modes per stroke; dry ones stop
   their drum). One matra = a quarter note and the cycle counts from the rack's step 0, so taals of 6, 7 or 10 cross bar lines on purpose. The dayan is Sa between 200 and 400 Hz.
   Hits reach envelopes as kick (bayan) / snare / hat. `devices/bodies/tabla.js` writes the bols on the strip (class `now`: never `lit`, a global style takes it).
+- HOUSE DRUMS: `devices/house.js` (`VOICES`, `STYLES`: both grow at the END; a style is lanes = [drum, the ENERGY it comes in at, 16 steps]; `hitsAt(bar, i)`
+  works out one step from the rules, with chance as a hash of bar and step, so a rack plays the same groove again) + `kit/worklets/house.js` (twelve drum circuits made
+  live: falling-sine kick, six-square metal for hats and cymbals, burst clap, congas on the KEY; DRIVE and the sweep filters over the whole kit). SECTION changes from the
+  next bar; BUILD is a key, not a setting (undo records every setting): a roll up to the next four-bar line at least two bars away, then the drop. FEEL moves drums apart
+  in time (`LATE`, swing of the style). `devices/bodies/house.js`: the floor lights per drum (class `playing`, never `lit`), tiles hit a drum.
 - SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
   pitch). Mono: a new note replucks, or is pulled (`slide`: the string's length glides, no pluck) or plucked on the fret below and pulled up (`from`). Slides are an ornament:
   at most two in a row. The tarafs are tuned to the SCALE from the Sa an octave up and only listen (fed by the main string, never feeding back). CHIKARI strokes come from

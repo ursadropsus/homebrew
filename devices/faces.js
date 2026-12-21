@@ -44,6 +44,7 @@ import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
 import pianoBody from './bodies/piano.js';
 import tablaBody from './bodies/tabla.js';
+import houseBody from './bodies/house.js';
 
 export const FACES = {
   blip: {
@@ -250,6 +251,12 @@ export const FACES = {
     blurb: 'the pair of drums of Indian music, playing a taal: theka, fills and tihais',
     ...tablaBody,
   },
+  house: {
+    family: 'instrument', label: 'house drums', model: 'HOUSE DRUMS', icon: 'drum', jp: 'ハウス', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'drums for house and dance music that you steer: style, energy, build and drop',
+    ...houseBody,
+  },
   bansuri: {
     family: 'instrument', label: 'bansuri', model: 'BANSURI', icon: 'note', jp: 'バンスリ', deco: 'dots',
     theme: () => 'poly',
@@ -291,14 +298,14 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;
 
 // what the list on the left offers, in this order
 export const GROUPS = [
-  ['sounds', ['blip', 'tanpura', 'bansuri', 'sitar', 'sprout', 'air', 'melody', 'poly', 'piano', 'strike', 'orchestra', 'drums', 'tabla', 'pinball', 'sampler', 'video']],
+  ['sounds', ['blip', 'tanpura', 'bansuri', 'sitar', 'sprout', 'air', 'melody', 'poly', 'piano', 'strike', 'orchestra', 'drums', 'house', 'tabla', 'pinball', 'sampler', 'video']],
   ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],
