@@ -3,7 +3,7 @@
 ## Project
 Browser synth playground (Web Audio). Drone/ambient instruments, hardware-style UI.
 See `ROADMAP.md` for direction; keep it updated when plans change. The next big step (module redesign,
-3D, video layer) is written up in `docs/next-chapter.md`.
+3D, video layer) is written up in `docs/next-chapter.md`. Creatures (the economy) are proposed in `docs/creatures.md`.
 
 Target: desktop browser, mouse + keyboard only (no touch, no MIDI). Look: Teenage
 Engineering aesthetic with Reason-style tactile embodiment.
