@@ -38,6 +38,7 @@ import freezeBody from './bodies/freeze.js';
 import repeatBody from './bodies/repeat.js';
 import crossBody from './bodies/cross.js';
 import zapBody from './bodies/zap.js';
+import jarBody from './bodies/jar.js';
 
 export const FACES = {
   blip: {
@@ -238,6 +239,13 @@ export const FACES = {
     ...videoBody,
   },
 
+  jar: {
+    family: 'instrument', label: 'jar', model: 'JAR', icon: 'sampler', jp: 'ジャー', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a whole rack in one loop: the top bar key INTO A JAR fills it',
+    ...jarBody,
+  },
+
   sampler: {
     family: 'instrument', label: 'sampler', model: 'SAMPLER', icon: 'sampler', jp: 'サンプラー', deco: 'stripes',
     theme: () => 'sampler',
@@ -248,7 +256,7 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;

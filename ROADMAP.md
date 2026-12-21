@@ -51,6 +51,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Flicker: a demo that starts as one pattern on a SEQUENCER and ends with a song, cut up on its own words (2026-12-21)
 - [x] Samiya: a demo with a projector: film, lyrics (Urdu, romanised, translated) and effects over the rack; VIDEO got the colours red ink and outlines (2026-12-21)
 - [x] Astra: a demo under the author's film of a glowing map; the projector got stars, rings, a thread between the modules and a whale (2026-12-21)
+- [x] JAR: the whole rack recorded into one loop in a glass jar (fireflies glow with it), the rack it came from kept inside; OPEN brings it back, jars go in jars (2026-12-21)
+- [ ] JAR, next: takes A to D for variety, a row of jars to start on the beat (a launcher), jarring part of the rack, refilling from the recipe when a code arrives without its sound
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

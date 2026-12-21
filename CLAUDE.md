@@ -200,6 +200,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Anything on a module that is played with the mouse and isn't a button must be in the list in `bindDrag` (main.js), or a press also drags the module and takes the mouse away. Test with real mouse events, not made ones.
 - Parts of a module: a device class with `static parts` gets little instruments inside it, each with an address like `orchestra1:high` (`splitId`, `Rack` and `partsOf` in `studio.js`; sockets `notes:high`, `out:high`).
   `studio.inst.get()` finds a part, `values()` gives whole modules only. Wires, targets, `opts.hears` and save codes take the address. A part without a cable in its OUT plays in the module's own mix (`split()`).
+- JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
+  whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
+  then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back
+  where the jar stood, renaming ids that are taken. The loop follows the rack's bars (`opts.phase`), never stretched by tempo. Save codes carry the recipe
+  (`slimOf`, checked by `rebuild` again), not the sound; `samplesOf()` finds every recording a rack needs, jars inside jars included.
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its

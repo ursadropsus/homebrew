@@ -16,7 +16,7 @@ export async function toCode(studio) {
   const doc = studio.doc(), slim = {
     d: doc.devices.map(({ id, type, n, opts, params, x, y }) => {
       const { n: _, index, ...rest } = opts, inst = studio.inst.get(id), wants = type === 'video' && (inst.dev?.clip?.name ?? opts.wants);
-      return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
+      return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}), ...(rest.recipe ? { recipe: slimOf(rest.recipe) } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
     }),
     c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
     w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
@@ -26,6 +26,18 @@ export async function toCode(studio) {
   let raw = ''; for (const b of packed) raw += String.fromCharCode(b);
   const body = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `HB${VERSION}.${body}.${check(body)}`;
+}
+
+// a JAR's rack, the same way but with every knob (it has no modules of its own to say what their defaults are)
+function slimOf(doc) {
+  return {
+    d: (doc.devices ?? []).map(({ id, type, n, opts = {}, params, x, y }) => {
+      const { n: _, index, ...rest } = opts;
+      return { id, t: type, n, x, y, o: rest.recipe ? { ...rest, recipe: slimOf(rest.recipe) } : rest, p: params };
+    }),
+    c: (doc.channels ?? []).map(c => [c.id, c.params]), w: doc.wires ?? [], s: doc.spaceFx ?? [], m: doc.masterFx ?? [], o: doc.master ?? {},
+    k: [doc.panel?.key, doc.panel?.tempo, doc.panel?.swing],
+  };
 }
 
 export const looksLikeCode = text => /^\s*HB\d+\./.test(text);
@@ -69,15 +81,18 @@ const OPTS = {
   locked: v => Array.isArray(v) && v.length <= 60 && v.every(x => Array.isArray(x) && x.length === 5 && /^[a-z]{1,14}$/.test(x[0]) && /^[a-z]{1,14}$/.test(x[2]) && [x[1], x[3], x[4]].every(n => Number.isInteger(n) && n >= 0 && n < 64)),
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
 };
-const options = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => (Object.hasOwn(OPTS, k) ? OPTS[k](v) : /^\w{1,20}$/.test(k) && (num(v) || typeof v === 'boolean'))));
+// a JAR's rack is a code of its own, checked the same way (jars in jars: only so deep)
+const recipe = (v, studio, depth) => { if (depth > 6 || !v || typeof v !== 'object' || !Array.isArray(v.d)) return null; try { return rebuild(v, studio, depth + 1); } catch { return null; } };
+const options = (o, studio, depth) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).map(([k, v]) => [k, k === 'recipe' ? recipe(v, studio, depth) : v])
+  .filter(([k, v]) => (k === 'recipe' ? v : Object.hasOwn(OPTS, k) ? OPTS[k](v) : /^\w{1,20}$/.test(k) && (num(v) || typeof v === 'boolean'))));
 
-function rebuild(s, studio) {
+function rebuild(s, studio, depth = 0) {
   const devices = [], known = new Map();
   for (const d of list(s.d)) {
     if (!d || !Object.hasOwn(TYPES, d.t) || !ID.test(d.id) || known.has(d.id)) continue;
     const spot = num(d.x) && num(d.y) ? { x: Math.max(0, Math.min(100, Math.round(d.x))), y: Math.max(0, Math.min(5000, Math.round(d.y))) } : {};
     known.set(d.id, d.t);
-    devices.push({ id: d.id, type: d.t, n: Math.max(1, Math.min(9999, Math.round(num(d.n) ? d.n : 1))), opts: options(d.o), params: numbers(d.p), ...spot });
+    devices.push({ id: d.id, type: d.t, n: Math.max(1, Math.min(9999, Math.round(num(d.n) ? d.n : 1))), opts: options(d.o, studio, depth), params: numbers(d.p), ...spot });
   }
   if (!devices.length && s.d.length) throw new Error('this code is damaged');
   const base = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.default])), row = Object.fromEntries(Channel.params().map(q => [q.id, q.default ?? q.min ?? 0]));

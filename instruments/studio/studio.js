@@ -40,12 +40,13 @@ import { Pinball } from '../../devices/pinball.js';
 import { Orchestra } from '../../devices/orchestra.js';
 import { Ripples } from '../../devices/ripples.js';
 import { StrikeBox } from '../../devices/strike.js';
-import { sampleStore } from '../../kit/samples.js';
+import { Jar, seal, SEAM } from '../../devices/jar.js';
+import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra };
+  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra'];
@@ -309,7 +310,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -329,6 +330,70 @@ export class Studio extends EventTarget {
     while (hz < home / Math.SQRT2) hz *= 2;
     while (hz > home * Math.SQRT2) hz /= 2;
     return Math.round(69 + 12 * Math.log2(hz / 440));
+  }
+
+  // ---------- jars: the whole rack as one loop (devices/jar.js) ----------
+  // Record everything that sounds for `bars` bars, from the next bar (without a beat: the next even step).
+  // warm: the rack has only just started, so a bar goes by first (the loop's start then has the tails of what came before).
+  // → { at, len, done: Promise<{ l, r, rate, body, phase, bpm } | null if silent>, cancel() }
+  fill(bars, { warm = false } = {}) {
+    const b = this.beat, dur = 15 / this.tempo.value, len = bars * 16 * dur, steps = bars * 16;
+    let at, s0;
+    if (this.rhythmic()) { at = this.nextBar(); s0 = Math.round(b.step - (b.next - at) / dur); }
+    else { s0 = b.step + (b.step % 2); at = b.next + (s0 - b.step) * dur; }
+    if (warm) { at += 16 * dur; s0 += 16; }
+    const volume = this.master.p.volume.value, take = capture(this.ac, this.master.dev.ins.return.node, at, len + SEAM);
+    const done = take.done.then(({ l, r }) => {
+      const g = 1 / Math.max(volume, 1e-3);       // taken after the master's volume knob, which the jar then goes through again
+      let loud = 0;
+      for (const c of [l, r]) for (let i = 0; i < c.length; i++) { c[i] *= g; loud = Math.max(loud, Math.abs(c[i])); }
+      if (loud < 0.001) return null;
+      const [L, R] = seal(l, r, this.ac.sampleRate, len);
+      return { l: L, r: R, rate: this.ac.sampleRate, body: len, phase: ((s0 % steps) + steps) % steps, bpm: this.tempo.value };
+    });
+    return { at, len, done, cancel: () => take.cancel() };
+  }
+  // a rack holding only a jar of `recipe` (a rack doc): one flat channel, so it sounds as the rack did
+  jarDoc(recipe, { sample, bars, bpm, phase }) {
+    return {
+      format: RACK_FORMAT, version: 2, instrument: 'studio',
+      devices: [{ id: 'jar1', type: 'jar', n: 1, opts: { sample, recipe: plain(recipe), bars, bpm, phase }, params: {} }],
+      channels: [{ id: 'ch1', params: { level: 1, pan: 0, send: 0, mute: 0 } }],
+      wires: [['jar1', 'ch1']], spaceFx: [], masterFx: [],
+      master: { ...recipe.master }, panel: { ...recipe.panel },
+    };
+  }
+  // This rack with a jar opened: what it holds comes back beside everything else, renamed where a name is taken.
+  // move: { x, y } in cells, so they land where the jar was. A jar alone gives its rack back as it was
+  opened(id, move = { x: 0, y: 0 }) {
+    const jar = this.inst.get(id), recipe = modern(plain(jar.opts.recipe)), now = this.doc();
+    const rest = now.devices.filter(d => d.id !== id);
+    if (!rest.length) return recipe;
+    const own = new Set(this.outsOf(id).filter(to => this.channels.some(c => c.id === to) && this.insOf(to).every(f => f === id)));
+    const taken = new Set(rest.map(d => d.id)), rows = new Set(now.channels.filter(c => !own.has(c.id)).map(c => c.id)), ids = {}, chs = {};
+    for (const d of recipe.devices) {
+      let n = d.n ?? 1, to = d.id;
+      while (taken.has(to)) to = `${d.type}${++n}`;
+      taken.add(to); ids[d.id] = { id: to, n };
+    }
+    for (const c of recipe.channels) { let n = 1; while (rows.has(`ch${n}`)) n++; rows.add(`ch${n}`); chs[c.id] = `ch${n}`; }
+    const rename = x => { if (typeof x !== 'string') return x; if (chs[x]) return chs[x]; const [base, part] = splitId(x); return ids[base] ? ids[base].id + (part ? ':' + part : '') : x; };
+    const knob = l => { if (!l) return l; const i = l.indexOf('.'); return ids[l.slice(0, i)] ? ids[l.slice(0, i)].id + l.slice(i) : l; };
+    const devices = recipe.devices.map(d => {
+      const { id: to, n } = ids[d.id], o = { ...d.opts, n, index: n - 1 };
+      if (o.target && o.target !== 'none') o.target = rename(o.target);
+      if (o.also) o.also = o.also.map(rename);
+      if (o.hears) o.hears = [rename(o.hears[0]), o.hears[1]];
+      if (o.links) o.links = o.links.map(knob);
+      return { ...d, id: to, prefix: to, n, opts: o, x: d.x == null ? d.x : Math.max(0, d.x + move.x), y: d.y == null ? d.y : Math.max(0, d.y + move.y) };
+    });
+    return {
+      ...now,
+      devices: [...rest, ...devices],
+      channels: [...now.channels.filter(c => !own.has(c.id)), ...recipe.channels.map(c => ({ ...c, id: chs[c.id] }))],
+      wires: [...now.wires.filter(w => w[0] !== id && w[1] !== id), ...recipe.wires.map(([a, b, ...port]) => [rename(a), rename(b), ...port])],
+      spaceFx: [...now.spaceFx, ...(recipe.spaceFx ?? []).map(rename)], masterFx: [...now.masterFx, ...(recipe.masterFx ?? []).map(rename)],
+    };
   }
 
   // ---------- devices ----------

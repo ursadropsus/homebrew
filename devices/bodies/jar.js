@@ -1,0 +1,65 @@
+// JAR: a glass jar on a walnut base by Casa Lumen. Fireflies inside glow and wander with the loop it holds;
+// a paper label says what's in it; the lid opens it (the rack it holds comes back: main.js, 'hb-open').
+import { makeBody } from './body.js';
+
+// where things are seen in the picture (the jar stands behind the front, so it shows a little right and up)
+const GLASS = { x: 64, y: 60, w: 170, h: 124 }, LID = { x: 72, y: 10, w: 150, h: 48 }, LABEL = { x: 104, y: 126, w: 94, h: 38 };
+const at = q => `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px`;
+
+export default await makeBody('jar', [9, 10], {
+  extra: () => `<div class="fireflies" style="${at(GLASS)}"><canvas></canvas></div>
+    <button class="lidopen" data-open title="open the jar: the rack it holds comes back, under what is on the rack now · ctrl+z puts it in again" style="${at(LID)}"><span>open</span></button>
+    <div class="jarlabel" style="${at(LABEL)}"><b></b><i></i></div>`,
+  mount(el, inst) {
+    const { opts } = inst, $ = s => el.querySelector(s);
+    $('[data-open]').addEventListener('click', e => { e.stopPropagation(); el.dispatchEvent(new CustomEvent('hb-open', { bubbles: true, detail: inst.id })); });
+    const label = () => {
+      const held = opts.recipe?.devices?.length ?? 0;
+      $('.jarlabel b').textContent = `jar no. ${inst.n}`;
+      $('.jarlabel i').textContent = !opts.sample ? 'empty' : `${opts.bars} bars · ${Math.round(opts.bpm)} bpm · ${held} module${held === 1 ? '' : 's'}`;
+      $('.jarlabel').title = held ? 'in it: ' + [...new Set(opts.recipe.devices.map(d => d.type))].join(', ') : '';
+    };
+    label();
+    fireflies($('.fireflies canvas'), inst);
+  },
+});
+
+// a dozen small lights. More of them come out and they glow brighter the louder the loop is; they wander slowly,
+// and pulse with the loop's place (so a jar that is off sits dark)
+function fireflies(canvas, inst) {
+  const cx = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'), N = 14;
+  const flies = Array.from({ length: N }, (_, i) => ({ x: Math.random(), y: 0.25 + Math.random() * 0.6, a: Math.random() * 6.28, s: 0.02 + Math.random() * 0.03, ph: Math.random(), k: i / N }));
+  let raf = 0, last = performance.now(), loud = 0, wave = null;
+  const frame = now => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1;
+    if (!w) return;
+    if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, w, h);
+    // how loud the jar is now, smoothed
+    let level = 0;
+    const m = inst.on() && inst.p.on.value ? inst.meter() : null;
+    if (m) { wave ??= new Float32Array(m.fftSize); m.getFloatTimeDomainData(wave); let s = 0; for (const v of wave) s += v * v; level = Math.min(1, Math.sqrt(s / wave.length) * 5); }
+    loud += (level - loud) * Math.min(1, dt * (level > loud ? 8 : 1.5));
+    const out = 0.15 + loud * 0.85, place = inst.dev?.where?.(inst.dev.ac.currentTime) ?? 0;
+    cx.globalCompositeOperation = 'lighter';
+    for (const f of flies) {
+      if (f.k > out) continue;
+      if (!calm.matches) {
+        f.a += (Math.random() - 0.5) * dt * 3;
+        f.x += Math.cos(f.a) * f.s * dt * (0.4 + loud); f.y += Math.sin(f.a) * f.s * dt * 0.7 * (0.4 + loud);
+        if (f.x < 0.05 || f.x > 0.95) { f.a = Math.PI - f.a; f.x = Math.max(0.05, Math.min(0.95, f.x)); }
+        if (f.y < 0.12 || f.y > 0.88) { f.a = -f.a; f.y = Math.max(0.12, Math.min(0.88, f.y)); }
+      }
+      const pulse = 0.5 + 0.5 * Math.sin((place * 8 + f.ph) * Math.PI * 2), glow = (0.2 + 0.8 * loud) * (0.45 + 0.55 * pulse);
+      if (glow < 0.03) continue;
+      const x = f.x * w, y = f.y * h, r = 3 + 9 * glow, g = cx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(255, 246, 170, ${0.95 * glow})`); g.addColorStop(0.25, `rgba(214, 255, 120, ${0.5 * glow})`); g.addColorStop(1, 'rgba(160, 255, 90, 0)');
+      cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  };
+  raf = requestAnimationFrame(frame);
+  inst.unsubs.push(() => cancelAnimationFrame(raf));
+}

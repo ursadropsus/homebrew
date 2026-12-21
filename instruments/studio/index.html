@@ -23,6 +23,7 @@
     <button class="key" id="demo" popovertarget="demos" aria-pressed="false" title="tracks the studio plays by itself: pick one · your own rack comes back afterwards"><span class="led"></span>demos</button>
     <button class="key" id="lessons" hidden title="short lessons to pick from: beats, playing, cables, sampling, effects, mixing">lessons</button>
     <button class="key" id="clear" hidden title="empty the rack and reset the mixer, key and tempo · keeps your discoveries and devices · ctrl+z brings it back">clear rack</button>
+    <button class="key" id="jarkey" hidden popovertarget="jars" title="record the whole rack for a few bars and keep it in a jar: one loop instead of all these modules · OPEN on the jar brings them back">into a jar</button>
     <button class="key" id="codekey" hidden title="this rack as a line of text: copy it to keep or send it, paste one to load it">save code</button>
     <button class="key restart" id="restart" title="wipe this rack and every discovery, and start the tutorial from step 1">↺ tutorial</button>
     <button class="key" id="sandbox" title="everything unlocked, no goals"><span class="led"></span>sandbox</button>
@@ -39,6 +40,7 @@
 
 
 <div class="demos" id="demos" popover aria-label="demos"></div>
+<div class="demos" id="jars" popover aria-label="how long the jar's loop is"></div>
 
 <div class="overlay" id="log" hidden>
   <div class="card catalogue" role="dialog" aria-label="discoveries">

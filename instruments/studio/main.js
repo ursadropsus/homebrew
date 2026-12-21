@@ -17,6 +17,7 @@ import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, lengthOf, createConductor } from './demo.js';
+import { LENGTHS, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
 
@@ -646,7 +647,8 @@ function replaceRack(doc) {
 }
 function clearKey() {
   const empty = !studio.inst.size;
-  $('clear').hidden = $('lessons').hidden = $('codekey').hidden = !!goalNow();
+  $('clear').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = !!goalNow();
+  $('jarkey').disabled = empty;
   $('clear').disabled = empty && !history.canUndo;
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
 }
@@ -749,6 +751,59 @@ $('demos').addEventListener('click', e => {
   if (pick === 'stop') endDemo(); else startDemo(DEMOS[pick === 'all' ? 0 : +pick], pick === 'all');
 });
 renderDemos();
+
+// ---------- jars: the whole rack recorded into one loop, kept with the rack it came from (devices/jar.js) ----------
+let filling = null;
+const jarKey = $('jarkey'), jarList = $('jars');
+const bpmNow = () => studio.tempo.value, barSec = () => 240 / bpmNow();
+function renderJars() {
+  jarList.innerHTML = filling ? '<button data-bars="stop" class="stop"><b>stop filling</b><small>the rack stays as it is</small></button>'
+    : LENGTHS.map(n => `<button data-bars="${n}"><b>${n} bars</b><i>${Math.round(n * barSec())} s</i><small>${n === 4 ? 'a good start' : n === 16 ? 'long, for things that change slowly' : n === 2 ? 'short and tight' : 'room for a phrase to turn'}</small></button>`).join('')
+      + '<button disabled><small>It records from the next bar, then the rack becomes one JAR that loops it. OPEN on the jar brings everything back; so does ctrl+z.</small></button>';
+}
+jarList.addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  renderJars();
+  const r = jarKey.getBoundingClientRect();
+  jarList.style.left = `${Math.max(8, Math.min(innerWidth - 328, r.left))}px`; jarList.style.top = `${r.bottom + 14}px`;
+});
+jarList.addEventListener('click', e => {
+  const pick = e.target.closest('button')?.dataset.bars;
+  if (!pick) return;
+  jarList.hidePopover();
+  fillJar(pick === 'stop' ? 0 : +pick);
+});
+async function fillJar(bars) {
+  if (filling) { filling.cancel(); filling = null; jarKey.textContent = 'into a jar'; say('jar', 'not filled', 1800); return; }
+  if (demo || !bars || !studio.inst.size) return;
+  const warm = !studio.running;
+  if (warm) { await setPower(true); await new Promise(r => setTimeout(r, 250)); }
+  if (!studio.running) return;
+  const take = (filling = studio.fill(bars, { warm }));
+  const tick = setInterval(() => {
+    const now = studio.ac.currentTime, left = take.at + take.len - now;
+    jarKey.textContent = now < take.at ? 'waiting for the bar' : `filling · ${Math.ceil(left)} s`;
+  }, 200);
+  say('jar', `${bars} bars from the next one · keep playing`, 2400);
+  const got = await take.done;
+  clearInterval(tick);
+  if (filling !== take) return;
+  filling = null;
+  jarKey.textContent = 'into a jar';
+  if (!got) { say('jar', 'nothing was heard: is something playing?', 2800); return; }
+  const sample = 'jar' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try { await studio.samples.put(sample, { l: got.l, r: got.r, rate: got.rate, body: got.body }); } catch { say('jar', 'not filled: the browser has no room left', 2800); return; }
+  replaceRack(studio.jarDoc(studio.doc(), { sample, bars, bpm: got.bpm, phase: got.phase }));
+  say('JAR 1', 'the whole rack is in it · OPEN brings it back', 3200);
+}
+// OPEN on a jar (devices/bodies/jar.js): what it holds comes back where the jar stood; whatever it covers moves down
+caseEl.addEventListener('hb-open', e => {
+  const jar = studio.inst.get(e.detail);
+  if (!jar?.opts.recipe || demo) return;
+  const held = (jar.opts.recipe.devices ?? []).filter(d => d.x != null), corner = k => Math.min(...held.map(d => d[k]));
+  replaceRack(studio.opened(jar.id, held.length ? { x: jar.x - corner('x'), y: jar.y - corner('y') } : undefined));
+  say(nameOf(jar) + ' opened', `${jar.opts.recipe.devices.length} modules back · ctrl+z puts them in again`, 2800);
+});
 
 // ---------- save code: the rack as a line of text (code.js) ----------
 const codeBox = $('codebox'), codeIn = $('codein');
@@ -920,7 +975,7 @@ try {
     load(saved);
     say('studio', 'rack restored');
     // recordings this rack no longer uses are forgotten (only here: never after a failed load)
-    studio.samples.keepOnly(saved.devices.map(d => d.opts?.sample).filter(Boolean)).catch(() => {});
+    studio.samples.keepOnly(samplesOf(saved)).catch(() => {});
   } else newMachine();
 } catch { newMachine(); }
 history.reset();

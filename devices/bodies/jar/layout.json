@@ -1,0 +1,106 @@
+{
+  "about": "JAR, a glass jar on a walnut base, with fireflies inside (drawn live). 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. The front (z = 0) is the base's face: the jar stands on the base, behind it. Read by ../make.py and the module's script.",
+  "size": [
+    244,
+    274
+  ],
+  "depth": 196,
+  "corner": 10,
+  "view": {
+    "side": 0.26,
+    "top": 0.17
+  },
+  "margin": {
+    "left": 30,
+    "top": 36,
+    "right": 90,
+    "bottom": 70
+  },
+  "sweep": [
+    -135,
+    270
+  ],
+  "plug": 33,
+  "maker": "lumen",
+  "base": {
+    "y": 200,
+    "h": 74
+  },
+  "jar": {
+    "x": 122,
+    "r": 88,
+    "z": -98,
+    "bottom": 200,
+    "top": 44,
+    "neck": 72,
+    "glass": 3
+  },
+  "lid": {
+    "r": 76,
+    "h": 26
+  },
+  "knobs": [
+    {
+      "id": "level",
+      "x": 100,
+      "y": 228,
+      "kind": "small",
+      "color": "white"
+    },
+    {
+      "id": "tone",
+      "x": 154,
+      "y": 228,
+      "kind": "small",
+      "color": "white"
+    }
+  ],
+  "kinds": {
+    "small": {
+      "r": 15,
+      "h": 14,
+      "style": "dial"
+    }
+  },
+  "toggles": [
+    {
+      "id": "on",
+      "label": "on",
+      "x": 192,
+      "y": 226,
+      "tip": "switches the jar's loop on and off"
+    }
+  ],
+  "jacks": [
+    {
+      "id": "out",
+      "x": 222,
+      "y": 228,
+      "label": [
+        210,
+        254
+      ]
+    }
+  ],
+  "title": {
+    "text": "JAR",
+    "cap": 14,
+    "at": [
+      20,
+      237
+    ]
+  },
+  "colors": {
+    "paint": "#6d1f35",
+    "metal": "#d8b36a",
+    "white": "#efe4c8",
+    "glass": "#5a2a12"
+  },
+  "finish": {
+    "white": [
+      0.3,
+      0,
+      0.5
+    ]
+  }
+}
