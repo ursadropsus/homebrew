@@ -2,15 +2,14 @@
 // its cables and writes its SEQUENCERs' steps while it plays. Every sound comes from modules you can see; nothing is played back.
 // A demo: { title, about, rack, bars, score, page(bar) → { set: knobs, lines, wow }, gate, bite, ready(studio) }, the last three optional.
 //   score   [{ at: bar, name, show: the module to look at, set: knobs that jump, turn: { knob: [to, over how many bars] }, plays: { seq1: [who it plays] } }]
-//   gate, bite, lines, wow   accents and slides note by note (see boots.js)
+//   gate, bite, lines, wow   accents and slides note by note: gate { seq1: 0.5 } = a SEQUENCER's usual gate (a ~ or a following - holds it open), bite { seq1: [knob, plain, loud] } = a knob
+//                            pushed on notes with a ! (from wow when plain/loud are left out)
 //   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat, or on each 16th, null = plays on] }
 //   notes   [[step, who, note (60 = middle C), how many steps, how loud]]: played on an instrument directly, for long notes a SEQUENCER would start again
 //   beam   the film thrown over the rack, with words and effects (projector.js)
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
 import { SILENT, tokens } from './demos/notes.js';
-import boots from './demos/boots.js';
-import orchestra from './demos/orchestra.js';
 import undead from './demos/undead.js';
 import flower from './demos/flower.js';
 import flicker from './demos/flicker.js';
@@ -20,7 +19,7 @@ import saaz from './demos/saaz.js';
 import marbles from './demos/marbles.js';
 import felt from './demos/felt.js';
 
-export const DEMOS = [boots, orchestra, undead, flower, flicker, samiya, astra, saaz, marbles, felt];
+export const DEMOS = [marbles, flower, undead, flicker, samiya, astra, saaz, felt];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
