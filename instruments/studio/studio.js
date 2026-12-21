@@ -42,6 +42,7 @@ import { Orchestra } from '../../devices/orchestra.js';
 import { Ripples } from '../../devices/ripples.js';
 import { StrikeBox } from '../../devices/strike.js';
 import { Jar, seal, SEAM } from '../../devices/jar.js';
+import { Disc } from '../../devices/disc.js';
 import { Tanpura } from '../../devices/tanpura.js';
 import { Bansuri } from '../../devices/bansuri.js';
 import { Sitar } from '../../devices/sitar.js';
@@ -57,7 +58,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano'];
@@ -351,6 +352,12 @@ export class Studio extends EventTarget {
   // is a creature fed: a cable into its IN (an effect), or its IN listening to a mixer channel
   fed(inst) { return SPECIES[inst.type]?.listens ? !!inst.p.from?.value : this.wires.some(w => w[1] === inst.id); }
   // a meter to read: 0 = the whole mix, n = the nth mixer row
+  // the sources a creature eats: what reaches its IN, or the channel it listens to (none = the whole mix)
+  eaten(inst) {
+    const n = SPECIES[inst.type]?.listens ? +(inst.p.from?.value ?? 0) : null;
+    const ids = n === null ? this.upstream(inst.id) : n ? this.upstream('ch' + n) : [...this.inst.keys()];
+    return ids.map(id => this.inst.get(id)).filter(i => i && isSource(i.type) && i.p.on?.value !== 0);
+  }
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------

@@ -13,7 +13,7 @@ import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, MODES } from './modes.js';
-import { FIRST, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
+import { FIRST, ALWAYS, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
 import { KINDS } from '../../devices/creature.js';
@@ -344,7 +344,7 @@ studio.addEventListener('links', () => edited());
 
 // ---------- browser ----------
 // in a career: what has been bought (and given); elsewhere what the tutorial has opened, or everything
-const unlocked = () => (MODE === 'career' ? new Set(progress.owned ?? OWNED_FIRST) : unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)));
+const unlocked = () => (MODE === 'career' ? new Set([...(progress.owned ?? OWNED_FIRST), ...ALWAYS]) : unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)));
 let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
@@ -1182,6 +1182,7 @@ setInterval(() => {
   if (id !== lastGoal) { lastGoal = id; renderBrowser(); renderQuest(); stage(); clearKey(); }
   beacon();
 }, 400);
+if (MODE === 'sandbox') renderBrowser();      // no goals there to draw it when they change (a career draws it once its makers are in)
 function newMachine() {
   const drone = { id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } };
   // a career starts with a DRONE plugged into a SLIME: press start, and points come in from the first second

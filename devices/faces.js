@@ -39,6 +39,7 @@ import repeatBody from './bodies/repeat.js';
 import crossBody from './bodies/cross.js';
 import zapBody from './bodies/zap.js';
 import jarBody from './bodies/jar.js';
+import discBody from './bodies/disc.js';
 import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
@@ -298,6 +299,12 @@ export const FACES = {
     blurb: 'a whole rack in one loop: the top bar key INTO A JAR fills it',
     ...jarBody,
   },
+  disc: {
+    family: 'instrument', label: 'disc player', model: 'DISC PLAYER', icon: 'sampler', jp: 'ディスク', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'an old pocket disc player with a few whole tracks on it: something for your creatures to eat while you leave the studio alone',
+    ...discBody,
+  },
 
   slime: {
     family: 'effect', label: 'slime', model: 'SLIME', icon: 'sprout', jp: 'スライム', deco: 'dots',
@@ -328,7 +335,7 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody, drawpadBody, slimeBody, firefliesBody, polypBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, discBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody, drawpadBody, slimeBody, firefliesBody, polypBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;
@@ -339,7 +346,7 @@ export const GROUPS = [
   ['keys and synths', ['melody', 'poly', 'piano']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
-  ['samples and film', ['sampler', 'video']],
+  ['samples and film', ['sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],

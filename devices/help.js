@@ -57,6 +57,8 @@ export const HELP = {
   polyp: { on: 'Switches the polyp on and off', from: 'Which mixer channel it eats from: plug a sound into its IN', level: loud, mouths: 'How many mouths may sing at once',
     often: 'How often a mouth opens to sing, when it is fed', open: 'How wide its mouths open: closed is a hum, open an ah', oct: 'Higher or lower by whole octaves',
     scale: 'Which notes it sings, unless a SEQUENCER plays: then it sings in that one' },
+  disc: { on: 'Plays the disc while the rack runs, or stops it: it keeps its place', track: 'Which track on the disc', order: 'After a track: the next one, the same again, or any other',
+    sync: 'Off: the disc plays at its own speed. On: at the rack\'s tempo, faster or slower, and higher or lower with it', level: loud, tone: 'Darker to as bright as it was recorded' },
   jar: { on: 'Plays the loop in the jar, or not', level: 'How loud the jar is: 100% is as loud as the rack was', tone: 'Darker to as bright as it was recorded' },
   ripples: { time: 'How long a ring takes from one side of the tray to the other: short is a small room, long is a canyon', beat: 'To the right every echo waits for the beat, to the left it comes exactly when the ring arrives', grid: 'Which steps of the beat an echo can fall on',
     back: 'How much the stones pass rings on to each other: more keeps going longer', fade: 'How much softer a stone sounds when the ring had far to go', tone: 'Darker to brighter echoes', width: 'How far left and right the stones are heard', mix: 'How loud the echoes are next to the original',

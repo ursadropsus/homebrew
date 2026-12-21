@@ -35,6 +35,8 @@ export const PRICES = {
 };
 // what a career starts with, and what it is given on the way (creatures are never sold)
 export const FIRST = ['blip', 'slime'];
+// yours in every career, also one started before it existed: never sold, never in the owned list
+export const ALWAYS = ['disc'];
 export const GIFTS = [
   { type: 'fireflies', after: 2, why: 'it makes LIGHT, which pays for journeys' },
   { type: 'polyp', after: 4, why: 'it makes WARMTH' },
@@ -99,4 +101,5 @@ export const TRY = {
   house: 'start the rack and raise ENERGY',
   jar: 'open it to see what is inside',
   orchestra: 'move the mouse over the players',
+  disc: 'plug it into a creature, start the rack and leave it: it plays its tracks one after another',
 };

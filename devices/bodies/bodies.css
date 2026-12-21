@@ -360,3 +360,22 @@
 .dev .critter[data-critter="broken"] canvas { display: none; }
 .dev .critter[data-species="fireflies"] canvas { mix-blend-mode: screen; }
 .dev .glassover { position: absolute; pointer-events: none; }
+
+/* DISC PLAYER (bodies/disc.js): a silver disc turning in the window under a light that stays put, a glass lid over both; round keys */
+.pokko .mdisc { position: absolute; border-radius: 50%; overflow: hidden; pointer-events: none; box-shadow: inset 0 4px 10px rgba(0, 0, 0, .65); }
+.pokko .mdisc .spin { position: absolute; inset: 0; border-radius: 50%; will-change: transform;
+  background: radial-gradient(circle, transparent 0 11%, #8d96a3 11.5% 13%, #dfe3e8 13.5% 21%, #6d7480 21.5% 23%, transparent 23.5% 30%, rgba(40, 46, 58, .55) 30.5% 31.5%, transparent 32%),
+    repeating-radial-gradient(circle, #c9ced6 0 1.1px, #b6bcc6 1.1px 2.3px); }
+.pokko .mdisc .spin::before { content: ""; position: absolute; inset: 31%; border-radius: 50%; background: radial-gradient(circle, #10141d 0 19%, #c9ced6 20% 32%, #9aa2ad 33% 34%, transparent 35%); }
+.pokko .mdisc .spin b { position: absolute; left: 47%; top: 8%; width: 6%; height: 15%; border-radius: 2px; background: rgba(255, 92, 138, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+.pokko .mdisc .spin::after { content: "POKKO · 80"; position: absolute; left: 50%; top: 72%; transform: translateX(-50%); font: 8px/1 var(--letters); letter-spacing: .18em; color: rgba(16, 22, 38, .55); white-space: nowrap; }
+.pokko .mdisc .sheen { position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: screen; opacity: .8;
+  background: conic-gradient(from 200deg, rgba(255, 90, 200, .0), rgba(255, 90, 200, .45) 8%, rgba(255, 230, 90, .45) 14%, rgba(90, 255, 190, .4) 20%, rgba(80, 170, 255, .45) 27%, transparent 36%,
+    transparent 50%, rgba(255, 90, 200, .4) 58%, rgba(255, 230, 90, .4) 64%, rgba(90, 255, 190, .35) 70%, rgba(80, 170, 255, .4) 77%, transparent 86%); }
+.pokko .mdisc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(140deg, rgba(255, 255, 255, .38) 0 18%, rgba(255, 255, 255, .06) 30%, transparent 55%, rgba(255, 255, 255, .08) 85%); }
+.pokko .mdkey { position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; color: #123048; transform: translate(var(--up)); }
+.pokko .mdkey svg { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; opacity: .75; transition: transform .06s; }
+.pokko .mdkey:hover svg { opacity: 1; }
+.pokko .mdkey:active { background: radial-gradient(circle, rgba(0, 0, 0, .12) 0 58%, transparent 62%); } .pokko .mdkey:active svg { transform: translateY(1px) scale(.94); }
+.pokko .mdkey:focus-visible { outline: 2px solid #fff4e4; outline-offset: 2px; }

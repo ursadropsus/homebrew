@@ -255,6 +255,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   sparkler sparks among the scene's own dots (so FREEZE, DELAY and BEAT REPEAT act on it). Where the square hangs: `look.paint` in a scene, else `PAINTS` in stage-worker.js.
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
+- DISC PLAYER (type `disc`, Pokko): `devices/disc.js` plays whole tracks from `devices/discs` (the author's own, all rights reserved: README there;
+  `TRACKS` grows at the END, each with its measured tempo and a trim to about -24 LUFS). Only the playing track is decoded (`load()`, shared, at most two kept).
+  It starts on a beat while the rack runs, keeps its place when stopped, hands over at the end by ORDER; SYNC = rack tempo over the track's (half or double, nearest).
+  `devices/bodies/disc.js` spins the disc (HTML over the window) at the speed it plays. In a career it's always owned (`ALWAYS`), and a creature fed only by it earns at `IDLE` (till.js).
 - CREATURES (`docs/creatures.md`): SLIME (an effect), FIREFLIES (a mover) and POLYP (an instrument) live in glass on Casa Lumen stands and turn what they hear into points.
   `devices/creature.js` = `SPECIES` (diet, kind of point, words; grows at the END), `KINDS` (the points), `Taste` (what a sound is made of: bands, hits, pulse, held, change)
   and `Belly` (appetite, fullness, points). A creature eats only while fed (`studio.fed`: a cable into an effect's IN, or a listening IN like VOLUME FOLLOWER's), on, and running.
