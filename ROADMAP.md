@@ -289,3 +289,8 @@ and screw holes underneath, blank plates, modules not quite lining up.
 ## Open questions
 - ~~One deep instrument first, or start the rack idea early?~~ Rack first (see plan).
 - Mixer on the right at 1080p, or a second rack column? (leaning mixer)
+
+## Seen, not yet explained
+- 2026-12-21: in the browser pane, a small grey/white shape at the top right of the rack (about x800–840, y85–120 at a 1280 px
+  window), in the same place after reloads. Not a page element, so probably drawn by the scene or the light canvas. The user
+  hasn't seen it in their own browser; look again only if it shows up there.
