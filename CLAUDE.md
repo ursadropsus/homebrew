@@ -66,6 +66,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   MODES (`modes.js`, picked on the opening screen `start.js`, which loads `main.js` only then): TUTORIAL, CAREER, SANDBOX. Each keeps its own rack,
   progress, finds, wallet and scene: store those with `modeKey()` (TUTORIAL has the old keys); anything shared (look, shelf, clicks) with `storeKey()`.
   A new kept key goes in `KEPT`, so start over clears it. `?mode=…` skips the opening screen. A career owns `progress.owned` (`docs/career.md`); prices, shops and gifts are `career.js`; SHOP (`shop.js`) shows a place's goods on stands rendered into its scene (`make.py -- --only shop` → `shop.webp` + `shop.json`, `shop()` in `scenes/blend.py`), signs laid out with the scene's camera. Buying plays out in `pay()` there; journeys (LIGHT) are `travel.js`; a place's first visit gives one module up to `WELCOME` points free (`freeHere`, `progress.welcomed`).
+  A new career begins with the will (`will.js`, `will.css`): a letter over the ink drawing of a workshop (`will/make.py`, Blender → `workshop.webp` + `workshop.json`); its blanks
+  pick an heirloom (`HEIRLOOMS`), a knack (`KNACKS`, read with `knackOf`: a till `boost` or free journeys) and the first place. Kept in `progress.origin`.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.

@@ -73,6 +73,16 @@ The first time a place's shop opens, one module there is on the house (2026-12-2
 (for GIFTS). Places whose present is taken are `progress.welcomed`. CAMPFIRE has one too: it speeds up the start, and a
 journey (10 LIGHT) pays for itself in the next place's present.
 
+## The will (how a career begins)
+
+A new career opens on a letter from a relative who is never named (2026-12-22, `will.js`). Over it, an ink drawing of
+their workshop (`will/make.py` → `workshop.webp` + `workshop.json`, where the choices stand). The letter has three blanks;
+what fills them pops out of the drawing in colour:
+- an heirloom, one module whatever it costs (`HEIRLOOMS`: PINBALL, ORCHESTRA, FELT PIANO, VIDEO, SITAR), on the bench, owned and on the rack;
+- a knack for the whole career (`KNACKS`): one kind of point comes twice as fast (SLIME, LIGHT, WARMTH), or INFOMORPH: journeys cost nothing;
+- the place to start, a postcard on the pegboard.
+Signing stores `progress.origin` = { heirloom, knack, place }. Every career starts with no points.
+
 ## Idling: the DISC PLAYER
 
 For when you're stuck and want to let points come in for a while: every career owns a DISC PLAYER (`ALWAYS` in `career.js`, so

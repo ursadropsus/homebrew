@@ -14,8 +14,27 @@ const AT = { campfire: 'by the campfire', balcony: 'on the city balcony', beach:
 const MIND = `<svg viewBox="0 0 120 90" class="mind" aria-hidden="true"><path d="M60 45c0-4 5-6 8-3s1 10-6 11-14-6-12-15 13-15 22-11 15 14 11 24-17 18-28 15-21-15-18-27 18-23 32-22"/>
   <path class="dots" d="M18 20h1M100 18h1M106 64h1M14 70h1M30 8h1M90 80h1"/></svg>`;
 
+// the workshop: an ink drawing (will/make.py), with spots where the choices appear in colour: the heirloom on the bench, the place's
+// postcard on the pegboard, the knack's creature on the shelf (workshop.json says where; w = width there, as a share of the picture)
+const ROOM = new URL('will/workshop.webp', import.meta.url).href;
+const SIZE = { heirloom: 1.5, place: 1.5, knack: 1.9 };      // how much bigger than the spot's own width each picture is drawn
+
 export async function showWill(el, done) {
-  const makers = await loadMakers();
+  const [makers, spots] = await Promise.all([loadMakers(), fetch(new URL('will/workshop.json', import.meta.url)).then(r => r.json()).catch(() => null)]);
+  el.innerHTML = `<div class="room"><img class="ink" src="${ROOM}" alt="">${spots ? ['place', 'knack', 'heirloom'].map(k => `<span class="put ${k}" data-put="${k}"
+    style="left:${spots[k].x * 100}%;top:${spots[k].y * 100}%;width:${spots[k].w * SIZE[k] * 100}%"></span>`).join('') : ''}</div><div class="page"></div>`;
+  const page = el.querySelector('.page'), shown = {};
+  // what was picked pops out of the drawing at its spot
+  const furnish = () => {
+    for (const k of ['heirloom', 'knack', 'place']) {
+      const at = el.querySelector(`[data-put="${k}"]`);
+      if (!at || shown[k] === pick[k]) continue;
+      shown[k] = pick[k];
+      const c = CHOICES[k].list.find(x => x.id === pick[k]);
+      at.innerHTML = c ? c.pic : '';
+      at.classList.remove('popped'); void at.offsetWidth; if (c) at.classList.add('popped');
+    }
+  };
   const pick = { heirloom: null, knack: null, place: null };
   let open = 'heirloom';
   const who = id => (SHOPS[id] ?? []).map(m => makers[m]?.name).filter(Boolean).join(' · ');
@@ -30,7 +49,7 @@ export async function showWill(el, done) {
 
   function draw() {
     const h = HEIRLOOMS.find(x => x.type === pick.heirloom), ready = pick.heirloom && pick.knack && pick.place;
-    el.innerHTML = `<div class="letter">
+    page.innerHTML = `<div class="letter">
         <p>If you are reading this, the workshop is yours.</p>
         <p>Most of it went to settle what I owed. I kept back what mattered.</p>
         <p class="leave">To you I leave my ${blank('heirloom')}, my knack for ${blank('knack')}, and the key to my place ${blank('place')}.</p>
@@ -47,6 +66,7 @@ export async function showWill(el, done) {
     for (const b of el.querySelectorAll('[data-blank]')) b.addEventListener('click', () => { open = b.dataset.blank; draw(); el.querySelector('.thing')?.focus(); });
     for (const b of el.querySelectorAll('.thing')) b.addEventListener('click', () => choose(b.dataset.id));
     el.querySelector('.signit').addEventListener('click', sign);
+    furnish();
   }
   // a choice fills its blank (written in, see will.css) and the next empty blank opens
   function choose(id) {

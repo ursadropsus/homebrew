@@ -1,14 +1,28 @@
 /* The will (will.js): a handwritten letter on the left, what can fill its blanks on the right, in colour against the ink */
-.will { position: fixed; inset: 0; z-index: 51; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 4vw; padding: 6vh 6vw;
+.will { position: fixed; inset: 0; z-index: 51; display: flex; flex-direction: column; align-items: center; padding: 1vh 5vw 3vh;
   color: #1f1b16; background: radial-gradient(ellipse 80% 70% at 35% 45%, #f2ead7, #e4d8bd); overflow: hidden; animation: will-in .9s cubic-bezier(.2, .8, .2, 1) both; }
 .will::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55; mix-blend-mode: multiply;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .will[hidden] { display: none; }
 .will.signed { pointer-events: none; animation: will-out .6s .3s ease both; }
 
+/* the workshop across the top (an ink drawing, will/make.py); what is picked pops out of it in colour at its spot */
+.will .room { position: relative; flex: none; height: 42vh; aspect-ratio: 2.4; max-width: 100%; }
+.will .room .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.will .put { position: absolute; pointer-events: none; }
+.will .put > * { display: block; width: 100%; height: auto; }
+.will .put.heirloom { transform: translate(-50%, -94%); } .will .put.heirloom img { filter: drop-shadow(0 6px 6px rgba(40, 25, 10, .4)); }
+.will .put.knack { transform: translate(-50%, -100%); } .will .put.knack img { filter: drop-shadow(0 3px 4px rgba(40, 25, 10, .35)); }
+.will .put.place { transform: translate(-50%, -50%) rotate(-4deg); } .will .put.place img { border: 3px solid #fbf8f0; box-sizing: border-box; box-shadow: 0 3px 6px rgba(40, 25, 10, .35); }
+.will .put.place::before { content: ""; position: absolute; left: 50%; top: -3px; z-index: 1; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: #c03a2b; box-shadow: 0 1px 1px #0006; }      /* a pin */
+.will .put:empty::before { display: none; }
+.will .put.popped > * { animation: will-out-of-ink .6s cubic-bezier(.2, 1.6, .4, 1) both; transform-origin: 50% 100%; }
+@keyframes will-out-of-ink { from { opacity: 0; transform: scale(.3) rotate(-8deg); filter: grayscale(1) contrast(2); } 60% { filter: none; } }
+.will .page { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: start; gap: 4vw; margin-top: -3vh; }
+
 /* the letter: a sheet laid a little crooked, written by hand */
-.will .letter { position: relative; z-index: 1; padding: 6vh 4vw 5vh; background: #f8f2e3; transform: rotate(-1deg); box-shadow: 0 1px 0 #d8ccb0, 0 18px 40px -18px rgba(60, 40, 20, .45);
-  font: italic clamp(18px, 1.55vw, 26px)/1.55 Bainsley, Georgia, serif; }
+.will .letter { position: relative; z-index: 1; padding: 3.5vh 3.4vw 3vh; background: #f8f2e3; transform: rotate(-1deg); box-shadow: 0 1px 0 #d8ccb0, 0 18px 40px -18px rgba(60, 40, 20, .45);
+  font: italic clamp(16px, 1.3vw, 23px)/1.5 Bainsley, Georgia, serif; }
 .will .letter::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
   background: repeating-linear-gradient(transparent 0 calc(1.55em - 1px), rgba(80, 110, 150, .25) calc(1.55em - 1px) 1.55em) 0 calc(6vh - .3em) / 100% 1.55em no-repeat; }      /* faint lines */
 .will .letter p { position: relative; margin: 0 0 .5em; }
@@ -30,22 +44,22 @@
 .will .signit:disabled { border-color: rgba(31, 27, 22, .25); color: rgba(31, 27, 22, .4); cursor: default; }
 
 /* the tray: what fits the open blank, in colour, popping out of the paper */
-.will .tray { position: relative; z-index: 1; }
+.will .tray { position: relative; z-index: 1; align-self: stretch; overflow: auto; padding: 3vh 6px 6px; }
 .will .tray h3 { margin: 0 0 2.2vh; font: italic clamp(16px, 1.3vw, 21px)/1.2 Bainsley, Georgia, serif; color: rgba(31, 27, 22, .65); }
-.will .things { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 22px; }
+.will .things { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 14px; }
 .will .thing { display: grid; justify-items: start; gap: 4px; padding: 10px 10px 12px; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; color: inherit;
   animation: will-pop .5s calc(var(--i) * 60ms) cubic-bezier(.2, 1.5, .4, 1) both; transition: background-color .2s, transform .25s cubic-bezier(.2, 1.4, .4, 1); }
 .will .thing:hover, .will .thing:focus-visible { background: rgba(255, 255, 255, .45); transform: translateY(-4px) rotate(-.6deg); outline: none; }
 .will .thing.picked { background: rgba(255, 255, 255, .6); box-shadow: 0 0 0 2px #1e3f73; }
-.will .thing .pic { display: grid; place-items: end start; width: 100%; height: 92px; }
-.will .thing .pic img { max-width: 100%; max-height: 92px; filter: drop-shadow(0 6px 8px rgba(40, 25, 10, .35)); }
+.will .thing .pic { display: grid; place-items: end start; width: 100%; height: 64px; }
+.will .thing .pic img { max-width: 100%; max-height: 64px; filter: drop-shadow(0 6px 8px rgba(40, 25, 10, .35)); }
 .will .thing b { font: 700 18px/1.1 Bainsley, Georgia, serif; text-transform: uppercase; letter-spacing: .03em; }
 .will .thing small { font: italic 13px/1.3 Bainsley, Georgia, serif; color: rgba(31, 27, 22, .7); }
-.will .mind { width: 110px; height: 82px; fill: none; stroke: #1f1b16; stroke-width: 2; stroke-linecap: round; }
+.will .mind { width: 84px; height: 62px; fill: none; stroke: #1f1b16; stroke-width: 2; stroke-linecap: round; }
 .will .mind .dots { stroke-width: 4; stroke: #6b3fd0; }
 .will .thing:hover .mind path:first-child { animation: will-spin 3s linear infinite; transform-origin: 60px 45px; }
 /* postcards: white edges, each laid at its own angle */
-.will .things.cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.will .things.cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .will .thing.postcard .pic { height: auto; }
 .will .thing.postcard .pic img { width: 100%; max-height: none; border: 5px solid #fbf8f0; box-sizing: border-box; transform: rotate(calc((var(--i) - 2.5) * 1.1deg)); }
 
@@ -54,5 +68,5 @@
 @keyframes will-pop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
 @keyframes will-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes will-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .will, .will .thing, .will .blank.written, .will.signed { animation: none; } .will .thing:hover { transform: none; } }
-@media (max-width: 900px) { .will { grid-template-columns: 1fr; overflow: auto; } }
+@media (prefers-reduced-motion: reduce) { .will, .will .thing, .will .blank.written, .will.signed, .will .put.popped > * { animation: none; } .will .thing:hover { transform: none; } }
+@media (max-width: 900px) { .will { overflow: auto; } .will .room { height: auto; width: 100%; } .will .page { grid-template-columns: 1fr; margin-top: 0; } }
