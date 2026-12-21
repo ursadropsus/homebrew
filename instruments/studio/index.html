@@ -19,15 +19,17 @@
   <hb-display id="display"></hb-display>
   <button class="key rhythm" id="cables" title="show or hide the cables (C)"><span class="led"></span>cables</button>
   <button class="key log" id="logkey" title="what you have discovered so far"><span class="led"></span><span>discoveries</span><b id="logcount">0/0</b></button>
+  <button class="jar" id="jarkey" hidden popovertarget="jars" title="record the whole rack for a few bars and keep it in a jar: one loop instead of all these modules · OPEN on the jar brings them back"><span class="glass" aria-hidden="true"><span class="light"></span><i></i><i></i><i></i><span class="lid"></span></span><span class="say">into a jar</span></button>
   <div class="presets">
     <button class="key" id="demo" popovertarget="demos" aria-pressed="false" title="tracks the studio plays by itself: pick one · your own rack comes back afterwards"><span class="led"></span>demos</button>
     <button class="key" id="lessons" hidden title="short lessons to pick from: beats, playing, cables, sampling, effects, mixing">lessons</button>
-    <button class="key" id="clear" hidden title="empty the rack and reset the mixer, key and tempo · keeps your discoveries and devices · ctrl+z brings it back">clear rack</button>
-    <button class="key" id="jarkey" hidden popovertarget="jars" title="record the whole rack for a few bars and keep it in a jar: one loop instead of all these modules · OPEN on the jar brings them back">into a jar</button>
+    <span class="guard" id="clearguard" hidden>
+      <button class="key danger" id="clear" tabindex="-1" title="empty the rack and reset the mixer, key and tempo · keeps your discoveries and devices · ctrl+z brings it back">clear rack</button>
+      <button class="cover" id="clearcover" aria-label="lift the cover over clear rack" title="lift the cover to clear the rack · ctrl+z brings it back"></button>
+    </span>
     <button class="key" id="codekey" hidden title="this rack as a line of text: copy it to keep or send it, paste one to load it">save code</button>
     <button class="key restart" id="restart" title="wipe this rack and every discovery, and start the tutorial from step 1">↺ tutorial</button>
     <button class="key" id="sandbox" title="everything unlocked, no goals"><span class="led"></span>sandbox</button>
-    <button class="key" id="preset-db4" hidden>DB-4 rack</button>
   </div>
 </header>
 

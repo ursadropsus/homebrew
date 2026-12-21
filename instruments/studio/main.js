@@ -34,6 +34,7 @@ const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
 let demo = null;                // while a demo plays: { which, all, rack, on, beam }, rack and on are what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
+let adding = false;             // while the player adds one device: it's placed near what it's plugged to
 
 // stable pseudo-random per id
 const seed = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; return ((Math.imul(h, 1274126177) ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -49,12 +50,48 @@ function fits(box, skip) {
   for (const o of studio.inst.values()) if (o !== skip && o.x != null && overlaps(box, boxOf(o))) return false;
   return true;
 }
-// first spot scanning top-down, left-right; some devices keep a cell of air beside them
+// a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
   const [w, h] = sizeOf(inst), shy = seed(inst.id, 7) < 0.4 ? 1 : 0;
   for (let y = 0; ; y++) for (let x = 0; x + w <= COLS; x++) {
     if (fits({ x, y, w: Math.min(COLS - x, w + shy), h }, inst) || fits({ x, y, w, h }, inst) && x + w === COLS) { inst.x = x; inst.y = y; return; }
   }
+}
+// what a device is plugged to: audio cables either way, who it plays, who plays it, what it listens to (whole modules, placed ones)
+function kin(inst) {
+  const id = inst.id, near = [];
+  for (const [a, b] of studio.wires) { if (splitId(a)[0] === id) near.push(b); if (splitId(b)[0] === id) near.push(a); }
+  if (isPlayer(inst.type)) near.push(...studio.seqTargets(id).map(t => t.id));
+  for (const o of studio.inst.values()) if (o !== inst && isPlayer(o.type) && o.opts.target && studio.seqTargets(o.id).some(t => splitId(t.id)[0] === id)) near.push(o.id);
+  if (Array.isArray(inst.opts?.hears)) near.push(inst.opts.hears[0]);
+  return [...new Set(near.map(n => studio.inst.get(splitId(String(n))[0])).filter(o => o && o !== inst && o.x != null))];
+}
+// one device added by the player: the spot that keeps its cables short and stays where the player is looking. A gap that's far
+// away loses to a spot right beside its partner that pushes a few modules down.
+function placeNear(inst) {
+  const [w, h] = sizeOf(inst), wrap = $('rackwrap');
+  const placed = [...studio.inst.values()].filter(o => o !== inst && o.x != null);
+  if (!placed.length) return autoPlace(inst);
+  let near = kin(inst);
+  if (!near.length && selected?.kind === 'dev') near = [studio.inst.get(selected.id)].filter(o => o && o !== inst && o.x != null);
+  const top = wrap.scrollTop / G, rows = Math.max(h, wrap.clientHeight / G - 1);
+  const mid = near.length ? { x: near.reduce((a, o) => a + o.x + sizeOf(o)[0] / 2, 0) / near.length, y: near.reduce((a, o) => a + o.y + sizeOf(o)[1] / 2, 0) / near.length }
+    : { x: w / 2, y: top + rows / 2 };                                              // nothing to be near: the left of the view, as the rack fills
+  const apart = (a, b) => Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w) + Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h);
+  const bottom = Math.max(0, ...placed.map(o => o.y + sizeOf(o)[1]));
+  let best = null;
+  for (let y = 0; y <= bottom; y++) for (let x = 0; x + w <= COLS; x++) {
+    const box = { x, y, w, h }, hit = placed.filter(o => overlaps(box, boxOf(o)));
+    const c = { x: x + w / 2, y: y + h / 2 };
+    let cost = near.length ? Math.min(...near.map(o => apart(box, boxOf(o)))) * 1.5 + Math.hypot(c.x - mid.x, c.y - mid.y) * 0.25
+      : Math.hypot((c.x - mid.x) * 0.3, c.y - mid.y);
+    cost += Math.max(0, top - y, y + h - top - rows) * 0.6;                         // out of view
+    if (hit.length) cost += 5 + (y + h - Math.min(...hit.map(o => o.y))) * 1.5 + hit.length * 3;  // pushing modules down
+    else if (x + w < COLS && !fits({ x, y, w: w + 1, h }, inst)) cost += 0.3;      // a little air beside it, when there's room
+    if (!best || cost < best.cost) best = { x, y, cost };
+  }
+  inst.x = best.x; inst.y = best.y;
+  resolve(inst);
 }
 // after a drop: anything the moved device now covers gets pushed down, cascading
 function resolve(moved) {
@@ -109,7 +146,8 @@ function layoutAll() {
     while (placed.some(p => overlaps(boxOf(inst), boxOf(p)))) inst.y++;
     placed.push(inst);
   }
-  for (const inst of studio.inst.values()) { if (inst.x == null) autoPlace(inst); if (els.has(inst.id)) position(inst); }
+  for (const inst of studio.inst.values()) if (inst.x == null) (adding ? placeNear : autoPlace)(inst);
+  for (const inst of studio.inst.values()) if (els.has(inst.id)) position(inst);
   const bottom = Math.max(0, ...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1]));
   caseEl.style.height = Math.max((bottom + 5) * G, caseEl.parentElement.clientHeight - 46) + 'px';
   junk(bottom + 2);
@@ -157,7 +195,7 @@ function junk(rows) {
     caseEl.append(el);
   }
   caseEl.querySelector('.empty')?.remove();
-  if (!studio.inst.size) caseEl.insertAdjacentHTML('beforeend', '<div class="empty">an empty rack.<br>pick a device on the left, or load the DB-4 rack.</div>');
+  if (!studio.inst.size) caseEl.insertAdjacentHTML('beforeend', '<div class="empty">an empty rack.<br>pick a device on the left, or play a demo.</div>');
 }
 
 // drag a device by its plate (not by its controls); a click without moving selects it
@@ -165,20 +203,36 @@ function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .hall, .x')) return;
     e.preventDefault();
-    const start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y };
-    let moved = false, ghost = null;
+    // the rack scrolls under the hand (wheel, or holding it near an edge): the module stays with the hand, in rack coordinates
+    const wrap = $('rackwrap'), start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y, scroll: wrap.scrollTop };
+    let moved = false, ghost = null, last = e, edge = 0;
     el.setPointerCapture(e.pointerId);
     const move = ev => {
-      const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+      last = ev;
+      const dx = ev.clientX - start.x, dy = ev.clientY - start.y + wrap.scrollTop - start.scroll;
       if (!moved && Math.hypot(dx, dy) < 5) return;
-      if (!moved) { moved = true; el.classList.add('dragging'); ghost = document.createElement('div'); ghost.className = 'ghost'; caseEl.append(ghost); }
+      if (!moved) { moved = true; el.classList.add('dragging'); ghost = document.createElement('div'); ghost.className = 'ghost'; caseEl.append(ghost); edge = requestAnimationFrame(near); }
       const [w, h] = sizeOf(inst);
       el.style.left = start.ix * G + dx + 'px'; el.style.top = start.iy * G + dy + 'px';
       inst.dropX = Math.max(0, Math.min(COLS - w, Math.round(start.ix + dx / G)));
       inst.dropY = Math.max(0, Math.round(start.iy + dy / G));
       Object.assign(ghost.style, { left: inst.dropX * G + 'px', top: inst.dropY * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' });
+      // room below to drag into
+      const need = (inst.dropY + h + 5) * G;
+      if (parseFloat(caseEl.style.height) < need) caseEl.style.height = need + 'px';
     };
+    const scrolled = () => move(last);
+    // near the top or bottom of the view the rack scrolls by itself, faster the closer to the edge
+    const near = () => {
+      const r = wrap.getBoundingClientRect(), zone = Math.min(90, r.height / 5), y = last.clientY;
+      const push = y < r.top + zone ? -(r.top + zone - y) / zone : y > r.bottom - zone ? (y - r.bottom + zone) / zone : 0;
+      if (push) wrap.scrollTop += Math.sign(push) * Math.ceil(Math.min(1, Math.abs(push)) ** 2 * 22);
+      edge = requestAnimationFrame(near);
+    };
+    wrap.addEventListener('scroll', scrolled, { passive: true });
     const up = () => {
+      cancelAnimationFrame(edge);
+      wrap.removeEventListener('scroll', scrolled);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
@@ -213,6 +267,10 @@ function select(s) {
 }
 
 function addDevice(type) {
+  adding = true;
+  try { addOne(type); } finally { adding = false; }
+}
+function addOne(type) {
   let where, opts;
   if (FACES[type].family === 'player') {
     // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
@@ -647,45 +705,52 @@ function replaceRack(doc) {
 }
 function clearKey() {
   const empty = !studio.inst.size;
-  $('clear').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = !!goalNow();
+  $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = !!goalNow();
   $('jarkey').disabled = empty;
-  $('clear').disabled = empty && !history.canUndo;
+  $('clear').disabled = $('clearcover').disabled = empty && !history.canUndo;
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
+  const g = $('clearguard');
+  g.classList.toggle('bare', empty);            // UNDO needs no cover
+  if (empty) g.classList.remove('open');
+  $('clear').tabIndex = empty || g.classList.contains('open') ? 0 : -1;
 }
-$('clear').addEventListener('click', () => {
+// CLEAR RACK sits under a flip-up cover, like a switch on hardware that shouldn't be hit by accident: lift it, then press.
+// It closes by itself a moment after the mouse leaves.
+const guard = $('clearguard');
+let shut = 0, sweeping = false;
+function shutCover() { clearTimeout(shut); guard.classList.remove('open'); if (studio.inst.size) $('clear').tabIndex = -1; }
+$('clearcover').addEventListener('click', () => {
+  guard.classList.add('open');
+  $('clear').tabIndex = 0;
+  $('clear').focus({ preventScroll: true });
+  clearTimeout(shut); shut = setTimeout(shutCover, 5000);
+});
+guard.addEventListener('pointerenter', () => clearTimeout(shut));
+guard.addEventListener('pointerleave', () => { if (guard.classList.contains('open')) { clearTimeout(shut); shut = setTimeout(shutCover, 1400); } });
+$('clear').addEventListener('click', async () => {
+  if (sweeping) return;
   endDemo();
   if (!studio.inst.size) { if (history.undo()) say('undo', 'your rack is back', 1800); return; }
+  sweeping = true;
+  try { await sweepOut(); } finally { sweeping = false; }
+  shutCover();
   replaceRack(studio.blank());
   say('rack cleared', 'ctrl+z brings it back', 2600);
 });
-
-// DB-4 as a rack: its devices, routed the studio way (voices share a channel through the filter + chorus)
-const DB4 = {
-  format: 'homebrew-rack', version: 2, instrument: 'studio',
-  devices: [
-    ...[[55, 0.7, 2, 1], [82.5, 0.55, 1, 1], [110.4, 0.45, 0, 0], [164.6, 0.35, 1, 0]].map(([hz, level, wave, on], i) =>
-      ({ id: `blip${i + 1}`, type: 'blip', n: i + 1, opts: { ownShape: true, hz, level, wave, on } })),
-    { id: 'puff1', type: 'puff', n: 1 },
-    { id: 'ensemble1', type: 'ensemble', n: 1 },
-    { id: 'air1', type: 'air', n: 1 },
-    { id: 'nebula1', type: 'nebula', n: 1, opts: { wetOnly: true }, params: { reverb: 1 } },
-    { id: 'zap1', type: 'zap', n: 1 },
-    { id: 'zap2', type: 'zap', n: 2, params: { type: 2, mix: 0.5 } },
-    { id: 'melody1', type: 'melody', n: 1 },
-    // textures by library index: glass, waves, choir
-    ...[0, 5, 2].map((tex, i) => ({ id: `sprout${i + 1}`, type: 'sprout', n: i + 1, params: { tex } })),
-  ],
-  channels: [
-    { id: 'ch1', sources: ['blip1', 'blip2', 'blip3', 'blip4'], fx: ['puff1', 'ensemble1'], params: { send: 0.6 } },
-    { id: 'ch2', sources: ['melody1'], fx: [], params: { send: 0.5 } },
-    { id: 'ch3', sources: ['air1'], fx: [], params: { send: 0.6 } },
-    { id: 'ch4', sources: ['sprout1'], fx: [], params: { send: 0.5 } },
-    { id: 'ch5', sources: ['sprout2'], fx: [], params: { send: 0.5 } },
-    { id: 'ch6', sources: ['sprout3'], fx: [], params: { send: 0.5 } },
-  ],
-  spaceFx: ['nebula1'], masterFx: ['zap1', 'zap2'],
-};
-$('preset-db4').addEventListener('click', () => { replaceRack(DB4); say('DB-4 loaded', 'ctrl+z brings yours back', 2600); });
+// the cables drop first, then the modules fall out of the rack, top to bottom
+function sweepOut() {
+  const devs = [...els.values()], wires = document.querySelector('svg.cables');
+  if (!devs.length) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tops = devs.map(el => el.offsetTop), first = Math.min(...tops), span = Math.max(1, Math.max(...tops) - first);
+  wires?.classList.add('dropping');
+  devs.forEach((el, i) => {
+    el.style.setProperty('--late', calm ? '0s' : `${(0.08 + (tops[i] - first) / span * 0.34 + seed(el.dataset.id, 3) * 0.07).toFixed(3)}s`);
+    el.style.setProperty('--tilt', `${(seed(el.dataset.id, 5) * 9 - 4.5).toFixed(1)}deg`);
+    el.classList.add('leaving');
+  });
+  return new Promise(r => setTimeout(() => { wires?.classList.remove('dropping'); r(); }, calm ? 220 : 880));
+}
 
 // ---------- demos: the studio plays a track by itself (demo.js), then the player's rack comes back ----------
 // Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step of the tutorial.
@@ -754,7 +819,7 @@ renderDemos();
 
 // ---------- jars: the whole rack recorded into one loop, kept with the rack it came from (devices/jar.js) ----------
 let filling = null;
-const jarKey = $('jarkey'), jarList = $('jars');
+const jarKey = $('jarkey'), jarSay = jarKey.querySelector('.say'), jarList = $('jars');
 const bpmNow = () => studio.tempo.value, barSec = () => 240 / bpmNow();
 function renderJars() {
   jarList.innerHTML = filling ? '<button data-bars="stop" class="stop"><b>stop filling</b><small>the rack stays as it is</small></button>'
@@ -773,23 +838,27 @@ jarList.addEventListener('click', e => {
   jarList.hidePopover();
   fillJar(pick === 'stop' ? 0 : +pick);
 });
+function jarDone() { jarSay.textContent = 'into a jar'; jarKey.classList.remove('filling'); jarKey.style.removeProperty('--fill'); }
 async function fillJar(bars) {
-  if (filling) { filling.cancel(); filling = null; jarKey.textContent = 'into a jar'; say('jar', 'not filled', 1800); return; }
+  if (filling) { filling.cancel(); filling = null; jarDone(); say('jar', 'not filled', 1800); return; }
   if (demo || !bars || !studio.inst.size) return;
   const warm = !studio.running;
   if (warm) { await setPower(true); await new Promise(r => setTimeout(r, 250)); }
   if (!studio.running) return;
   const take = (filling = studio.fill(bars, { warm }));
+  // the glass fills with light as the bars go in
+  jarKey.classList.add('filling');
   const tick = setInterval(() => {
     const now = studio.ac.currentTime, left = take.at + take.len - now;
-    jarKey.textContent = now < take.at ? 'waiting for the bar' : `filling · ${Math.ceil(left)} s`;
-  }, 200);
+    jarSay.textContent = now < take.at ? 'waiting for the bar' : `filling · ${Math.ceil(left)} s`;
+    jarKey.style.setProperty('--fill', Math.max(0, Math.min(1, (now - take.at) / take.len)).toFixed(3));
+  }, 100);
   say('jar', `${bars} bars from the next one · keep playing`, 2400);
   const got = await take.done;
   clearInterval(tick);
   if (filling !== take) return;
   filling = null;
-  jarKey.textContent = 'into a jar';
+  jarDone();
   if (!got) { say('jar', 'nothing was heard: is something playing?', 2800); return; }
   const sample = 'jar' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   try { await studio.samples.put(sample, { l: got.l, r: got.r, rate: got.rate, body: got.body }); } catch { say('jar', 'not filled: the browser has no room left', 2800); return; }
@@ -942,7 +1011,6 @@ function setSandbox(on) {
   progress.sandbox = on;
   saveProgress();
   $('sandbox').setAttribute('aria-pressed', on);
-  $('preset-db4').hidden = !on;
   shelf = unlocked();
   lastGoal = null;
   renderBrowser(); renderQuest(); stage(); clearKey();
@@ -982,4 +1050,4 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadBodies(), preloadDesk(), preloadDials()]);
-window.studio = { studio, backdrop, clicks, select, load, DB4, discover };
+window.studio = { studio, backdrop, clicks, select, load, discover };

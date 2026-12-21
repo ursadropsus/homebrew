@@ -55,6 +55,9 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] JAR, next: takes A to D for variety, a row of jars to start on the beat (a launcher), jarring part of the rack, refilling from the recipe when a code arrives without its sound
 - [x] TANPURA by a new maker, Saaz Ghar: four strings plucked round and round with a jawari bridge, Sa on the rack's KEY; raags in every scale list (2026-12-21)
 - [x] FELT PIANO by Casa Lumen: an upright with felt between hammers and strings, made from the string's own modes, no recordings, with its demo Late Light (2026-12-21)
+- [x] Demos trimmed and reordered: Marbles and Pinball first, then Flower; Bop Bop Boots and Small Tune, Big Room taken out (2026-12-21)
+- [x] A new module lands next to what it's plugged to, or where you're looking, and pushes others down rather than taking a far-off gap; a dragged module stays under the hand while the rack scrolls, and scrolls it near the edges (2026-12-21)
+- [x] INTO A JAR is a glass jar of its own that fills with light while it records; CLEAR RACK sits under a flip-up cover and the modules fall out of the rack; the DB-4 rack key is gone (2026-12-21)
 - [x] Demos: Evening in Bhupali (the four Saaz Ghar instruments, written as notes) and Marbles and Pinball (the author's own rack from a JAR, in steps) (2026-12-21)
 - [x] SITAR by Saaz Ghar: main string pulled into notes (meend), eleven sympathetic strings tuned to the scale, chikari up to jhala; the finger and the bend drawn on the neck (2026-12-21)
 - [x] TABLA by Saaz Ghar: bayan and dayan made live, five taals with theka, density, fills and tihais landing on sam; bols lit on a strip (2026-12-21)

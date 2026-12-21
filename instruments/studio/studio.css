@@ -315,3 +315,17 @@ svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
 .codecard label { margin-top: 10px; font-weight: 700; } .codecard label span { font-weight: 400; opacity: .6; margin-left: 8px; }
 .codecard textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #0003; border-radius: 6px; background: #fff; color: #222; font: 12px/1.45 ui-monospace, Consolas, monospace; word-break: break-all; resize: vertical; }
 .codecard p { margin: 0; font-size: 13px; } .codecard p:empty { display: none; } #codewhy { color: #b3261e; }
+
+/* CLEAR RACK: the modules fall out of the rack, top to bottom; the cables drop first */
+.dev.leaving { animation: hb-leave .42s cubic-bezier(.55, 0, .85, .35) var(--late, 0s) both; pointer-events: none; }
+@keyframes hb-leave {
+  0% { transform: none; opacity: 1; }
+  22% { transform: translateY(-5px) rotate(calc(var(--tilt, 0deg) * -.25)); opacity: 1; }
+  100% { transform: translateY(140px) rotate(var(--tilt, 0deg)); opacity: 0; }
+}
+svg.cables.dropping { transition: opacity .28s ease-in, transform .32s cubic-bezier(.55, 0, .9, .4); transform: translateY(26px); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .dev.leaving { animation: hb-gone .2s both; }
+  svg.cables.dropping { transform: none; }
+}
+@keyframes hb-gone { to { opacity: 0; } }
