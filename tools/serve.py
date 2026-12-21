@@ -32,8 +32,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # the studio asks for dozens of files at once; the default queue of 5 makes Windows refuse some, and a picture stays broken
+    request_queue_size = 128
+
+
 if __name__ == "__main__":
     handler = functools.partial(Handler, directory=str(ROOT))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler) as httpd:
+    with Server(("127.0.0.1", PORT), handler) as httpd:
         print(f"Serving {ROOT} at http://127.0.0.1:{PORT}/", flush=True)
         httpd.serve_forever()

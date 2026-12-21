@@ -49,6 +49,13 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
       name.style.cssText = `left:${LEFT + j.label[0]}px;top:${TOP + j.label[1]}px`;
       Object.assign(jack.dataset, { plug: j.id, dx: dx.toFixed(1), dy: dy.toFixed(1) });
     }
+    // a picture whose download failed (a busy server, a network blip) is asked for again, a few times, instead of staying broken
+    for (const img of el.querySelectorAll('img')) {
+      let tries = 0;
+      const again = () => { if (tries++ < 4) setTimeout(() => { img.src = img.src.replace(/[?#].*$/, '') + '?again=' + tries; }, 250 * 2 ** tries); };
+      img.addEventListener('error', again);
+      if (img.complete && !img.naturalWidth && img.getAttribute('src')) again();
+    }
     el.dataset.draw = 'waiting';
     let parts = null, gone = false;
     const state = { down: false, plugs: {} };
