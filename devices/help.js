@@ -32,7 +32,7 @@ export const HELP = {
     section: 'INTRO (kick and hats), GROOVE (everything ENERGY lets in) or BREAK (no kick, the top end closed): starts on the next bar',
     variety: 'How much it plays around the groove: ghost notes, fills at the end of a phrase, percussion that moves every eight bars',
     feel: 'Left: every drum exactly on the grid. Right: the clap a little late, the hats a little early, the off-beats shuffled, no two hits the same',
-    pump: 'Each kick pushes the other channels and the reverb down for a moment: the breathing sound of dance music', tune: 'The kick, toms and zap are tuned to the rack\'s KEY: this moves them by semitones',
+    pump: 'Each kick pushes the other channels and the reverb down for a moment: the breathing sound of dance music', tune: 'The kick and the body of the snare are tuned to the rack\'s KEY: this moves them by semitones',
     drive: 'Clean to warm and saturated, like a drum machine pushed into the mixer', tail: 'Shorter to longer kick, open hat, clap and cymbals', tone: 'Darker to brighter hats, claps and percussion', level: loud },
   bansuri: { breath: 'How much air you hear around the note', meend: 'How slowly it slides from one note to the next when you play them joined', kan: 'How often a note starts with a quick touch of the note above',
     andolan: 'A slow sway of the pitch on long notes', tone: 'Darker to brighter', oct: 'Higher or lower by an octave', scale: 'The notes a SEQUENCER or the keyboard plays: a raag, or any other scale', level: loud },

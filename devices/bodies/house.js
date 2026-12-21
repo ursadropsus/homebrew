@@ -7,7 +7,7 @@ import { VOICES, STYLES, SECTIONS } from '../house.js';
 
 // each drum's colour on the floor
 const GLOW = ['#ff4fb8', '#ffd23f', '#ffb347', '#7cf0ff', '#9be7ff', '#5ad1ff', '#b28cff', '#e8d7ff', '#7dffb0', '#ff7a4d', '#ff9f6b', '#ffe066'];
-const SHORT = ['kick', 'clap', 'snare', 'rim', 'hat', 'open', 'tamb', 'crash', 'shaker', 'tom lo', 'tom hi', 'zap'];
+const SHORT = ['kick', 'clap', 'snare', 'rim', 'hat', 'open', 'tamb', 'crash', 'shaker', 'snap', 'scrape', 'zap'];
 
 export default await makeBody('house', [26, 10], {
   extra: (L, n) => {

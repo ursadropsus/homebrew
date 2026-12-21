@@ -1,8 +1,8 @@
 // HOUSE DRUMS' sound: twelve drum circuits made live, sample by sample, the way the old analog drum machines make them, never played back.
 // A kick is a sine whose pitch falls fast from a click, the way a struck resonant circuit behaves; hats and crash are six square
 // oscillators at unrelated pitches through band and high filters (that metallic shimmer); a clap is a few quick bursts of filtered
-// noise and a tail; the toms are big falling sines driven into a soft clip; the tambourine is noise ringing through narrow jingle bands,
-// shaken twice; the zap is a sine swept down fast, the disco syndrum. Every hit drifts a little in pitch, length and loudness, as parts
+// noise and a tail; the tambourine is noise ringing through narrow jingle bands, shaken
+// twice; snap, scrape and zap are noise too (two cracks, a ratchet, a falling band): only the kick and snare have a pitch. Every hit drifts a little in pitch, length and loudness, as parts
 // do in a real circuit. A closed hat cuts an open one.
 // Made with processorOptions { set, hits, sweeps } (hits and sweeps for measuring offline, where messages come too late).
 // Messages: { set: { kick (Hz), tone 0..1, drive 0..1, tail 0..1 } } · { hit: { v (voice), at (context time, s), loud 0..1.3 } }
@@ -135,28 +135,38 @@ class House extends AudioWorkletProcessor {
         const x = N() * (0.25 + s);
         let y = 0; for (const b of bands) { b.tick(x); y += b.bp; }
         hp.tick(y + x * 0.12);
-        e *= d; s *= sd; this.e = t < again ? 1 : e; return hp.hp * e * 1.4;
+        e *= d; s *= sd; this.e = t < again ? 1 : e; return hp.hp * e * 1.1;
       } };
     }
-    if (n === 9 || n === 10) {                                 // toms, on the kick's note an octave and more up, the high one a fifth above
-      const f0 = k.kick * (n === 10 ? 3.3 : 2.2) * this.drift(0.005), d = fade((n === 10 ? 0.16 : 0.22) + 0.35 * tail), pd = fade(0.045), cd = fade(0.003);
-      const click = new SVF(1800 + 1600 * tone, 0.9);
-      let p1 = 0, p2 = 0, e = 1, pe = 1, c = 0.6;
+    if (n === 9) {                                             // snap: two noise cracks a hair apart, dry as fingers
+      const bp = new SVF((2100 + 1200 * tone) * this.drift(0.03), 1.3), hp = new SVF(900), gap = Math.round((0.0018 + 0.0006 * N()) * sr);
+      const d = fade(0.014 + 0.02 * tail);
+      let e = 0.7, t = 0;
       return { e: 1, run() {
-        const f = f0 * (1 + 0.9 * pe); pe *= pd;
-        p1 += TAU * f / sr; p2 += TAU * f * 1.6 / sr; if (p1 > TAU) p1 -= TAU; if (p2 > TAU) p2 -= TAU;
-        click.tick(N());
-        const y = Math.tanh((Math.sin(p1) + Math.sin(p2) * 0.22 * e) * e * 1.8) + click.bp * c;
-        e *= d; c *= cd; this.e = e; return y * 0.85;
+        if (t++ === gap) e = 1;
+        bp.tick(N()); hp.tick(bp.bp);
+        e *= d; this.e = t < gap ? 1 : e; return hp.hp * e * 3.4;
       } };
     }
-    // zap: a sine swept down fast from high up, with a little grit, the disco syndrum
-    const lo = k.kick * 2.5, hi = 1500 + 900 * tone, sd = fade(0.035), d = fade(0.1 + 0.25 * tail);
-    let ph = 0, s = 1, e = 1;
+    if (n === 10) {                                            // scrape: noise through a ratchet, a quick run of tiny clicks like a guiro
+      const bp = new SVF((3200 + 1800 * tone) * this.drift(0.04), 1.6), hp = new SVF(1500), len = (0.06 + 0.07 * tail) * sr;
+      const rate = (70 + 30 * N()) / sr, d = fade(0.0035);
+      let t = 0, ph = 0, tick = 1;
+      return { e: 1, run() {
+        ph += rate * (1 - 0.35 * t / len); if (ph >= 1) { ph -= 1; tick = 1; }
+        const env = t < len ? Math.sin(Math.PI * t / len) ** 0.5 : 0; t++;
+        bp.tick(N()); hp.tick(bp.bp);
+        tick *= d; this.e = t < len ? 1 : 0; return hp.hp * (0.25 + tick) * env * 2;
+      } };
+    }
+    // zap: noise through a band that falls fast from high up, a swoosh with no note in it
+    const bp = new SVF(6000, 2.4), top = 5000 + 3000 * tone, sd = fade(0.03), d = fade(0.07 + 0.18 * tail);
+    let s = 1, e = 1, t = 0;
     return { e: 1, run() {
-      ph += (lo + (hi - lo) * s) / sr; if (ph >= 1) ph -= 1; s *= sd;
-      const y = Math.tanh((Math.sin(TAU * ph) + 0.25 * (ph < 0.5 ? 1 : -1)) * 1.6) * e;
-      e *= d; this.e = e; return y * 0.75;
+      if ((t++ & 15) === 0) bp.set(260 + top * s, 2.4);
+      bp.tick(N()); s *= sd;
+      const y = Math.tanh(bp.bp * 2.2) * e;
+      e *= d; this.e = e; return y * 1.5;
     } };
   }
   strike(n, loud) {

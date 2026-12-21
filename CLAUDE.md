@@ -217,7 +217,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Hits reach envelopes as kick (bayan) / snare / hat. `devices/bodies/tabla.js` writes the bols on the strip (class `now`: never `lit`, a global style takes it).
 - HOUSE DRUMS: `devices/house.js` (`VOICES`, `STYLES`: both grow at the END; a style is lanes = [drum, the ENERGY it comes in at, 16 steps]; `hitsAt(bar, i)`
   works out one step from the rules, with chance as a hash of bar and step, so a rack plays the same groove again) + `kit/worklets/house.js` (twelve drum circuits made
-  live: falling-sine kick and toms, six-square metal for hats and crash, burst clap, jingle-band tambourine, a swept zap; DRIVE and the sweep filters over the whole kit). SECTION changes from the
+  live: falling-sine kick, six-square metal for hats and crash, burst clap; tambourine, snap, scrape and zap are noise only, so no groove carries a tune; DRIVE and the sweep filters over the whole kit). SECTION changes from the
   next bar; BUILD is a key, not a setting (undo records every setting): a roll up to the next four-bar line at least two bars away, then the drop. FEEL moves drums apart
   in time (`LATE`, swing of the style). `devices/bodies/house.js`: the floor lights per drum (class `playing`, never `lit`), tiles hit a drum.
 - SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
