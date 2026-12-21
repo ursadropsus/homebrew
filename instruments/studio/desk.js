@@ -4,7 +4,7 @@
 import { bindToggle } from '../../kit/kit.js';
 import { helpFor } from '../../devices/help.js';
 import { trackLevel } from '../../devices/painters.js';
-import { makeBody } from '../../devices/bodies/body.js';
+import { makeBody, print } from '../../devices/bodies/body.js';
 import { place } from '../../devices/bodies/names.js';
 import { meter, swing } from '../../devices/bodies/grundwerk.js';
 import { isSource } from './studio.js';
@@ -17,8 +17,8 @@ const VU = { angle, arc: [LOW, 0], hot: [0, HIGH], marks: [-20, -15, -10, -7, -5
 const out = await makeBody('master', null, { box: { size: [450, 154], front: [4, 2] },
   extra: L => [0, 1].map(i => `<div class="vu">${meter({ ...L.meter, x: i ? L.second : L.meter.x }, { ...VU, unit: i ? 'right' : 'left' })}</div>`).join('')
     + `<i class="bulb" style="left:${L.bulb[0] - 20}px;top:${L.bulb[1] - 20}px"></i><i class="print" style="left:${L.bulb[0] + 13}px;top:${L.bulb[1] - 4}px">clip</i><div class="name" style="left:146px;top:119px;width:222px;height:26px"></div>` });
-const bus = await (await fetch(new URL('../../devices/bodies/bus/layout.json', import.meta.url))).json(), G = bus.margin;
-const busHtml = `<img class="shell" src="${new URL('../../devices/bodies/bus/body.webp', import.meta.url).href}" alt="" draggable="false" style="left:${4 - G.left}px;top:${2 - G.top}px;width:${bus.size[0] + G.left + G.right}px;height:${bus.size[1] + G.top + G.bottom}px">
+const busText = await (await fetch(new URL('../../devices/bodies/bus/layout.json', import.meta.url))).text(), bus = JSON.parse(busText), G = bus.margin;
+const busHtml = `<img class="shell" src="${new URL('../../devices/bodies/bus/body.webp', import.meta.url).href}?v=${print(busText)}" alt="" draggable="false" style="left:${4 - G.left}px;top:${2 - G.top}px;width:${bus.size[0] + G.left + G.right}px;height:${bus.size[1] + G.top + G.bottom}px">
   <div class="front" style="left:4px;top:2px;width:${bus.size[0]}px;height:${bus.size[1]}px"><i class="bulb" style="left:${bus.bulb[0] - 20}px;top:${bus.bulb[1] - 20}px"></i><div class="name" style="left:196px;top:10px;width:178px;height:26px"></div></div>`;
 const cover = `<img class="shell" src="${new URL('../../devices/bodies/blank/body.webp', import.meta.url).href}" alt="" draggable="false" style="left:${2 - strip.L.margin.left}px;top:${2 - strip.L.margin.top}px;width:${strip.L.size[0] + strip.L.margin.left + strip.L.margin.right}px;height:${strip.L.size[1] + strip.L.margin.top + strip.L.margin.bottom}px">`;
 const BANK = 7;      // strips side by side

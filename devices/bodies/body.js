@@ -9,10 +9,14 @@ import { helpFor } from '../help.js';
 
 const at = (o, w, h = w) => `left:${o.x - w / 2}px;top:${o.y - h / 2}px;width:${w}px;height:${h}px`;
 
+// a short fingerprint of a layout's text
+export const print = text => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+
 // box: its space in px, and where its front is in there, for something that isn't on the rack (the mixer's strips)
 export async function makeBody(type, size, { extra = () => '', mount = () => {}, box = null } = {}) {
-  const here = f => new URL(`${type}/${f}`, import.meta.url).href;
-  const L = await (await fetch(here('layout.json'))).json();
+  const text = await (await fetch(new URL(`${type}/layout.json`, import.meta.url))).text(), L = JSON.parse(text);
+  // pictures carry their layout's fingerprint: after a new render with other margins a browser can't pair a picture it kept with the new layout
+  const here = f => `${new URL(`${type}/${f}`, import.meta.url).href}?v=${print(text)}`;
   const [W, H] = L.size, M = L.margin, BOX = box?.size ?? size.map(c => c * 30 - 6), [LEFT, TOP] = box?.front ?? [4, 11];      // front: where it sits in its box
   // modules of one kind can differ in paint ("variants" in the layout): number 1 gets the first, and so on
   const pictures = L.variants ? L.variants.map((_, i) => here(`body-${i}.webp`)) : [here('body.webp')];
