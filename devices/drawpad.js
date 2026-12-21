@@ -59,9 +59,14 @@ export class Drawpad extends Mover {
     }
     return this.point(i) ?? hand;
   }
-  advance(now, pos) {
-    const dt = Math.min(0.1, now - (this.last ?? now)), to = this.aim(pos), s = this.p.spring.value;
-    this.last = now;
+  // the host calls this 50 times a second, the screen on every frame it draws: both move the same spot up to now,
+  // so the picture is smooth and the knobs get exactly what is drawn
+  advance() { this.sim(); }
+  sim() {
+    const t = performance.now() / 1000, dt = Math.min(0.1, t - (this.last ?? t));
+    if (this.last != null && dt <= 0) return;
+    this.last = t;
+    const to = this.aim(this.host.position(this.ac.currentTime)), s = this.p.spring.value;
     if (s < 0.01) { this.pos = { x: to.x, y: to.y }; this.vel = { x: 0, y: 0 }; }
     else {
       // a damped spring, in small steps: softer and bouncier as SPRING goes up
@@ -73,7 +78,6 @@ export class Drawpad extends Mover {
     }
     // PRESS comes in quickly and lets go a little slower
     this.press += (to.press - this.press) * (1 - Math.exp(-dt / (to.press > this.press ? 0.015 : 0.12)));
-    this.when = performance.now();
     this.value = this.out(0);
   }
   // what output slot sends: -1..1 for ACROSS and UP, 0..1 for WHEEL and PRESS

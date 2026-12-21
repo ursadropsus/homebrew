@@ -77,7 +77,7 @@ class Knob extends HTMLElement {
     if (this.across) this.el.style.setProperty('--x', `${this.slide * p.norm}px`);
     else if (this.slide) this.el.style.setProperty('--y', `${this.slide * (1 - p.norm)}px`);
     else {
-      this.rot.style.transform = `rotate(${a}deg)`;
+      if (!this.turned) this.rot.style.transform = `rotate(${a}deg)`;
       const d = p.bipolar ? arc(0, a, R_ARC) : arc(A0, a, R_ARC);
       this.fill.setAttribute('d', d);
       this.glow.setAttribute('d', d);
@@ -87,11 +87,14 @@ class Knob extends HTMLElement {
     this.el.setAttribute('aria-valuetext', p.format());
     if (p.span || this.cabled) this.move(true);
   }
+  turn(n) { this.rot.style.transform = `rotate(${A0 + SWEEP * n}deg)`; }
   // moved by a cable: the knob stays where it was set; the ring shows the reach and a dot travels along it
   move(reach = false) {
     const p = this.p, n = p.norm, at = k => Math.min(1, Math.max(0, k));
     if (!!p.span !== !!this.cabled) { this.cabled = !!p.span; this.classList.toggle('cabled', this.cabled); reach = true; }
-    if (!p.span) return;
+    if (!p.span) { if (this.turned) { this.turned = false; this.turn(n); } return; }
+    // the cap turns with what moves it; the lit arc stays where it's set
+    if (!this.slide) { this.turned = true; this.turn(at(n + p.offset)); }
     if (reach || p.span !== this.reach) { this.reach = p.span; this.span.setAttribute('d', this.across ? `M${f2(this.along(at(n - p.down)))} 27H${f2(this.along(at(n + p.up)))}` : this.slide ? `M27 ${f2(this.down(at(n - p.down)))}V${f2(this.down(at(n + p.up)))}` : arc(A0 + SWEEP * at(n - p.down), A0 + SWEEP * at(n + p.up), R_ARC)); }
     const [x, y] = this.across ? [this.along(at(n + p.offset)), 27] : this.slide ? [27, this.down(at(n + p.offset))] : pt(A0 + SWEEP * at(n + p.offset), R_ARC);
     this.moving.setAttribute('cx', f2(x)); this.moving.setAttribute('cy', f2(y));

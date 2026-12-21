@@ -321,7 +321,8 @@ export class Studio extends EventTarget {
           const p = id && getParam(id);
           if (!p?.canMod) return;
           const s = sums.get(p) ?? { v: 0, down: 0, up: 0 }, d = i.dev.depth(slot), [down, up] = i.dev.reach(d, slot);
-          s.v += d * (i.dev.out ? i.dev.out(slot) : i.dev.value);      // a DRAWPAD sends something else from each output s.down += down; s.up += up;
+          s.v += d * (i.dev.out ? i.dev.out(slot) : i.dev.value);      // a DRAWPAD sends something else from each output
+          s.down += down; s.up += up;
           sums.set(p, s);
         });
       }

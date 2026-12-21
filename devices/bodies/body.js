@@ -65,7 +65,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
     const state = { down: false, plugs: {} };
     const flip = t => parts?.toggle(t.id, !!p[t.id].value), toggles = [...L.toggles ?? [], ...L.pushes ?? []];
     let out = 0;                                              // which of its settings a knob with `each` shows
-    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => parts?.knob(k.id, p[local(k)].norm);
+    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => { const q = p[local(k)]; parts?.knob(k.id, Math.min(1, Math.max(0, q.norm + (q.span ? q.offset : 0)))); };      // a cable turns the cap; the lit arc stays where it's set
     const shared = L.knobs.filter(k => k.each), knobFor = (k, i) => $(`hb-knob[param="${p[local(k, i)].id}"]`);
     for (const k of shared) k.each.forEach((_, i) => { knobFor(k, i).querySelector('.lbl').textContent = k.label; });
     const pick = to => { out = to; for (const k of shared) { k.each.forEach((_, i) => { knobFor(k, i).hidden = i !== to; }); turn(k); } };

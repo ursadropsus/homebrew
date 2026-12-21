@@ -52,28 +52,38 @@ export default await makeBody('drawpad', [16, 18], {
 
     // ---------- the picture ----------
     const trail = [];                                         // [time, x, y, press]
-    let shown = { x: p.x.value, y: p.y.value };
+    let shown = { x: p.x.value, y: p.y.value }, glass = null, glow = null;
+    // what never moves is drawn once per size: the glass, its grid and the words; and the spot's glow, as a picture to stamp
+    function prepare(w, h, u, X, Y, m) {
+      glass = new OffscreenCanvas(w, h);
+      const g = glass.getContext('2d'), bg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.75);
+      bg.addColorStop(0, '#0d1a2a'); bg.addColorStop(1, '#05080e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.lineWidth = u * 0.25; g.strokeStyle = '#13283b'; g.beginPath();
+      for (let i = 1; i < 8; i++) { g.moveTo(X(i / 8), m); g.lineTo(X(i / 8), h - m); g.moveTo(m, Y(i / 8)); g.lineTo(w - m, Y(i / 8)); }
+      g.stroke(); g.strokeStyle = '#1e4460'; g.beginPath(); g.moveTo(X(0.5), m); g.lineTo(X(0.5), h - m); g.moveTo(m, Y(0.5)); g.lineTo(w - m, Y(0.5)); g.stroke();
+      g.font = `${Math.round(u * 2.6)}px "vantis label"`; g.fillStyle = '#2f6d92'; g.textAlign = 'right'; g.fillText('ACROSS ▸', w - m, h - m * 0.35);
+      g.save(); g.translate(m * 0.6, m); g.rotate(Math.PI / 2); g.textAlign = 'left'; g.fillText('◂ UP', 0, 0); g.restore();
+      const R = Math.ceil(u * 14); glow = new OffscreenCanvas(R * 2, R * 2);
+      const s = glow.getContext('2d'), sg = s.createRadialGradient(R, R, 0, R, R, R);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.08, 'rgba(170, 238, 255, .9)'); sg.addColorStop(1, 'rgba(57, 215, 255, 0)'); s.fillStyle = sg; s.fillRect(0, 0, R * 2, R * 2);
+      glass.key = `${w}x${h}`;
+    }
     pad.paint = (cx, w, h, u, now) => {
       const d = dev(), m = Math.min(w, h) * 0.05, X = v => m + v * (w - 2 * m), Y = v => h - m - v * (h - 2 * m);
-      // where the spot is drawn: the device's, carried on by its speed since it was last worked out (it runs 50 times a second)
-      if (d) { const a = Math.min(0.03, (performance.now() - (d.when ?? 0)) / 1000); shown = { x: d.pos.x + d.vel.x * a, y: d.pos.y + d.vel.y * a }; }
-      else shown = { x: shown.x + (p.x.value - shown.x) * 0.3, y: shown.y + (p.y.value - shown.y) * 0.3 };
+      if (glass?.key !== `${w}x${h}`) prepare(w, h, u, X, Y, m);
+      // the spot: the device moves it up to this very moment (the same spring the knobs get)
+      if (d) { d.sim(); shown = { x: d.pos.x, y: d.pos.y }; }
+      else shown = { x: shown.x + (p.x.value - shown.x) * 0.35, y: shown.y + (p.y.value - shown.y) * 0.35 };
       const press = d ? d.press : held ? 1 : 0, sx = X(shown.x), sy = Y(shown.y);
-      // the glass: deep blue at the middle, a hairline grid, the middle cross a little brighter
-      const bg = cx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.75);
-      bg.addColorStop(0, '#0d1a2a'); bg.addColorStop(1, '#05080e'); cx.fillStyle = bg; cx.fillRect(0, 0, w, h);
-      cx.lineWidth = u * 0.25; cx.strokeStyle = '#13283b'; cx.beginPath();
-      for (let i = 1; i < 8; i++) { cx.moveTo(X(i / 8), m); cx.lineTo(X(i / 8), h - m); cx.moveTo(m, Y(i / 8)); cx.lineTo(w - m, Y(i / 8)); }
-      cx.stroke(); cx.strokeStyle = '#1e4460'; cx.beginPath(); cx.moveTo(X(0.5), m); cx.lineTo(X(0.5), h - m); cx.moveTo(m, Y(0.5)); cx.lineTo(w - m, Y(0.5)); cx.stroke();
-      cx.font = `${Math.round(u * 2.6)}px "vantis label"`; cx.fillStyle = '#2f6d92'; cx.textAlign = 'right'; cx.fillText('ACROSS ▸', w - m, h - m * 0.35);
-      cx.save(); cx.translate(m * 0.6, m); cx.rotate(Math.PI / 2); cx.textAlign = 'left'; cx.fillText('◂ UP', 0, 0); cx.restore();
+      cx.drawImage(glass, 0, 0);
       cx.globalCompositeOperation = 'lighter';
       // the loop: what was drawn, faint, and a dot where the loop is now
       const n = d?.span ?? 0;
       if (n && inst.opts.path) {
         cx.lineWidth = u * 0.6; cx.strokeStyle = 'rgba(57, 215, 255, .28)'; cx.beginPath();
         let on = false;
-        for (let i = 0; i <= n; i++) { const q = d.point(i % n); if (!q) { on = false; continue; } if (on) cx.lineTo(X(q.x), Y(q.y)); else cx.moveTo(X(q.x), Y(q.y)); on = true; }
+        const a = inst.opts.path;
+        for (let i = 0; i <= n; i++) { const k = (i % n) * 3; if (a[k] == null) { on = false; continue; } const x = X(a[k] / 100), y = Y(a[k + 1] / 100); if (on) cx.lineTo(x, y); else cx.moveTo(x, y); on = true; }
         cx.stroke();
         const q = d.point(d.at);
         if (q && !held) { cx.fillStyle = 'rgba(160, 235, 255, .6)'; cx.beginPath(); cx.arc(X(q.x), Y(q.y), u * 0.9, 0, 7); cx.fill(); }
@@ -93,9 +103,8 @@ export default await makeBody('drawpad', [16, 18], {
       // with a spring, a thin cross marks the hand, so the lag shows
       if (p.spring.value > 0.01 && d) { const hx = X(p.x.value), hy = Y(p.y.value); cx.strokeStyle = 'rgba(200, 240, 255, .35)'; cx.lineWidth = u * 0.3; cx.beginPath(); cx.moveTo(hx - u * 2, hy); cx.lineTo(hx + u * 2, hy); cx.moveTo(hx, hy - u * 2); cx.lineTo(hx, hy + u * 2); cx.stroke(); }
       // the spot, and round it how far WHEEL is turned
-      const r = u * (3.2 + 2.6 * press), g = cx.createRadialGradient(sx, sy, 0, sx, sy, r * 2.4);
-      g.addColorStop(0, d ? '#ffffff' : '#7a8ea0'); g.addColorStop(0.2, d ? 'rgba(170, 238, 255, .9)' : 'rgba(80, 110, 130, .6)'); g.addColorStop(1, 'rgba(57, 215, 255, 0)');
-      cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, r * 2.4, 0, 7); cx.fill();
+      const r = u * (3.2 + 2.6 * press), R = r * 2.4;
+      cx.globalAlpha = d ? 1 : 0.45; cx.drawImage(glow, sx - R, sy - R, R * 2, R * 2); cx.globalAlpha = 1;
       cx.strokeStyle = 'rgba(57, 215, 255, .2)'; cx.lineWidth = u * 0.5; cx.beginPath(); cx.arc(sx, sy, r * 1.9, 0, 7); cx.stroke();
       if (p.z.value > 0.005) { cx.strokeStyle = 'rgba(255, 210, 63, .85)'; cx.lineWidth = u * 0.7; cx.beginPath(); cx.arc(sx, sy, r * 1.9, -Math.PI / 2, -Math.PI / 2 + p.z.value * Math.PI * 2); cx.stroke(); }
       cx.globalCompositeOperation = 'source-over';
