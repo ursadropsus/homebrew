@@ -1,10 +1,12 @@
 // BALCONY: high over a city at night. The eye is on the railing, so every light down there is a disc.
+// Searchlights sweep the clouds; now and then a train crosses far away.
 import { projector } from '../project.js';
 
 export const pictures = { far: 'far', farA: 'far-a', farB: 'far-b', city: 'city', cityA: 'city-a', cityB: 'city-b', cityS: 'city-s', near: 'near', nearB: 'near-b' };
 export const discs = true;
 
 export const frag = `
+uniform vec4 beams[2];                                   // a searchlight: where it stands, which way it points, how bright
 // half of the windows: somebody switches a light on or off now and then
 float on(vec2 i) { float dark = .42 - .30 * mood.y, h = hash(i), k = t / (50. + 90. * h) + h * 9.; return mix(step(dark, hash(i + floor(k) * 7.3)), step(dark, hash(i + floor(k + 1.) * 7.3)), smoothstep(.985, 1., fract(k))); }
 float windows(vec2 q) { vec2 p = q * vec2(80, 52), i = floor(p), f = smoothstep(.25, .75, fract(p)); return mix(mix(on(i), on(i + vec2(1, 0)), f.x), mix(on(i + vec2(0, 1)), on(i + 1.), f.x), f.y); }
@@ -17,6 +19,11 @@ void main() {
   vec3 b = dabs(vec2(q.x * aspect, q.y) * vec2(13., 24.), vec2(1, .10), 5.); float lift = smoothstep(.05, .8, mood.y) * (.4 + .6 * mood.x);
   c += tone(mood.zw) * smoothstep(.40, .74, n) * exp(-e * 2.6) * lift * .075 * (.30 + b.x * (.5 + .7 * (b.y < .5 ? music.x : music.y)));
   c += stars(q, 110., .10, .10, .1) * smoothstep(.1, .4, e) * (1. - smoothstep(.40, .58, n));
+  // two searchlights somewhere in the city sweep the clouds
+  for (int i = 0; i < 2; i++) {
+    vec2 b = beams[i].xy, k = (q - b) * vec2(aspect, 1); float a = beams[i].z, along = dot(k, vec2(sin(a), -cos(a))), off = abs(dot(k, vec2(cos(a), sin(a))));
+    float w = .004 + along * .05, beam = exp(-off * off / (w * w)) * step(0., along) * exp(-along * 2.4);
+    c += vec3(.55, .62, .75) * beam * beams[i].w * (.025 + .10 * smoothstep(.42, .72, n)); }
   q = look(.05); vec3 l = light(farA, q) * g_farA * (.80 + .40 * noise(q * vec2(420, 300) + t * 1.3)) + light(farB, q) * g_farB * windows(q + .3);
   over(c, far, q, g_far * 2.5, l + bloom(farA, q) * g_farA * (.22 + .14 * music.y));
   q = look(.12);
@@ -42,6 +49,7 @@ void main() {
 }`;
 
 export function create(place) {
+  let train = null, nextTrain = 40;
   const at = projector(place), LANES = [[-9.3, -1], [-3.5, -1], [3.5, 1], [9.3, 1]], NEAR = 104, FAR = 1250, DISC = 0.0118;
   const CROSS = [[243, 260], [417, 434]];                       // crossings with traffic lights: from, to
   const go = (t, i) => ((t + i * 9) % 46) < 27;                 // green?
@@ -88,7 +96,11 @@ export function create(place) {
         dots.push({ x: X, y: Y, depth: .02, size: DISC * .6, c: [.28, .03, .03] }, { x: X + .006 * Math.sign(plane.v), y: Y, depth: .02, size: DISC * .6, c: [.30 + .6 * f, .30 + .6 * f, .28 + .6 * f] });
         if (X < -.05 || X > 1.05) plane = null;
       } else if ((nextPlane -= dt) < 0) { const v = Math.random() < .5 ? 1 : -1; plane = { x: v > 0 ? -.04 : 1.04, y: .10 + Math.random() * .12, v: v * .016 }; nextPlane = 30 + Math.random() * 60; }
-      return { values: { mug: place.mug, bulbs: place.bulbs.flat() }, dots, glow: .8 + .3 * m.mid + .2 * m.hit,
+      // an elevated train crosses far away now and then: a row of lit windows
+      if (train) { train.x += train.v * dt; for (let i = 0; i < 9; i++) { const x = train.x - Math.sign(train.v) * i * .0055; dots.push({ x, y: train.y, depth: .05, size: DISC * .45, c: i ? [.55, .42, .26] : [.9, .85, .7] }); } if (train.x < -.1 || train.x > 1.1) train = null; }
+      else if ((nextTrain -= dt) < 0) { const v = Math.random() < .5 ? 1 : -1; train = { x: v > 0 ? -.06 : 1.06, y: .30 + Math.random() * .04, v: v * .028 }; nextTrain = 70 + Math.random() * 90; }
+      const sweep = (k, s) => [.25 + .55 * k, .41, Math.sin(t * (.09 + .03 * k) + s) * .55 + .05 * Math.sin(t * .31 + s), .8 + .2 * Math.sin(t * .05 + s)];
+      return { values: { mug: place.mug, bulbs: place.bulbs.flat(), beams: [...sweep(0, 0), ...sweep(1, 2.4)] }, dots, glow: .8 + .3 * m.mid + .2 * m.hit,
         // the string of bulbs lights the gear from above; a siren down in the street passes over it
         lamp: { x: place.bulbs[8][0], y: place.bulbs[8][1], depth: 1, c: [1 + flash[0], .62, .30 + flash[2]], power: .80 + .10 * m.mid + .10 * m.hit, reach: .36, flare: .55, shade: [.30 + flash[0] * 2, .22, .60 + flash[2] * 2] } };
     },

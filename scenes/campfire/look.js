@@ -1,4 +1,5 @@
 // CAMPFIRE: a clearing at night. The fire burns a little to the left and to the right of itself, so shadows dance.
+// The air over it shimmers, its smoke goes up and drifts, fireflies blink over the grass.
 export const steady = ['fire'];
 export const pictures = { sky: 'sky', far: 'far', trees: 'trees', treesA: 'trees-a', treesB: 'trees-b', ground: 'ground', groundA: 'ground-a', groundB: 'ground-b', near: 'near', nearA: 'near-a', nearB: 'near-b' };
 
@@ -21,8 +22,11 @@ void main() {
     vec3 d = dabs(vec2(q.x * aspect, q.y) * vec2(30., 13.), normalize(vec2(.10 + .30 * sin(x * 2. + t * .1), 1.)), 5.);
     float veil = smoothstep(-.015, .02, up) * exp(-max(0., up) * 13.) * smoothstep(.30, .85, folds) * ray_, band = d.y < .5 ? music.y : music.z;
     c += (mix(vec3(.10, .75, .42), tone(mood.zw), .25 + .5 * smoothstep(.02, .22, up)) * (.30 + 1.35 * d.x * (.45 + .55 * band))) * veil * north * .20; }
-  over(c, far, look(.08), g_far, vec3(0));
-  q = look(.28); over(c, trees, q, g_trees * 2.2, add(treesA, treesB, q, 2.5 * vec2(g_treesA, g_treesB)));
+  // air shimmers over the fire: what is seen through it wavers
+  vec2 hz = (look(.62) - fireTop) * vec2(aspect, 1) / (fireAt.y - fireTop.y); float heat = exp(-hz.x * hz.x * 2.5) * smoothstep(.6, -.3, hz.y) * smoothstep(-4., -.8, hz.y) * (fire.x + fire.y);
+  vec2 wob = vec2(noise(vec2(uv.x * 90., uv.y * 60. + t * 2.6)) - .5, noise(vec2(uv.x * 70. + 7., uv.y * 50. + t * 2.1)) - .5) * .0028 * heat;
+  over(c, far, look(.08) + wob, g_far, vec3(0));
+  q = look(.28) + wob; over(c, trees, q, g_trees * 2.2, add(treesA, treesB, q, 2.5 * vec2(g_treesA, g_treesB)));
   q = look(.62); over(c, ground, q, g_ground * 2.2, add(groundA, groundB, q, vec2(g_groundA, g_groundB)));
 
   // the fire, standing in the ground layer
@@ -37,6 +41,10 @@ void main() {
     vec3 col = mix(vec3(1., .12, .008), vec3(1., .42, .06), smoothstep(.15, .75, d)); col = mix(col, vec3(1., .74, .30), smoothstep(.62, 1., d) * smoothstep(1.0, .0, y));
     c = c * (1. - .35 * d) + col * d * d * (1.25 - .35 * y) * 1.15;
   }
+  vec2 sm = p * vec2(1, 1) - vec2(0, 1.2); if (sm.y > -.3 && sm.y < 7.) {
+    float drift = sm.y * sm.y * .07 + (fbm(vec2(sm.y * .45 - t * .15, 3.)) - .5) * 1.2 * sqrt(max(sm.y, 0.)), x = sm.x - drift, w = .22 + .22 * sm.y;
+    float puff = exp(-x * x / (w * w)) * smoothstep(-.3, .6, sm.y) * smoothstep(4.8, 1.2, sm.y) * smoothstep(.45, .90, fbm(vec2(x * 2.2, sm.y * 1.3 - t * .45)));
+    c += (vec3(1., .40, .14) * f * .010 * exp(-max(sm.y, 0.) * 1.1) + vec3(.010, .013, .022)) * puff; }
   q = look(1.); over(c, near, q, g_near * 2., add(nearA, nearB, q, 2. * vec2(g_nearA, g_nearB)));
   o = finish(c, 2.6);
 }`;
@@ -44,6 +52,7 @@ void main() {
 export function create(place) {
   const F = place.fire, A = place.size[0] / place.size[1], tall = F.at[1] - F.top[1];
   let sparks = [], shoot = null, nextShoot = 12, burst = 0, was = 0;
+  const bugs = Array.from({ length: 14 }, () => ({ x: Math.random(), y: .48 + Math.random() * .2, a: Math.random() * 6.3, s: Math.random(), d: .28 + Math.random() * .34 }));       // fireflies
   const spark = (n, strong = 0) => { for (let i = 0; i < n && sparks.length < 90; i++) sparks.push({ x: (Math.random() - .5) * .35, y: .15 + Math.random() * .3, vx: (Math.random() - .5) * (.5 + strong), vy: .8 + Math.random() * (1.1 + strong), age: 0, life: 1 + Math.random() * 2.4, w: Math.random() * 9, s: .6 + Math.random() }); };
   return {
     pop(v) { spark(2 + Math.round(v * 9), v); burst = Math.max(burst, v); },
@@ -65,6 +74,12 @@ export function create(place) {
         return { x: F.at[0] + s.x * tall / A, y: F.at[1] - s.y * tall, depth: .62, size: s.s * .0034, c: [k, .5 * k, .16 * k] };
       });
       sparks = sparks.filter(s => s.age < s.life);
+      for (const b of bugs) {
+        b.a += (Math.random() - .5) * dt * 3; b.x += Math.cos(b.a) * dt * .006; b.y += Math.sin(b.a) * dt * .003 + Math.sin(t * .7 + b.s * 9) * dt * .002;
+        if (b.x < .02 || b.x > .98 || b.y < .44 || b.y > .72) b.a += Math.PI;
+        const k = Math.max(0, Math.sin(t * (.6 + b.s * .5) + b.s * 30)) ** 6 * .55;
+        if (k > .01) dots.push({ x: b.x, y: b.y, depth: b.d, size: .0026, c: [k * .55, k, k * .22] });
+      }
       return { values: { fireAt: F.at, fireTop: F.top, fire: [breathe * (1 - side), breathe * side], meteor: shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0] }, dots, glow: breathe,
         lamp: { x: F.at[0] + (side - .5) * .02, y: F.at[1] - tall * .4, depth: .62, c: [1, .50, .17], power: Math.min(1.25, breathe * .85), reach: .34, flare: .8, shade: [.22, .26, .62] } };
     },

@@ -2,12 +2,13 @@
 // flat ground (P, in metres), and is sea, a wave, foam, wet sand or the picture of dry sand.
 // A wave's life, by its age in seconds: it comes in (0–6), breaks, runs up the sand (6–8.4) and slides back (to 14.5).
 // The sound tells when a wave starts (pop), so what you hear is what you see; without sound they come by themselves.
+// The sun's rays fan out through the clouds, and now and then a few gulls cross.
 import { projector } from '../project.js';
 
 export const pictures = { far: 'far', sand: 'sand', things: 'things', near: 'near' };
 
 export const frag = `
-uniform vec3 waves[4], sun; uniform float wet, horizon; uniform vec2 lamp;         // a wave: age, strength, a number of its own
+uniform vec3 waves[4], sun; uniform float wet, horizon; uniform vec2 lamp, sunAt; uniform vec4 birds[5];         // a wave: age, strength, a number of its own
 const float SHORE = 13.;
 vec3 air(vec3 d) {
   float e = max(d.z, 0.), s = max(dot(d, sun), 0.);
@@ -31,7 +32,16 @@ float front(vec3 w, float x) {
   return f + (noise(vec2(x * .33, w.z)) - .5) * (a < 6. ? 3.4 - .25 * a : 2.1) + (noise(vec2(x * 1.5, w.z + 5.)) - .5) * .55; }
 
 void main() {
-  vec2 q = look(.04); vec3 c = sky(ray(q)); q = look(.40); vec3 d = ray(q);
+  vec2 q = look(.04); vec3 c = sky(ray(q));
+  // the sun's rays fan out through gaps in the clouds
+  vec2 sr = (q - sunAt) * vec2(aspect, 1); float ang = atan(sr.x, -sr.y), dist = length(sr);
+  float rays = smoothstep(.45, .85, noise(vec2(ang * 9., t * .03))) * smoothstep(.40, .80, noise(vec2(ang * 23. + 4., t * .05 + 2.)));
+  c += vec3(1., .50, .22) * rays * exp(-dist * 2.6) * smoothstep(.02, .10, dist) * step(q.y, horizon) * (.10 + .05 * music.x);
+  // gulls gliding over the sea, wings beating now and then
+  for (int i = 0; i < 5; i++) { vec4 b = birds[i]; if (b.w <= 0.) continue;
+    vec2 g = (q - b.xy) * vec2(aspect, 1) / b.w; float flap = .45 * sin(b.z), x = abs(g.x), y = g.y + x * (flap * (1. - x) + .25 * x) * 1.6;
+    c = mix(c, vec3(.06, .03, .05), smoothstep(.20, .10, abs(y) / max(.1, 1. - x) * (x < 1. ? 1. : 9.)) * step(x, 1.) * .85); }
+  q = look(.40); vec3 d = ray(q);
   vec2 b = (q - vec2(.515 + .03 * sin(t * .011), horizon)) * vec2(aspect, -1) / .021; b.y += .03 * sin(t * .9);           // a sailing boat
   float hull = step(abs(b.x), .42 - .5 * max(0., .12 - b.y)) * step(0., b.y) * step(b.y, .12), sail = step(.16, b.y) * step(b.y, 1.1) * step(-.03 - .28 * (1.1 - b.y), b.x) * step(b.x, .36 * (1.1 - b.y));
   over(c, far, q, g_far, vec3(0));
@@ -78,6 +88,7 @@ void main() {
 export function create(place) {
   const [sx, sy] = projector(place)(...place.sun.map((v, i) => v * 1e6 + (i === 2 ? place.camera.height : 0)));
   const waves = [{ age: 2.6, v: .8, id: 3 }, { age: 9.0, v: .6, id: 11 }];
+  let flock = [], nextFlock = 15;
   let wet = 8.9, quiet = 5, count = 20;
   const start = v => { if (waves.length >= 4) waves.sort((a, b) => a.age - b.age).pop(); waves.push({ age: 0, v, id: (count += 7.3) }); };
   return {
@@ -91,7 +102,16 @@ export function create(place) {
       wet += dt * .07;                                       // the sand dries, slowly
       for (let i = waves.length; i--;) if (waves[i].age > 14.5) waves.splice(i, 1);
       const list = [0, 1, 2, 3].flatMap(i => { const w = waves[i]; return w ? [w.age, w.v, w.id] : [0, 0, 0]; });
-      return { values: { waves: list, wet, sun: place.sun, horizon: place.horizon, lamp: place.lamp }, glow: .85 + .25 * m.low + .2 * m.hit,
+      // a few gulls cross the sky together, gliding and beating their wings
+      if (!flock.length && (nextFlock -= dt) < 0) {
+        const v = Math.random() < .5 ? 1 : -1, n = 2 + Math.floor(Math.random() * 4), y = .12 + Math.random() * .16;
+        flock = Array.from({ length: n }, (_, i) => ({ x: (v > 0 ? -.05 : 1.05) - v * i * (.02 + Math.random() * .02), y: y + (Math.random() - .5) * .05, v: v * (.020 + Math.random() * .004), s: .007 + Math.random() * .004, p: Math.random() * 6, beat: 0 }));
+        nextFlock = 50 + Math.random() * 80;
+      }
+      for (const b of flock) { b.x += b.v * dt; b.y += Math.sin(t * .4 + b.p) * dt * .002; b.beat = Math.max(0, b.beat - dt); if (Math.random() < dt * .25) b.beat = 1.2; b.p += dt * (b.beat > 0 ? 9 : .6); }
+      flock = flock.filter(b => b.x > -.12 && b.x < 1.12);
+      const birds = [0, 1, 2, 3, 4].flatMap(i => { const b = flock[i]; return b ? [b.x, b.y, b.p, b.s] : [0, 0, 0, 0]; });
+      return { values: { waves: list, wet, sun: place.sun, horizon: place.horizon, lamp: place.lamp, sunAt: [sx, sy], birds }, glow: .85 + .25 * m.low + .2 * m.hit,
         lamp: { x: sx, y: sy, depth: .04, c: [1, .48, .22], power: .92 + .10 * m.low + .08 * m.hit, reach: .42, flare: 1, shade: [.42, .24, .58] } };
     },
   };
