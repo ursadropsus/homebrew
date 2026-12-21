@@ -33,7 +33,7 @@ studio.say = say;
 studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
-let demo = null;                // while a demo plays: { which, all, rack, on, beam }, rack and on are what to put back afterwards
+let demo = null;                // while a demo plays: { which, all, rack, on, scene, beam }, rack, on and scene are what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
 let adding = false;             // while the player adds one device: it's placed near what it's plugged to
 
@@ -806,7 +806,7 @@ function sweepOut() {
 // Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step of the tutorial.
 // all: one after another. From one demo to the next the player's rack stays put away
 async function startDemo(which, all = false) {
-  const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted }, { title, rack, ready } = which;
+  const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id }, { title, rack, ready } = which;
   if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.beam?.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
   select(null);
@@ -824,14 +824,16 @@ async function startDemo(which, all = false) {
   if (which.beam) mine.beam = makeProjector(studio, which.beam, { calm: reduced });
   studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
+    if (part.scene && part.scene !== backdrop.scene.id) { backdrop.set(part.scene); showScene(); }
     if (!mine.still) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }, onEnd: () => { const next = mine.all && DEMOS[DEMOS.indexOf(which) + 1]; if (next) startDemo(next, true); else endDemo(); } });
 }
 // on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
 function endDemo(on = demo?.on) {
   if (!demo) return;
-  const { rack } = demo;
+  const { rack, scene } = demo;
   studio.conductor?.stop();
+  if (scene !== backdrop.scene.id) { backdrop.set(scene); showScene(); }
   studio.conductor = null;
   demo.beam?.stop();
   studio.stop();
