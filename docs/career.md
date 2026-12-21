@@ -1,0 +1,84 @@
+# Career: earning modules
+
+Status: plan, agreed in outline 2026-12-22. Creatures (`docs/creatures.md`) make the points; this is where they are spent.
+
+## Decided
+
+- **Three ways to play, picked on an opening screen:** TUTORIAL, CAREER and SANDBOX, plain buttons for now. They are separate:
+  each keeps its own rack, progress and wallet. Each has a **reset** (for players starting over, and for testing).
+- **Buying a module unlocks it for good** in that career: as many copies as you like. A reset takes it away again.
+- **Each scene is a shop**, run by the makers who belong there. **Travelling** to another scene costs a little LIGHT.
+- **Save codes** are a SANDBOX thing. Loaded in a career, modules you don't own come **on loan** (see below).
+- **Spending is juicy and obvious:** the player sees the points leave, sees what they bought, and has time to read it.
+- **Shops have no shopkeepers or lines.** The scene itself is the shop: the modules for sale stand in it, labelled like a
+  catalogue (the IKEA tags on everything in Fight Club's flat; RDR2's catalogue pages), with good mouse-overs.
+
+## Pacing: a rush, then a slope
+
+The first minutes should be generous: a purchase within about a minute, several in the first five, the first journey before ten.
+Then each next thing takes a little longer, and the big modules are long goals.
+
+| Phase | Play time | What happens |
+|---|---|---|
+| Rush | 0–5 min | 4–5 small modules, 5 to 25 points each. FIREFLIES arrives as a gift after the second purchase (it makes LIGHT, needed to travel). |
+| Opening up | 5–20 min | First journey (about 10 LIGHT). Mid modules, 40 to 120. POLYP arrives with the first instrument bought. |
+| Settling | 20–60 min | Instruments and players, 150 to 400, in mixed kinds of points: keeping several creatures fed is the way to afford them. |
+| Rare | 1 h+ | The large pieces (ORCHESTRA, PINBALL, VIDEO, JAR), 600 to 1500 in a mix of all kinds. |
+
+A career starts at CAMPFIRE with a DRONE plugged into a SLIME, so points flow from the first second. Earnings rise as you add
+creatures and feed them different things; a creature that hears the same thing for long fills up and slows down (`Belly.full`),
+so changing the music is what keeps the income going. The numbers above are targets: measure them in play
+(a bench run feeding the starting rack) and tune the prices, never the creatures' rates, once players have wallets.
+
+## Who sells where
+
+| Scene | Shops | Modules |
+|---|---|---|
+| CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders | TEXTURE, FILTER, PINBALL · TANPURA, BANSURI, TABLA, SITAR |
+| CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, MARBLES · SAMPLER, SEQUENCER, NOISE |
+| BEACH | Sundvakt | DELAY, REVERB, DRONE, BEAT REPEAT, RIPPLES |
+| ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD · ENVELOPE, LFO, VOLUME FOLLOWER |
+| FOUNDRY | Grundwerk | DRIVE, COMPRESSOR, EQ, CROSSFADER |
+| NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
+
+Each maker asks for certain kinds of points (Vantis: LIGHT, Casa Lumen: WARMTH, Rattle & Son: SLIME); the big pieces ask for a mix.
+The first shop (CAMPFIRE) must hold the rush's cheap modules. New makers and scenes slot into this table.
+
+## The shop in the scene
+
+SHOP on the scene plate turns the place into a shop: the rack slides down and fades (as HIDE ALL), and the modules for sale
+appear standing in the scene, on its surfaces (a log by the fire, the balcony rail, the station's shelf), small and lit by its
+light. Spots are 3D points in the scene's `place.json`, put on screen with the scene's camera (`projector()`), so they sit right in the picture.
+
+Each has a tag on a thin hairline: name, maker, one line of what it does, the price as point icons. Owned ones say so and stay
+dimmed. Mouse over: the module lifts a little, the tag opens (a longer line, what kinds of points it takes) and it plays a short
+phrase of itself. Too dear: the missing points show in red, and how long that is at the present rate ("about 4 min").
+
+## Spending
+
+1. Click a tag: the points leave the till on the top bar as motes and fly into the tag, which counts down to zero.
+2. A stamp lands on the tag: **YOURS**. The module comes off its spot and drops onto the rack in its box, and a card says
+   what it is and the one thing to try first. The card stays until clicked or about 4 seconds, long enough to read.
+3. Nothing freezes (no hit-stop); every step is motion, and every step can be clicked past.
+
+Travel does the same with LIGHT: the motes pour into the scene plate, the scene runs to the next one, and the place's name comes up.
+
+## Loans
+
+A save code loaded in a career brings in what it needs. Modules you don't own arrive **on loan**: they play, wear a tag
+(ON LOAN, and the price to keep them), can't be added again from the list, and creatures don't eat what they make, so a code
+is no shortcut. Buying one from its tag makes it yours on the spot. SANDBOX takes codes as before.
+
+## Building it, in steps
+
+1. **Modes:** opening screen, a rack, progress and wallet per mode (store keys get the mode), resets.
+2. **Owning:** the career's owned list, prices per module (data), the module list shows locked modules with their prices, a gift list.
+3. **The shop in the scene:** spots per scene, tags, mouse-overs, the phrase played.
+4. **Spending and travel:** the motes, the stamp, the card; LIGHT for a journey.
+5. **Loans.**
+6. **Tuning:** play the first 20 minutes on a bench and set prices to the table above.
+
+## Still open
+
+- What the career's opening line is (one sentence on the opening screen, or none).
+- Whether a maker's rarer stock waits until you have bought enough from them.

@@ -71,7 +71,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)
-- [ ] CREATURES, next: the shop (points buy modules, by maker), food chains and colonies, more species (`docs/creatures.md`)
+- [ ] CAREER: an opening screen (TUTORIAL, CAREER, SANDBOX), modules bought in shops that are the scenes, travel for LIGHT, loans (`docs/career.md`)
+- [ ] CREATURES, next: food chains and colonies, more species (`docs/creatures.md`)
 
 ## What we're making
 A drone/ambient instrument that *feels* like hardware: you reach for a knob, it
