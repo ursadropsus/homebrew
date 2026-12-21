@@ -28,6 +28,7 @@ import { Lfo } from '../../devices/lfo.js';
 import { Envelope } from '../../devices/envelope.js';
 import { Arpeggiator } from '../../devices/arp.js';
 import { Follower } from '../../devices/follower.js';
+import { Drawpad } from '../../devices/drawpad.js';
 import { Poly } from '../../devices/poly.js';
 import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
@@ -52,7 +53,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano'];
@@ -319,8 +320,8 @@ export class Studio extends EventTarget {
         i.opts.links?.forEach((id, slot) => {
           const p = id && getParam(id);
           if (!p?.canMod) return;
-          const s = sums.get(p) ?? { v: 0, down: 0, up: 0 }, d = i.dev.depth(slot), [down, up] = i.dev.reach(d);
-          s.v += d * i.dev.value; s.down += down; s.up += up;
+          const s = sums.get(p) ?? { v: 0, down: 0, up: 0 }, d = i.dev.depth(slot), [down, up] = i.dev.reach(d, slot);
+          s.v += d * (i.dev.out ? i.dev.out(slot) : i.dev.value);      // a DRAWPAD sends something else from each output s.down += down; s.up += up;
           sums.set(p, s);
         });
       }

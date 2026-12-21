@@ -10,6 +10,7 @@
 [data-theme="mega"]   { --plate: #fbfbf8; --glow: #ff6fb8; }
 [data-theme="wobble"] { --plate: #cdeef0; --glow: #2fd3e0; }
 [data-theme="zap"]    { --plate: #ffcadd; --glow: #ff4f9a; --oled-acc: #ff6fae; --oled-alt: #6fe3ff; }
+[data-theme="drawpad"] { --plate: #cfe8ff; --glow: #39d7ff; --oled-acc: #39d7ff; --oled-alt: #ffd23f; }
 [data-theme="sprout"] { --plate: #e2f1bf; --glow: #7fdc2f; --oled-acc: #3fd28b; }
 [data-theme="melody"] { --plate: #cfe8fb; --glow: #4fb3ff; --oled-acc: #ffd23f; }
 [data-theme="pip"]    { --plate: #c9cc9a; --glow: #3fff6a; --oled-fg: #b6ffb0; --oled-acc: #3fff6a; }

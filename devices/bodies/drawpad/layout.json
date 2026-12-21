@@ -1,0 +1,39 @@
+{
+  "about": "DRAWPAD, a slab of black glass with a big square to draw on. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and ../drawpad.js.",
+  "size": [454, 514],
+  "depth": 40,
+  "corner": 6,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "vantis",
+  "screen": {"x": 22, "y": 22, "w": 330, "h": 330},
+  "knobs": [
+    {"id": "spring", "x": 403, "y": 62, "kind": "big", "color": "cyan"},
+    {"id": "loop", "x": 403, "y": 150, "kind": "small", "color": "dark"},
+    {"id": "z", "x": 403, "y": 222, "kind": "small", "color": "dark"},
+    {"id": "amt1", "x": 86, "y": 404, "kind": "amount", "color": "dark"},
+    {"id": "amt2", "x": 194, "y": 404, "kind": "amount", "color": "dark"},
+    {"id": "amt3", "x": 302, "y": 404, "kind": "amount", "color": "dark"},
+    {"id": "amt4", "x": 410, "y": 404, "kind": "amount", "color": "dark"}
+  ],
+  "jacks": [
+    {"id": "out1", "slot": 0, "x": 40, "y": 404},
+    {"id": "out2", "slot": 1, "x": 148, "y": 404},
+    {"id": "out3", "slot": 2, "x": 256, "y": 404},
+    {"id": "out4", "slot": 3, "x": 364, "y": 404}
+  ],
+  "out": 100,
+  "keys": {"on": {"x": 364, "y": 262, "w": 78, "h": 26}, "back": {"x": 364, "y": 296, "w": 78, "h": 26}, "clear": {"x": 364, "y": 330, "w": 78, "h": 22}},
+  "print": [
+    {"ink": "deep", "poly": [[[454, 514], [454, 430], [370, 514]], [[0, 514], [0, 470], [44, 514]]]},
+    {"ink": "ink", "rects": [[22, 372, 410, 0.7], [22, 478, 410, 0.7]]},
+    {"ink": "accent", "poly": [[[22, 365], [22, 372], [29, 372]], [[432, 365], [432, 372], [425, 372]]]},
+    {"ink": "ink", "text": "DRAWPAD", "cut": "display", "at": [22, 500], "cap": 13},
+    {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [330, 499], "cap": 6}
+  ],
+  "finish": {"dark": [0.22, 0, 0.6], "cyan": [0.3, 0, 0.5]},
+  "colors": {"paint": "#14161d", "dark": "#23262f", "cyan": "#1fb4d6", "metal": "#9aa3b5"},
+  "kinds": {"big": {"r": 21, "h": 20, "style": "smooth"}, "small": {"r": 15, "h": 15, "style": "smooth"}, "amount": {"r": 12, "h": 13, "style": "smooth"}}
+}

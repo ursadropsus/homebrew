@@ -372,10 +372,11 @@ export function createCables({ studio, els, say, describe, nameOf }) {
       if (c.src && !c.mover) c.lv = Math.max(Math.min(1, Math.sqrt(level(c.src)) * 1.2), c.lv * fall);      // a root: quiet sounds still glow a little
       else if (c.mover) {
         const d = c.mover.dev, on = studio.running && d && c.mover.p.on?.value;
-        c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(d.value)) : c.lv * fall;
+        c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(d.out ? d.out(c.slot) : d.value)) : c.lv * fall;
         const bead = c.g.lastChild;
         bead.style.display = on && !calm.matches ? '' : 'none';
-        if (on && !calm.matches) show(bead, along(c, Math.max(0, Math.min(1, c.mover.type === 'lfo' ? (d.value + 1) / 2 : d.value))));
+        const v = d?.out ? d.out(c.slot) : d?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2);
+        if (on && !calm.matches) show(bead, along(c, Math.max(0, Math.min(1, both ? (v + 1) / 2 : v))));
       }
       const q = Math.round(c.lv * 40) / 40;
       if (q !== c.shown) { c.shown = q; c.g.children[1].style.opacity = (q * 0.6).toFixed(3); }

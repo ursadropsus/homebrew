@@ -80,6 +80,7 @@ const OPTS = {
   beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),
   locked: v => Array.isArray(v) && v.length <= 60 && v.every(x => Array.isArray(x) && x.length === 5 && /^[a-z]{1,14}$/.test(x[0]) && /^[a-z]{1,14}$/.test(x[2]) && [x[1], x[3], x[4]].every(n => Number.isInteger(n) && n >= 0 && n < 64)),
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
+  path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };
 // a JAR's rack is a code of its own, checked the same way (jars in jars: only so deep)
 const recipe = (v, studio, depth) => { if (depth > 6 || !v || typeof v !== 'object' || !Array.isArray(v.d)) return null; try { return rebuild(v, studio, depth + 1); } catch { return null; } };

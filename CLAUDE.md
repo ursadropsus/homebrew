@@ -24,7 +24,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `worklets/` (AudioWorklet processors: pitch shifter, recorder).
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
-  ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX, house = GROOVE MAKER.
+  ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX, house = GROOVE MAKER, drawpad = DRAWPAD.
   Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
@@ -245,6 +245,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back
   where the jar stood, renaming ids that are taken. The loop follows the rack's bars (`opts.phase`), never stretched by tempo. Save codes carry the recipe
   (`slimOf`, checked by `rebuild` again), not the sound; `samplesOf()` finds every recording a rack needs, jars inside jars included.
+- DRAWPAD: `devices/drawpad.js` (a `Mover` whose outputs differ: `out(slot)` = ACROSS, UP (-1..1), WHEEL, PRESS (0..1), and `reach(d, slot)`; `modulate()` and the
+  cable beads use `out` when a Mover has it) + `devices/bodies/drawpad.js` (Vantis glass; the pad is an `hb-screen`, the mouse sets params `x` / `y`, the wheel `z`).
+  SPRING is a damped spring worked out in `advance()`; LOOP writes what is drawn while held into `opts.path` (4 bars × 16 × `RES` points of [x, y, press], 0..100, null = not drawn)
+  and plays it back while the hand is off. Fire `links` after drawing so undo and saving see it.
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its

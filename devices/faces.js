@@ -45,6 +45,7 @@ import sitarBody from './bodies/sitar.js';
 import pianoBody from './bodies/piano.js';
 import tablaBody from './bodies/tabla.js';
 import houseBody from './bodies/house.js';
+import drawpadBody from './bodies/drawpad.js';
 
 export const FACES = {
   blip: {
@@ -238,6 +239,13 @@ export const FACES = {
     ...followBody,
   },
 
+  drawpad: {
+    family: 'mover', label: 'drawpad', model: 'DRAWPAD', icon: 'cross', jp: 'ドローパッド', deco: 'grille',
+    theme: () => 'drawpad',
+    blurb: 'a square you draw on with the mouse: moves four knobs, and can loop what you drew',
+    ...drawpadBody,
+  },
+
   video: {
     family: 'instrument', label: 'video', model: 'VIDEO', icon: 'video', jp: 'ビデオ', deco: 'dots',
     theme: () => 'video',
@@ -298,7 +306,7 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody, drawpadBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;
@@ -310,7 +318,7 @@ export const GROUPS = [
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['sampler', 'video']],
-  ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow']],
+  ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],
 ];
