@@ -181,57 +181,16 @@ hb-knob.beacon { border-radius: 50% / 40%; }
    - knob readouts wake on touch like a hardware LCD, instead of 40 permanent value pills
    - one name per device (the nameplate sticker), no heading row repeating it
    - light lives in LEDs and screens, not halos around whole panels
-   - the helper is a printed receipt from a little printer, not an onboarding card
+   - the helper is a manual lying on the desk (book.css), not an onboarding card
    ===================================================================================== */
 
 /* one name per device */
 .studio .case .dev > h3 { display: none; }
 
-/* ---------- the helper: a little printer with its own slot, top of the right-hand column ---------- */
+/* ---------- the right-hand column: the mixer. The manual (book.css) lies on the desk, over the rack ---------- */
 .side { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .side > .mixer.rack { flex: 1 1 auto; min-height: 0; }
 body.demo .quest { display: none; }      /* the demo plays: no goals, no lessons */
-.quest { flex: 0 0 auto; margin: 4px 14px 14px 8px; color: #23211d; position: relative; z-index: 3; }
-.quest::before {     /* the printer: a dark slot the paper comes out of */
-  content: ""; display: block; height: 18px; border-radius: 6px 6px 3px 3px; position: relative; z-index: 2;
-  background: linear-gradient(#3a3944, #24232b); box-shadow: 0 4px 10px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .12);
-}
-.quest .body {
-  position: relative; margin: -6px 12px 0; padding: 16px 18px 22px; max-height: 46vh; overflow-y: auto;
-  background: #f6f3ea linear-gradient(rgba(0, 0, 0, .035) 1px, transparent 1px) 0 0 / 100% 22px;
-  font: 500 12px/1.5 var(--mono); box-shadow: 0 12px 24px rgba(0, 0, 0, .45);
-  --tooth: 7px;      /* torn bottom edge */
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tooth)), 95% 100%, 90% calc(100% - var(--tooth)), 85% 100%, 80% calc(100% - var(--tooth)), 75% 100%, 70% calc(100% - var(--tooth)), 65% 100%, 60% calc(100% - var(--tooth)), 55% 100%, 50% calc(100% - var(--tooth)), 45% 100%, 40% calc(100% - var(--tooth)), 35% 100%, 30% calc(100% - var(--tooth)), 25% 100%, 20% calc(100% - var(--tooth)), 15% 100%, 10% calc(100% - var(--tooth)), 5% 100%, 0 calc(100% - var(--tooth)));
-}
-.quest.show .body { animation: hb-feed .6s steps(12) both; }
-@keyframes hb-feed { from { clip-path: inset(0 0 100% 0); } }
-.quest b { display: block; font: 700 17px/1.2 var(--sans); letter-spacing: .02em; text-transform: uppercase; margin: 6px 0; }
-.quest p { margin: 0; font: 500 12px/1.5 var(--mono); color: #3b3832; }
-.quest .rc-line { display: flex; align-items: baseline; gap: 6px; font: 700 10.5px var(--mono); letter-spacing: .08em; color: #6b665b; margin: 2px 0; }
-.quest .rc-line i { flex: 1; border-bottom: 2px dotted #b9b3a3; transform: translateY(-3px); }
-.quest .rc-line span:last-child { color: #23211d; }
-.quest .donenote { padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px dashed #b9b3a3; color: #2f7a52; font: 600 11px/1.4 var(--mono); }
-.quest .checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; }
-.quest .checks li { position: relative; padding-left: 30px; font: 500 12px/1.45 var(--mono); color: #3b3832; }
-.quest .checks li::before { position: absolute; left: 0; top: 0; width: 26px; font-weight: 700; }
-.quest .checks li.todo::before { content: "[ ]"; color: #8a8579; }
-.quest .checks li.ok { color: #1f8a57; }
-.quest .checks li.ok::before { content: "[x]"; }
-.quest .checks li.info::before { content: " >"; color: #23211d; }
-.quest .hold { font: 700 11px var(--mono); letter-spacing: .04em; margin: 10px 0 4px; color: #6b665b; }
-.quest.hot .hold { color: #1f8a57; }
-.quest.hot .body { background-color: #eef7ee; }
-.quest.news .body { box-shadow: 0 12px 24px rgba(0, 0, 0, .45), inset 6px 0 0 var(--c, #ffd23f); }
-.quest .tear {
-  display: block; margin: 14px 0 0 auto; padding: 4px 0; border: 0; background: none; cursor: pointer;
-  font: 700 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #6b665b; border-bottom: 1px dashed currentColor;
-}
-.quest .tear:hover { color: #23211d; }
-.quest .fold { position: absolute; top: 22px; right: 18px; z-index: 3; width: 22px; height: 22px; border: 0; border-radius: 4px; background: transparent; color: #8a8579; font: 800 13px var(--mono); cursor: pointer; }
-.quest.folded .body { display: none; }
-.quest.folded .fold { top: 12px; left: 24px; right: auto; width: auto; height: 24px; padding: 0 10px; background: #f6f3ea; color: #23211d; border-radius: 0 0 4px 4px; font: 700 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 4px 8px rgba(0, 0, 0, .4); }
-.quest.folded { margin-bottom: 30px; }
-@media (prefers-reduced-motion: reduce) { .quest.show .body { animation: none; } }
 
 /* a knob the machine is turning: readout lit, a small motor LED */
 .rack hb-knob.motor .val { opacity: 1 !important; }
@@ -299,17 +258,6 @@ svg.cables .row { opacity: .6; }
 svg.cables .listen .wire { stroke-width: 4; }
 svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
 
-/* ---------- lessons on the card ---------- */
-.quest .lessons { list-style: none; margin: 10px 0 0; padding: 0; }
-.quest .lessons button { display: grid; grid-template-columns: 30px 1fr; width: 100%; padding: 6px 4px; border: 0; border-top: 1px dashed #cfc9b9; background: none; text-align: left; cursor: pointer; color: #23211d; }
-.quest .lessons button:hover, .quest .lessons button:focus-visible { background: #fff2bf; }
-.quest .lessons i { grid-row: span 2; font: 700 12px/1.45 var(--mono); color: #8a8579; }
-.quest .lessons .got i { color: #1f8a57; }
-.quest .lessons span { font: 700 13px/1.35 var(--sans); }
-.quest .lessons small { font: 500 11px/1.35 var(--mono); color: #6b665b; }
-.quest .foot { display: flex; justify-content: space-between; }
-.quest .foot .tear { margin-left: 0; }
-.quest .body > :first-child { padding-right: 24px; }      /* clear of the fold button */
 
 /* save code */
 .codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../devices/bodies/bodies.css">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="bar.css">
+<link rel="stylesheet" href="book.css">
 </head>
 <body class="studio hw">
 <header class="bar section" data-theme="brain">
@@ -69,8 +70,14 @@
 
 <div class="side">
 <section class="quest" id="quest" aria-live="polite" hidden>
-  <button class="fold" id="questfold" title="fold the card away (click again to unfold)" aria-expanded="true">–</button>
-  <div class="body" id="questbody"></div>
+  <div class="cover"></div>
+  <div class="spread">
+    <div class="page left"><span class="running l"></span><div class="draw"></div><button class="leafkey back" title="the page before">‹ earlier</button><span class="folio"></span></div>
+    <div class="page right"><span class="running r"></span><div class="body" id="questbody"></div><div class="body past" hidden></div><button class="leafkey fwd" title="back to where you are" hidden>now ›</button><span class="folio"></span></div>
+  </div>
+  <div class="leaf" hidden><div class="page front"></div><div class="page rear"></div></div>
+  <div class="ribbon"></div>
+  <button class="fold" id="questfold" title="put the manual away, or take it out again (B)" aria-expanded="true">put away</button>
 </section>
 <aside class="mixer rack" id="mixer" aria-label="mixer"></aside>
 <div class="scenebar" aria-label="scene">

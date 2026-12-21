@@ -10,6 +10,7 @@ Writes into that folder:
       --only thumb     the whole module, knobs and all, as the small picture in the module list (thumb.webp)
       --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
+      --only sketch    the whole module as an ink drawing (sketch.webp: only the ink, see-through elsewhere), for the book and manual
 
 parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
 
@@ -318,7 +319,7 @@ for i, (x, y) in enumerate(L.get('screws', [])):
 if 'lamp' in L: put('lampring', 'lampring', L['lamp']['x'], L['lamp']['y']); put('lamp', 'lamp', L['lamp']['x'], L['lamp']['y'])
 if sw: put('switchnut', 'switchnut', sw['x'], sw['y']); put('button', 'button', sw['x'], sw['y'], sw['up'])
 for k in L['knobs']:                   # sliders are not in the picture at all: their shadow moves with them
-  if 'travel' not in L['kinds'][k['kind']] or 'thumb' in ONLY: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
+  if 'travel' not in L['kinds'][k['kind']] or ONLY & {'thumb', 'sketch'}: put('knob_' + k['id'], f"knob_{k['kind']}_{k['color']}", k['x'], k['y'])
 for q in L.get('pushes', []): put('well_' + q['id'], 'well_' + q['id'], q['x'], q['y'])
 for t in L.get('toggles', []): put('toggle_' + t['id'], 'togglenut', t['x'], t['y'])
 wall = bpy.data.objects.new('wall', mesh('wall', [(-20, -20, -D*U), (20, -20, -D*U), (20, 20, -D*U), (-20, 20, -D*U)], [(0, 1, 2, 3)], M['black']))
@@ -389,7 +390,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith(('body', 'thumb', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb', 'sketch', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -448,4 +449,78 @@ if 'glow' in ONLY:
     see(*fixed); a = shoot(*FULL)
     top = np.maximum(a[..., :3].max(-1, keepdims=True), 1e-5); al = top ** 0.75; a = np.concatenate([a[..., :3] / top * al, al], -1)
     save('glow', a)
+if 'sketch' in ONLY:
+    # an ink drawing of the whole module: Freestyle's lines over plain white, and the tone of a plain clay
+    # render turned into engraved hatching (thicker lines where it is darker). Changes every material: last.
+    for o in lights: o.hide_render = False
+    room.inputs[1].default_value = 0.42
+    for j in L.get('toggles', []):
+        if 'lever_' + j['id'] not in objs: put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
+    for k in L['knobs']:
+        for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
+    for key in loose:
+        for o in objs[key]: o.hide_render = False
+    see(*objs)
+    inks = printed()
+    def clay(m):
+        """plain matte, as light as the colour it had (the paint white), with the print on the front"""
+        b = m.node_tree.nodes.get('Principled BSDF')
+        c = b.inputs['Base Color'].default_value[:3] if b and not b.inputs['Base Color'].is_linked else (1, 1, 1)
+        g = 0.93 if m.name == 'paint' else 0.3 + 0.62 * (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) ** (1 / 2.2)
+        N, K = m.node_tree.nodes, m.node_tree.links; N.clear()
+        def op(kind, a, b2, clamp=False):
+            n = N.new('ShaderNodeMath'); n.operation = kind; n.use_clamp = clamp
+            for i, v in enumerate((a, b2)):
+                if isinstance(v, (int, float)): n.inputs[i].default_value = v
+                else: K.new(v, n.inputs[i])
+            return n.outputs[0]
+        geo = N.new('ShaderNodeNewGeometry'); xyz = N.new('ShaderNodeSeparateXYZ'); K.new(geo.outputs['Position'], xyz.inputs[0])
+        spot = N.new('ShaderNodeMapping'); spot.inputs['Location'].default_value = (.5, .5, 0); spot.inputs['Scale'].default_value = (1 / (W * U), 1 / (H * U), 0)
+        K.new(geo.outputs['Position'], spot.inputs['Vector'])
+        pic = N.new('ShaderNodeTexImage'); pic.image = inks; pic.extension = 'CLIP'; pic.interpolation = 'Cubic'; K.new(spot.outputs[0], pic.inputs['Vector'])
+        each = N.new('ShaderNodeSeparateColor'); K.new(pic.outputs['Color'], each.inputs[0])
+        front = op('LESS_THAN', op('ABSOLUTE', xyz.outputs['Z'], 0), 0.012)          # the print is only on the front, z = 0
+        tone = g
+        for i, how in ((0, 0.3), (1, 1), (2, 1)) if m.name == 'paint' else (): tone = op('MULTIPLY', tone, op('SUBTRACT', 1, op('MULTIPLY', op('MULTIPLY', each.outputs[i], front), how)))          # print: only on the painted front
+        d = N.new('ShaderNodeBsdfDiffuse'); rgb = N.new('ShaderNodeCombineColor')
+        for i in range(3):
+            if isinstance(tone, float): rgb.inputs[i].default_value = tone
+            else: K.new(tone, rgb.inputs[i])
+        K.new(rgb.outputs[0], d.inputs['Color']); K.new(d.outputs[0], N.new('ShaderNodeOutputMaterial').inputs[0])
+    for m in list(bpy.data.materials):
+        if m.node_tree: clay(m)
+    x0, y0, x1, y1 = -2, -2, W + D * L['view']['side'] + 4, H + 4
+    SS = 1.5; px = SCALE * SS                                    # render pixels per CSS pixel
+    # 1: lines
+    white = bpy.data.materials.new('white'); white.use_nodes = True; N = white.node_tree.nodes; N.clear()
+    e = N.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (1, 1, 1, 1); white.node_tree.links.new(e.outputs[0], N.new('ShaderNodeOutputMaterial').inputs[0])
+    layer = scene.view_layers[0]; layer.material_override = white
+    scene.render.use_freestyle = True; scene.render.line_thickness_mode = 'ABSOLUTE'; scene.render.line_thickness = 1
+    layer.use_freestyle = True; fs = layer.freestyle_settings; fs.crease_angle = math.radians(128)
+    ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new('ink')
+    ls.select_by_visibility = ls.select_by_edge_types = True; ls.visibility = 'VISIBLE'
+    ls.select_silhouette = ls.select_border = ls.select_crease = ls.select_external_contour = True
+    if not ls.linestyle: ls.linestyle = bpy.data.linestyles.new('ink')
+    style = ls.linestyle; style.color = (0, 0, 0); style.thickness = 1.1 * px; style.caps = 'ROUND'; style.thickness_position = 'CENTER'
+    pen = style.thickness_modifiers.new('pen', 'CALLIGRAPHY'); pen.orientation = math.radians(50); pen.thickness_min = 0.55 * px; pen.thickness_max = 1.5 * px; pen.blend = 'MIX'; pen.influence = 1
+    shake = style.geometry_modifiers.new('hand', 'PERLIN_NOISE_1D'); shake.frequency = 12; shake.amplitude = 0.35 * px
+    scene.cycles.samples = 16
+    a = shoot(x0, y0, x1, y1)
+    lum = a[..., 0] * .2126 + a[..., 1] * .7152 + a[..., 2] * .0722
+    lines = np.clip(a[..., 3] - lum, 0, 1)
+    # 2: tone
+    layer.material_override = None; scene.render.use_freestyle = False; scene.cycles.samples = 64
+    a = shoot(x0, y0, x1, y1); al = a[..., 3]
+    s = (a[..., 0] * .2126 + a[..., 1] * .7152 + a[..., 2] * .0722) / np.maximum(al, 1e-4)
+    h, w = s.shape; Y, X = np.mgrid[0:h, 0:w].astype(np.float32)
+    sp = 2.3 * SCALE                                             # hatching: one line every 2.3 CSS px
+    def hatch(along, dark):
+        d = np.abs(along / sp % 1 - .5) * sp / math.sqrt(2)      # px from the nearest line's middle
+        return np.clip(dark * sp * .36 - d + .5, 0, 1) * (dark > 0)
+    one = hatch(X + Y, np.clip((0.7 - s) / 0.45, 0, 1))
+    two = hatch(X - Y, np.clip((0.4 - s) / 0.3, 0, 1))
+    solid = np.clip((0.16 - s) / 0.06, 0, 1)
+    ink = np.maximum(lines, np.maximum(np.maximum(one, two), solid) * al)
+    pen_ink = np.array([.11, .105, .13], np.float32)
+    save('sketch', np.concatenate([pen_ink * ink[..., None], ink[..., None]], -1))
 say('done')

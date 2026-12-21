@@ -1,0 +1,123 @@
+/* ---------- the manual: a cloth-bound book lying open on the desk, over the bottom right of the rack ----------
+   Type: Bainsley (text, OFL) and ZF2334 (small labels, CC0), both in fonts/ with their licences.
+   Put away (B, or the ribbon tab) it shuts and lies in the corner; a click opens it again. Pages: book.js. */
+@font-face { font-family: Bainsley; src: url(fonts/Bainsley_Roman.otf); }
+@font-face { font-family: Bainsley; src: url(fonts/Bainsley_Italic.otf); font-style: italic; }
+@font-face { font-family: Bainsley; src: url(fonts/Bainsley_Bold.otf); font-weight: 700; }
+@font-face { font-family: ZF2334; src: url(fonts/ZF2334-Regular.otf); }
+
+.quest {
+  --paper: #f3ecdc; --ink: #24222a; --pencil: #6c6a72; --red: #b8402a; --cloth: #2f4a5c; --s: 1;
+  --book: Bainsley, var(--sans); --label: ZF2334, var(--mono);
+  position: fixed; right: 490px; bottom: 22px; z-index: 30; width: 660px; height: 420px;
+  transform: scale(var(--s)); transform-origin: right bottom; perspective: 2000px;
+  color: var(--ink); font: 14px/1.45 var(--book);
+  transition: width .5s cubic-bezier(.3, .8, .3, 1), bottom .5s cubic-bezier(.3, .8, .3, 1), height .5s cubic-bezier(.3, .8, .3, 1), transform .5s cubic-bezier(.3, .8, .3, 1);
+}
+.quest[hidden] { display: none; }
+.quest .cover {
+  position: absolute; inset: -9px -12px; border-radius: 6px; background: linear-gradient(90deg, #263d4c, var(--cloth) 6%, var(--cloth) 94%, #263d4c);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, .65), 0 4px 10px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 255, 255, .05);
+}
+.quest .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: .22;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0, 0, 0, .35) 2px 3px), repeating-linear-gradient(90deg, transparent 0 2px, rgba(255, 255, 255, .15) 2px 3px); }
+.quest .spread { position: absolute; inset: 0; display: flex; border-radius: 4px; box-shadow: 0 3px 0 #d6ccb4, 0 5px 0 #e2d9c4, 0 6px 0 #cfc5ac; }
+.quest .page { position: relative; flex: 1; min-width: 0; padding: 30px 28px 34px; box-sizing: border-box; overflow: hidden; background: var(--paper); }
+.quest .page.left { border-radius: 4px 0 0 4px; background: linear-gradient(90deg, var(--paper) 84%, #ddd4bf); display: flex; flex-direction: column; }
+.quest .page.right { border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #d9d0ba, var(--paper) 11%); }
+.quest .page::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply;
+  background: radial-gradient(circle at 20% 30%, rgba(160, 140, 100, .18), transparent 40%), radial-gradient(circle at 80% 85%, rgba(160, 140, 100, .14), transparent 45%); }
+.quest .running { position: absolute; top: 12px; font: 10px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; color: #9b9583; }
+.quest .running.l { left: 28px; } .quest .running.r { right: 28px; }
+.quest .folio { position: absolute; bottom: 12px; font: italic 11px var(--book); color: #8a8576; }
+.quest .left .folio { left: 28px; } .quest .right .folio { right: 28px; }
+.quest .leafkey { position: absolute; bottom: 8px; border: 0; background: none; padding: 2px 6px; cursor: pointer; font: italic 12.5px var(--book); color: #7d7869; }
+.quest .leafkey:hover, .quest .leafkey:focus-visible { color: var(--red); }
+.quest .left .leafkey { left: 52px; } .quest .right .leafkey { right: 52px; }
+.quest .leafkey[hidden] { display: none; }
+
+/* the left page: the drawing, with the part to touch circled in red pencil */
+.quest .draw { flex: 1; min-height: 0; display: flex; }
+.quest .draw figure { flex: 1; min-height: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; }
+.quest .draw .plate { position: relative; flex: 0 0 auto; }
+.quest .draw .plate img { display: block; width: 100%; height: auto; }
+.quest .draw .ring { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(-8deg); border: 2.2px solid var(--red); border-radius: 50% 47% 52% 48%; }
+.quest .draw .ring b { position: absolute; left: 100%; top: -14px; margin-left: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px/20px var(--book); text-align: center; transform: rotate(8deg); }
+.quest .draw figcaption { max-width: 260px; text-align: center; font: italic 13px/1.4 var(--book); color: #5d594e; }
+.quest .draw figcaption b { display: inline-block; width: 18px; height: 18px; margin-right: 3px; border-radius: 50%; background: var(--red); color: #fff; font: 700 10.5px/18px var(--book); font-style: normal; text-align: center; }
+/* pages that are words on both sides: the contents, a new find */
+.quest .contents { padding-top: 26px; }
+.quest .found { flex: 1; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; font: italic 13px var(--book); color: #5d594e; }
+.quest .found .sticker { padding: 10px 16px; border-radius: 6px; font: 800 13px var(--mono); font-style: normal; letter-spacing: .12em; color: #1a1a22; transform: rotate(-6deg);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--c), #fff 45%), var(--c) 55%, color-mix(in oklab, var(--c), #ffd23f 30%));
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .35), inset 0 0 0 2px rgba(255, 255, 255, .75); }
+
+/* the right page: what to do */
+.quest .body { position: relative; height: 100%; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+.quest .chapter { margin-top: 4px; font: 10.5px var(--label); letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
+.quest b { font-weight: 700; }
+.quest .body > b, .quest .contents > b { display: block; margin: 4px 0 10px; font: 700 25px/1.1 var(--book); letter-spacing: -.01em; }
+.quest p { margin: 0 0 9px; font: 14px/1.45 var(--book); color: #34312b; }
+.quest .opens { font: 11px/1.4 var(--label); letter-spacing: .08em; text-transform: uppercase; color: #7d7869; }
+.quest .donenote { margin: -6px 0 10px; font: italic 13px/1.35 var(--book); color: #3f5b86; transform: rotate(-1deg); }
+.quest .checks { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 6px; }
+.quest .checks li { position: relative; padding-left: 28px; font: 13.5px/1.4 var(--book); color: #34312b; }
+.quest .checks li::before { content: ""; position: absolute; left: 1px; top: 2px; width: 15px; height: 15px; border: 1.3px solid var(--pencil); border-radius: 1px 3px 1px 2px; transform: rotate(-2deg); }
+.quest .checks li.ok { color: #77736a; }
+.quest .checks li.ok::after { content: ""; position: absolute; left: 2px; top: -3px; width: 20px; height: 20px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10.5 L8 15.5 L19 1.5' fill='none' stroke='%233c3a44' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  animation: hb-tick .35s ease-out both; }
+@keyframes hb-tick { from { clip-path: inset(0 100% 0 0); } }
+.quest .checks li.info { padding-left: 0; font-style: italic; color: #5d594e; }
+.quest .checks li.info::before { display: none; }
+.quest .hold { margin: 8px 0 2px; font: 11px var(--label); letter-spacing: .1em; color: #7d7869; }
+.quest.hot .hold { color: #2f7a52; }
+.quest .tear { display: block; margin: 14px 0 0 auto; padding: 2px 0; border: 0; border-bottom: 1px dashed currentColor; background: none; cursor: pointer; font: italic 13px var(--book); color: #7d7869; }
+.quest .tear:hover, .quest .tear:focus-visible { color: var(--red); }
+.quest .foot { display: flex; justify-content: space-between; }
+.quest .foot .tear { margin-left: 0; }
+.quest .lessons { list-style: none; margin: 0; padding: 0; }
+.quest .lessons button { display: grid; grid-template-columns: 26px 1fr; width: 100%; padding: 6px 2px; border: 0; border-top: 1px solid #ddd3bd; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.quest .lessons li:first-child button { border-top: 0; }
+.quest .lessons button:hover, .quest .lessons button:focus-visible { background: rgba(233, 196, 106, .25); }
+.quest .lessons i { position: relative; grid-row: span 2; }
+.quest .lessons i::before { content: ""; position: absolute; left: 1px; top: 4px; width: 13px; height: 13px; border: 1.3px solid var(--pencil); border-radius: 1px 3px 1px 2px; }
+.quest .lessons .got i::after { content: ""; position: absolute; left: 2px; top: 0; width: 18px; height: 18px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10.5 L8 15.5 L19 1.5' fill='none' stroke='%233c3a44' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.quest .lessons span { font: 700 15px/1.3 var(--book); }
+.quest .lessons small { font: 12.5px/1.35 var(--book); color: #6b665b; }
+/* a page looked back at: stamped */
+.quest .past .stamp { display: inline-block; margin-top: 18px; padding: 3px 10px; border: 2.5px solid var(--red); border-radius: 4px; color: var(--red);
+  font: 15px var(--label); letter-spacing: .22em; transform: rotate(-8deg); opacity: .8; }
+.quest .body[hidden] { display: none; }
+.quest.looking #questbody { display: none; }
+.quest.hot .page.right { background: linear-gradient(90deg, #d5d3b8, #eef0dc 11%); }
+
+/* the ribbon: a bookmark, and the tab that puts the book away */
+.quest .ribbon { position: absolute; left: 50%; top: -9px; width: 11px; height: 452px; margin-left: 5px; z-index: 5; pointer-events: none;
+  background: linear-gradient(90deg, #8e2a1c, #b8402a 50%, #8e2a1c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 95%, 0 100%); }
+.quest .fold { position: absolute; right: 16px; top: -26px; z-index: 6; height: 26px; padding: 0 12px; border: 0; border-radius: 5px 5px 0 0; cursor: pointer;
+  background: #e9c46a; color: #2a2a30; font: 11px/26px var(--label); letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 -2px 6px rgba(0, 0, 0, .25); }
+.quest .fold:hover, .quest .fold:focus-visible { background: #f1d27f; }
+
+/* turning a page */
+.quest .leaf { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; z-index: 4; transform-origin: left center; transform-style: preserve-3d; pointer-events: none; }
+.quest .leaf[hidden] { display: none; }
+.quest .leaf > .page { position: absolute; inset: 0; backface-visibility: hidden; box-shadow: -6px 0 18px rgba(0, 0, 0, .15); }
+.quest .leaf > .front { border-radius: 0 4px 4px 0; }
+.quest .leaf > .rear { transform: rotateY(180deg); border-radius: 4px 0 0 4px; }
+
+/* put away: shut, lying in the corner with its name on the cover */
+.quest.folded { width: 180px; height: 120px; bottom: 36px; transform: scale(var(--s)) rotate(-5deg); }
+.quest.folded :is(.spread, .ribbon, .leaf) { display: none; }
+.quest.folded .fold { inset: -9px -12px; height: auto; padding: 0; border-radius: 6px; background: none; box-shadow: none; display: grid; place-content: center; gap: 6px; text-align: center; color: #e9c46a; }
+.quest.folded .fold span { font: 700 26px/1 var(--book); letter-spacing: .12em; }
+.quest.folded .fold small { font: 10px var(--label); letter-spacing: .16em; text-transform: uppercase; color: #c9d3d8; }
+.quest.folded .fold:hover span { color: #f6dc95; }
+
+@media (prefers-reduced-motion: reduce) { .quest { transition: none; } .quest .checks li.ok::after { animation: none; } }
+.quest .numeral { flex: 1; display: grid; place-content: center; font: 700 150px/1 var(--book); color: transparent; -webkit-text-stroke: 1.4px #8a8576; opacity: .55; }
+.quest.west { right: auto; left: var(--west); transform-origin: left bottom; }
+.quest.north { bottom: auto; top: var(--north); transform-origin: right top; }
+.quest.west.north { transform-origin: left top; }
+.quest.folded:is(.north, .west) { top: auto; left: auto; right: 490px; bottom: 36px; transform-origin: right bottom; }

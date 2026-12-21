@@ -11,8 +11,9 @@ import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
-import { GOALS, unlockedTypes, currentGoal, readProgress, writeProgress, revealed, storeKey } from './progress.js';
+import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { LESSONS } from './lessons.js';
+import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
@@ -371,41 +372,52 @@ function settle(g) {
 }
 let doneNote = '';                     // one line: what was just completed
 const firstLine = s => s.split(/(?<=\.)\s/)[0];
+// the manual (book.js): the left page shows the module a step is about, the right page is written here
+const book = new Book(questEl);
+book.earlier = () => {
+  const les = lesson(), g = goalNow();
+  if (news.length) return [];
+  if (les) return les.steps.slice(0, progress.lesson.step).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${les.steps.length}`, chapter: 'Lessons', n: 20 + i }));
+  const upto = g ? GOALS.indexOf(g) : GOALS.length;
+  return GOALS.slice(0, upto).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${GOALS.length}`, chapter: 'First steps', n: i, done: isGoalDone(s, ctx()) }));
+};
 function renderQuest() {
   const g = goalNow(), item = news[0], les = lesson();
   questEl.hidden = !item && !g && !les && !menuOpen();
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
   const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
-  const pad = n => String(n).padStart(2, '0');
-  const leader = (a, b) => `<div class="rc-line"><span>${a}</span><i></i><span>${b}</span></div>`;
   if (item) {
-    // outside the tutorial: a find gets the card until read
+    // outside the tutorial: a find gets the page until read
     const { ph, opened } = item;
     questEl.style.setProperty('--c', ph.color);
-    questBody.innerHTML = `${leader('NEW FIND', 'No.' + pad(PHENOMENA.indexOf(ph) + 1))}<b>${ph.name}</b><p>${firstLine(ph.lore)} A sticker for it is now on your rack.</p>
-      ${opened.length ? leader('ADDED', opened.map(t => FACES[t].model).join(' · ')) : ''}
-      <button class="tear" id="questnext">✂ ${news.length > 1 ? `tear off (${news.length - 1} more)` : 'tear off'}</button>`;
+    book.page({ key: 'find:' + ph.id, head: `New find · No. ${PHENOMENA.indexOf(ph) + 1}`, chapter: 'Finds', n: 40 + PHENOMENA.indexOf(ph),
+      art: `<div class="found"><i class="sticker" style="--c:${ph.color}">★ ${ph.tag}</i><span>A sticker for it is now on your rack.</span></div>` });
+    questBody.innerHTML = `<div class="chapter">New find</div><b>${ph.name}</b><p>${firstLine(ph.lore)}</p>
+      ${opened.length ? `<p class="opens">Now in the list: ${opened.map(t => FACES[t].model).join(', ')}</p>` : ''}
+      <button class="tear" id="questnext">${news.length > 1 ? `next page (${news.length - 1} more)` : 'turn the page'}</button>`;
     $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
     questEl.classList.remove('folded');
   } else if (les) {
-    const s = les.steps[progress.lesson.step];
-    questBody.innerHTML = `${note}${leader(les.title.toUpperCase(), pad(progress.lesson.step + 1) + '/' + pad(les.steps.length))}<b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
+    const k = progress.lesson.step, s = les.steps[k];
+    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: 'Lessons', aim: s.aim, n: 20 + k });
+    questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
       <div class="foot"><button class="tear" id="lessonquit">all lessons</button><button class="tear" id="lessonskip">skip this step</button></div>`;
     $('lessonquit').addEventListener('click', () => { doneNote = ''; leaveLesson(); });
     $('lessonskip').addEventListener('click', () => { doneNote = ''; nextStep(); });
   } else if (g) {
     const n = GOALS.indexOf(g);
-    questBody.innerHTML = `${note}${leader('STEP', pad(n + 1) + '/' + pad(GOALS.length))}<b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? leader('UNLOCKS', g.unlocks.map(t => FACES[t].model).join(' · ')) : ''}`;
+    book.page({ key: 'goal:' + g.id, head: `Step ${n + 1} of ${GOALS.length}`, chapter: 'First steps', aim: g.aim, n });
+    questBody.innerHTML = `${note}<div class="chapter">First steps</div><b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? `<p class="opens">Opens: ${g.unlocks.map(t => FACES[t].model).join(', ')}</p>` : ''}`;
   } else {
     const got = progress.lessons ?? {}, n = Object.keys(got).length;
-    questBody.innerHTML = `${note}${leader('LESSONS', `${n}/${LESSONS.length}`)}<b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another, or just play.' : 'Every device is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p>
-      <ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i>${got[l.id] ? '[x]' : '[ ]'}</i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
-      <button class="tear" id="questclose">✂ tear off</button>`;
+    book.page({ key: 'menu', head: `Lessons · ${n} of ${LESSONS.length} done`, chapter: 'Contents', n: 18,
+      art: `<div class="contents"><div class="chapter">Contents</div><b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another lesson, or just play.' : 'Every module is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p></div>` });
+    questBody.innerHTML = `${note}<ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i></i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
+      <button class="tear" id="questclose">put the book away</button>`;
     questBody.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
     $('questclose').addEventListener('click', () => { progress.menu = 'closed'; saveProgress(); questEl.hidden = true; say('lessons', 'open them again from the top bar', 2200); });
   }
-  questEl.classList.remove('show'); void questEl.offsetWidth; questEl.classList.add('show');
   foldLabel();
   sense();
 }
@@ -479,12 +491,17 @@ function sense() {
 setInterval(sense, 150);
 function foldLabel() {
   const folded = questEl.classList.contains('folded'), g = goalNow(), les = lesson();
-  $('questfold').textContent = !folded ? '–' : les ? `lesson ${progress.lesson.step + 1}/${les.steps.length}` : g ? `step ${GOALS.indexOf(g) + 1}/${GOALS.length}` : 'lessons';
+  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${les ? `lesson · step ${progress.lesson.step + 1} of ${les.steps.length}` : g ? `step ${GOALS.indexOf(g) + 1} of ${GOALS.length}` : 'lessons'}</small>`;
 }
-$('questfold').addEventListener('click', () => {
+const putAway = () => {
   const folded = questEl.classList.toggle('folded');
   $('questfold').setAttribute('aria-expanded', !folded);
   foldLabel();
+};
+$('questfold').addEventListener('click', putAway);
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || questEl.hidden || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  putAway();
 });
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
@@ -503,6 +520,7 @@ function aimAt(g) {
 }
 function beacon() {
   const el = aimAt(lessonStep() ?? goalNow());
+  book.dodge(el);
   if (el === beaconOn) return;
   beaconOn?.classList.remove('beacon');
   el?.classList.add('beacon');

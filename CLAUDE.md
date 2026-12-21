@@ -60,6 +60,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   checks over a rack snapshot; found ones persist in `homebrew.discoveries`. Never score taste.
   Lessons (`lessons.js`): data only; each step has text, an aim for the beacon and live `checks(c)`. Quote knob labels
   exactly as the panel shows them. Never add to `GOALS`: it would re-lock finished players.
+  Both are shown in the MANUAL (`book.js` + `book.css`): a book on the desk over the rack. `renderQuest` (main.js) writes the right page; the left page
+  is the ink drawing of what the step's `aim` points at (`devices/bodies/<type>/sketch.webp`, the part circled from its `layout.json`). B or its tab puts it away.
+  Earlier steps can be leafed back to. Type: Bainsley and ZF2334 in `instruments/studio/fonts` (licences beside them); no Inter, Roboto, Space Grotesk or system fonts.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps/sandbox in
   `homebrew.studio.progress`. Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
@@ -93,7 +96,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Bodies: `channel`, `master`, `bus` and `blank` (the last two are only pictures). A channel's socket holds its cable: drag it off to move the sound.
   Top bar, scene plate and module list: `bar.css` (all their looks) + `bar.js` (knobs: an element with `data-knob="param"`). Bodies `bar`, `key` (five
   paints, `glass` is for Vantis' `.slim` keys), `well`, `dial`; key and well are stretched with border-image, so a key fits any text. A new module needs its picture for the list:
-  `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants).
+  `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants), and its ink drawing for the manual: `--only sketch`.
   The list groups by what modules do (`GROUPS` in faces.js) or by who makes them (`makers.json`, in its order); it folds to a tab, and both are kept in
   `homebrew.studio.shelf`. HIDE ALL (scene plate) fades the whole page but the scene and a small Vantis remote (`view()` in main.js; esc comes back).
   Switch sounds (`clicks.js`): computed, in an audio context of their own, so never in a recording. It listens to presses on any button; things that
