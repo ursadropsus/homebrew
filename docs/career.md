@@ -52,9 +52,15 @@ SHOP on the scene plate turns the place into a shop: the rack slides down and fa
 appear standing in the scene, on its surfaces (a log by the fire, the balcony rail, the station's shelf), small and lit by its
 light. Spots are 3D points in the scene's `place.json`, put on screen with the scene's camera (`projector()`), so they sit right in the picture.
 
-Each has a tag on a thin hairline: name, maker, one line of what it does, the price as point icons. Owned ones say so and stay
-dimmed. Mouse over: the module lifts a little, the tag opens (a longer line, what kinds of points it takes) and it plays a short
-phrase of itself. Too dear: the missing points show in red, and how long that is at the present rate ("about 4 min").
+Each has a sign standing in the place above it, as in Fight Club's catalogue scene: lettering on the air, no card, upright
+and turned a little towards the middle, drawn through the scene's own camera so it recedes with the room. Name, price as
+point icons, maker. Owned ones say so and stay dimmed. Mouse over: the module lifts a little, the sign says more (what it
+does, what's missing) and grows upward where it stands. Too dear: the missing points show in red, and how long that is at the
+present rate ("about 4 min"). Still to come: a short phrase of the module when the mouse is over it.
+
+*Built (`shop.js`, `shop.css`).* The spots were read off each scene by eye, in a 16:9 window (`PLACES` in shop.js, kept as picture
+coordinates). If some read badly, a better way is to render a few pedestals or a counter into each scene in Blender and take
+the spots from there.
 
 ## Spending
 
@@ -75,8 +81,9 @@ is no shortcut. Buying one from its tag makes it yours on the spot. SANDBOX take
 
 1. **Modes:** opening screen, a rack, progress and wallet per mode (store keys get the mode), resets. *Done (`modes.js`, `start.js`).*
 2. **Owning:** the career's owned list, prices per module (data), the module list shows locked modules with their prices, a gift list.
-   *Done (`career.js`). Until the shops are built, the list sells what the place you are in sells: click one you can afford.*
+   *Done (`career.js`).*
 3. **The shop in the scene:** spots per scene, tags, mouse-overs, the phrase played.
+   *Done (`shop.js`), except the phrase. A module in the list that is sold here opens the shop on it.*
 4. **Spending and travel:** the motes, the stamp, the card; LIGHT for a journey.
 5. **Loans.**
 6. **Tuning:** play the first 20 minutes on a bench and set prices to the table above.

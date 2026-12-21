@@ -65,7 +65,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Earlier steps can be leafed back to. Type: Bainsley and ZF2334 in `instruments/studio/fonts` (licences beside them); no Inter, Roboto, Space Grotesk or system fonts.
   MODES (`modes.js`, picked on the opening screen `start.js`, which loads `main.js` only then): TUTORIAL, CAREER, SANDBOX. Each keeps its own rack,
   progress, finds, wallet and scene: store those with `modeKey()` (TUTORIAL has the old keys); anything shared (look, shelf, clicks) with `storeKey()`.
-  A new kept key goes in `KEPT`, so start over clears it. `?mode=…` skips the opening screen. A career owns `progress.owned` (`docs/career.md`).
+  A new kept key goes in `KEPT`, so start over clears it. `?mode=…` skips the opening screen. A career owns `progress.owned` (`docs/career.md`); prices, shops and gifts are `career.js`; SHOP (`shop.js`) shows a place's goods standing in its scene, signs laid out with the scene's camera (spots in `PLACES`).
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.

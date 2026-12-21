@@ -23,21 +23,21 @@
   border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
 
 /* ---------- keys: the cap moves, the opening it sits in stays ---------- */
-:is(.bar, .scenebar, .codecard, .browser, .start) .key {
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key {
   position: relative; z-index: 0; flex: 0 0 auto; height: 30px; padding: 0 11px; gap: 7px; border-radius: 4px; background: none; box-shadow: none; white-space: nowrap;
   font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .02em; color: #23211d; transform: none; transition: none;
   --cap: url(../../devices/bodies/key/body-0.webp); --x: 2.6px; --y: -1.7px;      /* where the opening is, seen from the cap: the further, the higher the cap */
 }
-:is(.bar, .scenebar, .codecard, .browser, .start) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
   border-image: var(--cap) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
-:is(.bar, .scenebar, .codecard, .browser, .start) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
   border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
 /* on: it stays in. under a finger: deeper */
-:is(.bar, .scenebar, .codecard, .browser, .start) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
-:is(.bar, .scenebar, .codecard, .browser, .start) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
-:is(.bar, .scenebar, .codecard, .browser, .start) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
-:is(.bar, .scenebar, .codecard, .browser, .start) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
-:is(.bar, .scenebar, .codecard, .browser, .start) .key:hover::before { filter: brightness(1.07); }
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+:is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key:hover::before { filter: brightness(1.07); }
 .codecard .key:disabled { opacity: .5; cursor: default; }
 .bar #power { --cap: url(../../devices/bodies/key/body-1.webp); color: #fff3e6; padding: 0 13px; }
 .bar #power kbd { color: inherit; border-color: rgba(255, 255, 255, .35); opacity: .8; }

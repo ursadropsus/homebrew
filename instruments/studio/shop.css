@@ -1,0 +1,81 @@
+/* SHOP (shop.js): the place's goods stand in the picture, each with a sign standing beside it */
+.shopping :is(.bar, .browser, .rackwrap, .side, svg.cables, .cabletag) { opacity: 0; pointer-events: none; }
+.shop { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .45s ease; color: #f4efe1; }
+.shop.open { opacity: 1; }
+.shop :is(.sign, .purse, .leave, .good .thing, .good .tag) { pointer-events: auto; }
+
+.shop .sign { position: absolute; left: 4vw; top: 5vh; text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 0 24px rgba(0, 0, 0, .5); }
+.shop .sign small { font: 12px/1 ZF2334, monospace; letter-spacing: .22em; text-transform: uppercase; color: rgba(var(--glow), .95); }
+.shop .sign h2 { margin: 6px 0 4px; font: 700 46px/1 Bainsley, serif; letter-spacing: .02em; text-transform: uppercase; }
+.shop .sign p { margin: 0; font: italic 17px/1.2 Bainsley, serif; color: #ddd6c4; }
+.shop .news { position: absolute; left: 4vw; top: calc(5vh + 108px); max-width: 34em; margin: 0; padding: 9px 14px 10px; border-radius: 3px;
+  background: rgba(12, 11, 14, .82); box-shadow: 0 0 0 1px rgba(var(--glow), .35); font: 13px/1.35 ZF2334, monospace; opacity: 0; transform: translateY(-6px);
+  transition: opacity .35s, transform .35s; pointer-events: none; }
+.shop .news.on { opacity: 1; transform: none; }
+.shop .news b { display: block; font: 700 19px/1.15 Bainsley, serif; text-transform: uppercase; letter-spacing: .03em; color: #fff6dc; }
+.shop .news span { display: block; margin-top: 3px; color: #cfc8b6; }
+
+.shop .purse { position: absolute; right: 3vw; top: 4vh; display: flex; gap: 16px; padding: 9px 14px; border-radius: 6px; background: rgba(12, 11, 14, .72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); font: 12px/1 ZF2334, monospace; }
+.shop .purse span { display: flex; align-items: center; gap: 6px; }
+.shop .purse i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c); }
+.shop .purse b { font: 700 18px/1 Bainsley, serif; }
+.shop .purse em { font-style: normal; color: #aaa392; text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+.shop .leave { position: absolute; right: 3vw; bottom: 4vh; height: 40px; padding: 0 22px; }
+
+/* a good: its element is the spot it stands on (no size); the thing rises from it, the tag hangs beside */
+.shop .goods { position: absolute; inset: 0; }
+.shop .good { position: absolute; width: 0; height: 0; }
+.shop .good .thing { position: absolute; left: 0; bottom: 0; height: var(--h); padding: 0; border: 0; background: none; cursor: pointer; transform: translateX(-50%); }
+.shop .good .thing img { display: block; height: 100%; width: auto; max-width: calc(var(--h) * 1.9); object-fit: contain; object-position: bottom;
+  filter: var(--lit) drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), filter .3s; }
+.shop .good .shadow { position: absolute; left: 50%; bottom: -5px; width: 110%; height: 14px; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .65), transparent); transition: transform .3s, opacity .3s; }
+.shop .good .thing:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 6px; }
+.shop .good.near { z-index: 2; }
+.shop .good.near .thing img { transform: translateY(-9px); filter: var(--lit) brightness(1.18) drop-shadow(0 6px 10px rgba(0, 0, 0, .5)) drop-shadow(0 0 16px rgba(var(--glow), .45)); }
+.shop .good.near .shadow { transform: translateX(-50%) scale(.82); opacity: .7; }
+.shop .good.owned .thing img { filter: var(--lit) grayscale(.7) brightness(.55); }
+
+/* a sign: lettering standing in the place (shop.js lays it out with the scene's camera); no card, as if printed on the air */
+.shop .good .tag { position: fixed; left: 0; top: 0; transform-origin: 0 0; display: grid; gap: 2px; width: 240px; padding: 4px 6px; box-sizing: border-box;
+  color: #fff; text-align: left; cursor: pointer; backface-visibility: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 14px rgba(0, 0, 0, .5); }
+.shop .good.left .tag { text-align: right; justify-items: end; }
+.shop .good .tag .top { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.shop .good.left .tag .top { flex-direction: row-reverse; }
+.shop .good .tag b { font: 700 24px/1 Bainsley, serif; letter-spacing: .02em; text-transform: uppercase; }
+.shop .good .tag .maker { font: italic 14px/1 Bainsley, serif; color: rgba(255, 250, 235, .78); }
+.shop .good .tag .line { display: none; font: 12px/1.3 ZF2334, monospace; color: rgba(255, 250, 235, .8); }
+.shop .good.near .tag .line { display: block; }
+.shop .good .tag .price { display: flex; gap: 8px; }
+.shop .good .tag .price i { position: relative; padding-left: 11px; font: 700 20px/1 Bainsley, serif; font-style: normal; }
+.shop .good .tag .price i::before { content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c), 0 0 2px #000; }
+.shop .good .tag .price em { display: none; }
+.shop .good .tag .price i.short { color: #ffab8f; }
+.shop .good .tag .state { font: 11px/1.2 ZF2334, monospace; text-transform: uppercase; letter-spacing: .08em; color: #ffd9a8; visibility: hidden; }
+.shop .good:is(.near, .afford) .tag .state { visibility: visible; }
+.shop .good.afford .tag b { text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 16px rgba(143, 230, 80, .75); }
+.shop .good.afford .tag .state { color: #b9f08a; }
+.shop .good.near .tag .maker { color: #fffaf0; }
+.shop .good.near { z-index: 3; }
+.shop .good.owned .tag { opacity: .62; }
+.shop .good.owned .tag .price { display: none; }
+.shop .good.owned .tag .state { visibility: visible; }
+.shop .good.owned .tag b::after { content: "yours"; display: inline-block; margin: 0 8px; padding: 2px 6px 1px; border: 2px solid #ff6b5b; border-radius: 3px; color: #ff6b5b;
+  font-size: 15px; letter-spacing: .1em; transform: rotate(-6deg); text-shadow: none; vertical-align: 3px; }
+
+/* coming in: things rise one after another, then their signs */
+.shop.open .good .thing { animation: hb-shop-rise .7s cubic-bezier(.2, 1.2, .4, 1) calc(120ms + var(--i) * 90ms) both; }
+.shop.open .good .tag { animation: hb-shop-tag .4s ease-out calc(620ms + var(--i) * 90ms) both; }
+.shop.open .sign { animation: hb-shop-tag .6s ease-out both; }
+@keyframes hb-shop-rise { from { opacity: 0; transform: translate(-50%, 18px); } }
+@keyframes hb-shop-tag { from { opacity: 0; clip-path: inset(-40px 100% -40px -40px); } to { clip-path: inset(-40px -40px -40px -40px); } }
+.shop .good.nope .tag { animation: hb-shop-nope .45s ease-in-out !important; }
+@keyframes hb-shop-nope { 20% { translate: -6px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+.shop .good.stamped .tag b::after { animation: hb-shop-stamp .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes hb-shop-stamp { from { opacity: 0; transform: rotate(-20deg) scale(2.4); } to { transform: rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .shop.open :is(.good .thing, .good .tag, .sign), .shop .good.nope .tag, .shop .good.stamped .tag b::after { animation: none !important; }
+  .shop .good .thing img, .shop .good .tag { transition: none; }
+}

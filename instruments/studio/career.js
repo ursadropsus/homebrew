@@ -46,6 +46,7 @@ export async function loadMakers() {
   const m = await (await fetch(new URL('../../devices/makers/makers.json', import.meta.url))).json();
   return (makers = Object.fromEntries(Object.entries(m).filter(([, v]) => v?.devices)));
 }
+export const makersNow = () => makers ?? {};
 // where a type is sold: { scene, maker } or null (makers must be loaded)
 export function soldAt(type) {
   for (const [scene, list] of Object.entries(SHOPS)) for (const maker of list) if (makers?.[maker]?.devices.includes(type)) return { scene, maker, name: makers[maker].name };

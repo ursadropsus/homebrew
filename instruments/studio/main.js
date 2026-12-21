@@ -13,7 +13,8 @@ import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, MODES } from './modes.js';
-import { FIRST, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers } from './career.js';
+import { FIRST, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
+import { createShop } from './shop.js';
 import { KINDS } from '../../devices/creature.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
 const MODE = mode();
@@ -612,7 +613,12 @@ function forSale(type) {
   it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b>`
     + (gift ? `<span class="tag gift">a gift</span>` : price ? `<span class="tag">${chips(price)}</span><small class="where"></small>` : ''));
   it.title = gift ? `${face.model}: ${face.blurb}\nA gift after your ${['first', 'second', 'third', 'fourth', 'fifth'][gift.after - 1]} purchase: ${gift.why}.` : `${face.model}: ${face.blurb}`;
-  it.addEventListener('click', () => buy(type));
+  it.addEventListener('click', () => {
+    const at = soldAt(type);
+    if (gift) say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200);
+    else if (at?.scene === backdrop.scene.id) shop.show(type);
+    else if (at) say(face.model.toLowerCase(), `sold by ${at.name} at ${placeName(at.scene)}`, 2600);
+  });
   return it;
 }
 // what can be bought here and now: called often, it only changes classes and words
@@ -627,22 +633,25 @@ function markPrices() {
     it.classList.toggle('afford', local && !Object.keys(gap).length);
     for (const i of it.querySelectorAll('.tag i')) i.classList.toggle('short', !!gap[i.dataset.kind]);
     const mins = Math.max(0, ...Object.entries(gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
-    it.querySelector('.where').textContent = !local ? `at ${placeName(at.scene)}` : Object.keys(gap).length ? (mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures') : 'click to buy';
+    it.querySelector('.where').textContent = !local ? `at ${placeName(at.scene)}` : Object.keys(gap).length ? (mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures') : 'in the shop here';
   }
 }
+// buying, from the shop: says what happened ({ ok, text, more }) for the shop to show
 function buy(type) {
   const face = FACES[type], gift = giftOf(type), at = soldAt(type), price = priceOf(type);
-  if (gift) { say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200); return; }
-  if (!at || !price) return;
-  if (at.scene !== backdrop.scene.id) { say(face.model.toLowerCase(), `sold by ${at.name} at ${placeName(at.scene)}`, 2600); return; }
-  if (!till.spend(price)) { say('not yet', `${face.model}: ${sayPrice(short(till.wallet, price))} to go`, 2600); return; }
+  if (gift) return { ok: false, text: `${face.model} is a gift`, more: 'it comes by itself' };
+  if (!at || !price) return { ok: false, text: 'not for sale' };
+  if (at.scene !== backdrop.scene.id) return { ok: false, text: `sold at ${placeName(at.scene)}` };
+  if (!till.spend(price)) return { ok: false, text: 'not yet', more: `${face.model}: ${sayPrice(short(till.wallet, price))} to go` };
   own(type);
   progress.bought = (progress.bought ?? 0) + 1;
-  say('yours', `${face.model}, from ${at.name}`, 2600);
-  for (const g of GIFTS) if (progress.bought >= g.after && !progress.owned.includes(g.type)) { own(g.type); setTimeout(() => say('a gift', `${FACES[g.type].model}: ${g.why}`, 3400), 2700); }
+  const gifts = GIFTS.filter(g => progress.bought >= g.after && !progress.owned.includes(g.type));
+  gifts.forEach(g => own(g.type));
   saveProgress();
   shelf = unlocked();
   renderBrowser();
+  return { ok: true, text: `${face.model} is yours`, more: gifts.length ? gifts.map(g => `and a gift: ${FACES[g.type].model}. ${g.why[0].toUpperCase() + g.why.slice(1)}.`).join(' ')
+    : `from ${at.name} · it's in your module list now` };
 }
 function own(type) { if (!progress.owned.includes(type)) progress.owned.push(type); freshTypes.add(type); }
 
@@ -1078,7 +1087,21 @@ $('remotescreen').paint = (cx, w, h, u, now, col) => {
   cx.fillStyle = col.acc; cx.fillRect(2, h - 3, n, 2);
   cx.fillStyle = col.dim; cx.fillRect(2 + n, h - 3, w - 4 - n, 2);
 };
-function showScene() { $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder); }
+// a career: SHOP turns the place into a shop (shop.js). The rack is scrolled to the top meanwhile, so the picture is where the spots were read
+let keptScroll = 0;
+const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow,
+  till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },
+  shown: on => {
+    const wrap = $('rackwrap');
+    if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
+    document.body.classList.toggle('shopping', !on);
+  } });
+$('shopkey').addEventListener('click', () => shop.show());
+function showScene() {
+  $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder);
+  $('shopkey').hidden = MODE !== 'career' || !shop.has(backdrop.scene.id);
+  if (shop.open && !shop.has(backdrop.scene.id)) shop.close();
+}
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
 $('scene').addEventListener('click', () => { const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
