@@ -203,7 +203,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - TANPURA: `devices/tanpura.js` + `kit/worklets/tanpura.js` (four delay-line strings plucked in a round the worklet times itself; the jawari = a string that
   gets a little shorter while it swings away from the bridge, so each pluck blooms; the pluck = a soft pad for the bloom + a short snap for the attack) + `devices/bodies/tanpura.js`
   (strings drawn live from `L.strings`). Sa = the rack's KEY. Notes (playable like a TEXTURE: only when plugged in or selected) pluck three note strings in the worklet,
-  timed to the sample, in its own SCALE; shown as one thin fifth string. Offline renders get notes through `processorOptions.notes` (messages come too late there).
+  timed to the sample, in its own SCALE; shown as one thin fifth string. Letting go of a note damps it. In the studio the round is played by `step()` on the
+  rack's clock (whole 8ths, softer while notes are played); the worklet's own round only runs until the first `pluck` message (offline renders). Offline renders get notes through `processorOptions.notes` (messages come too late there).
   `FIRST` (Pa, Ma, Ni, Sa) grows at the END. Raags are in `SCALES` (melody.js) after the Western ones; five-note ones need a `PARENT` in harmony.js.
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),

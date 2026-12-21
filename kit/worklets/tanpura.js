@@ -5,7 +5,8 @@
 // Safe by construction: the loop loses a little every round, a soft clipper sits in it, and a bad number resets the string.
 // Notes played on it pluck three more strings of the same kind, at the exact time they were sent (a thin melody string, like a sitar's).
 // Made with processorOptions { set }: the knobs from the first sample on. Messages: { set: { hz: [4 pitches], pace (s a round), jawari, tone, wander, on } }
-//   · { note: { hz, at (context time, s), loud 0..1 } } · 'hush' (the note strings stop) · 'stop'
+//   · { note: { hz, at (context time, s), loud 0..1, id } } · { off: { id, at } } (a finger on that note's string: it dies in a few tenths of a second)
+//   · { pluck: { string 0..3, at, force } } (the round played by the rack's clock; once one comes, the worklet's own round stops) · 'hush' · 'stop'
 // It reports about 30 times a second: { amp: [7], pluck: [7 times since each string's last pluck, s] }, for the picture: four drone strings, then the note strings.
 const TAU = 2 * Math.PI, N = 4, NOTES = 3, ALL = N + NOTES;
 let JAW = 0.015, SNAP = 0.6;                                     // the jawari: how much shorter the string gets at the most · how bright the pluck's first moment is
@@ -30,8 +31,10 @@ class Tanpura extends AudioWorkletProcessor {
     this.port.onmessage = ({ data }) => {
       if (data === 'stop') this.dead = true;
       else if (data.tweak) ({ JAW = JAW, SNAP = SNAP } = data.tweak);
-      else if (data === 'hush') { this.q = []; for (let i = N; i < ALL; i++) this.s[i].hush = true; }
+      else if (data === 'hush') { this.q = this.q.filter(m => m.string != null); for (let i = N; i < ALL; i++) this.s[i].hush = true; }
       else if (data.note) this.queue(data.note);
+      else if (data.off) this.queue({ ...data.off, off: true });
+      else if (data.pluck) { this.clocked = true; this.queue({ ...data.pluck, string: data.pluck.string }); }
       else if (data.set) { Object.assign(this.k, data.set); this.tune(); }
     };
     if (processorOptions.set) Object.assign(this.k, processorOptions.set);
@@ -39,7 +42,7 @@ class Tanpura extends AudioWorkletProcessor {
     if (processorOptions.tweak) ({ JAW = JAW, SNAP = SNAP } = processorOptions.tweak);          // for measuring offline, where messages come too late
     this.tune();
   }
-  queue(m) { this.q.push({ frame: m.at * sampleRate, hz: m.hz, loud: m.loud ?? 1 }); this.q.sort((a, b) => a.frame - b.frame); }
+  queue(m) { this.q.push({ ...m, frame: m.at * sampleRate }); this.q.sort((a, b) => a.frame - b.frame); }
   noise() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 2147483648 - 1; }
   tune() {
     for (let i = 0; i < ALL; i++) this.fit(this.s[i], i < N ? this.k.hz[i] : this.s[i].note ?? 220, this.drift[i], i < N);
@@ -58,7 +61,7 @@ class Tanpura extends AudioWorkletProcessor {
     const st = this.s[i], P = sampleRate / st.hz;
     st.pad = Math.round(P * 0.5); st.w1 = Math.max(6, Math.round(P * 0.07)); st.back = Math.round(P * 0.13);
     st.burst = Math.max(st.pad, st.w1 + st.back); st.bn = st.burst;
-    st.force = force; st.since = 0; st.hush = false;
+    st.force = force; st.since = 0; st.hush = false; st.damp = false;
   }
   push(st) {                                                       // the pluck's shape, sample by sample
     const t = st.burst - st.bn, w = st.w1, pulse = u => (u >= 0 && u < w ? Math.sin(Math.PI * u / w) : 0);
@@ -77,12 +80,15 @@ class Tanpura extends AudioWorkletProcessor {
     this.at = Math.max(this.at + n, currentFrame);                  // where this block starts
     const J = k.jawari, start = this.at - n;
     for (let f = 0; f < n; f++) {
-      while (this.q.length && this.q[0].frame <= start + f) {      // a note's time has come: the quietest note string takes it
-        const m = this.q.shift(); let i = N;
+      while (this.q.length && this.q[0].frame <= start + f) {      // its time has come
+        const m = this.q.shift();
+        if (m.off) { for (let j = N; j < ALL; j++) if (this.s[j].id === m.id) this.s[j].damp = true; continue; }
+        if (m.string != null) { this.pluck(m.string, TOUCH[m.string] * Math.max(0.05, Math.min(1, m.force ?? 1))); continue; }
+        let i = N;                                                   // a note: the quietest note string takes it
         for (let j = N + 1; j < ALL; j++) if (this.s[j].env < this.s[i].env) i = j;
-        this.s[i].note = m.hz; this.fit(this.s[i], m.hz, this.drift[i], false); this.pluck(i, 0.95 * Math.max(0.05, Math.min(1, m.loud)));
+        this.s[i].note = m.hz; this.s[i].id = m.id; this.fit(this.s[i], m.hz, this.drift[i], false); this.pluck(i, 0.95 * Math.max(0.05, Math.min(1, m.loud ?? 1)));
       }
-      if (k.on && --this.next <= 0) {
+      if (k.on && !this.clocked && --this.next <= 0) {
         const i = ORDER[this.turn % N], loose = 1 + (k.wander * 0.12) * this.noise();
         this.pluck(i, TOUCH[i] * (0.85 + 0.15 * this.noise()));
         this.next = (k.pace * GAPS[this.turn % N] / GAPS.reduce((a, b) => a + b)) * sampleRate * loose;
@@ -98,7 +104,7 @@ class Tanpura extends AudioWorkletProcessor {
         let rp = st.w - len; while (rp < 0) rp += size;
         const i0 = Math.floor(rp), fr = rp - i0, y = b[i0] * (1 - fr) + b[(i0 + 1) % size] * fr;
         st.lp = (1 - st.a) * y + st.a * st.lp;
-        let x = st.lp * st.g * (st.hush ? 0.995 : 1);
+        let x = st.lp * st.g * (st.hush ? 0.995 : st.damp ? 0.9996 : 1);
         if (st.bn > 0) x += this.push(st);
         x = x > 1.5 ? 1.5 : x < -1.5 ? -1.5 : x - x * x * x * 0.04;  // a soft limit, so the loop can't run away
         if (!(x === x)) { b.fill(0); st.lp = 0; st.env = 0; x = 0; }

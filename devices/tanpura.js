@@ -8,6 +8,7 @@ import { SCALES } from './melody.js';
 
 // the first string, in semitones above the low Sa. New ones go at the END
 export const FIRST = { Pa: 7, Ma: 5, Ni: 11, Sa: 12 };
+const GAPS = [1, 1, 1, 1.7];         // the round: first string, the two middle Sas, the low Sa, then a breath (as in the worklet)
 
 export class Tanpura extends Device {
   static type = 'tanpura';
@@ -33,7 +34,7 @@ export class Tanpura extends Device {
     this.node.connect(this.lvl);
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.ins.notes = { kind: 'note', node: this };
-    this.held = new Set();
+    this.held = new Set(); this.wait = 0; this.turn = 0; this.lastNote = -9;
     this.seen = { amp: [0, 0, 0, 0, 0, 0, 0], pluck: [9, 9, 9, 9, 9, 9, 9] };      // for the picture: how much each string swings, and since when
     this.node.port.onmessage = ({ data }) => { this.seen = data; };
     this.unsubs.push(host.onKey(() => this.apply()));
@@ -50,17 +51,31 @@ export class Tanpura extends Device {
     this.node.port.postMessage({ set: this.knobs() });
     this.to(this.lvl.gain, p.level.value ** 2 * 6.2, 0.05);      // measured: a little under a DRONE at its default
   }
-  // a note plucks the melody string at exactly 'at' and rings on; letting go changes nothing
+  // the round, on the rack's clock: each pluck on a 16th, so it agrees with the beat and with the notes played over it.
+  // While notes are played it plucks softer, as a player does under a soloist
+  step(s, t, dur) {
+    const { p } = this;
+    if (!p.on.value || --this.wait > 0) return;
+    const k = this.turn++ % 4, gap = GAPS[k] / GAPS.reduce((a, b) => a + b), busy = this.held.size || t - this.lastNote < 2;
+    this.wait = Math.max(2, 2 * Math.round(p.pace.value * gap / dur / 2));            // in whole 8ths
+    const late = Math.random() * 0.012 * p.wander.value;
+    this.node.port.postMessage({ pluck: { string: k, at: t + late, force: (busy ? 0.55 : 1) * (0.85 + 0.15 * Math.random()) } });
+  }
+  // a note plucks the melody string at exactly 'at'; letting go puts a finger on it, so the notes don't pile up
   noteOn(id, hz, at = 0, loud = 1) {
     if (!this.host.running) return false;
     const t = Math.max(at, this.ac.currentTime + 0.003);
-    this.node.port.postMessage({ note: { hz, at: t, loud } });
+    this.node.port.postMessage({ note: { hz, at: t, loud, id } });
+    this.lastNote = t;
     this.held.add(id);
     this.host.noted?.(this.id, true, t);
     return true;
   }
   noteOff(id, at = 0) {
-    if (this.held.delete(id)) this.host.noted?.(this.id, false, Math.max(at, this.ac.currentTime));
+    if (!this.held.delete(id)) return;
+    const t = Math.max(at, this.ac.currentTime);
+    this.node.port.postMessage({ off: { id, at: t } });
+    this.host.noted?.(this.id, false, t);
   }
   allNotesOff() {
     for (const id of this.held) this.host.noted?.(this.id, false, this.ac.currentTime);
