@@ -825,8 +825,9 @@ async function startDemo(which, all = false) {
   studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
     if (part.scene && part.scene !== backdrop.scene.id) { backdrop.set(part.scene); showScene(); }
+    part.act?.(page);
     if (!mine.still) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-  }, onEnd: () => { const next = mine.all && DEMOS[DEMOS.indexOf(which) + 1]; if (next) startDemo(next, true); else endDemo(); } });
+  }, onEnd: () => { const next = 'next' in which ? which.next : mine.all && DEMOS[DEMOS.indexOf(which) + 1]; if (next) startDemo(next, true); else { endDemo(); which.after?.(); } } });
 }
 // on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
 function endDemo(on = demo?.on) {
@@ -1135,3 +1136,6 @@ clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadBodies(), preloadDesk(), preloadDials()]);
 window.studio = { studio, backdrop, clicks, select, load, discover };
+// what a demo's score can reach (`act` in a part), and the film reel (film/reel.js, only with ?film in the address)
+const page = { studio, backdrop, els, say, view, openCode, closeCode, startDemo, endDemo, setPower, showScene };
+if (new URLSearchParams(location.search).has('film')) import('./film/reel.js').then(m => m.mountReel(page));
