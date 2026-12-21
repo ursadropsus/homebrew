@@ -138,7 +138,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   how a newly added module starts is `FRESH` in `studio.js`. PUMP = `studio.duck()`: the `dip` gain of every other mixer row and of the reverb's return.
   IN works like VOLUME FOLLOWER's (`opts.hears` + `from`). GRAB reads a VIDEO's loop straight from the clip, anything else is recorded for a bar.
   In a layout, a knob with `each` is one knob for several settings (one drum at a time); the others are hidden.
-- `scenes/` the place behind the rack: CAMPFIRE, BALCONY (city at night), BEACH. `scenes.js` = the `SCENES` list and the page side (choice and
+- `scenes/` the place behind the rack: CAMPFIRE, BALCONY (city at night), BEACH, ORBIT (a station window over a ringed planet, drawn as spheres and a disc in
+  the shader), FOUNDRY (a cast-iron hall in a storm: haze rendered in Blender, lightning = `pop`, thunder follows), NEON COAST (`coast/`: a hotel roof by the sea,
+  the pool's water is worked out in the shader over the deck picture). Look at a scene alone and measure it in `lab/scene.html?scene=…` (`backdrop.pop()` to fire its event). `scenes.js` = the `SCENES` list and the page side (choice and
   level in `homebrew.studio.scene`); `stage-worker.js` draws in its own thread at 30 fps and holds the shader code all share. A scene is a folder:
   `make.py` (Blender, with the shared `blend.py`) → layers as webp + `place.json` (camera, brightness, positions), `look.js` (its shader and
   what moves), `sound.js` (built from `scenes/sound.js`). New scenes go at the end of the list.

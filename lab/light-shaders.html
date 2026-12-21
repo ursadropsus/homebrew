@@ -19,7 +19,7 @@ const all_ = { body: [BOX_V, BODY_F], halo: [BOX_V, HALO_F], flare: [FULL_V, FLA
 // and the scenes' own, with the code they share
 const stage = (await (await fetch('../scenes/stage-worker.js')).text()).replace(/^import.*$/gm, '').split('// a dot: x')[0].replace(/^let .*$/gm, '');
 const { VERT, COMMON } = new Function('PAINT', stage + 'return { VERT, COMMON };')((await import('../scenes/light.js')).PAINT);
-for (const name of ['campfire', 'balcony', 'beach']) {
+for (const name of ['campfire', 'balcony', 'beach', 'orbit', 'foundry', 'coast']) {
   const look = await import(`../scenes/${name}/look.js`), heads = COMMON + Object.keys(look.pictures).map(n => `uniform sampler2D ${n}; uniform float g_${n};\n`).join('');
   all_[name] = [VERT, heads + look.frag]; if (look.top) all_[name + '-top'] = [VERT, heads + look.top];
 }

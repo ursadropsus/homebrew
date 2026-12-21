@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>scene</title>
+<!-- One scene alone, for looking at it and measuring it, with three grey boxes standing in for modules:
+     ?scene=beach  &skip=30 (seconds ahead)  &x=0&y=0 (mouse, -1..1)  &light=0 (no light in front)  &boxes=0 (no modules)  &cost=60 (measure)
+     In the console: cost() = ms a frame, backdrop.pop() = what the scene does when its sound says so (a wave, a siren, lightning...). -->
+<link rel="stylesheet" href="../instruments/studio/studio.css">
+<style>html { background: #000; } body { margin: 0; height: 100%; overflow: hidden; } #rack { position: relative; margin: 6vh 0 0 18vw; width: 64vw; height: 76vh; }
+#rack div { position: absolute; background: #2a2730; border-radius: 4px; } #log { position: fixed; left: 8px; bottom: 6px; color: #fff; font: 12px monospace; z-index: 9; text-shadow: 0 0 3px #000; }</style>
+<div id="scroll" style="height: 100vh; overflow: auto"><div id="rack"></div></div><pre id="log"></pre>
+<script type="module">
+import { createBackdrop } from '../scenes/scenes.js';
+const warn = console.warn; console.warn = (...a) => { log.textContent += a.join(' ') + '\n'; warn(...a); };
+const q = new URLSearchParams(location.search), name = q.get('scene') ?? 'campfire', key = 'lab.scene', none = q.get('boxes') === '0';
+localStorage.setItem(key, JSON.stringify({ scene: name, light: q.has('light') ? +q.get('light') : 0.6 }));
+const rack = document.getElementById('rack'), B = none ? [] : [[0, 0, 300, 120], [310, 0, 180, 120], [0, 130, 490, 150]];
+for (const [x, y, w, h] of B) Object.assign(rack.appendChild(document.createElement('div')).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+const backdrop = createBackdrop({ host: { running: false }, scroller: document.getElementById('scroll'), rack, key });
+const boxes = () => new Float32Array(B.flatMap(([x, y, w, h]) => [x, y, w, h, x + 10, y + 10, 60, 30, .3, .9, .5, .2]));      // as lamps() in the studio sends them
+setInterval(() => backdrop.light(boxes(), performance.now()), 50);
+if (q.has('x')) setTimeout(() => dispatchEvent(new PointerEvent('pointermove', { clientX: (+q.get('x') + 1) / 2 * innerWidth, clientY: (+(q.get('y') ?? 0) + 1) / 2 * innerHeight })), 300);
+window.backdrop = backdrop;
+window.cost = async (n = 60) => { const m = await backdrop.cost(n); log.textContent = `${name}: ${m.cost.toFixed(2)} ms/frame at ${m.size.join('×')} on ${m.on}`; return m; };
+setTimeout(async () => {
+  if (q.has('skip')) backdrop.skip(+q.get('skip'));
+  if (q.has('cost')) await cost(+q.get('cost'));
+  document.title = 'done';
+}, 1500);
+</script>

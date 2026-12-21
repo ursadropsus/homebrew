@@ -32,6 +32,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)
 - [x] Keys that travel on VIDEO, MULTI-FX, FREEZE and PITCH SHIFTER, and small switch sounds with an off switch (2026-12-19)
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)
+- [x] Scenes: a station window over a ringed planet, a cathedral-like foundry in a storm, a neon hotel roof by the sea; more life in the old ones (smoke and fireflies, searchlights and a train, sun rays and gulls) (2026-12-22)
 - [x] BEAT REPEAT in the light: the place replays the moments that are heard again, and every repeat leaves a ring of light (2026-12-20)
 - [x] FREEZE and DELAY in the light: the place freezes over and thaws, echoes are copies of the light to the left and right (2026-12-20)
 - [x] STRIKE: a string, bar, plate, bell, skin or tube to hit, pluck, bow or scrape, in the studio (2026-12-20). Played and approved

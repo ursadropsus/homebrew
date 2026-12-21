@@ -7,6 +7,9 @@ import { Ear } from './ear.js';
 import { campfire } from './campfire/sound.js';
 import { balcony } from './balcony/sound.js';
 import { beach } from './beach/sound.js';
+import { orbit } from './orbit/sound.js';
+import { foundry } from './foundry/sound.js';
+import { coast } from './coast/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 export const SCENES = [
@@ -14,6 +17,9 @@ export const SCENES = [
   { id: 'campfire', name: 'campfire', folder: 'campfire/', sound: campfire },
   { id: 'balcony', name: 'city balcony', folder: 'balcony/', sound: balcony, gear: 'radial-gradient(ellipse 80% 45% at 45% 0%, rgba(255, 170, 90, .10), transparent)' },
   { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
+  { id: 'orbit', name: 'orbit', folder: 'orbit/', sound: orbit, gear: 'radial-gradient(ellipse 60% 80% at 100% 15%, rgba(255, 236, 210, .11), rgba(150, 170, 255, .03) 60%, transparent)' },
+  { id: 'foundry', name: 'foundry', folder: 'foundry/', sound: foundry, gear: 'radial-gradient(ellipse 70% 60% at 35% 100%, rgba(255, 110, 30, .12), rgba(255, 80, 20, .03) 60%, transparent)' },
+  { id: 'coast', name: 'neon coast', folder: 'coast/', sound: coast, gear: 'radial-gradient(ellipse 70% 60% at 60% 40%, rgba(255, 80, 160, .11), rgba(120, 60, 255, .04) 60%, transparent)' },
 ];
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
@@ -140,6 +146,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     next() { api.set(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length].id); return scene; },
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
+    pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so
     cost: (n = 60) => new Promise(ok => { api.measured = ok; worker.postMessage({ time: n }); }),
   };
   show();
