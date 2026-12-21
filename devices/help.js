@@ -23,6 +23,8 @@ export const HELP = {
   poly: { sound: 'Which sound it plays', tone: 'Darker to brighter', pluck: 'Each note starts bright and closes down', detune: 'Two slightly different tunings per note: wider and richer', attack: 'How slowly each note fades in',
     decay: 'How long it takes to settle after the start', sustain: 'How loud a note stays while you hold it', release: 'How long each note rings after you let go', chord: 'What each key plays',
     scale: 'Which notes the keys give you', oct: 'Higher or lower by whole octaves', level: loud },
+  bansuri: { breath: 'How much air you hear around the note', meend: 'How slowly it slides from one note to the next when you play them joined', kan: 'How often a note starts with a quick touch of the note above',
+    andolan: 'A slow sway of the pitch on long notes', tone: 'Darker to brighter', oct: 'Higher or lower by an octave', scale: 'The notes a SEQUENCER or the keyboard plays: a raag, or any other scale', level: loud },
   tanpura: { on: 'Keeps plucking round and round, or stops and lets the strings ring out. Notes played on it go on either way', scale: 'The notes a SEQUENCER or the keyboard plays on its thin melody string: a raag, or any other scale', first: 'What the first string plays: Pa (the fifth) for most raags, Ma when the raag has no Pa, Ni, or Sa again',
     oct: 'Higher or lower by an octave. Sa is the rack\'s KEY', pace: 'How long one round of four plucks takes', jawari: 'The buzzing bridge: more makes every pluck bloom with overtones, none is a plain string',
     tone: 'Darker to brighter strings', wander: 'How much the tuning and the plucking drift, like hands', level: loud },

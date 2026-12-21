@@ -40,6 +40,7 @@ import crossBody from './bodies/cross.js';
 import zapBody from './bodies/zap.js';
 import jarBody from './bodies/jar.js';
 import tanpuraBody from './bodies/tanpura.js';
+import bansuriBody from './bodies/bansuri.js';
 
 export const FACES = {
   blip: {
@@ -240,6 +241,12 @@ export const FACES = {
     ...videoBody,
   },
 
+  bansuri: {
+    family: 'instrument', label: 'bansuri', model: 'BANSURI', icon: 'note', jp: 'バンスリ', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a bamboo flute: notes slide into each other, with a breath of air',
+    ...bansuriBody,
+  },
   tanpura: {
     family: 'instrument', label: 'tanpura', model: 'TANPURA', icon: 'chord', jp: 'タンプーラ', deco: 'dots',
     theme: () => 'poly',
@@ -263,14 +270,14 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, tanpuraBody, bansuriBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;
 
 // what the list on the left offers, in this order
 export const GROUPS = [
-  ['sounds', ['blip', 'tanpura', 'sprout', 'air', 'melody', 'poly', 'strike', 'orchestra', 'drums', 'pinball', 'sampler', 'video']],
+  ['sounds', ['blip', 'tanpura', 'bansuri', 'sprout', 'air', 'melody', 'poly', 'strike', 'orchestra', 'drums', 'pinball', 'sampler', 'video']],
   ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],

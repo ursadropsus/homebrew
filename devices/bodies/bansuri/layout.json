@@ -1,0 +1,30 @@
+{
+  "about": "BANSURI, a bamboo flute lying along a board of tun wood. The six finger holes are drawn live too (fingers on the holes a note closes), and the breath at the mouth hole. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [694, 214],
+  "depth": 34,
+  "corner": 12,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "saaz",
+  "flute": {"x0": 34, "x1": 560, "y": 66, "r": 11, "nodes": [112, 290, 520], "bands": [[46, 62], [532, 548]]},
+  "mouth": {"x": 152, "rx": 5.5, "ry": 4.2},
+  "holes": [320, 352, 384, 424, 456, 488],
+  "knobs": [
+    {"id": "breath", "x": 232, "y": 160, "kind": "big", "color": "rose"},
+    {"id": "meend", "x": 304, "y": 160, "kind": "small", "color": "bone"},
+    {"id": "kan", "x": 364, "y": 160, "kind": "small", "color": "bone"},
+    {"id": "andolan", "x": 424, "y": 160, "kind": "small", "color": "bone"},
+    {"id": "tone", "x": 484, "y": 160, "kind": "small", "color": "bone"},
+    {"id": "scale", "x": 546, "y": 160, "kind": "small", "color": "rose"},
+    {"id": "oct", "x": 604, "y": 160, "kind": "small", "color": "bone"},
+    {"id": "level", "x": 660, "y": 160, "kind": "small", "color": "bone"}
+  ],
+  "kinds": {"big": {"r": 21, "h": 18, "style": "dial"}, "small": {"r": 15, "h": 14, "style": "dial"}},
+  "jacks": [{"id": "notes", "x": 610, "y": 52, "label": [597, 76]}, {"id": "out", "x": 658, "y": 52, "label": [650, 76]}],
+  "title": {"text": "BANSURI", "cap": 15, "at": [40, 126]},
+  "maker_at": [42, 144, 6],
+  "colors": {"paint": "#8a4b2a", "metal": "#c9a25a", "bone": "#efe4c8", "rose": "#3a1d12"},
+  "finish": {"bone": [0.32, 0, 0.4], "rose": [0.3, 0, 0.6]}
+}

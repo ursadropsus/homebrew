@@ -206,6 +206,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   timed to the sample, in its own SCALE; shown as one thin fifth string. Letting go of a note damps it. In the studio the round is played by `step()` on the
   rack's clock (whole 8ths, softer while notes are played); the worklet's own round only runs until the first `pluck` message (offline renders). Offline renders get notes through `processorOptions.notes` (messages come too late there).
   `FIRST` (Pa, Ma, Ni, Sa) grows at the END. Raags are in `SCALES` (melody.js) after the Western ones; five-note ones need a `PARENT` in harmony.js.
+- BANSURI: `devices/bansuri.js` + `kit/worklets/bansuri.js` (a waveguide flute: a jet delay with a curve drives a bore delay; one note at a time, timed to the sample:
+  `meend` slides, `kan` = a quick touch of the scale note above first, `andolan` sways). Its pitch comes from a measured fit (`SLOPE`, `EXTRA`, and the open end's
+  filter delay taken off in `length()`): after changing anything in the loop, measure again (within ±8 cents from 196 to 1400 Hz at every brightness).
+  `devices/bodies/bansuri.js` draws fingers on the holes the note closes (`CLOSED`, by semitones above Sa). Saaz Ghar draws its own B (`swap` in makers.json).
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back

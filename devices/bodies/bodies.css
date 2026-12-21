@@ -314,6 +314,6 @@
 .dev.saaz hb-knob .tick { stroke: var(--ink); opacity: .55; } .dev.saaz hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.saaz hb-knob .fill { stroke: #f2a31b; } .dev.saaz hb-knob .glow { display: none; }
 .dev.saaz hb-knob .val { background: #3a1d12; color: #f8e9c8; }
 .saaz .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; } .saaz .option.picked { opacity: 1; color: #ffc54a; }
-.saaz canvas.strings { position: absolute; pointer-events: none; }
+.saaz canvas.strings, .saaz canvas.fingers { position: absolute; pointer-events: none; }
 .saaz .number { color: var(--ink); opacity: .7; }
 

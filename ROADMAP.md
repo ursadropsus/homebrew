@@ -54,7 +54,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] JAR: the whole rack recorded into one loop in a glass jar (fireflies glow with it), the rack it came from kept inside; OPEN brings it back, jars go in jars (2026-12-21)
 - [ ] JAR, next: takes A to D for variety, a row of jars to start on the beat (a launcher), jarring part of the rack, refilling from the recipe when a code arrives without its sound
 - [x] TANPURA by a new maker, Saaz Ghar: four strings plucked round and round with a jawari bridge, Sa on the rack's KEY; raags in every scale list (2026-12-21)
-- [ ] BANSURI by Saaz Ghar: made live (breath, meend, kan, andolan), blended with CC0 recordings if we find real ones; six holes that open as it plays
+- [x] BANSURI by Saaz Ghar: made live (breath, meend, kan, andolan); fingers on six holes that open as it plays (2026-12-21). No CC0 bansuri notes found; CC BY with credit would be an option
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
