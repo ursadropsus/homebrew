@@ -1,7 +1,8 @@
 // DEMOS: tracks the studio plays by itself. Each is a file in demos/, two things, no DOM: a rack, and a score that turns its knobs, moves
 // its cables and writes its SEQUENCERs' steps while it plays. Every sound comes from modules you can see; nothing is played back.
 // A demo: { title, about, rack, bars, score, page(bar) → { set: knobs, lines, wow }, gate, bite, ready(studio) }, the last three optional.
-//   score   [{ at: bar, name, show: the module to look at, set: knobs that jump, turn: { knob: [to, over how many bars] }, plays: { seq1: [who it plays] } }]
+//   score   [{ at: bar, name, show: the module to look at, set: knobs that jump, turn: { knob: [to, over how many bars] }, plays: { seq1: [who it plays] },
+//             build: [GROOVE MAKERs whose BUILD is pressed: from this bar to the next four-bar line at least two bars on, then the drop] }]
 //   gate, bite, lines, wow   accents and slides note by note: gate { seq1: 0.5 } = a SEQUENCER's usual gate (a ~ or a following - holds it open), bite { seq1: [knob, plain, loud] } = a knob
 //                            pushed on notes with a ! (from wow when plain/loud are left out)
 //   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat, or on each 16th, null = plays on] }
@@ -18,8 +19,9 @@ import astra from './demos/astra.js';
 import saaz from './demos/saaz.js';
 import marbles from './demos/marbles.js';
 import felt from './demos/felt.js';
+import shift from './demos/shift.js';
 
-export const DEMOS = [marbles, flower, undead, flicker, samiya, astra, saaz, felt];
+export const DEMOS = [marbles, flower, undead, flicker, samiya, astra, saaz, felt, shift];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
@@ -77,6 +79,7 @@ export function createConductor(studio, { score: SCORE, bars: BARS, gate: GATE =
     for (const [id, to] of Object.entries(part.plays ?? {})) plug(id, to);
     for (const [id, i] of Object.entries(part.roll ?? {})) roll(id, i, bar * BAR, t);
     for (const id of part.halt ?? []) heard(t, () => put(`${id}.play`, 0));
+    for (const id of part.build ?? []) studio.inst.get(id)?.dev?.build?.();
     heard(t, () => onPart?.(part));
   }
   const played = Map.groupBy(notes.map((n, i) => [...n, `score${i}`]), n => n[0]);

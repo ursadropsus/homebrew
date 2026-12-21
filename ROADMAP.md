@@ -60,6 +60,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] INTO A JAR is a glass jar of its own that fills with light while it records; CLEAR RACK sits under a flip-up cover and the modules fall out of the rack; the DB-4 rack key is gone (2026-12-21)
 - [x] HOUSE DRUMS by Veloura (a new maker): drums for house and dance music made from modelled analog circuits, steered by STYLE, ENERGY, sections, BUILD and drop, VARIETY and FEEL; a glass floor that lights per drum (2026-12-21)
 - [x] HOUSE DRUMS is now GROOVE MAKER (it is more than house drums); its percussion is noise only (tambourine, snap, scrape, zap), so no groove carries a tune (2026-12-21)
+- [x] Demo LATE SHIFT: the author's rack of drones, orchestra, marbles and GROOVE MAKER as the peak, with a score that grows into it (room, pulse, strings, break, BUILD, drop); scores can press BUILD (2026-12-21)
 - [x] Demos: Evening in Bhupali (the four Saaz Ghar instruments, written as notes) and Marbles and Pinball (the author's own rack from a JAR, in steps) (2026-12-21)
 - [x] SITAR by Saaz Ghar: main string pulled into notes (meend), eleven sympathetic strings tuned to the scale, chikari up to jhala; the finger and the bend drawn on the neck (2026-12-21)
 - [x] TABLA by Saaz Ghar: bayan and dayan made live, five taals with theka, density, fills and tihais landing on sam; bols lit on a strip (2026-12-21)
