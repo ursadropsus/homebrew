@@ -76,6 +76,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Undo (`kit/history.js`) covers the whole rack doc; `studio.apply(doc)` changes only what differs. Fire `change` or
   `links` after structural edits so they're recorded. Several `changed()` in one action: wrap in `batch()`.
   Cables (`cables.js`) draws and handles audio, note and knob cables; a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
+  Light on the cables (`light()` there): every note a `Player` sends (`host.sent`) is a spark that lands at the instrument exactly when it's heard (`studio.heardAt`),
+  a drum hit (`struck` event) leaves the OUT as it's heard, audio cables glow with `studio.level(id)` (an analyser tap on the OUT), knob cables carry a bead at the Mover's value.
+  Juice only ever adds motion: never freeze or hold frames (no hit-stop), it would look like the sound stutters.
   A cable in hand lights up what it fits (`canplug`, colour `--held`) and a tag at its end says what letting go does; `target()` decides both.
   A knob cable dropped anywhere on a panel takes the nearest knob that fits. VOLUME FOLLOWER's IN sets LISTENS TO (a mixer channel);
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).

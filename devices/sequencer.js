@@ -70,7 +70,7 @@ export class Player extends Device {
     const note = ++this.count, now = new Set(list.map(x => x.to));
     for (const to of this.playing) if (!now.has(to)) to.dev?.noteOff(this.id);
     this.playing = now;
-    for (const { to, hz } of list) to.dev.noteOn(this.id, hz, t, loud);
+    for (const { to, hz } of list) { to.dev.noteOn(this.id, hz, t, loud); this.host.sent?.(this.id, to.id, t, loud); }
     if (end != null && list.length) this.later(end, () => { if (this.count === note) this.rest(end); });
   }
   rest(t) { for (const to of this.playing) to.dev?.noteOff(this.id, t); }
@@ -83,6 +83,7 @@ export class Player extends Device {
       if (!x.to.dev.many) continue;
       const id = `${this.id}:${(this.rung = (this.rung + 1) % 10000)}`;
       if (x.to.dev.noteOn(id, x.hz, t, loud) === false) continue;
+      this.host.sent?.(this.id, x.to.id, t, loud);
       this.live.set(id, x.to);
       this.later(end, () => { this.live.delete(id); x.to.dev?.noteOff(id, end); });
     }

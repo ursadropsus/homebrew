@@ -283,41 +283,114 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   studio.addEventListener('change', render);
 
   // ---------- drawing ----------
-  const path = (a, b) => {              // hangs like a real cable: longer spans sag more
+  const bend = (a, b) => {              // hangs like a real cable: longer spans sag more
     const sag = 26 + Math.hypot(b.x - a.x, b.y - a.y) * 0.22;
     const bow = Math.max(0, 70 - Math.abs(b.x - a.x));      // straight up or down: curve out to the side, clear of the sockets
-    return `M${a.x} ${a.y}C${a.x - bow} ${a.y + sag} ${b.x - bow} ${b.y + sag} ${b.x} ${b.y}`;
+    return [a, { x: a.x - bow, y: a.y + sag }, { x: b.x - bow, y: b.y + sag }, b];
+  };
+  const path = (a, b) => { const [, p, q] = bend(a, b); return `M${a.x} ${a.y}C${p.x} ${p.y} ${q.x} ${q.y} ${b.x} ${b.y}`; };
+  // a point on a drawn cable, u from 0 (its start) to 1 (its end)
+  const along = (c, u) => {
+    const [a, p, q, b] = c.pts, v = 1 - u, k0 = v * v * v, k1 = 3 * v * v * u, k2 = 3 * v * u * u, k3 = u * u * u;
+    return { x: k0 * a.x + k1 * p.x + k2 * q.x + k3 * b.x, y: k0 * a.y + k1 * p.y + k2 * q.y + k3 * b.y };
   };
   // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
   const centre = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2 + +(el.dataset?.dx ?? 0)), y: Math.round(r.y + r.height / 2 + +(el.dataset?.dy ?? 0)) }; };
   let inUse = new Set();                // sockets on bodies with a cable drawn in them: those show a plug
   const foot = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom + 1) }; };
-  function put(key, a, b, col, kind) {
+  function put(key, a, b, col, kind, src) {
     let c = drawn.get(key);
     if (!c) {
       const g = document.createElementNS(NS, 'g');
       g.setAttribute('class', kind);
-      g.innerHTML = '<path class="shade"/><path class="wire"/><path class="shine"/><circle class="plug" r="6"/><circle class="plug" r="6"/>';
+      g.innerHTML = '<path class="shade"/><path class="glow"/><path class="wire"/><path class="shine"/><circle class="plug" r="6"/><circle class="plug" r="6"/>' + (kind === 'knobs' ? '<circle class="bead" r="3.2"/>' : '');
       svg.append(g);
-      drawn.set(key, (c = { g, d: '' }));
+      svg.append(fx);                   // the sparks stay on top
+      drawn.set(key, (c = { g, d: '', lv: 0, shown: -1 }));
     }
+    c.src = src;
     const d = path(a, b);
     if (c.d === d && c.col === col) return;
-    Object.assign(c, { d, col });
+    Object.assign(c, { d, col, pts: bend(a, b) });
     c.g.style.color = col;
-    const [shade, wire, shine, p0, p1] = c.g.children;
-    wire.setAttribute('d', d); shine.setAttribute('d', d); shade.setAttribute('d', d);
+    const [shade, glow, wire, shine, p0, p1] = c.g.children;
+    wire.setAttribute('d', d); shine.setAttribute('d', d); shade.setAttribute('d', d); glow.setAttribute('d', d);
     p0.setAttribute('cx', a.x); p0.setAttribute('cy', a.y); p1.setAttribute('cx', b.x); p1.setAttribute('cy', b.y);
   }
-  function frame() {
+
+  // ---------- light on the cables ----------
+  // a note a player sends runs down its cable and lands at its end exactly when it's heard; a drum hit leaves the OUT
+  // as it's heard. Audio cables glow as loud as what they carry, knob cables carry a bead that moves with the movement.
+  // Only ever added on top: the picture never stops or waits for anything.
+  const fx = document.createElementNS(NS, 'g');
+  fx.setAttribute('class', 'sparks');
+  svg.append(fx);
+  const TRAVEL = 170, RING = 300, MOST = 64;       // ms
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let sparks = [];
+  function spark(key, at, loud, lands, col) {
+    if (sparks.length >= MOST) sparks.shift().el.remove();
+    const el = document.createElementNS(NS, 'g');
+    el.setAttribute('class', 'spark');
+    el.style.color = col;
+    el.innerHTML = '<circle class="ring" r="6"/><circle class="halo" r="7"/><circle class="tail" r="1.8"/><circle class="tail" r="2.6"/><circle class="core" r="2.8"/>';
+    el.style.display = 'none';
+    fx.append(el);
+    sparks.push({ key, at, loud: Math.max(0.25, Math.min(1, loud ?? 1)), lands, el });
+  }
+  studio.addEventListener('sent', ({ detail: { from, to, t, loud } }) => spark(`${from}>${to}`, studio.heardAt(t), loud, true, NOTES));
+  studio.addEventListener('struck', ({ detail: { from, t } }) => {
+    const at = studio.heardAt(t);
+    for (const [k, c] of drawn) if (c.src === from && k !== 'hand') spark(k, at, 0.7, false, c.col);
+  });
+  const show = (el, p, r) => { el.setAttribute('cx', p.x.toFixed(1)); el.setAttribute('cy', p.y.toFixed(1)); if (r != null) el.setAttribute('r', r.toFixed(1)); };
+  function light(now, dt) {
+    const hidden = (document.body.classList.contains('no-cables') && !drag) || document.body.classList.contains('viewing');
+    // sparks: a note's runs before it's heard and rings at the instrument; a hit's rings at the OUT and runs after
+    sparks = sparks.filter(s => {
+      const c = drawn.get(s.key), run = s.lands ? (now - s.at + TRAVEL) / TRAVEL : (now - s.at) / TRAVEL, ring = (now - s.at) / RING;
+      if (ring > 1 && run > 1) { s.el.remove(); return false; }
+      if (!c?.pts || hidden || (run < 0 && ring < 0)) { s.el.style.display = 'none'; return true; }
+      s.el.style.display = '';
+      const [rim, halo, t1, t2, core] = s.el.children, moving = run >= 0 && run <= 1 && !calm.matches;
+      for (const [el, back] of [[halo, 0], [t1, 0.16], [t2, 0.08], [core, 0]]) {
+        el.style.display = moving && run - back >= 0 ? '' : 'none';
+        if (moving) show(el, along(c, Math.max(0, run - back)));
+      }
+      halo.style.opacity = (0.25 + 0.3 * s.loud).toFixed(2);
+      if (ring >= 0 && ring <= 1) {
+        rim.style.display = '';
+        show(rim, s.lands ? c.pts[3] : c.pts[0], calm.matches ? 9 : 6 + ring * (10 + 10 * s.loud));
+        rim.style.opacity = ((1 - ring) * (1 - ring) * (0.45 + 0.55 * s.loud)).toFixed(2);
+      } else rim.style.display = 'none';
+      return true;
+    });
+    if (hidden) return;
+    // glow: quick up, slow down (about a fifth of a second)
+    const fall = Math.exp(-dt / 180), heard = new Map(), level = id => { let v = heard.get(id); if (v == null) heard.set(id, (v = studio.level(id))); return v; };
+    for (const c of drawn.values()) {
+      if (c.src && !c.mover) c.lv = Math.max(Math.min(1, Math.sqrt(level(c.src)) * 1.2), c.lv * fall);      // a root: quiet sounds still glow a little
+      else if (c.mover) {
+        const d = c.mover.dev, on = studio.running && d && c.mover.p.on?.value;
+        c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(d.value)) : c.lv * fall;
+        const bead = c.g.lastChild;
+        bead.style.display = on && !calm.matches ? '' : 'none';
+        if (on && !calm.matches) show(bead, along(c, Math.max(0, Math.min(1, c.mover.type === 'lfo' ? (d.value + 1) / 2 : d.value))));
+      }
+      const q = Math.round(c.lv * 40) / 40;
+      if (q !== c.shown) { c.shown = q; c.g.children[1].style.opacity = (q * 0.6).toFixed(3); }
+    }
+  }
+  let last = performance.now();
+  function frame(now = performance.now()) {
     requestAnimationFrame(frame);
     const seen = new Set(), used = new Set(), hand = drag && { x: drag.x, y: drag.y }, at = x => { if (!(x instanceof Element)) return x; if (x.dataset.plug) used.add(x); return centre(x); };
-    const draw = (key, from, to, col, kind) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind); } };
+    const draw = (key, from, to, col, kind, src, mover, slot) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind, src); if (mover) Object.assign(drawn.get(key), { mover, slot }); } };
     for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
       const id = inst.opts.links?.[s], mine = drag?.kind === 'knob' && drag.inst === inst && drag.slot === s;
       if (!id && !mine) continue;
       const end = !mine && knobOf(id);
-      draw(`${inst.id}.${s}`, jackOf(inst, s), mine ? (drag.snap ? foot(drag.snap) : hand) : end && foot(end), cableColor(inst, s), 'knobs');
+      draw(`${inst.id}.${s}`, jackOf(inst, s), mine ? (drag.snap ? foot(drag.snap) : hand) : end && foot(end), cableColor(inst, s), 'knobs', null, inst, s);
     }
     // cables to the mixer only show for the device (or row) you point at or select: every sound has one
     const picked = document.querySelector('.dev.selected')?.dataset.id;
@@ -325,11 +398,11 @@ export function createCables({ studio, els, say, describe, nameOf }) {
       const row = !studio.inst.has(b);
       if (row && ![splitId(a)[0], b].some(x => x === hot || x === picked)) continue;
       if (drag?.kind === 'audio' && drag.inst.id === a && drag.only === b) continue;       // in hand
-      draw(`${a}>${b}`, portOf(a, 'out'), row ? rowOf(b) : portOf(b, port ?? 'in'), colorOf(a), row ? 'audio row' : 'audio');
+      draw(`${a}>${b}`, portOf(a, 'out'), row ? rowOf(b) : portOf(b, port ?? 'in'), colorOf(a), row ? 'audio row' : 'audio', a);
     }
     // what a VOLUME FOLLOWER listens to: everything plugged into that mixer channel
     for (const f of all()) if (listens(f.type) && f.p.from.base && !(drag?.inst === f && drag.end === 'from')) {
-      for (const a of studio.insOf('ch' + f.p.from.base)) draw(`${a}~${f.id}`, portOf(a, 'out'), portOf(f.id, 'listen'), colorOf(a), 'audio listen');
+      for (const a of studio.insOf('ch' + f.p.from.base)) draw(`${a}~${f.id}`, portOf(a, 'out'), portOf(f.id, 'listen'), colorOf(a), 'audio listen', a);
     }
     for (const i of all()) if (isPlayer(i.type)) for (const to of studio.seqTargets(i.id)) {
       if (!(drag?.kind === 'notes' && drag.inst === i && drag.only === to.id)) draw(`${i.id}>${to.id}`, portOf(i.id, 'play'), portOf(to.id, 'notes'), NOTES, 'notes');
@@ -344,6 +417,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     for (const j of used) if (!inUse.has(j)) tell(j, true);
     for (const j of inUse) if (!used.has(j)) tell(j, false);
     inUse = used;
+    light(now, Math.min(100, now - last)); last = now;
   }
   requestAnimationFrame(frame);
   render();

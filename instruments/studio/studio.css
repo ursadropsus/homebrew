@@ -257,6 +257,16 @@ svg.cables .audio .shade { stroke-width: 8; }
 svg.cables .row { opacity: .6; }
 svg.cables .listen .wire { stroke-width: 4; }
 svg.cables .notes .wire { stroke-width: 4; stroke-dasharray: 10 5; }
+/* light on the cables (cables.js): glow as loud as the sound, sparks for notes and hits, a bead for movement */
+svg.cables .glow { stroke: currentColor; stroke-width: 13; opacity: 0; }
+svg.cables .knobs .glow { stroke-width: 10; }
+svg.cables .bead { fill: #fff; stroke: currentColor; stroke-width: 2; display: none; }
+svg.cables .sparks { opacity: 1; }
+svg.cables .sparks .spark { transform: none; opacity: 1; }
+svg.cables .spark .ring { fill: none; stroke: currentColor; stroke-width: 2.5; }
+svg.cables .spark .halo { fill: currentColor; }
+svg.cables .spark .tail { fill: currentColor; opacity: .7; }
+svg.cables .spark .core { fill: #fff; }
 
 
 /* save code */

@@ -233,7 +233,25 @@ export class Studio extends EventTarget {
     }
     return got;
   }
-  struck(track, t, from) { for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from); }
+  struck(track, t, from) {
+    for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
+    if (!this.channelOf(from)?.p.mute.value) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t } }));
+  }
+  // a player sent a note down its cable, to sound at t: for the sparks on the cables
+  sent(from, to, t, loud = 1) { this.dispatchEvent(new CustomEvent('sent', { detail: { from, to, t, loud } })); }
+  // when audio time t is heard, in performance.now() time
+  heardAt(t) { return performance.now() + (t + (this.ac.outputLatency || 0) - this.ac.currentTime) * 1000; }
+  // how loud a module's OUT is right now (peak, 0..1), for the glow on its cables. Only a tap: the sound doesn't change
+  level(id) {
+    const node = this.running && this.inst.get(id)?.dev?.outs?.out?.node;
+    if (!node?.connect) return 0;
+    let a = (this.taps ??= new WeakMap()).get(node);
+    if (!a) { a = this.ac.createAnalyser(); a.fftSize = 256; a.buf = new Float32Array(256); node.connect(a); this.taps.set(node, a); }
+    a.getFloatTimeDomainData(a.buf);
+    let m = 0;
+    for (const v of a.buf) if (v > m) m = v; else if (-v > m) m = -v;
+    return m;
+  }
 
   // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note
   duck(id, t, depth, dur) {
