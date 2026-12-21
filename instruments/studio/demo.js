@@ -21,8 +21,9 @@ import marbles from './demos/marbles.js';
 import felt from './demos/felt.js';
 import shift from './demos/shift.js';
 import bubbles from './demos/bubbles.js';
+import satie from './demos/satie.js';
 
-export const DEMOS = [marbles, flower, shift, undead, flicker, samiya, astra, saaz, felt, bubbles];
+export const DEMOS = [marbles, flower, shift, undead, flicker, samiya, astra, saaz, felt, bubbles, satie];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;
