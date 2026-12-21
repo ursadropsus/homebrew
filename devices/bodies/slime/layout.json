@@ -1,0 +1,33 @@
+{
+  "about": "SLIME, a creature under a glass bell jar on a walnut base by Casa Lumen. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. The front (z = 0) is the base's face; the dish and the bell stand on the base, behind it. The slime itself is drawn live (look.js) between the body's picture and the glass, which is a picture of its own (extras). Read by ../make.py and ../slime.js.",
+  "size": [294, 316],
+  "depth": 212,
+  "corner": 10,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 46, "right": 90, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "lumen",
+  "base": {"y": 212, "h": 104},
+  "dish": {"x": 147, "z": -106, "r": 104, "h": 8, "glass": 2.5},
+  "bell": {"x": 147, "z": -106, "r": 92, "h": 158, "glass": 2.6, "knob": 16},
+  "creature": {"x": 147, "z": -106, "floor": 206, "rect": [24, -12, 310, 228]},
+  "knobs": [
+    {"id": "mix", "x": 72, "y": 246, "kind": "small", "color": "white"},
+    {"id": "size", "x": 120, "y": 246, "kind": "small", "color": "green"},
+    {"id": "goo", "x": 168, "y": 246, "kind": "small", "color": "green"},
+    {"id": "wobble", "x": 216, "y": 246, "kind": "small", "color": "green"}
+  ],
+  "kinds": {"small": {"r": 15, "h": 14, "style": "dial"}},
+  "toggles": [{"id": "on", "label": "on", "x": 252, "y": 288, "tip": "switches the slime on: off, the sound passes by it untouched"}],
+  "jacks": [
+    {"id": "in", "x": 26, "y": 246, "label": [26, 272]},
+    {"id": "out", "x": 266, "y": 246, "label": [266, 272]}
+  ],
+  "extras": [{"file": "glass", "show": ["bell", "dish"], "rect": [24, -12, 310, 228]}, {"file": "still", "show": ["blob"], "rect": [24, -12, 310, 228]}],
+  "thumb": ["bell", "dish", "blob"],
+  "print": [],
+  "title": {"text": "SLIME", "cap": 12, "at": [22, 302]},
+  "colors": {"paint": "#24452b", "metal": "#d8b36a", "white": "#efe4c8", "green": "#8fd14f", "glass": "#5a2a12"},
+  "finish": {"white": [0.3, 0, 0.5], "green": [0.25, 0, 0.8]}
+}

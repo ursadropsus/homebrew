@@ -202,3 +202,17 @@ hb-knob.beacon { border-radius: 50%; }
   .bar .jar { gap: 6px; padding-right: 2px; } .bar .jar .say { width: 36px; font-size: 9px; }
   .bar .jar + .presets { margin-left: 9px; padding-left: 10px; }
 }
+
+/* the till: what creatures have made, a small glass vial of each kind with its count (till.js) */
+.bar .till { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; margin-left: 4px; border-radius: 6px;
+  background: linear-gradient(#17181b, #222428); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .12); }
+.bar .till .pot { display: grid; grid-template-columns: 9px auto; grid-template-rows: auto auto; column-gap: 5px; align-items: center; cursor: default; }
+.bar .till .pot i { grid-row: 1 / 3; width: 9px; height: 22px; border-radius: 4px 4px 5px 5px; position: relative; overflow: hidden;
+  background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.bar .till .pot i::after { content: ""; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 60%; border-radius: 2px 2px 4px 4px;
+  background: var(--c); box-shadow: 0 0 6px var(--c); opacity: .85; }
+.bar .till .pot b { font: 12px/1 var(--mono, monospace); color: #f1efe8; min-width: 2ch; }
+.bar .till .pot em { font: 7px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8d8f95; font-style: normal; }
+.bar .till .pot.got i::after { animation: till-got .6s ease-out; }
+@keyframes till-got { 0% { filter: brightness(2.2); box-shadow: 0 0 14px 3px var(--c); } 100% { filter: none; } }
+.mote { position: fixed; z-index: 60; pointer-events: none; font: 600 11px/1 var(--mono, monospace); color: var(--c); text-shadow: 0 0 8px var(--c), 0 1px 0 #000; }

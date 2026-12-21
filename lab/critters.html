@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>creature shaders</title><pre id="log"></pre><script type="module">
+// Each creature's shader (devices/bodies/<species>/look.js) in a WebGL context of its own: does it compile, draw once, and how long
+// does that take. Open this after changing a shader, before the studio: one bad shader can take WebGL away from the whole browser.
+const src = await (await fetch('../devices/bodies/critter-worker.js')).text();
+const { VERT, COMMON } = new Function(src.split('function compile')[0].replace(/export /g, '').replace(/^const items.*$/m, '').replace(/^let gl.*$/m, '') + 'return { VERT, COMMON };')();
+for (const species of ['slime', 'fireflies', 'polyp']) {
+  const { frag } = await import(`../devices/bodies/${species}/look.js`);
+  const c = document.createElement('canvas'); c.width = 240; c.height = 240;
+  const gl = c.getContext('webgl2', { premultipliedAlpha: true });
+  if (!gl) { log.textContent += 'no WebGL2\n'; break; }
+  const t0 = performance.now(), p = gl.createProgram(); let err = null;
+  for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, COMMON + frag]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) err = gl.getShaderInfoLog(o); gl.attachShader(p, o); }
+  if (!err) { gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) err = gl.getProgramInfoLog(p); }
+  if (!err) {
+    gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const L = await (await fetch(`../devices/bodies/${species}/layout.json`)).json(), [x0, y0, x1, y1] = L.creature.rect, u = n => gl.getUniformLocation(p, n);
+    gl.uniform4f(u('rect'), x0, y0, x1 - x0, y1 - y0); gl.uniform2f(u('view'), L.view.side, L.view.top); gl.uniform2f(u('res'), 240, 240);
+    for (const [n, v] of Object.entries({ t: 3, awake: 0.8, on: 1, hit: 0.5, level: 0.5 })) gl.uniform1f(u(n), v);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+  log.textContent += `${species} ${err ? 'ERROR ' + err : 'ok'} ${Math.round(performance.now() - t0)} ms\n`;
+  if (!err) document.body.append(c);
+}
+document.title = 'done';
+</script>

@@ -70,7 +70,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
-- [ ] CREATURES: music-fed flora and fauna in jars and other containers, the game's economy (points of several kinds, food chains, colonies). Proposal in `docs/creatures.md`, open questions there
+- [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)
+- [ ] CREATURES, next: the shop (points buy modules, by maker), food chains and colonies, more species (`docs/creatures.md`)
 
 ## What we're making
 A drone/ambient instrument that *feels* like hardware: you reach for a knob, it

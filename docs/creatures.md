@@ -1,7 +1,16 @@
 # Creatures: living things in containers that feed on the music
 
-Written 2026-12-22 from the user's brief. **Nothing is built yet and nothing below is decided:** settle the open
-questions (last section) with the user first. `CLAUDE.md` has the working rules, `ROADMAP.md` what exists.
+Written 2026-12-22 from the user's brief. **Decided with the user the same day** (section 0); the rest is the plan,
+open where it says so. `CLAUDE.md` has the working rules, `ROADMAP.md` what exists.
+
+## 0. Decided (2026-12-22)
+- **The loop:** plug creatures in, they turn sound into points of several kinds, points buy new modules in a shop.
+  You don't buy creatures: they are the audience, the converters from sound to currency. No gigs or concerts to earn.
+- **Creatures are free**, from the start. The economy's basics (points, a wallet, a counter) come in while they are built; the shop later.
+- **No feeding by hand:** the sound itself is the diet.
+- **They live only on the rack**, as modules (less to draw).
+- **They earn only while plugged in and the rack runs.** Nothing while away.
+- **First three:** SLIME, FIREFLIES, POLYP. **Built the same day** (see `CLAUDE.md` for where the code is): the till counts SLIME, LIGHT and WARMTH; no shop yet.
 
 ## 1. What the user wants
 - Music-reactive flora and fauna, each living in a jar or another strange container, plugged into the rack like any module.
@@ -59,7 +68,7 @@ SPORES (plants and fungi), LIGHT (glowing things), SLIME (soft things), WARMTH (
 - *Moods*: some species like each other (slime and moss), some ignore each other; none harm each other. A pairing only adds.
 - *Where they sit in the sound*: a creature on the reverb bus eats something else than one on a dry channel. Same rack, other diet.
 
-**Idle**: points build up only while the rack plays (so playing is what earns). When the page comes back after a
+**Idle**: points build up only while a creature is plugged in and the rack plays. Nothing while away.
 break, creatures digest what they ate: a short trickle, capped (an hour's worth at most). To decide with the user.
 
 **Spending**: the wallet lives in `homebrew.studio.wallet`. For now points only show, on a small counter (a till, a scale,
@@ -88,8 +97,8 @@ and gas) and **POLYP** (singer, flesh). Then the economy has three kinds of poin
 
 ## 6. How it's built
 - Base: `devices/creature.js` (`Creature`: diet, fullness, genome, yield; an `Ear` on its IN), species in `devices/species.js`.
-- Bodies: each container in `devices/bodies/<container>/` with `make.py`, like every module. The creature draws in `live-worker.js`
-  into the container's window; what it needs per frame (appetite, hits, genome) comes from `light()` / a `frames()`-like feed.
+- Bodies: each creature in `devices/bodies/<species>/` with `make.py`, like every module; the glass is an extra drawn over the creature.
+  The creature is drawn by `critter-worker.js` (one WebGL2 context for all) from a fragment shader in `<species>/look.js`; the page sends its state ~40 times a second.
 - Cost: a creature costs at most ~0.5 ms a frame; ten on a rack stay under the screens' budget. Shaders checked in
   `lab/light-shaders.html` first (one bad shader takes WebGL away from the whole browser).
 - Economy: `instruments/studio/economy.js` (pure), the wallet counter on the top bar, catalogue of variants next to discoveries.
@@ -98,10 +107,6 @@ and gas) and **POLYP** (singer, flesh). Then the economy has three kinds of poin
 **Done means** (for each species): the checklist in `docs/next-chapter.md` section 4, no NaN after minutes of random knobs
 and input, it costs what it should, and the user has played it and watched it live.
 
-## 7. Open questions for the user
-1. Which three go first? (Proposed: SLIME, FIREFLIES, POLYP.)
-2. The kinds of point: SPORES, LIGHT, SLIME, WARMTH, or other names?
-3. Idle: earn only while playing, or also a capped trickle while away?
-4. Does a creature need feeding to stay awake (a gentle duty), or is it only ever a bonus?
-5. Where do creatures sit: on the rack like modules, or also on a shelf/windowsill of their own in the scene?
-6. Do creatures cost points from the start, or are the first ones free and the shop comes with career mode?
+## 7. Still open
+- The names of the kinds of point (now SLIME, LIGHT, WARMTH; SPORES comes with the plants).
+- What the shop sells first, and its prices.

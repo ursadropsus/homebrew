@@ -48,12 +48,16 @@ import { Sitar } from '../../devices/sitar.js';
 import { Piano } from '../../devices/piano.js';
 import { Tabla } from '../../devices/tabla.js';
 import { House } from '../../devices/house.js';
+import { Slime } from '../../devices/slime.js';
+import { Fireflies } from '../../devices/fireflies.js';
+import { Polyp } from '../../devices/polyp.js';
+import { SPECIES } from '../../devices/creature.js';
 import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano'];
@@ -74,6 +78,9 @@ const DEFAULT_OPTS = {
   // each new texture starts on a different sound
   sprout: n => ({ tex: ['glass', 'waves', 'choir', 'stars', 'bowl', 'radio'][(n - 1) % 6] }),
 };
+// creatures (docs/creatures.md): the first of a kind looks as it's drawn, the others each a little different (opts.seed)
+for (const type of Object.keys(SPECIES)) DEFAULT_OPTS[type] = n => ({ seed: n === 1 ? 0 : Math.round(Math.random() * 1000) / 1000 });
+export const isCreature = type => !!SPECIES[type];
 
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
 const FRESH = { orchestra: Orchestra.fresh, drums: { kit: 3, punch: 0.35 } };
@@ -341,6 +348,8 @@ export class Studio extends EventTarget {
     this.moved = [...sums.keys()];
   }
 
+  // is a creature fed: a cable into its IN (an effect), or its IN listening to a mixer channel
+  fed(inst) { return SPECIES[inst.type]?.listens ? !!inst.p.from?.value : this.wires.some(w => w[1] === inst.id); }
   // a meter to read: 0 = the whole mix, n = the nth mixer row
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
@@ -606,7 +615,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'slime'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

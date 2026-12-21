@@ -1,0 +1,41 @@
+// FIREFLIES, drawn live (critter-worker.js): the flies in the lantern and the haze they light. Each fly is a spark with a soft halo;
+// the haze is drifting noise inside the glass, lit by every fly near it, so the whole lantern breathes with the flashes.
+// Drawn on black and laid over the body with `screen` (bodies.css): it only ever adds light.
+//   f[i]: x, y (up), z of fly i in layout px, and how bright it is (0 = not there)
+//   k: 0 how much in step the swarm is, 1 how many flies, 2 the lantern's middle x, 3 its floor (y up), 4 its top, 5 its middle z, 6 its radius
+export const frag = `
+void main() {
+  vec3 rd = look(), ro = front() - rd * 200.;
+  vec3 C = vec3(k[2], 0, k[5]); float R = k[6], Y0 = k[3], Y1 = k[4];
+  int n = int(k[1]);
+  vec3 col = vec3(0);
+  vec3 warm = vec3(1., .86, .38), green = vec3(.62, 1., .32);
+  // the sparks
+  for (int i = 0; i < 24; i++) {
+    if (i >= n) break;
+    vec4 q = f[i];
+    float d = length(cross(q.xyz - ro, rd)), g = q.w;
+    vec3 tint = mix(green, warm, .5 + .5 * sin(float(i) * 2.3 + seed));
+    col += tint * (g * 1.6 + .05) * exp(-d * d / (1.2 + 3. * g));                 // the fly itself, faintly there even when dark
+    col += tint * g * .55 / (1. + d * d / (30. + 70. * g));                       // its halo
+  }
+  // the haze: where this ray is inside the glass, a few looks into drifting noise, lit by the flies near each
+  vec2 oc = ro.xz - C.xz, dx = rd.xz; float a = dot(dx, dx), b = dot(oc, dx), c = dot(oc, oc) - R * R, h = b * b - a * c;
+  if (h > 0.) {
+    float s0 = (-b - sqrt(h)) / a, s1 = (-b + sqrt(h)) / a;
+    vec3 fog = vec3(0);
+    for (int j = 0; j < 7; j++) {
+      vec3 p = ro + rd * mix(s0, s1, (float(j) + .5) / 7.);
+      if (p.y < Y0 || p.y > Y1) continue;
+      float dens = smoothstep(.38, .75, fbm(p * .022 + vec3(0, -t * .06, t * .03) + seed)) * (.35 + .65 * smoothstep(Y1, Y0, p.y));
+      vec3 lit = vec3(0);
+      for (int i = 0; i < 24; i++) { if (i >= n) break; vec3 e = f[i].xyz - p; lit += mix(green, warm, .5 + .5 * sin(float(i) * 2.3 + seed)) * f[i].w * 60. / (60. + dot(e, e) * .12); }
+      fog += dens * lit;
+    }
+    col += fog * (s1 - s0) / 7. * .0042 * (.6 + .4 * awake);
+  }
+  // in step, the whole lantern glows a little on every flash
+  col *= .9 + .25 * k[0];
+  col = develop(col * 1.2);
+  o = vec4(col, max(col.r, max(col.g, col.b)));
+}`;

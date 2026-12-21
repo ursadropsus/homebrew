@@ -1,0 +1,62 @@
+// The economy's first part (docs/creatures.md): creatures turn what they eat into points, and the till on the top bar keeps them.
+// Points are earned only while a creature is fed (something plugged into its IN), switched on, and the rack runs; never while a
+// demo plays. The wallet is the player's, not the rack's: it isn't in rack docs, undo or save codes (homebrew.studio.wallet).
+// Later the points buy modules in a shop; for now they are only counted.
+import { KINDS, SPECIES } from '../../devices/creature.js';
+import { storeKey } from './progress.js';
+
+const KEY = storeKey('homebrew.studio.wallet');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+export const readWallet = () => { try { return { ...Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])); } };
+
+// till: the element on the top bar; quiet() says when nothing may be earned (a demo)
+export function createTill({ studio, els, till, quiet }) {
+  const wallet = readWallet(), last = new Map();
+  let dirty = false;
+  till.innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span class="pot" data-kind="${k}" style="--c:${color}" title="${label}: points made by creatures"><i></i><b>0</b><em>${label}</em></span>`).join('');
+  const show = k => { till.querySelector(`[data-kind="${k}"] b`).textContent = Math.floor(wallet[k]); };
+  Object.keys(KINDS).forEach(show);
+  till.title = 'points your creatures have made from what they hear · they only eat while something is plugged into them and the rack runs';
+
+  function tick() {
+    if (!studio.ac) return;
+    const now = studio.ac.currentTime, hush = quiet();
+    for (const inst of studio.inst.values()) {
+      const C = SPECIES[inst.type], d = inst.dev;
+      if (!C || !d?.belly) continue;
+      const dt = Math.min(0.25, now - (last.get(d) ?? now)); last.set(d, now);
+      if (C.listens) d.taste.follow(inst.p.from?.value ? studio.listen(inst.p.from.value) : null);
+      if (studio.running && inst.p.on.value && studio.fed(inst)) {
+        d.taste.hear(now, studio);
+        const got = d.belly.eat(d.taste, dt);
+        if (!hush && got > 0) earn(C.kind, got, inst);
+      } else { d.taste.rest(dt); d.belly.rest(dt); }
+    }
+  }
+  function earn(kind, got, inst) {
+    const was = Math.floor(wallet[kind]);
+    wallet[kind] += got; dirty = true;
+    if (Math.floor(wallet[kind]) > was) { show(kind); mote(kind, inst); }
+  }
+  // a point flies from the creature to the till
+  function mote(kind, inst) {
+    const from = els.get(inst.id)?.querySelector('.critter'), pot = till.querySelector(`[data-kind="${kind}"]`);
+    pot.classList.remove('got'); void pot.offsetWidth; pot.classList.add('got');
+    if (!from || calm.matches || document.hidden) return;
+    const a = from.getBoundingClientRect(), b = pot.querySelector('i').getBoundingClientRect();
+    if (!a.width || a.bottom < 0 || a.top > innerHeight) return;
+    const m = document.createElement('span');
+    m.className = 'mote'; m.style.setProperty('--c', KINDS[kind].color); m.textContent = '+1';
+    const x = a.x + a.width * (0.35 + Math.random() * 0.3), y = a.y + a.height * 0.45;
+    m.style.left = x + 'px'; m.style.top = y + 'px';
+    document.body.append(m);
+    const dx = b.x + b.width / 2 - x, dy = b.y + b.height / 2 - y;
+    m.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -110%) scale(1.1)', opacity: 1, offset: 0.18 },
+      { transform: `translate(calc(-50% + ${dx * 0.35}px), calc(-50% + ${dy * 0.15 - 40}px)) scale(1)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.4)`, opacity: 0.2 }], { duration: 1500, easing: 'cubic-bezier(.4, 0, .6, 1)' }).onfinish = () => m.remove();
+  }
+  setInterval(tick, 25);
+  setInterval(() => { if (!dirty) return; dirty = false; try { localStorage.setItem(KEY, JSON.stringify(wallet)); } catch {} }, 2000);
+  addEventListener('pagehide', () => { try { localStorage.setItem(KEY, JSON.stringify(wallet)); } catch {} });
+  return { wallet };
+}

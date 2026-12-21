@@ -21,6 +21,7 @@ import { DEMOS, lengthOf, createConductor } from './demo.js';
 import { LENGTHS, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createBackdrop, LEVEL, LIGHT } from '../../scenes/scenes.js';
+import { createTill } from './till.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
@@ -974,6 +975,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 createCables({ studio, els, say, describe, nameOf });
+createTill({ studio, els, till: $('till'), quiet: () => !!demo });
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 const CABLES = storeKey('homebrew.studio.hideCables');
 function showCables(on) {

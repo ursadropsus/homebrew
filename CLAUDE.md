@@ -253,6 +253,13 @@ Engineering aesthetic with Reason-style tactile embodiment.
   sparkler sparks among the scene's own dots (so FREEZE, DELAY and BEAT REPEAT act on it). Where the square hangs: `look.paint` in a scene, else `PAINTS` in stage-worker.js.
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
+- CREATURES (`docs/creatures.md`): SLIME (an effect), FIREFLIES (a mover) and POLYP (an instrument) live in glass on Casa Lumen stands and turn what they hear into points.
+  `devices/creature.js` = `SPECIES` (diet, kind of point, words; grows at the END), `KINDS` (the points), `Taste` (what a sound is made of: bands, hits, pulse, held, change)
+  and `Belly` (appetite, fullness, points). A creature eats only while fed (`studio.fed`: a cable into an effect's IN, or a listening IN like VOLUME FOLLOWER's), on, and running.
+  `instruments/studio/till.js` runs the tasting at 40/s and keeps the wallet (`homebrew.studio.wallet`: not in rack docs, undo or codes; nothing during a demo) and the till on the top bar.
+  Never score taste: a diet is only what can be measured. Drawn live by one worker for all (`devices/bodies/critter-worker.js`, WebGL2, a fragment shader per species in
+  `bodies/<species>/look.js`, in layout px with y up and the bodies' shifted view); `creatures.js` there = glass over it, still under it (shown when it can't be drawn), eyes, blinking, sleep.
+  Container shapes and the stand are shared in `bodies/vessels.py`. After changing a creature's shader open `lab/critters.html`. New creatures get `opts.seed` (0 for the first: it looks as drawn).
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
 - `prototypes/` frozen sketches.
