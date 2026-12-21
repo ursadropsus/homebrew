@@ -126,6 +126,35 @@ def clip(poly, axis, at, keep):
 def without(polys, axis, lo, hi):
     return [q for p in polys for q in (clip(p, axis, lo, -1), clip(p, axis, hi, 1)) if q]
 
+def crossing(a, b, c, d):
+    """where segments ab and cd cross, or None"""
+    r, q = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1]); k = r[0] * q[1] - r[1] * q[0]
+    if abs(k) < 1e-12: return None
+    t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / k; u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k
+    return (a[0] + r[0] * t, a[1] + r[1] * t) if 1e-9 < t < 1 - 1e-9 and 1e-9 < u < 1 - 1e-9 else None
+def untangle(p, tiny=0.002):
+    """outlines that don't cross themselves, which Blender's fill needs (a crossing makes it draw a wrong triangle: a dark notch).
+    A tight corner can turn the inner side of a stroke into a loop too small to see: cut out. A stroke that comes back onto itself
+    (the bowl of R or P) makes a real loop: it becomes an outline of its own, a hole when it runs the other way round"""
+    for _ in range(len(p)):
+        n, found = len(p), None
+        for i in range(n):
+            for j in range(i + 2, n):
+                if i == 0 and j == n - 1: continue
+                x = crossing(p[i], p[(i + 1) % n], p[j], p[(j + 1) % n])
+                if x: found = (p[i + 1:j + 1] + [x], p[j + 1:] + p[:i + 1] + [x]); break
+            if found: break
+        if not found: return [p]
+        inner, outer = found
+        if abs(area(inner)) < tiny: p = outer
+        elif abs(area(outer)) < tiny: p = inner
+        else:
+            big, small = (outer, inner) if abs(area(outer)) >= abs(area(inner)) else (inner, outer)
+            parts = untangle(big, tiny) + untangle(small, tiny)
+            first = max(parts, key=area)                       # the outline, then its holes right after it (how bodies read them), then the rest
+            return [first] + [q for q in parts if area(q) < 0] + [q for q in parts if q is not first and area(q) >= 0]
+    return [p]
+
 def glyph(ch, s):
     """outlines of a letter with capital height 1 (counter-clockwise; holes clockwise) and how far to move on"""
     ch = ch.upper()
@@ -142,6 +171,7 @@ def glyph(ch, s):
         polys += outline(line, closed, tv, th, 1)
         if s.get('round') and not closed:
             for p in (line[0], line[-1]): polys.append([(p[0] + tv / 2 * math.cos(math.tau * i / 20), p[1] + th / 2 * math.sin(math.tau * i / 20)) for i in range(20)])
+    polys = [q for p in polys for q in untangle(p)]
     for lo, hi in s.get('cuts', []): polys = without(polys, 1, lo, hi)
     if s.get('slot') and w > 2.6 * tv and ch not in 'TYV1': polys = without(polys, 0, w / 2 - s['slot'] / 2, w / 2 + s['slot'] / 2)
     lean = s.get('slant', 0)
