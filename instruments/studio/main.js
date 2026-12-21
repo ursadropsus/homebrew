@@ -546,7 +546,7 @@ function stage() {
   document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
 }
 // the module list: pictures and names in two columns, grouped by what they do or by who makes them; it folds away to see the scene
-const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false };
+const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false, show: 'all' };      // show: in a career, 'all' or only 'mine'
 try { Object.assign(listing, JSON.parse(localStorage.getItem(SHELF))); } catch {}
 const keepShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(listing)); } catch {} };
 let MAKERS = null;      // [name, line, accent, types], in the order of makers.json
@@ -571,19 +571,22 @@ function renderBrowser() {
   let sealed = 0;
   const top = b.scrollTop;
   b.innerHTML = `<div class="shelfhead"><span class="sort" role="group" aria-label="group the modules by">${['type', 'maker'].map(k => `<button class="key" data-by="${k}" aria-pressed="${listing.by === k}">by ${k}</button>`).join('')}</span>`
-    + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button></div>`;
+    + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button>`
+    + (MODE === 'career' ? `<span class="sort show" role="group" aria-label="which modules to show">${[['all', 'all', 'every module: yours, and the ones for sale with their price and shop'], ['mine', 'yours', 'only the modules you have']].map(([k, w, tip]) => `<button class="key" data-show="${k}" aria-pressed="${listing.show === k}" title="${tip}">${w}</button>`).join('')}</span>` : '')
+    + `</div>`;
+  for (const k of b.querySelectorAll('[data-show]')) k.addEventListener('click', () => { listing.show = k.dataset.show; keepShelf(); renderBrowser(); });
   for (const k of b.querySelectorAll('[data-by]')) k.addEventListener('click', () => { listing.by = k.dataset.by; keepShelf(); renderBrowser(); });
   $('shelffold').addEventListener('click', () => foldShelf(!listing.folded));
   sealed = GROUPS.flatMap(g => g[1]).filter(t => !open.has(t)).length;
-  const career = MODE === 'career';
+  const career = MODE === 'career', selling = career && listing.show !== 'mine';
   for (const { title, line, accent, types } of shelfGroups()) {
-    if (!types.some(t => open.has(t) || (career && FACES[t]))) continue;
+    if (!types.some(t => open.has(t) || (selling && FACES[t]))) continue;
     b.insertAdjacentHTML('beforeend', `<h4 class="tape"${accent ? ` style="--accent: ${accent}"` : ''}>${title}</h4>${line ? `<small class="line">${line}</small>` : ''}`);
     const tiles = document.createElement('div');
     tiles.className = 'tiles';
     for (const type of types) {
       const face = FACES[type];
-      if (!open.has(type)) { if (career && face) tiles.append(forSale(type)); continue; }
+      if (!open.has(type)) { if (selling && face) tiles.append(forSale(type)); continue; }
       const it = document.createElement('button');
       it.dataset.type = type;
       if (freshTypes.has(type)) it.classList.add('fresh');

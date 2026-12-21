@@ -89,6 +89,7 @@ hb-knob.beacon { border-radius: 50%; }
   background: linear-gradient(rgba(20, 20, 24, .92) 70%, transparent); }
 .in-scene .browser .shelfhead { background: linear-gradient(rgba(14, 12, 18, .94) 78%, transparent); }
 .browser .sort { display: flex; gap: 6px; }
+.browser .shelfhead { flex-wrap: wrap; row-gap: 6px; } .browser .sort.show { order: 3; flex-basis: 100%; }      /* all / yours: a row of its own (careers only) */
 .browser .shelfhead .key { height: 26px; padding: 0 9px; font-size: 10px; }
 .browser .shelfhead .fold { margin-left: auto; padding: 0 10px; font-size: 15px; }
 .browser .shelfhead .fold i { display: none; }
@@ -116,7 +117,7 @@ hb-knob.beacon { border-radius: 50%; }
 @keyframes hb-fresh { to { box-shadow: 0 0 0 3px #ffd23f, 0 0 22px #ffd23f; } }
 /* folded: only the key, standing on its side, so the scene shows */
 .shelf-folded .browser { overflow: hidden; background: none !important; padding: 6px 0 0 8px; }
-.shelf-folded .browser > :not(.shelfhead), .shelf-folded .browser .sort { display: none; }
+.shelf-folded .browser > :not(.shelfhead), .shelf-folded .browser .sort { display: none; }      /* .show is a .sort too */
 .shelf-folded .browser .shelfhead { margin: 0; padding: 0; background: none; }
 .shelf-folded .browser .shelfhead .fold { writing-mode: vertical-rl; height: auto; padding: 12px 0; width: 28px; justify-content: center; gap: 6px; margin: 0; }
 .shelf-folded .browser .shelfhead .fold span { transform: rotate(90deg) scaleX(-1); }
