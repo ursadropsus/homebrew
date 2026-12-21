@@ -89,6 +89,8 @@ is no shortcut. Buying one from its tag makes it yours on the spot. SANDBOX take
 3. **The shop in the scene:** spots per scene, tags, mouse-overs, the phrase played.
    *Done (`shop.js`), except the phrase. A module in the list that is sold here opens the shop on it.*
 4. **Spending and travel:** the motes, the stamp, the card; LIGHT for a journey.
+   *Done: `pay()` in `shop.js` (the module flies from its stand onto the rack; what to try first is `TRY` in `career.js`),
+   `travel.js` (in a career the scene key opens the list of places; the remote's arrows are hidden there). Coin and stamp sounds are in `clicks.js`.*
 5. **Loans.**
 6. **Tuning:** play the first 20 minutes on a bench and set prices to the table above.
 

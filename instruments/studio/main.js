@@ -15,6 +15,7 @@ import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgr
 import { mode, modeKey, racks, MODES } from './modes.js';
 import { FIRST, GIFTS, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShop } from './shop.js';
+import { createTravel } from './travel.js';
 import { KINDS } from '../../devices/creature.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
 const MODE = mode();
@@ -278,7 +279,7 @@ function select(s) {
 
 function addDevice(type) {
   adding = true;
-  try { addOne(type); } finally { adding = false; }
+  try { return addOne(type); } finally { adding = false; }
 }
 function addOne(type) {
   let where, opts;
@@ -319,6 +320,7 @@ function addOne(type) {
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
   els.get(inst.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  return inst;
 }
 function removeDevice(id) {
   const inst = studio.inst.get(id);
@@ -650,7 +652,7 @@ function buy(type) {
   saveProgress();
   shelf = unlocked();
   renderBrowser();
-  return { ok: true, text: `${face.model} is yours`, more: gifts.length ? gifts.map(g => `and a gift: ${FACES[g.type].model}. ${g.why[0].toUpperCase() + g.why.slice(1)}.`).join(' ')
+  return { ok: true, gifts, text: `${face.model} is yours`, more: gifts.length ? gifts.map(g => `and a gift: ${FACES[g.type].model}. ${g.why[0].toUpperCase() + g.why.slice(1)}.`).join(' ')
     : `from ${at.name} · it's in your module list now` };
 }
 function own(type) { if (!progress.owned.includes(type)) progress.owned.push(type); freshTypes.add(type); }
@@ -1090,6 +1092,8 @@ $('remotescreen').paint = (cx, w, h, u, now, col) => {
 // a career: SHOP turns the place into a shop (shop.js). The rack is scrolled to the top meanwhile, so the picture is where the spots were read
 let keptScroll = 0;
 const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow,
+  land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
+  clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },
   shown: on => {
     const wrap = $('rackwrap');
@@ -1103,7 +1107,11 @@ function showScene() {
   if (shop.open && !shop.has(backdrop.scene.id)) shop.close();
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
-$('scene').addEventListener('click', () => { const s = backdrop.next(); showScene(); say('scene', s.name); });
+// in a career the place is somewhere to go to, and going costs LIGHT (travel.js); elsewhere the key just shows the next scene
+const travel = MODE === 'career' && createTravel({ key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
+  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, go: id => { backdrop.set(id); showScene(); } });
+if (travel) { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
+$('scene').addEventListener('click', () => { if (travel) { travel.open(); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
 
 // ---------- discoveries ----------

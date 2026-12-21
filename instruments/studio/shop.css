@@ -84,3 +84,57 @@
   .shop.open :is(.good .thing, .good .tag, .sign), .shop .good.nope .tag, .shop .good.stamped .tag b::after { animation: none !important; }
   .shop .good .thing img, .shop .good .tag { transition: none; }
 }
+
+/* paying (shop.js pay): motes from the purse into the sign, its price counting down, the stamp */
+.coin { position: fixed; z-index: 75; width: 12px; height: 12px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 25%, var(--c) 45%, transparent 72%); box-shadow: 0 0 10px var(--c), 0 0 22px var(--c); }
+.shop .good .tag .price i.got { animation: hb-shop-got .22s ease-out; }
+@keyframes hb-shop-got { 40% { transform: scale(1.35); color: #fff; text-shadow: 0 0 10px var(--c), 0 0 2px #000; } }
+.shop .good.paying .tag b { text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 22px rgba(var(--glow), .9); }
+.shop .good.paying .thing img { transform: translateY(-14px); filter: var(--lit) brightness(1.25) drop-shadow(0 0 22px rgba(var(--glow), .7)); }
+
+/* the module on its way to the rack, then the card that says what it is */
+.flying { position: fixed; z-index: 70; pointer-events: none; object-fit: contain; object-position: bottom; transform-origin: 50% 50%;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .55)); }
+.boughtcard { position: fixed; z-index: 72; left: 50%; bottom: 9vh; width: min(460px, 86vw); box-sizing: border-box; padding: 18px 22px 16px;
+  transform: translate(-50%, 24px); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), opacity .35s; border-radius: 4px;
+  background: #f5f1e6; color: #1b1a17; box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .2); cursor: pointer; }
+.boughtcard.on { transform: translate(-50%, 0); opacity: 1; }
+.boughtcard b { display: block; font: 700 34px/1 Bainsley, serif; letter-spacing: .02em; text-transform: uppercase; }
+.boughtcard small { display: block; margin-top: 4px; font: italic 16px/1 Bainsley, serif; color: #6b665a; }
+.boughtcard p { margin: 10px 0 0; font: 14px/1.4 ZF2334, monospace; color: #3a3832; }
+.boughtcard p em { display: block; margin-bottom: 2px; font: 700 11px/1 ZF2334, monospace; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: #8a5a3c; }
+.boughtcard .try { padding: 8px 10px; border-radius: 3px; background: rgba(143, 212, 79, .18); }
+.boughtcard .gift { padding: 8px 10px; border-radius: 3px; background: rgba(255, 200, 90, .22); }
+.boughtcard .stampmark { position: absolute; right: 18px; top: 14px; padding: 3px 8px 2px; border: 2px solid #b8322a; border-radius: 3px; color: #b8322a;
+  font: 700 20px/1 Bainsley, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(-8deg); animation: hb-shop-stamp .5s .25s cubic-bezier(.3, 1.6, .5, 1) both; }
+@media (prefers-reduced-motion: reduce) { .boughtcard { transition: opacity .2s; transform: translate(-50%, 0); } .boughtcard .stampmark { animation: none; } .shop .good .tag .price i.got { animation: none; } }
+
+/* journeys (travel.js): the list of places over the scene key, the key filling with light, the place's name on arrival */
+.journey { position: fixed; z-index: 65; display: grid; gap: 6px; width: 300px; padding: 12px; border-radius: 8px; opacity: 0; transform: translateY(8px);
+  transition: opacity .2s, transform .25s cubic-bezier(.2, 1.3, .4, 1); background: rgba(14, 13, 17, .94); color: #f1ece0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 14px 34px rgba(0, 0, 0, .6); }
+.journey.on { opacity: 1; transform: none; }
+.journey header { display: grid; gap: 2px; margin: 0 2px 4px; }
+.journey header b { font: 700 20px/1 Bainsley, serif; text-transform: uppercase; letter-spacing: .03em; }
+.journey header small, .journey .short { font: 11px/1.3 ZF2334, monospace; color: #a9a392; margin: 0; }
+.journey .short { color: #ffab8f; margin: 4px 2px 0; }
+.journey .place { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; padding: 8px 10px; border: 0; border-radius: 5px; text-align: left;
+  background: rgba(255, 255, 255, .05); color: inherit; cursor: pointer; transition: background .15s; }
+.journey .place:hover, .journey .place:focus-visible { background: rgba(255, 255, 255, .12); outline: none; }
+.journey .place b { font: 700 16px/1.1 Bainsley, serif; text-transform: uppercase; letter-spacing: .03em; }
+.journey .place small { grid-column: 1; font: italic 13px/1.2 Bainsley, serif; color: #b9b2a0; }
+.journey .place span { grid-row: 1 / 3; grid-column: 2; font: 11px/1 ZF2334, monospace; text-transform: uppercase; letter-spacing: .06em; color: #a9a392; }
+.journey .place span i { position: relative; padding-left: 12px; font-style: normal; color: #fff; }
+.journey .place span i::before { content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.journey .place.here { cursor: default; background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.journey .place.nope { animation: hb-shop-nope .45s ease-in-out; }
+#scene.fed::before { animation: hb-fed .3s ease-out; }
+@keyframes hb-fed { 40% { filter: brightness(1.6) drop-shadow(0 0 10px #ffe27a); } }
+.arrival { position: fixed; z-index: 66; left: 0; right: 0; top: 34vh; text-align: center; pointer-events: none; color: #fff; opacity: 0; transform: translateY(10px) scale(.98);
+  transition: opacity .9s ease, transform 1.4s cubic-bezier(.2, .8, .3, 1); text-shadow: 0 2px 4px rgba(0, 0, 0, .7), 0 0 40px rgba(0, 0, 0, .55); }
+.arrival.on { opacity: 1; transform: none; }
+.arrival small { font: 13px/1 ZF2334, monospace; letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 245, 225, .85); }
+.arrival b { display: block; margin: 10px 0 8px; font: 700 clamp(44px, 7vw, 92px)/1 Bainsley, serif; letter-spacing: .04em; text-transform: uppercase; }
+.arrival p { margin: 0; font: italic 20px/1.2 Bainsley, serif; color: rgba(255, 245, 225, .85); }
+@media (prefers-reduced-motion: reduce) { .journey, .arrival { transition: opacity .2s; transform: none; } #scene.fed::before { animation: none; } }

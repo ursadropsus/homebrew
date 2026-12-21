@@ -2,7 +2,7 @@
 // stand in the picture, each on a spot of its own, with a sign beside it: name, price in points, maker, what it does.
 // Buying is main.js's (buy); this only shows, and says what happened.
 import { SCENES } from '../../scenes/scenes.js';
-import { SHOPS, PRICES, soldAt, priceOf, missing } from './career.js';
+import { SHOPS, PRICES, TRY, soldAt, priceOf, missing } from './career.js';
 import { KINDS } from '../../devices/creature.js';
 import { FACES } from '../../devices/faces.js';
 
@@ -48,11 +48,12 @@ function frame(w, h, A = 2048 / 1296) {
 const onWindow = ([u, v], F) => [(u - F.x) / F.cw, (v - F.y) / F.ch];
 
 const placeName = id => SCENES.find(s => s.id === id)?.name ?? id;
-const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}" class="${short[k] ? 'short' : ''}">${v}<em>${KINDS[k].label}</em></i>`).join('');
+const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}" data-kind="${k}" class="${short[k] ? 'short' : ''}">${v}<em>${KINDS[k].label}</em></i>`).join('');
 
 // el: the shop's element; place(): the scene id; till: the points; owned(): what this career has; buy(type) → { ok, text, more }
 // shown(on): the page hides or comes back
-export function createShop({ el, place, till, owned, buy, shown, makers }) {
+// land(type): puts a bought module on the rack and gives its element; clicks: the switch sounds (clicks.js)
+export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks }) {
   let open = false, here = null, hint = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   el.innerHTML = `<img class="stands" alt="" draggable="false"><header class="sign"><small>for sale at</small><h2></h2><p></p></header><div class="goods"></div>
@@ -167,9 +168,9 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
   // prices, what's missing, what's owned: called every second while open
   let shape = '';
   function mark() {
-    if (!open) return;
+    if (!open || paying) return;
     const mine = new Set(owned());
-    el.querySelector('.purse').innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span style="--c:${color}"><i></i><b>${Math.floor(till.wallet[k])}</b><em>${label}</em></span>`).join('');
+    el.querySelector('.purse').innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span data-kind="${k}" style="--c:${color}"><i></i><b>${Math.floor(till.wallet[k])}</b><em>${label}</em></span>`).join('');
     for (const g of goods.children) {
       const type = g.dataset.type, price = priceOf(type), gap = missing(till.wallet, price), have = mine.has(type);
       g.classList.toggle('owned', have);
@@ -183,13 +184,64 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
     const now = [...goods.children].map(g => g.className.replace(' near', '') + g.querySelector('.price').textContent).join();
     if (now !== shape) { shape = now; lay(); }
   }
-  function pay(type, g) {
+  // Buying (docs/career.md, Spending): the points leave the purse as motes and fly into the sign, which counts down to nothing;
+  // YOURS is stamped on it; the shop goes, the module flies from its stand onto the rack, and a card says what it is and what
+  // to try first. The purchase itself is done at once (buy): all this only shows it. Every step is motion, and a click hurries it.
+  let paying = false;
+  async function pay(type, g) {
+    if (paying) return;
     if (g.classList.contains('owned')) { tell(`${FACES[type].model} is already yours`); return; }
-    const r = buy(type);
-    tell(r.text, r.more);
-    if (!r.ok) { g.classList.remove('nope'); void g.offsetWidth; g.classList.add('nope'); return; }
-    g.classList.add('stamped');
-    mark();
+    const was = { ...till.wallet }, r = buy(type);
+    if (!r.ok) { tell(r.text, r.more); g.classList.remove('nope'); void g.offsetWidth; g.classList.add('nope'); return; }
+    paying = true; news.classList.remove('on');
+    const quick = calm.matches, hurry = () => { fast = true; for (const a of moving) a.playbackRate = 5; };
+    let fast = quick; const moving = new Set();
+    el.addEventListener('pointerdown', hurry);
+    near(g, true); g.classList.add('paying');
+    await motes(priceOf(type), was, g, moving, () => fast);
+    g.classList.add('owned', 'stamped'); g.classList.remove('afford', 'paying');
+    clicks?.play('stamp', g.querySelector('.tag').getBoundingClientRect().x);
+    await rest(fast ? 150 : 1000);
+    el.removeEventListener('pointerdown', hurry);
+    const from = g.querySelector('.thing img'), box = from.getBoundingClientRect();
+    paying = false;
+    close();
+    const to = land(type);
+    if (to) await fly(from, box, to, fast);
+    card(type, r.gifts ?? []);
+  }
+  const rest = ms => new Promise(ok => setTimeout(ok, ms));
+  // the motes: from each pot of the purse into the sign's price, kind after kind; the purse and the price count down as they land
+  async function motes(price, was, g, moving, fast) {
+    const purse = el.querySelector('.purse'), left = { ...was };
+    let n = 0;
+    for (const [k, v] of Object.entries(price)) {
+      const pot = purse.querySelector(`[data-kind="${k}"]`), chip = g.querySelector(`.price i[data-kind="${k}"]`);
+      const count = Math.min(v, 14), each = v / count; let owed = v;
+      const a = pot.querySelector('i').getBoundingClientRect(), landed = [];
+      for (let i = 0; i < count; i++) {
+        const b = chip.getBoundingClientRect(), m = document.createElement('span');
+        m.className = 'coin'; m.style.setProperty('--c', KINDS[k].color);
+        const x0 = a.x + a.width / 2, y0 = a.y + a.height / 2, dx = b.x + 6 - x0, dy = b.y + b.height / 2 - y0;
+        Object.assign(m.style, { left: x0 + 'px', top: y0 + 'px' }); el.append(m);
+        const up = -60 - Math.random() * 70, side = (Math.random() - 0.5) * 80;
+        const anim = m.animate([{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${dx * 0.3 + side}px), calc(-50% + ${dy * 0.3 + up}px)) scale(1.2)`, opacity: 1, offset: 0.35 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.7)`, opacity: 1 }],
+          { duration: 760, delay: i * 70, easing: 'cubic-bezier(.45, 0, .4, 1)', fill: 'both' });
+        if (fast()) anim.playbackRate = 5;
+        moving.add(anim);
+        landed.push(anim.finished.then(() => {
+          moving.delete(anim); m.remove();
+          owed = Math.max(0, Math.round(owed - each)); left[k] = Math.max(0, left[k] - each);
+          chip.firstChild.textContent = owed; chip.classList.remove('got'); void chip.offsetWidth; chip.classList.add('got');
+          pot.querySelector('b').textContent = Math.floor(left[k] + 1e-6);
+          clicks?.play('coin', b.x, 1 + (n++) * 0.035);
+        }));
+      }
+      await Promise.all(landed);
+      pot.querySelector('b').textContent = Math.floor(till.wallet[k]);
+    }
   }
   // a line under the sign: long enough to read, gone by itself
   function tell(text, more) {
@@ -213,7 +265,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
     return true;
   }
   function close() {
-    if (!open) return;
+    if (!open || paying) return;
     open = false; clearInterval(ticking);
     el.classList.remove('open');
     news.classList.remove('on');
@@ -221,4 +273,31 @@ export function createShop({ el, place, till, owned, buy, shown, makers }) {
     shown(true);
   }
   return { show, close, get open() { return open; }, has: id => !!PLACES[id] && !!SHOPS[id], tell };
+}
+
+// the module flies from its stand to where it now stands on the rack (the rack is coming back meanwhile)
+function fly(img, box, to, fast) {
+  const ghost = img.cloneNode(); ghost.className = 'flying';
+  Object.assign(ghost.style, { left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px' });
+  document.body.append(ghost);
+  to.scrollIntoView({ block: 'nearest' });
+  const t = to.getBoundingClientRect(), k = Math.min(t.width / box.width, t.height / box.height);
+  const dx = t.x + t.width / 2 - (box.x + box.width / 2), dy = t.y + t.height / 2 - (box.y + box.height / 2);
+  to.style.opacity = '0';
+  const a = ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .45}px, ${dy * .45 - 120}px) scale(${(1 + k) / 2}) rotate(-4deg)`, offset: .5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 }], { duration: fast ? 300 : 1100, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' });
+  return a.finished.then(() => { ghost.remove(); to.style.opacity = ''; to.classList.remove('arriving'); void to.offsetWidth; to.classList.add('arriving'); });
+}
+// what was bought: its name, what it does, the one thing to try first, and any gift. Stays until clicked, or long enough to read
+function card(type, gifts) {
+  const face = FACES[type], c = document.createElement('div');
+  c.className = 'boughtcard'; c.setAttribute('role', 'status');
+  c.innerHTML = `<span class="stampmark">yours</span><b>${face.model}</b><small>${soldAt(type)?.name ?? ''}</small><p>${face.blurb ?? ''}</p>`
+    + (TRY[type] ? `<p class="try"><em>try first</em>${TRY[type]}</p>` : '')
+    + gifts.map(g => `<p class="gift"><em>and a gift</em>${FACES[g.type].model}: ${g.why}. It's in your module list.</p>`).join('');
+  document.body.append(c);
+  requestAnimationFrame(() => c.classList.add('on'));
+  const go = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 500); removeEventListener('pointerdown', go, true); };
+  setTimeout(() => addEventListener('pointerdown', go, true), 300);
+  setTimeout(go, 5200 + gifts.length * 3000);
 }

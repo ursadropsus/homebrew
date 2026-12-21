@@ -11,6 +11,9 @@ const SOUNDS = {
   notch:  { vol: 0.13, body: [520, 3, 0.5],  ring: [[3400, 2, 0.5]], snap: [0.5, 0.4] },
   plug:   { vol: 0.6,  body: [165, 18, 0.9], ring: [[1850, 16, 0.22], [2780, 11, 0.16]], snap: [1.6, 0.45], twice: 0.024 },
   unplug: { vol: 0.42, body: [240, 12, 0.8], ring: [[2100, 10, 0.2]], snap: [1.2, 0.4] },
+  coin:   { vol: 0.16, body: [880, 2, 0.25], ring: [[3700, 14, 0.5], [5550, 9, 0.28]], snap: [0.3, 0.15] },      // a point paid (career.js)
+  stamp:  { vol: 0.75, body: [92, 34, 1],    ring: [[640, 8, 0.25], [1500, 4, 0.1]], snap: [3, 0.55], twice: 0.009 },
+  whoosh: { vol: 0.3,  body: [70, 60, 0.4],  ring: [[260, 40, 0.15]], snap: [55, 0.5] },
 };
 export function compute(name, sr) {
   const { vol, body, ring, snap, twice = 0 } = SOUNDS[name], tones = [body, ...ring], n = Math.ceil(sr * (0.004 + twice + Math.max(...tones.map(t => t[1])) * 0.007)), x = new Float32Array(n);
@@ -33,14 +36,14 @@ export function createClicks({ key, button }) {
   const made = new Map();
   try { on = localStorage.getItem(key) !== 'off'; } catch {}
   const show = () => button.setAttribute('aria-pressed', on);
-  function play(name, x = innerWidth / 2) {
+  function play(name, x = innerWidth / 2, rate = 1) {
     if (!on) return;
     if (!ac) { ac = new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = 0.3; out.connect(ac.destination); }
     if (ac.state !== 'running') ac.resume();
     clearTimeout(rest); rest = setTimeout(() => ac.suspend(), 20000);      // nothing pressed for a while: let the sound card rest
     if (!made.has(name)) made.set(name, Array.from({ length: 3 }, () => { const d = compute(name, ac.sampleRate), b = ac.createBuffer(1, d.length, ac.sampleRate); b.copyToChannel(d, 0); return b; }));
     const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
-    s.buffer = made.get(name)[Math.random() * 3 | 0]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.85 + Math.random() * 0.15;      // never twice quite the same
+    s.buffer = made.get(name)[Math.random() * 3 | 0]; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = 0.85 + Math.random() * 0.15;      // never twice quite the same
     p.pan.value = (x / innerWidth - 0.5) * 0.6;
     s.connect(g).connect(p).connect(out); s.start(); s.onended = () => p.disconnect();
     api.played?.(name);
