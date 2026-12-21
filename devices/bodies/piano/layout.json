@@ -1,0 +1,192 @@
+{
+ "about": "FELT PIANO, the front of a small upright by Casa Lumen: an open window onto the cast plate, where strings, the felt strip, dampers and hammers are drawn live (HTML canvas), and three octaves of keys below it that can be played with the mouse. `window` = the opening; `keys` = the keyboard (`octaves` from a C, `bh` = how far the black keys reach). 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+ "size": [
+  754,
+  304
+ ],
+ "depth": 46,
+ "corner": 14,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 36,
+  "right": 70,
+  "bottom": 70
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "lumen",
+ "window": {
+  "x": 30,
+  "y": 72,
+  "w": 488,
+  "h": 106
+ },
+ "keys": {
+  "x": 30,
+  "y": 202,
+  "w": 694,
+  "h": 78,
+  "octaves": 3,
+  "bh": 48,
+  "lift": 7
+ },
+ "knobs": [
+  {
+   "id": "felt",
+   "x": 572,
+   "y": 100,
+   "kind": "mid",
+   "color": "white"
+  },
+  {
+   "id": "pedal",
+   "x": 642,
+   "y": 100,
+   "kind": "mid",
+   "color": "wine"
+  },
+  {
+   "id": "level",
+   "x": 708,
+   "y": 100,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "noise",
+   "x": 560,
+   "y": 160,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "detune",
+   "x": 614,
+   "y": 160,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "scale",
+   "x": 668,
+   "y": 160,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "oct",
+   "x": 720,
+   "y": 160,
+   "kind": "small",
+   "color": "dark"
+  }
+ ],
+ "kinds": {
+  "mid": {
+   "r": 19,
+   "h": 18,
+   "style": "dial"
+  },
+  "small": {
+   "r": 14,
+   "h": 15
+  }
+ },
+ "jacks": [
+  {
+   "id": "notes",
+   "x": 650,
+   "y": 34,
+   "label": [
+    620,
+    34
+   ]
+  },
+  {
+   "id": "out",
+   "x": 718,
+   "y": 34,
+   "label": [
+    692,
+    34
+   ]
+  }
+ ],
+ "title": {
+  "text": "FELT PIANO",
+  "cap": 18,
+  "at": [
+   28,
+   46
+  ]
+ },
+ "inks": {
+  "deep": "#4d1226",
+  "accent": "#d9a441",
+  "ink": "#f4e2bd"
+ },
+ "print": [
+  {
+   "ink": "accent",
+   "rects": [
+    [
+     28,
+     57,
+     698,
+     1
+    ]
+   ]
+  },
+  {
+   "ink": "ink",
+   "text": "CASA LUMEN",
+   "cut": "label",
+   "at": [
+    262,
+    46
+   ],
+   "cap": 7
+  },
+  {
+   "ink": "accent",
+   "text": "pianoforte da camera",
+   "cut": "label",
+   "at": [
+    330,
+    46
+   ],
+   "cap": 7
+  }
+ ],
+ "colors": {
+  "paint": "#6d1f35",
+  "metal": "#d8b36a",
+  "white": "#efe4c8",
+  "dark": "#2a1114",
+  "wine": "#8e2d45"
+ },
+ "finish": {
+  "white": [
+   0.3,
+   0,
+   0.5
+  ],
+  "dark": [
+   0.25,
+   0,
+   0.7
+  ],
+  "wine": [
+   0.25,
+   0,
+   0.7
+  ]
+ }
+}

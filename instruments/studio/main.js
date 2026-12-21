@@ -163,7 +163,7 @@ function junk(rows) {
 // drag a device by its plate (not by its controls); a click without moving selects it
 function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .pads, .hall, .x')) return;
+    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .hall, .x')) return;
     e.preventDefault();
     const start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y };
     let moved = false, ghost = null;

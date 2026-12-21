@@ -59,7 +59,7 @@
     "line": "organi elettrici",
     "idea": "Italian living-room organs. Wine-red lacquer, brass, and thin elegant letters that swell like a chord.",
     "colors": {"body": "#6d1f35", "deep": "#521528", "ink": "#f2dcb3", "accent": "#d9a441"},
-    "devices": ["poly", "ensemble", "strike", "orchestra", "jar"],
+    "devices": ["poly", "ensemble", "strike", "orchestra", "jar", "piano"],
     "label": {"w": 0.66, "weight": 0.19, "thin": 0.1, "corner": 0.4, "steps": 5, "space": 0.18},
     "display": {"w": 0.98, "weight": 0.26, "thin": 0.055, "corner": 0.5, "steps": 8, "space": 0.14}
   },

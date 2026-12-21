@@ -220,6 +220,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   at most two in a row. The tarafs are tuned to the SCALE from the Sa an octave up and only listen (fed by the main string, never feeding back). CHIKARI strokes come from
   `step()` while it is being played; the worklet drops one that lands within 25 ms of a pluck. `devices/bodies/sitar.js` draws the strings live: the finger behind the fret
   of `seen.base` (semitones above the open string, Ma below Sa; `frets` / `fret_x` in its layout), bent sideways as far as the note is pulled.
+- FELT PIANO: `devices/piano.js` + `kit/worklets/piano.js` (every note a sum of the struck string's own modes: overtones a little sharp (stiffness),
+  each dying at its own pace; the first ones as two strings a hair apart, one fading early, so a note beats and falls in two stages. The hammer's
+  contact time (longer when soft, through felt, and in the bass) sets how far up the overtones reach. Dampers per note below key 89, the PEDAL lifts
+  them all and frees 24 quiet open strings that only listen). Levels across the keyboard and against a DRONE are measured: re-measure after changing
+  the modes. `devices/bodies/piano.js` draws strings, dampers, felt strip and hammers live and plays the keys with the mouse (`.pianokeys`, in `bindDrag`'s list).
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back
