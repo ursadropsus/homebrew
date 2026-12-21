@@ -405,7 +405,7 @@ fixed = [k for k in objs if not k.startswith('knob_') and k != 'button' and k no
 g = L['margin']; FULL = (-g['left'], -g['top'], W + g['right'], H + g['bottom'])
 
 if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pixel
-    THUMB = (58, 44)
+    THUMB = (100, 76)
     for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
     for k in L['knobs']:
         for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)

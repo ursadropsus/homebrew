@@ -305,7 +305,11 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 
 // what the list on the left offers, in this order
 export const GROUPS = [
-  ['sounds', ['blip', 'tanpura', 'bansuri', 'sitar', 'sprout', 'air', 'melody', 'poly', 'piano', 'strike', 'orchestra', 'drums', 'house', 'tabla', 'pinball', 'sampler', 'video']],
+  ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
+  ['keys and synths', ['melody', 'poly', 'piano']],
+  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
+  ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
+  ['samples and film', ['sampler', 'video']],
   ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],

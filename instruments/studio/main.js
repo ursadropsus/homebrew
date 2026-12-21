@@ -1,6 +1,6 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
-import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText } from '../../kit/kit.js';
+import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText, textWidth } from '../../kit/kit.js';
 import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createDesk, preloadDesk } from './desk.js';
@@ -515,14 +515,41 @@ function stage() {
   document.body.classList.toggle('veil-rhythm', !demo && !unlocked().has('drums'));
   document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
 }
+// the module list: pictures and names in two columns, grouped by what they do or by who makes them; it folds away to see the scene
+const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false };
+try { Object.assign(listing, JSON.parse(localStorage.getItem(SHELF))); } catch {}
+const keepShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(listing)); } catch {} };
+let MAKERS = null;      // [name, line, accent, types], in the order of makers.json
+fetch(new URL('../../devices/makers/makers.json', import.meta.url)).then(r => r.json()).then(m => {
+  MAKERS = Object.values(m).filter(v => v?.devices).map(v => [v.name, v.line, v.colors.accent, v.devices]);
+  if (listing.by === 'maker') renderBrowser();
+}).catch(() => {});
+function shelfGroups() {
+  if (listing.by !== 'maker' || !MAKERS) return GROUPS.map(([title, types]) => ({ title, types }));
+  const listed = new Set(GROUPS.flatMap(g => g[1]));      // a JAR is made, not ordered
+  return MAKERS.map(([title, line, accent, types]) => ({ title, line, accent, types: types.filter(t => listed.has(t)) }));
+}
+function foldShelf(folded) {
+  listing.folded = folded; keepShelf();
+  document.body.classList.toggle('shelf-folded', folded);
+  $('shelffold').setAttribute('aria-expanded', !folded);
+  $('shelffold').title = folded ? 'show the module list' : 'fold the module list away';
+  dispatchEvent(new Event('resize'));
+}
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
-  b.innerHTML = '';
-  for (const [title, types] of GROUPS) {
-    sealed += types.filter(t => !open.has(t)).length;
+  const top = b.scrollTop;
+  b.innerHTML = `<div class="shelfhead"><span class="sort" role="group" aria-label="group the modules by">${['type', 'maker'].map(k => `<button class="key" data-by="${k}" aria-pressed="${listing.by === k}">by ${k}</button>`).join('')}</span>`
+    + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button></div>`;
+  for (const k of b.querySelectorAll('[data-by]')) k.addEventListener('click', () => { listing.by = k.dataset.by; keepShelf(); renderBrowser(); });
+  $('shelffold').addEventListener('click', () => foldShelf(!listing.folded));
+  sealed = GROUPS.flatMap(g => g[1]).filter(t => !open.has(t)).length;
+  for (const { title, line, accent, types } of shelfGroups()) {
     if (!types.some(t => open.has(t))) continue;
-    b.insertAdjacentHTML('beforeend', `<h4 class="tape">${title}</h4>`);
+    b.insertAdjacentHTML('beforeend', `<h4 class="tape"${accent ? ` style="--accent: ${accent}"` : ''}>${title}</h4>${line ? `<small class="line">${line}</small>` : ''}`);
+    const tiles = document.createElement('div');
+    tiles.className = 'tiles';
     for (const type of types) {
       const face = FACES[type];
       if (!open.has(type)) continue;
@@ -531,13 +558,17 @@ function renderBrowser() {
       if (freshTypes.has(type)) it.classList.add('fresh');
       it.classList.add('item');
       it.dataset.theme = face.theme(1);
-      it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b><small>${face.blurb}</small><span class="order">+ add</span>`);
+      it.title = `${face.model}: ${face.blurb}`;
+      it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b><span class="order">+ add</span>`);
       it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
-      b.append(it);
+      tiles.append(it);
     }
+    b.append(tiles);
   }
   if (sealed) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
-  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
+  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob or a module here to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
+  b.scrollTop = top;
+  foldShelf(listing.folded);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
@@ -597,6 +628,7 @@ async function setPower(on) {
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
   else studio.stop();
   document.body.classList.toggle('powered', on);
+  $('rpower').setAttribute('aria-pressed', on);
   $('power').setAttribute('aria-pressed', on);
   $('power').children[1].textContent = on ? 'stop' : 'start';
   backdrop.power();
@@ -932,6 +964,38 @@ showCables(localStorage.getItem(CABLES) !== '1');
 $('cables').addEventListener('click', () => showCables(document.body.classList.contains('no-cables')));
 
 // ---------- the place behind the rack ----------
+// ---------- hide all: only the scene, and a small remote to come back ----------
+let viewing = false, still = 0;
+function view(on) {
+  viewing = on;
+  document.body.classList.toggle('viewing', on);
+  $('remote').hidden = !on;
+  if (on) { wake(); $('rback').focus({ preventScroll: true }); } else $('viewkey').focus({ preventScroll: true });
+  dispatchEvent(new Event('resize'));
+}
+function wake() { still = performance.now(); document.body.classList.remove('still'); }
+$('viewkey').addEventListener('click', () => view(true));
+$('rback').addEventListener('click', () => view(false));
+$('rprev').addEventListener('click', () => { backdrop.next(-1, true); showScene(); });
+$('rnext').addEventListener('click', () => { backdrop.next(1, true); showScene(); });
+$('rpower').addEventListener('click', () => setPower(!studio.running));
+addEventListener('pointermove', () => viewing && wake());
+addEventListener('keydown', e => {
+  if (!viewing) return;
+  wake();
+  if (e.code === 'Escape') { e.stopImmediatePropagation(); view(false); }
+  if (e.code === 'Space' && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); setPower(!studio.running); }
+}, true);
+setInterval(() => { if (viewing && performance.now() - still > 3000 && !$('remote').matches(':hover, :focus-within:focus-visible')) document.body.classList.add('still'); }, 500);
+// its screen: the scene's name going by, and the level of the whole mix
+$('remotescreen').paint = (cx, w, h, u, now, col) => {
+  const name = backdrop.scene.folder ? backdrop.scene.name : 'no scene', tw = textWidth(name) + 12;
+  const x = textWidth(name) <= w - 4 ? Math.round((w - textWidth(name)) / 2) : Math.round(w - (now / 70) % (tw + w));
+  pixelText(cx, name, x, 2, 1, col.fg);
+  const n = Math.round(outLvl * (w - 4));
+  cx.fillStyle = col.acc; cx.fillRect(2, h - 3, n, 2);
+  cx.fillStyle = col.dim; cx.fillRect(2 + n, h - 3, w - 4 - n, 2);
+};
 function showScene() { $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder); }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
 $('scene').addEventListener('click', () => { const s = backdrop.next(); showScene(); say('scene', s.name); });

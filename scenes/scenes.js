@@ -143,7 +143,11 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     get scene() { return scene; },
     light, repeat, get ear() { return ear; },
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
-    next() { api.set(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length].id); return scene; },
+    next(by = 1, places = false) {                                                      // places: only scenes that are a place (not 'none')
+      let i = SCENES.indexOf(scene);
+      do i = (i + by + SCENES.length) % SCENES.length; while (places && !SCENES[i].folder);
+      api.set(SCENES[i].id); return scene;
+    },
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so

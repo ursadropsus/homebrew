@@ -77,8 +77,21 @@
   <button class="key" id="scene" title="the place behind the rack: click for the next one">scene: <b id="scenename"></b></button>
   <div data-knob="scene.level"></div>
   <div data-knob="scene.light"></div>
+  <button class="key" id="viewkey" title="hide everything but the scene · a small panel brings it back (or esc)">hide all</button>
   <button class="key" id="clicks" title="small sounds when you press keys, turn stepped knobs and plug cables · only for you, never in recordings"><span class="led"></span>clicks</button>
 </div>
+</div>
+
+<!-- hide all: everything fades but this little glass remote -->
+<div class="remote" id="remote" hidden role="group" aria-label="scene view">
+  <span class="maker">VANTIS ORBITAL</span>
+  <hb-screen px="2" id="remotescreen"></hb-screen>
+  <div class="glass">
+    <button id="rprev" title="the scene before" aria-label="the scene before">◂</button>
+    <button id="rnext" title="the next scene" aria-label="the next scene">▸</button>
+    <button id="rpower" title="start or stop the sound (space)" aria-label="start or stop"><span class="led"></span></button>
+    <button id="rback" title="bring everything back (esc)" aria-label="bring everything back">◱</button>
+  </div>
 </div>
 
 <script type="module" src="main.js"></script>

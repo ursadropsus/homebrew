@@ -94,6 +94,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Top bar, scene plate and module list: `bar.css` (all their looks) + `bar.js` (knobs: an element with `data-knob="param"`). Bodies `bar`, `key` (five
   paints, `glass` is for Vantis' `.slim` keys), `well`, `dial`; key and well are stretched with border-image, so a key fits any text. A new module needs its picture for the list:
   `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants).
+  The list groups by what modules do (`GROUPS` in faces.js) or by who makes them (`makers.json`, in its order); it folds to a tab, and both are kept in
+  `homebrew.studio.shelf`. HIDE ALL (scene plate) fades the whole page but the scene and a small Vantis remote (`view()` in main.js; esc comes back).
   Switch sounds (`clicks.js`): computed, in an audio context of their own, so never in a recording. It listens to presses on any button; things that
   play something themselves are in `SILENT`. Stepped knobs send `hb-notch`, `cables.js` sends `hb-cable`. On or off: `homebrew.studio.clicks`.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that

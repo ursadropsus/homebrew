@@ -23,21 +23,21 @@
   border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
 
 /* ---------- keys: the cap moves, the opening it sits in stays ---------- */
-:is(.bar, .scenebar, .codecard) .key {
+:is(.bar, .scenebar, .codecard, .browser) .key {
   position: relative; z-index: 0; flex: 0 0 auto; height: 30px; padding: 0 11px; gap: 7px; border-radius: 4px; background: none; box-shadow: none; white-space: nowrap;
   font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .02em; color: #23211d; transform: none; transition: none;
   --cap: url(../../devices/bodies/key/body-0.webp); --x: 2.6px; --y: -1.7px;      /* where the opening is, seen from the cap: the further, the higher the cap */
 }
-:is(.bar, .scenebar, .codecard) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
+:is(.bar, .scenebar, .codecard, .browser) .key::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
   border-image: var(--cap) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
-:is(.bar, .scenebar, .codecard) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
+:is(.bar, .scenebar, .codecard, .browser) .key::after { content: ""; position: absolute; inset: 0; z-index: -2; border: 0 solid transparent; transform: translate(var(--x), var(--y));
   border-image: url(../../devices/bodies/well/body.webp) 24 28 28 24 fill / 12px 14px 14px 12px / 8px 10px 10px 8px; }
 /* on: it stays in. under a finger: deeper */
-:is(.bar, .scenebar, .codecard) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
-:is(.bar, .scenebar, .codecard) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
-:is(.bar, .scenebar, .codecard) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
-:is(.bar, .scenebar, .codecard) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
-:is(.bar, .scenebar, .codecard) .key:hover::before { filter: brightness(1.07); }
+:is(.bar, .scenebar, .codecard, .browser) .key[aria-pressed="true"] { transform: translate(1.6px, -1px); --x: 1px; --y: -.7px; }
+:is(.bar, .scenebar, .codecard, .browser) .key:active:not(:disabled) { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; box-shadow: none; }
+:is(.bar, .scenebar, .codecard, .browser) .key:is([aria-pressed="true"], :active)::before { filter: brightness(.86); }
+:is(.bar, .scenebar, .codecard, .browser) .key:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+:is(.bar, .scenebar, .codecard, .browser) .key:hover::before { filter: brightness(1.07); }
 .codecard .key:disabled { opacity: .5; cursor: default; }
 .bar #power { --cap: url(../../devices/bodies/key/body-1.webp); color: #fff3e6; padding: 0 13px; }
 .bar #power kbd { color: inherit; border-color: rgba(255, 255, 255, .35); opacity: .8; }
@@ -45,8 +45,8 @@
 .bar #clear { min-width: 87px; justify-content: center; }      /* it says UNDO after clearing; its neighbours stay put */
 .bar .log b { font: inherit; }
 /* a small lamp with a steel rim */
-:is(.bar, .scenebar) .key .led { width: 9px; height: 9px; background: radial-gradient(circle at 38% 32%, #a56a58 0 12%, #4a1d12 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 0 2.5px rgba(0, 0, 0, .45); }
-:is(.bar, .scenebar) .key:is([aria-pressed="true"], .on) .led, :is(.bar, .scenebar) .key .led.on { background: radial-gradient(circle at 40% 35%, #fff2d8 0 18%, #ff7a2e 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 8px 2px #ff6a1a; }
+:is(.bar, .scenebar, .browser) .key .led { width: 9px; height: 9px; background: radial-gradient(circle at 38% 32%, #a56a58 0 12%, #4a1d12 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 0 2.5px rgba(0, 0, 0, .45); }
+:is(.bar, .scenebar, .browser) .key:is([aria-pressed="true"], .on) .led, :is(.bar, .scenebar, .browser) .key .led.on { background: radial-gradient(circle at 40% 35%, #fff2d8 0 18%, #ff7a2e 55%); box-shadow: 0 0 0 1.5px #8f9496, 0 0 8px 2px #ff6a1a; }
 
 /* ---------- the list of demos ---------- */
 .demos { position: fixed; inset: auto; width: 320px; box-sizing: border-box; margin: 0; padding: 8px; color: #e6e1d3; background: none; overflow: visible;
@@ -78,29 +78,47 @@ hb-knob.beacon { border-radius: 50%; }
 /* ---------- the module list: steel fronts with a picture of what's inside ---------- */
 .browser { overflow: hidden auto; scrollbar-width: thin; padding: 6px 12px 30px 14px; color: #e9e6f2; }
 .browser .tape { display: inline-block; margin: 14px 0 8px; padding: 3px 8px 4px; border-radius: 1px; color: #f1ece0; background: linear-gradient(#2e2e33, #17171a 30%, #17171a 75%, #26262b);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .6); font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 0 1px #fff; }      /* embossed label tape */
-.browser .tape:first-child { margin-top: 4px; }
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .6), inset 3px 0 0 var(--accent, transparent); font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 0 1px #fff; }      /* embossed label tape */
+.browser .tape[style] { padding-left: 11px; }
+.browser .line { display: block; margin: -4px 0 8px 2px; font: 500 10px/1.2 var(--sans); letter-spacing: .03em; color: #a9a5b8; }
+.in-scene .browser .line { color: #cfcbe0; text-shadow: 0 1px 3px #000; }
+/* the head: how the list is sorted, and the key that folds it away */
+.browser .shelfhead { position: sticky; top: -6px; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -12px 2px -14px; padding: 8px 12px 6px 14px;
+  background: linear-gradient(rgba(20, 20, 24, .92) 70%, transparent); }
+.in-scene .browser .shelfhead { background: linear-gradient(rgba(14, 12, 18, .94) 78%, transparent); }
+.browser .sort { display: flex; gap: 6px; }
+.browser .shelfhead .key { height: 26px; padding: 0 9px; font-size: 10px; }
+.browser .shelfhead .fold { margin-left: auto; padding: 0 10px; font-size: 15px; }
+.browser .shelfhead .fold i { display: none; }
+.browser .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 9px; margin-bottom: 4px; }
 .browser .item {
-  position: relative; z-index: 0; display: grid; grid-template-columns: 62px 1fr; grid-template-rows: auto 1fr; column-gap: 9px; width: 100%; min-height: 56px; margin: 0 0 9px; padding: 5px 8px 5px 5px;
-  border: 0; border-radius: 4px; background: none; color: #e6e1d3; text-align: left; cursor: pointer; --x: 2.6px; --y: -1.7px;
+  position: relative; z-index: 0; display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; padding: 5px 5px 7px;
+  border: 0; border-radius: 4px; background: none; color: #e6e1d3; text-align: center; cursor: pointer; --x: 2.6px; --y: -1.7px;
 }
 .browser .item::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: 0 solid transparent;
   border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
 .browser .item::after { content: ""; position: absolute; inset: -2px; z-index: -2; border-radius: 6px; background: #0b0b0e; box-shadow: 0 2px 5px rgba(0, 0, 0, .55); transform: translate(var(--x), var(--y)); }
 .browser .item:hover::before { filter: brightness(1.16); }
+.browser .item:hover img { transform: scale(1.06); }
 .browser .item:active { transform: translate(2.2px, -1.4px); --x: .4px; --y: -.3px; } .browser .item:active::before { filter: brightness(.86); }
 .browser .item:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
-.browser .item .look { grid-row: 1 / -1; display: grid; place-items: center; align-self: center; height: 48px; border-radius: 3px;
+.browser .item .look { display: grid; place-items: center; height: 80px; border-radius: 3px;
   background: color-mix(in oklab, var(--plate), #3a3d40 45%); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65), inset 0 -1px 0 rgba(255, 255, 255, .12); }
-.browser .item img { display: block; max-width: 58px; max-height: 44px; }
-.browser .item b { align-self: end; margin-top: 2px; font: 12px/1.1 "grundwerk label", var(--sans); letter-spacing: .02em; text-transform: uppercase; }
-.browser .item small { font: 500 10.5px/1.25 var(--sans); letter-spacing: .01em; color: #b9b5a8; }
-.browser .item .order { position: absolute; left: 5px; bottom: 5px; width: 62px; padding: 2px 0; border-radius: 0 0 3px 3px; background: rgba(10, 10, 12, .82); color: #ffd23f;
+.browser .item img { display: block; max-width: calc(100% - 8px); max-height: 72px; transition: transform .15s; }
+.browser .item b { font: 11.5px/1.1 "grundwerk label", var(--sans); letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.browser .item .order { position: absolute; left: 5px; right: 5px; top: 66px; padding: 3px 0; border-radius: 0 0 3px 3px; background: rgba(10, 10, 12, .82); color: #ffd23f;
   font: 9px/1 "grundwerk label", var(--sans); text-align: center; text-transform: uppercase; opacity: 0; transition: opacity .15s; }
 .browser .item:is(:hover, :focus-visible, .beacon) .order { opacity: 1; }
 .browser .item.beacon { z-index: 1; border-radius: 6px; }
 .browser .item.fresh { animation: hb-fresh 1.2s ease-in-out infinite alternate; }
 @keyframes hb-fresh { to { box-shadow: 0 0 0 3px #ffd23f, 0 0 22px #ffd23f; } }
+/* folded: only the key, standing on its side, so the scene shows */
+.shelf-folded .browser { overflow: hidden; background: none !important; padding: 6px 0 0 8px; }
+.shelf-folded .browser > :not(.shelfhead), .shelf-folded .browser .sort { display: none; }
+.shelf-folded .browser .shelfhead { margin: 0; padding: 0; background: none; }
+.shelf-folded .browser .shelfhead .fold { writing-mode: vertical-rl; height: auto; padding: 12px 0; width: 28px; justify-content: center; gap: 6px; margin: 0; }
+.shelf-folded .browser .shelfhead .fold span { transform: rotate(90deg) scaleX(-1); }
+.shelf-folded .browser .shelfhead .fold i { display: inline; font: 10px/1 "grundwerk label", var(--sans); font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 /* what's still locked: a blank front, screwed shut */
 .browser .crate { position: relative; margin: 14px 0 9px; padding: 10px 26px; color: #b9b5a8; text-align: center; border: 0 solid transparent;
   border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
