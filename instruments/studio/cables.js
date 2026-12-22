@@ -33,7 +33,7 @@ export function portsFor(type) {
   const audio = isSource(type) || isEffect(type);
   const html = (hasTwo(type) ? ['in', 'b'].map((k, i) => port(k, 'ab'[i], `sound ${'AB'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
     + (isPlayable(type) ? port('notes', 'notes', TYPES[type].parts ? 'plugged in here, everyone plays together' : 'a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here') : '')
-    + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) + port('out:' + k, 'out', `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
+    + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => (isPlayable(type) ? port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) : '') + port('out:' + k, 'out', `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
     + (audio ? port('out', 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type] ?? `plug the OUT of a sound in here: it eats what that plays · ${SPECIES[type]?.eats}`) : '')
     + (isPlayer(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, ORCHESTRA, STRIKE, SAMPLER or TEXTURE · again to another: it plays both') : '');
@@ -60,7 +60,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   const portOf = (id, kind) => { const [base, part] = splitId(id); return els.get(base)?.querySelector(`.jack[data-port="${part ? kind + ':' + part : kind}"]`); };
   // which part of a module notes dropped here are for: the nearest NOTES socket
   function partAt(inst, el) {
-    if (!inst.parts?.size) return inst;
+    if (!inst.parts?.size || !isPlayable(inst.type)) return inst;
     const on = el.closest('.jack')?.dataset.port?.split(':'), at = j => { const r = j.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - drag.x, r.y + r.height / 2 - drag.y); };
     const part = on ? on[1] : [...els.get(inst.id).querySelectorAll('.jack[data-port^="notes"]')].reduce((a, b) => (at(b) < at(a) ? b : a)).dataset.port.split(':')[1];
     return part ? inst.parts.get(part) : inst;

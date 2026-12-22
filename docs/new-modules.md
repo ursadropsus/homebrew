@@ -141,6 +141,15 @@ By Depot 44. It performs by itself, with many knobs to steer it (the user's choi
 - Covers the old idea of a spring reverb as far as voices go. A SPRING effect for everything could reuse `Spring` from the worklet.
 - Ideas for later: words that talk a bass sound (a vocoder), more styles.
 
+## RIDDIM SECTION (2026-12-22)
+
+The beat to go under DUB VOICE: "the whole band in one box" (the user's choice). By Nightjar Hi-Fi, a new maker: a sound system crew from the beach. The word riddim belongs to Jamaican music; the panel itself speaks plain English.
+**In the studio. To be heard by the user.**
+- Four players, a speaker box each: drums, bass, skank, bubble (the organ). A click on a box mutes it, and coming back splashes into the echo. Each has a volume and an OUT of its own.
+- BEAT: one drop, rockers, steppers, dancehall, half-time. RIDDIM: six sets of chords and bass line, written for it. DUB = how much it mixes by itself. FILL rolls into the next bar, PULL UP winds the record back and starts from the top.
+- MAKES ROOM: softer while a DUB VOICE talks, out of the way when a word is thrown.
+- Ideas for later: a melodica on top, more riddims, a siren that answers.
+
 ## What we have, and what's missing
 
 We are strong in held and drifting sound (DRONE, TEXTURE, NOISE, FREEZE, REVERB), in synth notes (LEAD, POLY SYNTH) and

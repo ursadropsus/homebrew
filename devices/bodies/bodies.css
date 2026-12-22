@@ -6,6 +6,7 @@
 
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
 @font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
+@font-face { font-family: "nightjar label"; src: url(../makers/nightjar-label.ttf); font-display: block; }
 @font-face { font-family: "tenger label"; src: url(../makers/tenger-label.ttf); font-display: block; }
 @font-face { font-family: "saaz label"; src: url(../makers/saaz-label.ttf); font-display: block; }
 @font-face { font-family: "lumen label"; src: url(../makers/lumen-label.ttf); font-display: block; }
@@ -439,3 +440,15 @@
 .dev.depot[data-type="dub"] hb-screen, .powered .dev.depot[data-type="dub"] hb-screen { background: #14150f; animation: none; box-shadow: inset 4px 0 10px -3px #000, inset 0 6px 10px -3px #000; } .dev[data-type="dub"] hb-screen::after { display: none; } .dev[data-type="dub"] .tank { cursor: pointer; }
 .depot .cap.talk { font-size: 18px; letter-spacing: .06em; } .depot .cap.talk .led { width: 11px; height: 11px; background: #5a150c; } .depot .cap.talk.rec { background: rgba(255, 90, 60, .55); box-shadow: 0 0 26px #ff4a2c; } .depot .cap.talk.rec .led { background: #fff; box-shadow: 0 0 10px #fff; }
 .depot .cap.hand { font-size: 14px; letter-spacing: .05em; touch-action: none; } .depot .cap.h-siren { color: #2a1d05; } .depot .cap.hand.on { background: rgba(255, 236, 190, .5); box-shadow: 0 0 26px #ffb14acc; color: #fff; }
+
+/* NIGHTJAR HI-FI: painted plywood. RIDDIM SECTION: four speaker boxes (a click mutes one), cones that move, two keys */
+.dev.nightjar { border-radius: 10px; --ink: #f6e7bd; --muted: #dccb98; --letters: "nightjar label", var(--sans); }
+.dev.nightjar hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.nightjar hb-knob .track { stroke: rgba(0, 12, 8, .4); } .dev.nightjar hb-knob .fill { stroke: #ffc04a; } .dev.nightjar hb-knob .glow { display: none; } .dev.nightjar hb-knob .val { background: #0d2a23; color: #ffeec4; }
+.nightjar .number { color: var(--ink); opacity: .75; }
+.nightjar .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .nightjar .option.picked { opacity: 1; color: #ffc04a; }
+.powered .dev.nightjar hb-screen.count, .dev.nightjar hb-screen.count { border-radius: 2px; background: #0c0c0b; animation: none; box-shadow: none; } .nightjar hb-screen.count::after { display: none; }
+.nightjar .spk { position: absolute; border: 0; padding: 0; background: none; border-radius: 6px; cursor: pointer; overflow: hidden; } .nightjar .spk::before { content: ""; position: absolute; inset: 0; background: rgba(4, 10, 8, 0); transition: background .18s; z-index: 2; }
+.nightjar .spk:hover::before { background: rgba(255, 235, 180, .06); } .nightjar .spk.rests::before { background: rgba(4, 10, 8, .42); } .nightjar .spk[aria-pressed="false"]::before { background: rgba(4, 10, 8, .74); } .nightjar .spk:focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 2px; }
+.nightjar .spk .cone { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; } .nightjar .spk .heat { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(closest-side, #ffe9b0, rgba(255, 170, 50, .5) 60%, transparent); }
+.nightjar .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 6px; background: none; color: #2a1a05; font: 13px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.nightjar .cap.k-pull { color: #fff0cf; } .nightjar .cap:hover { background: rgba(255, 255, 255, .16); } .nightjar .cap:active, .nightjar .cap.busy { background: rgba(255, 240, 200, .5); box-shadow: 0 0 20px #ffc04a99; } .nightjar .cap:focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 3px; }

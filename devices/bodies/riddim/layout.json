@@ -1,0 +1,23 @@
+{
+  "about": "RIDDIM SECTION, a wall of four speaker boxes over a mixing desk. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [754, 514],
+  "depth": 64,
+  "corner": 8,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 76, "bottom": 76},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "nightjar",
+  "screen": {"x": 526, "y": 20, "w": 124, "h": 30},
+  "boxes": [{"id": "drums", "x": 24, "y": 66, "w": 172, "h": 192}, {"id": "bass", "x": 202, "y": 66, "w": 172, "h": 192}, {"id": "skank", "x": 380, "y": 66, "w": 172, "h": 192}, {"id": "bubble", "x": 558, "y": 66, "w": 172, "h": 192}],
+  "cones": [{"p": 0, "x": 110.0, "y": 196, "r": 46, "kind": "cone"}, {"p": 0, "x": 72.0, "y": 112, "r": 24, "kind": "cone"}, {"p": 0, "x": 148.0, "y": 112, "r": 20, "kind": "dome"}, {"p": 1, "x": 288.0, "y": 164, "r": 74, "kind": "cone"}, {"p": 2, "x": 466.0, "y": 116, "r": 0, "kind": "horn", "w": 128, "h": 56}, {"p": 2, "x": 466.0, "y": 202, "r": 42, "kind": "cone"}, {"p": 3, "x": 606.0, "y": 124, "r": 34, "kind": "cone"}, {"p": 3, "x": 682.0, "y": 124, "r": 34, "kind": "cone"}, {"p": 3, "x": 606.0, "y": 202, "r": 34, "kind": "cone"}, {"p": 3, "x": 682.0, "y": 202, "r": 34, "kind": "cone"}],
+  "buttons": [{"id": "fill", "x": 556, "y": 350, "w": 78, "h": 46, "lift": 8, "color": "mustard"}, {"id": "pull", "x": 644, "y": 350, "w": 86, "h": 46, "lift": 8, "color": "red"}],
+  "knobs": [{"id": "drumsVol", "x": 76.0, "y": 287, "kind": "mid", "color": "mustard"}, {"id": "bassVol", "x": 254.0, "y": 287, "kind": "mid", "color": "mustard"}, {"id": "skankVol", "x": 432.0, "y": 287, "kind": "mid", "color": "mustard"}, {"id": "bubbleVol", "x": 610.0, "y": 287, "kind": "mid", "color": "mustard"}, {"id": "beat", "x": 112, "y": 372, "kind": "sel", "color": "red"}, {"id": "line", "x": 290, "y": 372, "kind": "sel", "color": "red"}, {"id": "chop", "x": 420, "y": 372, "kind": "small", "color": "cream"}, {"id": "weight", "x": 486, "y": 372, "kind": "small", "color": "cream"}, {"id": "dub", "x": 96, "y": 446, "kind": "big", "color": "red"}, {"id": "lazy", "x": 172, "y": 446, "kind": "small", "color": "cream"}, {"id": "shuffle", "x": 234, "y": 446, "kind": "small", "color": "cream"}, {"id": "room", "x": 296, "y": 446, "kind": "small", "color": "cream"}, {"id": "echo", "x": 372, "y": 446, "kind": "mid", "color": "mustard"}, {"id": "time", "x": 434, "y": 446, "kind": "small", "color": "cream"}, {"id": "again", "x": 492, "y": 446, "kind": "small", "color": "cream"}, {"id": "spring", "x": 550, "y": 446, "kind": "small", "color": "cream"}, {"id": "level", "x": 628, "y": 446, "kind": "mid", "color": "mustard"}],
+  "kinds": {"big": {"r": 23, "h": 21, "style": "dial"}, "mid": {"r": 17, "h": 17}, "small": {"r": 14, "h": 15}, "sel": {"r": 18, "h": 17, "style": "pointer"}},
+  "switch": {"x": 702, "y": 444, "r": 18, "up": 17, "down": 10},
+  "jacks": [{"id": "out:drums", "x": 154.0, "y": 287, "label": [124.0, 287]}, {"id": "out:bass", "x": 332.0, "y": 287, "label": [302.0, 287]}, {"id": "out:skank", "x": 510.0, "y": 287, "label": [480.0, 287]}, {"id": "out:bubble", "x": 688.0, "y": 287, "label": [658.0, 287]}, {"id": "out", "x": 696, "y": 35, "label": [670, 35]}],
+  "inks": {"deep": "#b8351f"},
+  "screws": [],
+  "print": [{"ink": "ink", "text": "RIDDIM SECTION", "cut": "display", "at": [40, 49], "cap": 28}, {"ink": "ink", "text": "NIGHTJAR HI-FI", "cut": "label", "at": [424, 41], "cap": 9}, {"ink": "accent", "rects": [[24, 331, 706, 2]]}, {"ink": "deep", "rects": [[24, 335, 706, 2]]}],
+  "colors": {"paint": "#1f5145", "under": "#a9794a", "metal": "#b9b6aa", "cream": "#efe2bd", "mustard": "#e0a02a", "red": "#b8351f", "dark": "#151514"}
+}

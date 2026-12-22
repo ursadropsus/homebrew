@@ -8,7 +8,8 @@
 //     { tune: { at, len } } the radio is turned to another station · { beat: { at, dur, s } } · { throw } { drop } true while held · { siren: 0 | 1..4 } · { kick: force }
 //     { rec: true | false } · 'hush' · 'stop'
 // Out: 30 times a second { t, pos, level, echo, spring, siren, wob }, and { recorded: { l, r } }, { full }
-const TAU = Math.PI * 2, LONGEST = 25, MAX = 4, STAGES = 44;
+import { Spring } from './springs.js';
+const TAU = Math.PI * 2, LONGEST = 25, MAX = 4;
 const S = { echo: 0.6, time: 0.4, again: 0.5, wear: 0.4, spring: 0.4, length: 0.5, wobble: 0, rate: 2, radio: 0, pitch: 1, muted: 0 };
 const clamp = (v, a, b) => (v > a ? (v < b ? v : b) : a);      // NaN → a
 const lp = hz => 1 - Math.exp(-TAU * hz / sampleRate);
@@ -17,19 +18,6 @@ function read(x, p) {
   const i = Math.floor(p), f = p - i, n = x.length, a = x[i > 0 ? i - 1 : 0] || 0, b = x[i] || 0, c = i + 1 < n ? x[i + 1] : 0, d = i + 2 < n ? x[i + 2] : 0;
   return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
 }
-// one spring: a chain of all-passes stretched over four samples each (that makes the chirp) inside a loop
-class Spring {
-  constructor(seconds, bend) { this.d = new Float32Array(Math.ceil(seconds * sampleRate)); this.i = 0; this.a = bend; this.x = new Float32Array(STAGES * 4); this.y = new Float32Array(STAGES * 4); this.k = 0; this.lo = 0; this.lo2 = 0; this.hi = 0; this.out = 0; this.soft = lp(4200); this.low = lp(140); }
-  run(input, back) {
-    const { a, x, y, d } = this, back1 = d[this.i];
-    this.lo += this.soft * (back1 - this.lo); this.lo2 += this.soft * (this.lo - this.lo2); this.hi += this.low * (this.lo2 - this.hi);
-    let v = input - back * (this.lo2 - this.hi); const k = this.k;
-    for (let s = 0, o = k; s < STAGES; s++, o += 4) { const w = a * (v - y[o]) + x[o]; x[o] = v; y[o] = w; v = w; }
-    this.k = (k + 1) & 3; d[this.i] = v; if (++this.i >= d.length) this.i = 0;
-    return (this.out = v);
-  }
-}
-
 registerProcessor('hb-dub', class extends AudioWorkletProcessor {
   constructor({ processorOptions: o = {} } = {}) {
     super();
