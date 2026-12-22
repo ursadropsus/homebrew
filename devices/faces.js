@@ -17,6 +17,9 @@ import followBody from './bodies/follow.js';
 import drumsBody from './bodies/drums.js';
 import melodyBody from './bodies/melody.js';
 import arpBody from './bodies/arp.js';
+import chordsBody from './bodies/chords.js';
+import chanceBody from './bodies/chance.js';
+import tremBody from './bodies/trem.js';
 import eqBody from './bodies/eq.js';
 import compBody from './bodies/comp.js';
 import blipBody from './bodies/blip.js';
@@ -176,6 +179,24 @@ export const FACES = {
     theme: () => 'arp',
     blurb: 'turns held keys into a running pattern',
     ...arpBody,
+  },
+  chords: {
+    family: 'player', label: 'chords', model: 'CHORDS', icon: 'chord', jp: 'コード', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'one key, one chord: steers the synths and the bass together',
+    ...chordsBody,
+  },
+  chance: {
+    family: 'player', label: 'chance', model: 'CHANCE', icon: 'arp', jp: 'チャンス', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'throws dice for every note between a sequencer and a synth',
+    ...chanceBody,
+  },
+  trem: {
+    family: 'effect', label: 'tremolo', model: 'TREMOLO', icon: 'wave', jp: 'トレモロ', deco: 'dots',
+    theme: () => 'wobble',
+    blurb: 'turns the sound up and down in time, or from side to side',
+    ...tremBody,
   },
   ripples: {
     family: 'effect', label: 'ripples', model: 'RIPPLES', icon: 'again', jp: '波紋', deco: 'dots',
@@ -396,8 +417,8 @@ export const GROUPS = [
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra', 'band']],
   ['drums and beats', ['drums', 'house', 'riddim', 'ethio', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
-  ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
-  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'drive', 'pitch', 'freeze', 'zap']],
+  ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
+  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap']],
   ['mixing tools', ['cross', 'eq', 'comp']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

@@ -150,6 +150,15 @@ The beat to go under DUB VOICE: "the whole band in one box" (the user's choice).
 - MAKES ROOM: softer while a DUB VOICE talks, out of the way when a word is thrown.
 - Ideas for later: a melodica on top, more riddims, a siren that answers.
 
+## CHORDS, CHANCE and TREMOLO (2026-12-23)
+
+ACCOMPANIST and ETHIO JAZZ BAND were tried and approved; these three came next. **To be heard by the user.**
+
+- **CHORDS** (Pokko): seven keys, not eight: a scale has seven chords. The window holds their order (a column per place). It doesn't move the rack's KEY; that stays an idea.
+  The keys that often come next glow faintly (fourths, fifths, thirds down): a hint, never a judgement.
+- **CHANCE** (Rattle & Son): SEQUENCER and ARPEGGIATOR have a CHANCE knob for leaving notes out; this one also moves, repeats, softens and delays them, for any player. ROUND keeps the same dice for some bars.
+- **TREMOLO** (Sundvakt): measured with a plain tone, every shape stays within 5 dB of the sound without it.
+
 ## ETHIO JAZZ BAND (2026-12-22)
 
 The second band in a box, after the user asked for more kits "to drop in for a vibe". By Entoto Electric, a new maker. **In the studio. To be heard by the user.**
@@ -184,7 +193,7 @@ in beats (DRUMS, BEAT REPEAT). What's thin:
 
 | Name | What it is | Why it's different | Light / scene | Size |
 |---|---|---|---|---|
-| **CHORDS** | Eight big keys, one chord each; sends notes to POLY SYNTH, bass note to a LEAD, and can move the rack's KEY | The one thing that makes pieces go somewhere. It suggests what could come next, never judges | The harmony's colour already exists (`tone()`), it would turn on the key press | M |
+| **CHORDS** (built, see above) | Eight big keys, one chord each; sends notes to POLY SYNTH, bass note to a LEAD, and can move the rack's KEY | The one thing that makes pieces go somewhere. It suggests what could come next, never judges | The harmony's colour already exists (`tone()`), it would turn on the key press | M |
 | **MARBLES** | Balls fall and bounce on pegs you place; every hit is a note in the scale | Patterns from physics, different each time but never random noise. The most fun to watch | The balls are lights, casting on the rack | M |
 | **EUCLID** (needs a plainer name, e.g. ROUND BEATS) | Rings with hits spread evenly, each ring its own length | Rhythms that drift against each other; uses sounds we have | One ring of light per ring | S |
 | **HAND** | Draw a movement with the mouse, it loops and turns up to four knobs | An LFO you perform. Is a `Mover`, so cables work already | A trail that repeats | S |

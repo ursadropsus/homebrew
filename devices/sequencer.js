@@ -1,7 +1,7 @@
 // SEQUENCER: plays a LEAD by itself: up to 16 steps, each a note of the lead's scale or a rest.
 // It makes no sound of its own. The host's clock calls step(); host.seqTarget(id) names the lead.
 // FIT: a SEQUENCER can follow another one, the hook (host.hookFor(id): the first one that is `alone`). The hook's notes say which chords go with it
-// (harmony.js), and the follower's notes are bent to those while they play: its own pattern stays as it is.
+// (harmony.js; a CHORDS in the rack says them itself), and the follower's notes are bent to those while they play: its own pattern stays as it is.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { keyOf } from './melody.js';
@@ -161,8 +161,9 @@ export class Sequencer extends Player {
   }
   chordAt(s) { const { list } = this.chords(); return list[Math.floor(s / HALF) % list.length]; }
   // ---------- following ----------
-  along(hook, s, t, dur) {
-    const { p } = this, fit = p.fit.value, own = RATES[p.rate.option], target = this.host.seqTarget(this.id), home = this.host.home(), name = hook.scale(), chord = hook.chordAt(s);
+  // led: who says the chords: CHORDS if there is one, else the hook itself
+  along(hook, s, t, dur, led = hook) {
+    const { p } = this, fit = p.fit.value, own = RATES[p.rate.option], target = this.host.seqTarget(this.id), home = this.host.home(), name = led.scale(), chord = led.chordAt(s);
     const hz = x => home * 2 ** (x / 12), key = target && keyOf(home, this.host.tuning(target)), want = d => 12 * Math.log2(key.degreeHz(d) / home);
     let out = null, long = own, i;
     if (fit === SECOND) {
@@ -201,8 +202,8 @@ export class Sequencer extends Player {
   step(s, t, dur) {
     const { p } = this, div = RATES[p.rate.option];
     if (!p.on.value) return;
-    const hook = p.fit.value ? this.host.hookFor?.(this.id)?.dev : null;
-    if (hook) { this.along(hook, s, t, dur); return; }
+    const hook = p.fit.value ? this.host.hookFor?.(this.id)?.dev : null, led = p.fit.value ? this.host.chordsNow?.()?.dev : null;
+    if (hook || (led && p.fit.value !== SECOND)) { this.along(hook ?? led, s, t, dur, led ?? hook); return; }
     if (s % div) return;
     const { i, luck } = this.turn(s / div), d = p[`s${i + 1}`].value;
     this.later(t, () => { this.now = i; this.heard = null; });

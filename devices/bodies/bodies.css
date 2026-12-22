@@ -472,3 +472,25 @@
 .entoto .vbar { border-radius: 4px; cursor: pointer; transform: translate(var(--up)); } .entoto .vbar i { position: absolute; inset: 0; border-radius: 4px; opacity: 0; background: radial-gradient(closest-side, #fff6d8, #ffc650cc 70%, #ffb02e88); box-shadow: 0 0 22px #ffb52e; } .entoto .vbar:hover { background: rgba(255, 250, 225, .2); } .entoto .bars.off .vbar { background: rgba(12, 3, 5, .28); }
 .entoto .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 8px; background: none; color: #331505; font: 13px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
 .entoto .cap.k-solo { color: #f7ecd0; } .entoto .cap.k-vibes { font-size: 9px; } .entoto .cap.k-vibes[aria-pressed="false"] { background: rgba(30, 8, 4, .6); color: #e9c27a; } .entoto .cap:hover { background: rgba(255, 255, 255, .16); } .entoto .cap:active, .entoto .cap.busy { background: rgba(255, 240, 200, .5); box-shadow: 0 0 20px #ffc65099; }
+
+/* CHORDS */
+.dev.pokko[data-type="chords"] { --ink: #2c1546; --muted: #4b2f73; } .pokko[data-type="chords"] hb-screen.order { cursor: pointer; touch-action: none; background: #1b0f22; animation: none; } .pokko[data-type="chords"] hb-screen.order::after { display: none; }
+.pokko .chordkey { position: absolute; padding: 0; border: 0; border-radius: 50%; background-color: transparent; background-repeat: no-repeat; color: #2c1546; cursor: pointer; touch-action: none; transition: transform .09s ease-out; }
+.pokko .chordkey i { position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity .16s; background: radial-gradient(circle at 50% 46%, #ffffffd9, #ffffff50 52%, transparent 74%); box-shadow: 0 0 26px 7px var(--row); }
+.pokko .chordkey b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); font: 800 17px/1 var(--sans); text-align: center; pointer-events: none; }
+.pokko .chordkey:hover i { opacity: .22; } .pokko .chordkey.leads i { opacity: .3; } .pokko .chordkey.sounds i { opacity: 1; transition-duration: .03s; }
+.pokko .chordkey.down { transform: translate(2px, -1.4px) scale(.945); transition-duration: .03s; } .pokko .chordkey:focus-visible { outline: 3px dashed #fff; outline-offset: 5px; }
+/* CHANCE */
+.dev.rattle[data-type="chance"] { --ink: #f3e6c6; --muted: #d9cfae; } .rattle[data-type="chance"] .number { color: #f3e6c6; opacity: .8; }
+.rattle .dicetray { position: absolute; perspective: 420px; pointer-events: none; } .rattle .die { position: absolute; top: 50%; width: 32px; height: 32px; margin: -16px; transition: transform .16s ease-out, opacity .1s; } .rattle .die0 { left: 31%; } .rattle .die1 { left: 69%; }
+.rattle .die::before { content: ""; position: absolute; inset: 1px -7px -9px 0; border-radius: 9px; background: rgba(0, 12, 6, .5); filter: blur(5px); }
+.rattle .cube { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .2s cubic-bezier(.2, .7, .3, 1.15); }
+.rattle .cube i { position: absolute; inset: 0; box-sizing: border-box; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 4px; border-radius: 6px; background: radial-gradient(circle at 40% 35%, #fbf3dd, #e0d3b2); box-shadow: inset 0 0 5px #8a744866; backface-visibility: hidden; }
+.rattle .die1 .cube i { background: radial-gradient(circle at 40% 35%, #de5540, #b0301f); box-shadow: inset 0 0 5px #5a100a88; } .rattle .cube b { place-self: center; width: 6px; height: 6px; border-radius: 50%; } .rattle .cube .pip { background: #2a211b; } .rattle .die1 .cube .pip { background: #fff3dc; }
+.rattle .die.misses .cube i { filter: brightness(.55) saturate(.6); }
+/* TREMOLO */
+.sundvakt[data-type="trem"] .option { font-size: 9px; color: var(--ink); opacity: .55; pointer-events: none; } .sundvakt[data-type="trem"] .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .sundvakt[data-type="trem"] .option.picked { opacity: 1; color: #ffc861; }
+.sundvakt[data-type="trem"] .number { color: var(--ink); opacity: .8; } .sundvakt[data-type="trem"] hb-knob.idle { opacity: .45; } .sundvakt[data-type="trem"] hb-knob.idle:is(:hover, :focus-within) { opacity: 1; }
+.sundvakt .lens, .sundvakt .shine { position: absolute; pointer-events: none; mix-blend-mode: screen; } .sundvakt .lens { border-radius: 50%; overflow: hidden; }
+.sundvakt .lens i { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff4cf, #ffc24a 45%, #f08a1c 100%); } .sundvakt .lens .l { -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%); mask: linear-gradient(90deg, #000 40%, transparent 60%); } .sundvakt .lens .r { -webkit-mask: linear-gradient(90deg, transparent 40%, #000 60%); mask: linear-gradient(90deg, transparent 40%, #000 60%); }
+.sundvakt .shine { opacity: 0; background: radial-gradient(circle, #ffb84699 0 24%, #ffa02e33 46%, transparent 68%); }

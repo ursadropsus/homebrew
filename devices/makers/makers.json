@@ -5,7 +5,7 @@
     "line": "coastal signal works",
     "idea": "Old sonar and foghorn makers. Enamelled steel, rubbed bare by salt and boots. Everything repeats and fades.",
     "colors": {"body": "#23696d", "deep": "#1b5357", "ink": "#efe6cf", "accent": "#ff6a1a"},
-    "devices": ["delay", "nebula", "blip", "repeat", "ripples"],
+    "devices": ["delay", "nebula", "trem", "blip", "repeat", "ripples"],
     "label": {"w": 0.66, "weight": 0.17, "thin": 0.15, "corner": 0.16, "space": 0.17},
     "display": {"w": 0.96, "weight": 0.3, "thin": 0.26, "corner": 0.2, "space": 0.1, "cuts": [[0.44, 0.475], [0.3, 0.35], [0.17, 0.24], [0.05, 0.13]]}
   },
@@ -32,7 +32,7 @@
     "line": "happy electric",
     "idea": "Bright plastic for every home. Round, friendly, and it smiles when you switch it on.",
     "colors": {"body": "#ff7d6b", "deep": "#ea5d55", "ink": "#fff8e8", "accent": "#ffd23f"},
-    "devices": ["drums", "melody", "arp", "marbles", "disc"],
+    "devices": ["drums", "melody", "arp", "chords", "marbles", "disc"],
     "label": {"w": 0.68, "weight": 0.19, "corner": 0.4, "steps": 5, "round": true, "space": 0.15},
     "display": {"w": 1.04, "weight": 0.29, "corner": 0.5, "steps": 7, "round": true, "space": 0.07}
   },
@@ -50,7 +50,7 @@
     "line": "mended while you wait",
     "idea": "A back-alley bench. Hand-painted letters, knobs from three other machines, and it outlives them all.",
     "colors": {"body": "#b98a55", "deep": "#946a3e", "ink": "#2b2019", "accent": "#1f8a8f"},
-    "devices": ["sprout", "puff", "pinball"],
+    "devices": ["sprout", "puff", "chance", "pinball"],
     "label": {"w": 0.64, "weight": 0.16, "corner": 0.22, "steps": 3, "round": true, "space": 0.17, "wobble": 0.045},
     "display": {"w": 0.82, "weight": 0.2, "thin": 0.16, "corner": 0.3, "steps": 4, "round": true, "space": 0.12, "wobble": 0.12, "slant": 0.16}
   },

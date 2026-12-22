@@ -74,10 +74,15 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] BASS by Veloura: a clean sub under a squelching, dirty body, six sounds, played by stroking velvet; SEQUENCER got hard and soft steps (2026-12-22). Approved by the user
 - [x] VOICE RECORDER by Vantis Orbital: six takes from the microphone or the rack, a disc to scratch and throw, speed and pitch apart, layers, words on the keys, its own character, echo and room (2026-12-22). Liked by the user, who missed control over loops: now with a LOOP EDITOR (drag across the wave to pick the loop, whole steps with IN TIME, joins smoothed by themselves, TRIM, CUT OUT and CLEAR TAKE with undo) and a body of docked sub-modules
 - [x] SINGER by Institut K: type a line and every note sings its next syllable, or it says the line by itself; from almost human to cold machine, with a low-poly hologram of its head in a box, and a LOOP locked to the beat (2026-12-22)
-- [x] ACCOMPANIST by Tenger: sing (or throat sing) into it and a small band plays along, tuned to your voice; the overtones are strings you see (2026-12-22). To be sung into by the user
+- [x] ACCOMPANIST by Tenger: sing (or throat sing) into it and a small band plays along, tuned to your voice; the overtones are strings you see (2026-12-22). Tried and approved by the user
 - [x] DUB VOICE by Depot 44: say a few words and it mixes them by itself, as dub, dubstep, pirate radio or jungle, with tape echo, springs and a siren (2026-12-22). Liked by the user
 - [x] RIDDIM SECTION by Nightjar Hi-Fi: a whole reggae rhythm section in a wall of speakers (drums, bass, skank, organ), mixed live as dub, with a fill, a pull-up and an OUT per player; it makes room for DUB VOICE (2026-12-22). "One of my favs yet"
-- [x] ETHIO JAZZ BAND by Entoto Electric: drums, bass, organ, vibraphone and horns play six tunes in Ethiopian scales, take solos in turn, and you join in on the bars (2026-12-22). To be heard by the user
+- [x] ETHIO JAZZ BAND by Entoto Electric: drums, bass, organ, vibraphone and horns play six tunes in Ethiopian scales, take solos in turn, and you join in on the bars (2026-12-22). Heard and approved by the user
+- [x] Modules load their picture and 3D parts when they're needed (the mouse is on them in the list, or they're on the rack), not all at the start: about 20 MB less per visit, so the list can keep growing (2026-12-23)
+- [x] CHORDS by Pokko: seven big keys, one chord of the scale each, and an order they come round in; plays synths and the bass together, and sequencers that FIT follow it (2026-12-23). To be heard by the user
+- [x] CHANCE by Rattle & Son: dice between a player and what it plays; they can be frozen into a pattern (2026-12-23). To be heard by the user
+- [x] TREMOLO by Sundvakt: a ship's lamp that shines as loud as the sound (2026-12-23). To be heard by the user
+- [ ] Many more modules: another 50 is fine (the user, 2026-12-23). Later: V2 versions of modules (more features, a little dearer), and a new way to browse the list. Bodies become more bespoke over time, so modules don't share 3D models
 - [ ] More bands in a box (see `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

@@ -286,15 +286,23 @@ function addDevice(type) {
   try { return addOne(type); } finally { adding = false; }
 }
 function addOne(type) {
-  let where, opts;
+  let where, opts, between = null;
   if (FACES[type].family === 'player') {
     // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
     const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
     const busy = new Set(all.filter(i => i.type === type).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
     const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTargets(q.id).includes(s))) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
-    const lead = leads.find(l => l.id === selected?.id) ?? leads.find(l => !busy.has(l.id)) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
+    // CHORDS: rather something that plays several notes at once, and the BASS as well
+    const full = type === 'chords' && (['poly', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean) ?? (!leads.length && unlocked().has('poly') ? studio.add('poly') : null));
+    const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id))) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
     if (type === 'marbles' && !all.includes(lead)) { lead.p.thing.set(1, 'ui'); lead.p.where.set(0.95, 'ui'); }      // wooden bars
     opts = { target: part(lead).id };
+    const low = type === 'chords' && leads.find(l => l.type === 'bass' && l !== lead && !busy.has(l.id));
+    if (low) opts.also = [low.id];
+    // CHANCE goes between a player and all it plays: the selected one, the one that plays what is selected, or the newest
+    const plays = i => studio.seqTargets(i.id), from = type === 'chance' && all.filter(i => isPlayer(i.type) && i.type !== 'chance' && plays(i).length && !plays(i).some(t => t.type === 'chance'));
+    const player = from && (from.find(i => i.id === selected?.id) ?? from.find(i => plays(i).some(t => splitId(t.id)[0] === selected?.id)) ?? from.at(-1));
+    if (player) { const [first, ...also] = plays(player).map(t => t.id); opts = { target: first, ...(also.length && { also }) }; between = player.id; }
   } else if (isEffect(type)) {
     // behind the selected device, else behind the newest sound
     const sel = selected?.kind === 'dev' && studio.isAudio(selected.id) ? selected.id : null;
@@ -307,7 +315,8 @@ function addOne(type) {
     else if (last) where = { after: studio.endOf(last) };
   }
   const inst = studio.add(type, { where, opts });
-  if (opts?.target) studio.suits(opts.target, NOTES);
+  if (between) studio.aim(between, [inst.id]);
+  if (opts?.target) for (const t of [opts.target, ...(opts.also ?? [])]) studio.suits(t, NOTES);
   // a second SEQUENCER comes with a part that goes with the first
   if (type === 'seq' && studio.hookFor(inst.id)) inst.join?.();
   // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is

@@ -109,7 +109,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       if (!other) return null;
       if (only && isPlayer(other.type)) return { el: dev, why: '', go: () => { studio.aimNot(inst.id, only); studio.aimAlso(other.id, only); }, done: `${nameOf(other)} plays ${nameOf(studio.inst.get(only))}` };
       const [player, plays] = end === 'to' ? [inst, isPlayable(other.type) ? partAt(other, el) : other] : [other, inst], had = isPlayer(player.type) ? studio.seqTargets(player.id).filter(t => t.id !== only && t !== plays).length : 0;
-      const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !isPlayable(plays.type) ? "it doesn't play notes" : '';
+      const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !isPlayable(plays.type) ? "it doesn't play notes" : studio.circles(player.id, plays.id) ? 'its notes would come back to it' : '';
       return { el: dev, why, go: () => (only ? studio.aimInstead(player.id, only, plays.id) : studio.aimAlso(player.id, plays.id)), done: `${nameOf(player)} ${had ? 'also plays' : 'plays'} ${nameOf(plays)}` };
     }
     const strip = el.closest('.strip[data-row]');

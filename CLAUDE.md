@@ -25,7 +25,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX, house = GROOVE MAKER, drawpad = DRAWPAD.
-  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, singer, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, singer, chords (CHORDS, `chordkeys.js`), chance (CHANCE), trem (TREMOLO, `tremolo.js`), drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
@@ -115,7 +115,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
   = picture, live parts, HTML knobs, sockets, footswitch), `bodies.css` (one class per maker). Per module: `<name>/layout.json`
   (positions, sizes, colours, print; lamp, switch, screen, `toggles` = bat switches and jacks with a `slot` = knob cables are optional), `<name>/parts.py` (its own shapes) and `<name>.js`.
-  Add a new body to the face in `faces.js` and to `preloadBodies()`. Moving parts are drawn with three.js (`kit/three`) in
+  Add a new body to the face in `faces.js`. Pictures and shapes load when a module is needed (`getReady(types)`: mouse over it in the list or shop, a demo; a body on the rack asks by itself), never all at the start. Moving parts are drawn with three.js (`kit/three`) in
   `live-worker.js`, never on the page itself (it would freeze at startup); `live.js` is the page's side.
   Modules of one maker share code: `institut.py` (case, run by each parts.py) + `institut.js` (lamp), `pokko.py` (shell, windows, ball switches),
   `grundwerk.py` (casting, plate, bolts, iron letters) + `grundwerk.js` (needle meter, `frames()` for things that move with the sound).
@@ -186,6 +186,12 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - SEQUENCER's FIT: `devices/sequencer.js` (`along` = following, `starts` / `sounds` / `chords` = being followed), `devices/harmony.js` (pure sums: a chord per half bar from the hook's notes,
   then `bend`, `bass`, `beside`). The hook is the first SEQUENCER that is `alone` (`studio.hookFor`). Patterns are never rewritten, only bent while they play; the grid lights what really sounds (`heard`).
   What chance decides for a step is kept in `turn(k)`, so a second voice hears the same. A new one added next to another gets a part of its own (`inst.join`, `partFor`). Default `alone`: older racks don't change.
+- CHORDS: `devices/chordkeys.js` (`KINDS`, `LAYINGS`, `EVERY`, `WAYS` grow at the END) + `devices/bodies/chords.js`. A `Player` with an order of up to eight places (`s1`..`s8`, -1 = the one before goes on); a pressed key (`hand`) counts until the order's next place.
+  What it plays is decided when the step is heard (`due`), so a key pressed just before still counts. Who gets what: a BASS or the low strings the root, an instrument without `many` the top note, an ARPEGGIATOR the chord as held keys, others all of it.
+  `studio.chordsNow()` = the CHORDS that says the chords: a SEQUENCER with FIT follows it (`led` in `along`), and `studio.harmony()` gives its scale.
+- CHANCE: `devices/chance.js`, both sides of a note cable: playable (`noteOn`/`noteOff`) and a `Player`. Never a sound source, so never picked by itself. Whoever needs the instrument itself asks `studio.behind(inst)`, and `studio.circles()` keeps notes from going round.
+  Added from the list it goes between a player and what it plays; removed, the cable closes again. ROUND's dice are a hash of `seed`, step and how manieth note (`throwOf`).
+- TREMOLO: `devices/tremolo.js` + `kit/worklets/trem.js`: the turn is counted from the rack's steps (`{ s, t, dur }`, even ones only, SWING moves the odd ones), so it's on the beat to the sample. The lamp on its body shows the real gain per side.
 - Who a player plays: `studio.seqTargets(id)` = all of them (`opts.target`, then `opts.also`), `seqTarget(id)` = the first, whose scale counts. Everybody gets the same notes, each in its own octave
   (`Player.everyone`). Change it with `aim(id, ids)`, `aimAlso`, `aimNot`, `aimInstead`, never by writing the opts. A player sounds through `play()` (one note at a time) or `ring()` (hits that overlap).
   A note cable always adds; pulled out at the instrument's end it's that one cable, to another instrument, another player or away.

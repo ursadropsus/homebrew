@@ -27,6 +27,9 @@ import { Delay, Drive, Eq, Compressor } from '../../devices/effects.js';
 import { Lfo } from '../../devices/lfo.js';
 import { Envelope } from '../../devices/envelope.js';
 import { Arpeggiator } from '../../devices/arp.js';
+import { ChordKeys } from '../../devices/chordkeys.js';
+import { Chance } from '../../devices/chance.js';
+import { Tremolo } from '../../devices/tremolo.js';
 import { Follower } from '../../devices/follower.js';
 import { Drawpad } from '../../devices/drawpad.js';
 import { Poly } from '../../devices/poly.js';
@@ -64,12 +67,12 @@ import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, trem: Tremolo,
   poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
-export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura';
+export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'chance';
 // the ones that get notes without being asked: a TEXTURE or TANPURA only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
@@ -199,6 +202,12 @@ export class Studio extends EventTarget {
   }
   // the first of them: its scale is the one the notes are from
   seqTarget(id) { return this.seqTargets(id)[0] ?? null; }
+  // the instrument at the end of the note cable: a CHANCE hands its notes on
+  behind(inst) { for (let n = 0; inst?.type === 'chance' && n < 8; n++) inst = this.seqTarget(inst.id); return inst?.type === 'chance' ? null : inst; }
+  // would notes from this player come back to it?
+  circles(id, to, n = 0) { return to === id || (n < 8 && this.inst.get(to)?.type === 'chance' && this.seqTargets(to).some(t => this.circles(id, t.id, n + 1))); }
+  // the CHORDS that says which chords everybody is on
+  chordsNow() { return [...this.inst.values()].find(i => i.type === 'chords' && i.dev && i.p.on.value) ?? null; }
   // the SEQUENCER that others follow (their FIT): the first one that is `alone`, rather one that's on
   hookFor(id) { const all = [...this.inst.values()].filter(i => i.type === 'seq' && i.id !== id && !i.p.fit.value); return all.find(i => i.p.on.value) ?? all[0] ?? null; }
   // does a SEQUENCER or ARPEGGIATOR play this one?
@@ -206,10 +215,11 @@ export class Studio extends EventTarget {
   // the scale and octave of a device that plays notes. A TEXTURE has none of its own: it uses the LEAD's scale
   // the pitch of step d of the scale an instrument plays in
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
-  tuning(inst) { return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
+  tuning(inst) { if (inst.type === 'chance') { inst = this.behind(inst); if (!inst) return { oct: FIXED(0), scale: FIXED('minor pent') }; } return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
   // the scale that is heard: the one a SEQUENCER or the like plays in right now, else the module's own. For notes that should fit in (an ORCHESTRA's stage)
   harmony(id) {
-    const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTargets(i.id)).filter(l => l.length), own = t => splitId(t.id)[0] === id;
+    const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTargets(i.id).map(t => this.behind(t)).filter(Boolean)).filter(l => l.length), own = t => splitId(t.id)[0] === id, led = this.chordsNow();
+    if (led) return led.p.scale;
     const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].p.scale) ?? all.find(l => l[0].p.scale);
     return (l && !own(l[0]) ? l[0] : this.inst.get(id)).p.scale;
   }
@@ -219,7 +229,7 @@ export class Studio extends EventTarget {
   position(now) { const b = this.beat; return b.next == null ? 0 : b.step - (b.next - now) * this.tempo.value / 15; }
 
   // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
-  arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).includes(inst))?.dev; }
+  arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).some(t => t === inst || this.behind(t) === inst))?.dev; }
   press(inst, id, hz) {
     this.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
     // an ARPEGGIATOR counts from the octave of the first one it plays
@@ -299,7 +309,7 @@ export class Studio extends EventTarget {
   // a SEQUENCER's or ARPEGGIATOR's notes: which devices they play (their ids, the first one decides the scale)
   aim(id, ids) {
     const { opts, dev } = this.inst.get(id), was = this.seqTargets(id);
-    const [first, ...also] = new Set(ids);
+    const [first, ...also] = new Set(ids.filter(t => !this.circles(id, t)));
     opts.target = first ?? 'none';
     if (also.length) opts.also = also; else delete opts.also;
     const now = this.seqTargets(id);
@@ -363,7 +373,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -502,6 +512,11 @@ export class Studio extends EventTarget {
     const plays = isPlayer(inst.type) ? this.seqTargets(id) : [];
     this.inst.delete(id);
     for (const t of plays) if (t.p.plays?.base === NOTES && !this.played(t.id)) this.suits(t.id, ALWAYS);      // a TEXTURE goes on by itself
+    // a CHANCE taken out: whatever played through it plays what it played
+    if (inst.type === 'chance') for (const i of [...this.inst.values()]) if ([i.opts.target, ...(i.opts.also ?? [])].includes(id)) {
+      const now = [i.opts.target, ...(i.opts.also ?? [])].flatMap(t => (t === id ? plays.map(q => q.id) : [t])), [first, ...also] = new Set(now);
+      i.opts.target = first ?? 'none'; if (also.length) i.opts.also = also; else delete i.opts.also;
+    }
     // what played it and others too goes on with the others
     for (const i of this.inst.values()) {
       if (!i.opts.also) continue;
@@ -624,7 +639,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'slime'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'slime', 'trem'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

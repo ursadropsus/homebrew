@@ -9,6 +9,10 @@ export const seven = name => SCALES[PARENT[name] ?? name];
 // step d of a scale
 export const semi = (name, d) => { const s = SCALES[name] ?? SCALES['minor pent']; return s[mod(d, s.length)] + 12 * Math.floor(d / s.length); };
 
+// the chord on step i (0..6) of a scale: { root, pcs, kind } ('' major, 'm' minor, ' dim')
+export const chordOf = (name, i) => { const s = seven(name), pcs = [s[i], s[(i + 2) % 7], s[(i + 4) % 7]]; return { root: pcs[0], pcs, kind: mod(pcs[2] - pcs[0], 12) === 6 ? ' dim' : mod(pcs[1] - pcs[0], 12) === 3 ? 'm' : '' }; };
+// from chord to chord, by how many steps up: staying is a little dull, a fourth or fifth is strong
+export const STRONG = [-0.8, 0.3, 0, 0.8, 0.8, 0, 0.3];
 // slots: the pc that sounds in each 16th of the tune's loop (null = rest), starts: where a note begins. → a chord for every half bar until it all comes round
 export function chordsFor(slots, starts, name) {
   const s = seven(name), n = slots.length, gcd = (a, b) => (b ? gcd(b, a % b) : a), many = Math.min(60, n / gcd(n, HALF));
@@ -22,15 +26,14 @@ export function chordsFor(slots, starts, name) {
     }
     return sum;
   }));
-  // from chord to chord: staying is a little dull, a fourth or fifth is strong
-  const go = (a, b) => [-0.8, 0.3, 0, 0.8, 0.8, 0, 0.3][mod(b - a, 7)];
+  const go = (a, b) => STRONG[mod(b - a, 7)];
   let best = null;
   for (let first = 0; first < 7; first++) {
     let row = triads.map((_, i) => (i === first ? { sum: fits[0][i], path: [i] } : null));
     for (let q = 1; q < many; q++) row = triads.map((_, i) => row.reduce((top, r, j) => { const sum = r && r.sum + go(j, i) + fits[q][i]; return r && (!top || sum > top.sum) ? { sum, path: [...r.path, i] } : top; }, null));
     for (const r of row) if (r) { const sum = r.sum + (many > 1 ? go(r.path.at(-1), first) : 0); if (!best || sum > best.sum) best = { sum, path: r.path }; }
   }
-  return best.path.map(i => ({ root: triads[i][0], pcs: triads[i], kind: dim[i] ? ' dim' : mod(triads[i][1] - triads[i][0], 12) === 3 ? 'm' : '' }));
+  return best.path.map(i => chordOf(name, i));
 }
 
 const near = (want, cost) => { let out = null, low = Infinity; const at = Math.round(want); for (let c = at - 7; c <= at + 7; c++) { const x = cost(c, mod(c, 12)); if (x < low - 1e-9) { low = x; out = c; } } return out; };

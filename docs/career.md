@@ -36,9 +36,9 @@ so changing the music is what keeps the income going. The numbers above are targ
 
 | Scene | Shops | Modules |
 |---|---|---|
-| CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders, Tenger's wagon | TEXTURE, FILTER, PINBALL · TANPURA, BANSURI, TABLA, SITAR · ACCOMPANIST |
-| CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, MARBLES · SAMPLER, SEQUENCER, NOISE, DUB VOICE |
-| BEACH | Sundvakt, Nightjar Hi-Fi's sound system | DELAY, REVERB, DRONE, BEAT REPEAT, RIPPLES · RIDDIM SECTION |
+| CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders, Tenger's wagon | TEXTURE, FILTER, CHANCE, PINBALL · TANPURA, BANSURI, TABLA, SITAR · ACCOMPANIST |
+| CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, CHORDS, MARBLES · SAMPLER, SEQUENCER, NOISE, DUB VOICE |
+| BEACH | Sundvakt, Nightjar Hi-Fi's sound system | DELAY, REVERB, DRONE, BEAT REPEAT, TREMOLO, RIPPLES · RIDDIM SECTION |
 | ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER |
 | FOUNDRY | Grundwerk, Entoto Electric's bandstand | DRIVE, COMPRESSOR, EQ, CROSSFADER · ETHIO JAZZ BAND |
 | NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
