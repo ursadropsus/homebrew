@@ -2,7 +2,8 @@
 // other (the first three move, the rest only make it bright), plus one for the nose; hisses and bursts are noise through their own filters beside them. What the mouth does comes from phones.js.
 // Up to five singers at once (a chord sings one syllable together), each with two more beside it for CHOIR.
 // Messages: { set } · { on: { slot, id, hz, at, loud, syl: { on, v, off }, k (which syllable, for the page), to (Hz at its end), over (s) } }
-//   · { on: { ..., tie: true } } the vowel goes on, on another note · { off: { slot, id, at } } · 'hush' · 'stop'
+//   · { on: { ..., tight: true, dice } } the vowel must fall on `at`, consonants are squeezed to fit; dice: the same number gives the same GLITCH
+//   · { tune: { slot, hz, at } } what this slot is singing goes on at another pitch · { on: { ..., tie: true } } the vowel goes on, on another note · { off: { slot, id, at } } · 'hush' · 'stop'
 // The vowel falls on the note, so consonants start before it when the note is known in time; the consonants after it make room for the next syllable.
 // It reports about 40 times a second: { k, p (sound), amp, F (three resonances), n, hz }.
 import { NEUTRAL, shape, lasts } from './phones.js';
@@ -23,7 +24,7 @@ class Tract {
 }
 class Slot {
   constructor(i) {
-    this.i = i; this.q = []; this.list = []; this.at = 0; this.state = 'rest'; this.tail = []; this.id = null; this.k = -1; this.p = '';
+    this.i = i; this.q = []; this.tunes = []; this.list = []; this.at = 0; this.state = 'rest'; this.tail = []; this.id = null; this.k = -1; this.p = '';
     this.F = [...NEUTRAL]; this.from = [...NEUTRAL]; this.v = { av: 0, ah: 0, fa: 0, n: 0 }; this.was = { ...this.v }; this.now = { ...this.v }; this.hiss = null; this.t = 0;
     this.hz = this.goal = 220; this.drop = 0; this.loud = 1; this.to = 0; this.over = 0; this.age = 0; this.quiet = 1; this.held = [...NEUTRAL]; this.hold = 0; this.tricks = null;
     this.tracts = [0, 1, 2].map(j => new Tract(i * 3 + j + 1));
@@ -38,7 +39,7 @@ class Singer extends AudioWorkletProcessor {
     this.comb = [new Float32Array(1024), new Float32Array(1024)]; this.cw = 0;
     this.port.onmessage = ({ data: m }) => {
       if (m === 'stop') this.dead = true;
-      else if (m === 'hush') for (const s of this.slots) { s.q = []; if (s.state !== 'rest') this.finish(s, true); }
+      else if (m === 'hush') for (const s of this.slots) { s.q = []; s.tunes = []; if (s.state !== 'rest') this.finish(s, true); }
       else this.take(m);
     };
     for (const m of processorOptions.notes ?? []) this.take(m);
@@ -47,6 +48,7 @@ class Singer extends AudioWorkletProcessor {
   random() { this.rnd = (this.rnd * 1664525 + 1013904223) >>> 0; return this.rnd / 4294967296; }
   take(m) {
     if (m.set) { Object.assign(this.k, m.set); return; }
+    if (m.tune) { const s = this.slots[m.tune.slot]; if (s) { s.tunes.push(m.tune); s.tunes.sort((a, b) => a.at - b.at); } return; }
     const e = m.on ? { ...m.on, on: true } : m.off, s = this.slots[e.slot]; if (!s) return;
     if (e.on && !e.tie) { e.shape = shape(e.syl, e.pace); e.lead = Math.min(0.32, lasts(e.shape.head)); }
     e.start = e.at - (e.lead ?? 0); s.q.push(e); s.q.sort((a, b) => a.start - b.start || (a.on ? 1 : 0) - (b.on ? 1 : 0));
@@ -59,28 +61,34 @@ class Singer extends AudioWorkletProcessor {
     s.m = m; s.t = 0; s.p = m.p; for (let i = 0; i < 3; i++) s.from[i] = s.F[i];
     Object.assign(s.was, s.now); if (m.hiss) s.hiss = m.hiss;
   }
-  start(s, e) {
+  start(s, e, t) {
     const silent = s.state === 'rest';
     s.id = e.id; s.loud = e.loud ?? 1; s.k = e.k ?? -1; this.last = s; s.age = 0;
     if (silent) { s.hz = e.hz; s.quiet = 0; } s.goal = e.hz; s.from0 = e.hz; s.to = e.to ?? 0; s.over = e.over ?? 0; s.at0 = e.at;
     if (!silent && Math.abs(Math.log2(e.hz / s.hz)) < 0.0005) s.hz = e.hz;
     const sh = e.shape ?? s.shape ?? shape({ v: 'AA' }); s.shape = sh; s.state = 'sing'; s.drop = e.tie ? 0 : 1;
     if (e.tie) { this.go(s, [sh.vowel]); s.tail = sh.tail; return; }
-    let head = sh.head; if (silent && head[0]?.closed && !head[0].av) head = head.slice(1);
+    let head = sh.head; const room = e.at - t, need = lasts(head);
+    if (silent && head[0]?.closed && !head[0].av && room < need - 0.002) head = head.slice(1);
+    if (e.tight && lasts(head) > room) {                      // too late for all of it: quicker, and then without its beginning
+      const f = Math.max(0.5, room / lasts(head)); head = head.map(m => ({ ...m, d: m.d * f, tr: m.tr * f }));
+      for (let over = lasts(head) - room; over > 0 && head.length;) { const c = Math.min(over, head[0].d); head[0].d -= c; over -= c; if (head[0].d < 1e-4) head.shift(); }
+    }
     if (silent) { const m = head[0] ?? sh.vowel; for (let i = 0; i < 3; i++) s.F[i] = m.F[i]; }
     // GLITCH: the syllable starts over, jumps, or tears
-    s.tricks = null; const g = this.k.glitch;
-    if (g > 0 && this.random() < g * 0.8) {
-      const what = this.random(), vowel = { ...sh.vowel, d: 0.035 + 0.05 * this.random() };
-      if (what < 0.5) { const n = 1 + Math.floor(this.random() * 3.5), again = head.slice(-2); head = [...head, ...Array.from({ length: n }, () => [vowel, { ...vowel, d: 0.018, av: 0, ta: 0.004 }, ...again]).flat()]; }
-      else s.tricks = { from: 0.03 + this.random() * 0.12, last: 0.05 + this.random() * 0.12, by: what < 0.75 ? [2, 0.5, 1.5][Math.floor(this.random() * 3)] : 1, hold: what < 0.75 ? 0 : 6 + Math.floor(this.random() * 20) };
+    s.tricks = null; const g = this.k.glitch; let r = (e.dice ?? 0) * 2654435761 >>> 0; const random = e.dice ? () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; } : () => this.random(); if (e.dice) random();
+    if (g > 0 && random() < g * 0.8) {
+      const what = random(), vowel = { ...sh.vowel, d: 0.035 + 0.05 * random() };
+      if (what < 0.5) { const n = 1 + Math.floor(random() * 3.5), again = head.slice(-2); head = [...head, ...Array.from({ length: n }, () => [vowel, { ...vowel, d: 0.018, av: 0, ta: 0.004 }, ...again]).flat()]; }
+      else s.tricks = { from: 0.03 + random() * 0.12, last: 0.05 + random() * 0.12, by: what < 0.75 ? [2, 0.5, 1.5][Math.floor(random() * 3)] : 1, hold: what < 0.75 ? 0 : 6 + Math.floor(random() * 20) };
     }
     s.tail = sh.tail; this.go(s, [...head, sh.vowel]);
   }
   finish(s, fast) { if (s.state !== 'sing') return; s.state = 'end'; this.go(s, fast ? [s.tail.at(-1)] : [...s.tail]); }
   // 32 samples' worth of deciding
   think(s, t, dt) {
-    while (s.q.length && s.q[0].start <= t) { const e = s.q.shift(); if (e.on) this.start(s, e); else if (e.id === s.id) this.finish(s); }
+    while (s.q.length && s.q[0].start <= t) { const e = s.q.shift(); if (e.on) this.start(s, e, t); else if (e.id === s.id) this.finish(s); }
+    while (s.tunes.length && s.tunes[0].at <= t) { s.goal = s.from0 = s.tunes.shift().hz; s.to = 0; }
     if (s.state === 'rest') return;
     if (s.state === 'sing' && s.m === s.shape.vowel && s.q.length && s.t > 0.045) {      // leave room for the consonants before what comes next
       const n = s.q.find(e => e.on); if (n && !n.tie && n.start - lasts(s.tail) <= t) this.finish(s);

@@ -402,10 +402,15 @@
 .dev[data-type="tape"] .slim[aria-pressed="true"] .go, .dev[data-type="tape"] .slim:not([aria-pressed="true"]) .halt { display: none; }
 .dev[data-type="tape"] .tapewave:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 
-/* SINGER: the typed line, an X-ray, a red key */
-.dev.institut hb-screen.xray { border-radius: 3px; background: #060d12; } .institut hb-screen.xray::after { display: none; }
+/* SINGER: the typed line, a hologram, a red key and a dark one */
+.powered .dev.institut hb-screen.holo, .dev.institut hb-screen.holo { border-radius: 2px; background: #03090e; animation: none; box-shadow: inset 5px 0 9px -3px #000, inset 0 6px 10px -3px #000; }
+.institut hb-screen.holo::after { content: ""; display: block; position: absolute; inset: 0; background: linear-gradient(118deg, rgba(200, 240, 255, .13) 0 16%, transparent 17% 24%, rgba(200, 240, 255, .06) 25% 30%, transparent 31%); opacity: 1; animation: none; pointer-events: none; }
+.powered .dev.institut hb-screen.lane, .dev.institut hb-screen.lane { position: absolute; inset: auto 0 0; width: 100%; height: 30px; padding: 0; border-radius: 0; background: #e6dcc4; box-shadow: 0 -1px 0 rgba(35, 48, 47, .35); cursor: pointer; filter: none; animation: none; display: none; } .institut hb-screen.lane::after { display: none; }
+.institut .line.loops hb-screen.lane { display: block; } .institut .line.loops > :is(textarea, .said) { bottom: 30px; }
+.institut .said .over { opacity: .3; }
+.institut .loopkey { font-size: 12px; } .institut .loopkey[aria-pressed="true"] span { background: radial-gradient(circle, #ff8a8088, #ff404833 75%); box-shadow: 0 0 20px 2px #ff404866; color: #ffe9e2; } .institut .loopkey span { text-shadow: 0 1px 1px #000; } .institut .loopkey.waits span { box-shadow: 0 0 0 2px #ff6a6a88; }
 .institut .line { position: absolute; background: #f3ecd9 repeating-linear-gradient(transparent 0 29px, #b9d2c8 29px 30px); box-shadow: inset 0 8px 8px -7px rgba(0, 0, 0, .35), inset 0 -8px 8px -7px rgba(0, 0, 0, .3); overflow: hidden; }
-.institut .line > * { position: absolute; inset: 0; box-sizing: border-box; margin: 0; border: 0; padding: 1px 12px; font: 20px/30px ZF2334, monospace; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden scroll; scrollbar-width: none; }
+.institut .line > :is(textarea, .said) { position: absolute; inset: 0; box-sizing: border-box; margin: 0; border: 0; padding: 1px 12px; font: 20px/30px ZF2334, monospace; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden scroll; scrollbar-width: none; }
 .institut .line textarea { resize: none; outline: 0; background: none; color: transparent; caret-color: #c22a38; cursor: text; user-select: text; }
 .institut .line textarea::selection { background: rgba(194, 42, 56, .22); }
 .institut .line:focus-within { outline: 1.5px solid #c22a38; outline-offset: 2px; }

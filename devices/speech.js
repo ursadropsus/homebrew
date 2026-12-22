@@ -87,15 +87,16 @@ function stressed(w, all) {
 }
 const SMALL = new Set('a an the to of and is are was were be am as or in on at for from with that than but if it its my your his her our we he she they you me us them can will would could should do does had has have been i\'m it\'s'.split(' '));
 export const LONGEST = 400;
-// a line → { words: [{ text, from, to (places in the line), end: '' | ',' | '.' | '?' | '!' }], syl: [{ on, v, off, stress, word, last, small } | { hold: true, word }] }
+// a line → { words: [{ text, from, to (places in the line), end: '' | ',' | '.' | '?' | '!' }], syl: [{ on, v, off, stress, word, last, small } | { hold: true, word } (~) | { rest: true, word } (-)] }
 const seen = new Map();
 export function speech(line) {
   line = String(line ?? '').slice(0, LONGEST); if (seen.has(line)) return seen.get(line);
   const words = [], syl = [];
-  for (const m of line.matchAll(/\[([^\]]*)\]|~+|[\p{L}\d]+(?:['’][\p{L}]+)*|([.,;:!?…\n]+)/gu)) {
+  for (const m of line.matchAll(/\[([^\]]*)\]|~+|(?<![^\s-])-+(?![^\s-])|[\p{L}\d]+(?:['’][\p{L}]+)*|([.,;:!?…\n]+)/gu)) {
     const text = m[0], at = { text, from: m.index, to: m.index + text.length, end: '' };
     if (m[2]) { if (words.length) words.at(-1).end = /\?/.test(text) ? '?' : /!/.test(text) ? '!' : /[.…\n]/.test(text) ? '.' : ','; continue; }
     if (text[0] === '~') { const word = words.push(at) - 1; for (const _ of text) syl.push({ hold: true, word }); continue; }
+    if (text[0] === '-') { const word = words.push(at) - 1; for (const _ of text) syl.push({ rest: true, word }); continue; }
     const low = text.toLowerCase().replace(/’/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, ''), parts = m[1] != null ? [m[1]] : /^\d+$/.test(low) ? number(+low).split(' ') : [low];
     const all = m[1] != null ? stressed('', syllables(m[1].split(/[\s-]+/))) : parts.flatMap(w => stressed(w, syllables(spelled(w))));
     if (!all.length) continue;

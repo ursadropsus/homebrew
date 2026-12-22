@@ -109,8 +109,10 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 - Several takes: `opts.takes`, and `recordingsOf()` in `jar.js` for everything that keeps or cleans up recordings.
 - Measured: pitch within 1 cent at every speed, layers within 0.1 ms in the engine itself, 3 to 6% of one core, ten runs of random knobs without NaN or runaway.
 
-**3. SINGER**, by Institut K (built 2026-12-22; the user hasn't heard it yet). Type a line on its paper; it sings or says it.
-- Each note takes the next syllable, a chord sings one together, a `~` in the line holds the vowel for one more note. SPEAK (or enter) says the whole line; SPEAKS repeats it every so many bars, RHYTHM puts the syllables on the grid.
+**3. SINGER**, by Institut K (built 2026-12-22; then rebuilt the same day with the user's wishes: a hologram and a loop). Type a line on its paper; it sings or says it.
+- Each note takes the next syllable, a chord sings one together, a `~` in the line holds the vowel for one more note. SPEAK (or enter) says the whole line, RHYTHM puts the syllables on the grid.
+- LOOP (asked for by the user the same day): the line goes round in whole 16ths, locked to the rack. LENGTH is the line itself or 1 beat to 8 bars. Vowels are at full strength within 20 ms of their step after any consonant. Notes played meanwhile only give the pitch.
+- Its window was a flat X-ray first; the user asked for a low-poly, low-res, glitchy 3D head: now a hologram in a box, modelled in Blender.
 - SNAP is the heart of it: from the up and down of speech to every syllable locked flat on a note of the scale. That is what makes a machine sound polite and wrong. MOOD draws the melody of the sentence.
 - Text to sounds: our own rules (after the public domain scheme of the U.S. Naval Research Laboratory, 1976) plus a list of exceptions; `[HH AH L OW]` spells by sounds.
 - Measured: in tune within 0.1 cent, no faults in six runs of random notes and knobs, 0.6% of one core for one voice, 5% for five with CHOIR. Loudness is level with BASS and FELT PIANO.
