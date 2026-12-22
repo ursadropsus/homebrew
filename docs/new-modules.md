@@ -82,6 +82,47 @@ seen from behind the conductor, each with its own NOTES (in) and OUT. Computed p
 A section added later is out of EVERYONE by default (`late`, with `…Join: 1` in `FRESH`), so older racks keep their sound. For a new section: an entry at the END of `SECTIONS` and its instruments in `INSTRUMENTS`,
 its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`, its line in `help.js`.
 
+## Picked next: BASS, VOICE RECORDER and SINGER (2026-12-22)
+
+Picked by the user from a second round of ideas. The picks are settled; **the designs below are proposals**, nothing is built.
+Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
+
+**1. BASS**, by Veloura (it has only GROOVE MAKER so far). One voice, made for the low end; LEAD's `rubber` stays as it is for older racks.
+- SOUND, a list that grows at the END: sub, rubber, acid, growl, plucked string, reed.
+- Two layers: a clean mono sub that is never distorted, and a body above it that takes the filter, SQUELCH and DRIVE. So it can get filthy without losing its weight.
+- SLIDE (tied notes glide, like `rubber`), ACCENT (loud notes open the filter too, not only the level), LENGTH, SUB, TONE.
+- Gesture: the velvet strip is the instrument. Stroke along it to slide, higher up on it bites harder; the velvet stays darker where it was stroked. `kit/ribbon.js` is the start.
+- Fits what exists: a SEQUENCER with FIT on bass already writes its line, and PUMP on DRUMS already ducks it.
+- To add: SEQUENCER has ties but no accent per step. Players that send loudness (MARBLES) get accents without it.
+- Engine: a worklet (clean oscillators, a ladder filter with drive). Check maxed SQUELCH for stability and NaN.
+
+**2. VOICE RECORDER**, by Vantis Orbital: a small, expensive pocket recorder that is complete by itself.
+- Hold REC and talk, let go and it plays. Takes from the microphone, or from the rack through its IN. Short takes (up to about 30 s), several kept side by side.
+- A glass disc that turns while it records and plays: grab it to scrub, throw it to spin, hold it to stop.
+- Editing: trim, SPEED, PITCH (apart from each other), backwards, clean up (low cut and gate), level by itself.
+- Looping: loop any part, snap its length to the rack's beat, record on top, take the last layer off, chop into pieces that the keys or a SEQUENCER play.
+- Its own effects, small and in series: a delay, a reverb, and one for character (radio, tape, crush), all made for voice.
+- Settings for the microphone: echo cancelling, noise suppression and automatic gain off, or music sounds terrible.
+- Nothing is heard live by default: speakers into a microphone howl. A LISTEN key for headphones, off after every page load.
+- The microphone is asked for on the first REC, never on page load, and let go when idle. Takes stay in this browser; save codes don't carry them.
+- Recording on top has to be shifted back by the delay of the sound card and browser, or every layer lands late: measure it once, with a small knob to correct it.
+- Watch out: a module keeps ONE recording today (`opts.sample`). Several takes need `samplesOf()` in `jar.js`, `OPTS` in `code.js`, the recall after an undo and the clean-up on page load to
+  know about a list, or the clean-up deletes the player's takes.
+
+**3. SINGER**, by Institut K (its first module that makes sound; pale laboratory enamel suits a machine that talks). Type a line; it says or sings it.
+- Each note takes the next syllable; a tied note holds the vowel. Without notes it speaks the line by itself, on the beat or freely.
+- SNAP is the heart of it: from the up and down of speech to every syllable locked flat on a note of the rack's scale. That is what makes a machine sound polite and wrong.
+- Who it is: SIZE (child to giant), BREATH, GLITCH (repeated and torn syllables), STEADINESS, CHOIR (several slightly apart), MOOD (how sentences end).
+- Engine: a formant voice in a worklet, fed by a list of speech sounds. The browser's own speech can't be used: its sound can't be led into the rack.
+- Text to sounds: our own spelling rules for English plus a list of exceptions; a way to spell a word by its sounds when it says it wrong. Anything borrowed needs a free license.
+- The risk is being understood, consonants above all. So the engine first, judged by the user's ears in the studio, before the body gets its finish.
+- The text is a new kind of `opts` value: it must be checked in `OPTS` (codes come from strangers), shown only as text, and typing it must not play notes or trigger keys.
+- Its own character and words: borrow the idea of a cold machine, never GLaDOS's voice, lines or look.
+
+**Together:** SINGER into VOICE RECORDER to chop it up; BASS under both. A VOCODER would suit the recorder later.
+
+**To settle with the user:** what BASS should do best (deep and warm, or squelchy and dirty); whether the recorder keeps several takes or just one; whether SINGER first of all talks or sings.
+
 ## What we have, and what's missing
 
 We are strong in held and drifting sound (DRONE, TEXTURE, NOISE, FREEZE, REVERB), in synth notes (LEAD, POLY SYNTH) and

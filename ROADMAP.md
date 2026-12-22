@@ -71,6 +71,9 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] TABLA by Saaz Ghar: bayan and dayan made live, five taals with theka, density, fills and tihais landing on sam; bols lit on a strip (2026-12-21)
 - [x] BANSURI by Saaz Ghar: made live (breath, meend, kan, andolan); fingers on six holes that open as it plays (2026-12-21). No CC0 bansuri notes found; CC BY with credit would be an option
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
+- [ ] Picked next (2026-12-22, designs in `docs/new-modules.md`): BASS by Veloura
+- [ ] then VOICE RECORDER by Vantis Orbital: microphone takes to scrub, loop and layer, with effects of its own
+- [ ] then SINGER by Institut K: type a line and it says or sings it
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)
