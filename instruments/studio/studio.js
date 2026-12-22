@@ -60,6 +60,7 @@ import { DubVoice } from '../../devices/dub.js';
 import { Riddim } from '../../devices/riddim.js';
 import { EthioBand } from '../../devices/ethio.js';
 import { ChichaBand } from '../../devices/chicha.js';
+import { DeltaBlues } from '../../devices/delta.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
@@ -69,7 +70,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
@@ -374,7 +375,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -640,7 +641,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'slime', 'trem'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'slime', 'trem'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

@@ -14,12 +14,12 @@ export async function render(Kind, name, set = {}, { bars = 8, bpm = 96, extra =
   const node = new AudioWorkletNode(ac, 'hb-' + name, { numberOfInputs: 0, numberOfOutputs: 6, outputChannelCount: [2, 2, 2, 2, 2, 2], processorOptions: { set: { ...b.knobs(), ...options }, first: [{ hits: b.out.slice(0, 400) }, ...extra] } }), join = ac.createChannelMerger(12);
   for (let o = 0; o < 6; o++) { const s = ac.createChannelSplitter(2); node.connect(s, o); s.connect(join, 0, o * 2); s.connect(join, 1, o * 2 + 1); } join.connect(ac.destination); const buf = await ac.startRendering(); return Object.assign(buf, { hits: b.out });
 }
-export function stats(buf) {
+export function stats(buf, names = NAMES, wet = 'springs') {
   const n = buf.length, sum = new Float32Array(n), one = o => { let e = 0, top = 0, bad = 0; for (const c of [0, 1]) { const d = buf.getChannelData(o * 2 + c); for (let i = 0; i < n; i++) { if (!Number.isFinite(d[i])) bad++; e += d[i] ** 2; top = Math.max(top, Math.abs(d[i])); if (!c) sum[i] += d[i]; } } return { rms: db(Math.sqrt(e / n / 2)), top: db(top), bad }; };
-  const all = [0, 1, 2, 3, 4, 5].map(one); let e = 0, top = 0; for (const x of sum) { e += x * x; top = Math.max(top, Math.abs(x)); } return { ...Object.fromEntries([...NAMES, 'springs'].map((k, i) => [k, `${all[i].rms} / ${all[i].top}`])), all: `${db(Math.sqrt(e / n))} / ${db(top)}`, bad: all.reduce((a, q) => a + q.bad, 0) };
+  const all = [0, 1, 2, 3, 4, 5].map(one); let e = 0, top = 0; for (const x of sum) { e += x * x; top = Math.max(top, Math.abs(x)); } return { ...Object.fromEntries([...names, wet].map((k, i) => [k, `${all[i].rms} / ${all[i].top}`])), all: `${db(Math.sqrt(e / n))} / ${db(top)}`, bad: all.reduce((a, q) => a + q.bad, 0) };
 }
 // each entry is rendered in a context of its own, a few at a time
-async function all(jobs, at = 4) { const out = {}, list = Object.entries(jobs); await Promise.all(Array.from({ length: at }, async () => { while (list.length) { const [k, f] = list.shift(); out[k] = await f(); } })); return out; }
+export async function all(jobs, at = 4) { const out = {}, list = Object.entries(jobs); await Promise.all(Array.from({ length: at }, async () => { while (list.length) { const [k, f] = list.shift(); out[k] = await f(); } })); return out; }
 export function levels() {
   const chicha = (set, more) => async () => stats(await render(ChichaBand, 'chicha', set, { bars: 4, ...more })), jobs = { ethio: async () => stats(await render(EthioBand, 'ethio', { solo: 0 }, { bars: 4 })) };
   Object.keys(TUNES).forEach((t, i) => { jobs[t] = chicha({ tune: i, groove: i % Object.keys(GROOVES).length, solo: 0 }); }); for (const k of [1, 2, 3]) jobs['solo ' + k] = chicha({ solo: 1, who: k });

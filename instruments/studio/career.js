@@ -5,7 +5,7 @@ import { KINDS } from '../../devices/creature.js';
 
 // each place is a shop of the makers that belong there (makers.json says who makes what)
 export const SHOPS = {
-  campfire: ['rattle', 'saaz', 'tenger'],
+  campfire: ['rattle', 'saaz', 'tenger', 'levee'],
   balcony: ['pokko', 'depot'],
   beach: ['sundvakt', 'nightjar'],
   orbit: ['vantis', 'institut'],
@@ -22,9 +22,9 @@ export const welcomes = type => !!PRICES[type] && Object.values(PRICES[type]).re
 // then mid modules, then instruments in mixed points, then the rare pieces.
 const P = (s = 0, l = 0, w = 0) => Object.fromEntries([['slime', s], ['light', l], ['warmth', w]].filter(([, v]) => v));
 export const PRICES = {
-  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon
+  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon, Levee & Daughters' porch
   // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
-  puff: P(3), sprout: P(6), chance: P(10), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), pinball: P(300, 200, 150),
+  puff: P(3), sprout: P(6), chance: P(10), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), delta: P(70, 50, 100), pinball: P(300, 200, 150),
   // CITY BALCONY: Pokko, Depot 44
   air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), chords: P(30, 60), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
@@ -105,6 +105,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  delta: 'press start and let him cry, then press on a string and slide: near a good note the glass finds it',
   chicha: 'press start, then press on the neck of the guitar and slide along it: every fret fits the tune',
   ethio: 'press start, then run the mouse along the vibraphone: every bar fits the tune',
   riddim: 'press start, then click the speaker boxes to take players out and bring them back',

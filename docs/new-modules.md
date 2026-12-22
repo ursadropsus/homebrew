@@ -159,6 +159,17 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 - Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
 - Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
 
+## DELTA BLUES (2026-12-23)
+
+The fourth band in a box, and the smallest: one player, his thumb, his boot and a lot of space. By **Levee & Daughters**, a new maker: a porch by a brown river. The user heard one lick on three guitars first and picked steel and wood. **The module itself is to be heard by the user.**
+
+- Slide, thumb bass, boot and harmonica (away at first). FORM: twelve bars, early change, eight bars, one chord. FEEL: slow drag, shuffle, hill stomp, walking, alone.
+- SORROW is the big knob: fewer words, longer slides, a deeper shake, softer, further behind the beat.
+- The glass is played with the mouse: press on a string, move to slide, hold still and it shakes; near a good note it is drawn there. SLIDE off = he leaves it to you. CRY = the high lick on the next beat, TURN = the last two bars of the song from the next bar.
+- It keeps a slow beat of its own: half the rack's tempo from 84 BPM, a quarter from 168.
+- Measured in `lab/delta.js`: levels per player, both guitars equally loud, no NaN with random settings.
+- Ideas for later: a third guitar through a small tired amplifier (the third recording), more licks, a singer who hums.
+
 ## CHORDS, CHANCE and TREMOLO (2026-12-23)
 
 ACCOMPANIST and ETHIO JAZZ BAND were tried and approved; these three came next. **To be heard by the user.**

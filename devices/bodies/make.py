@@ -476,7 +476,7 @@ if 'sketch' in ONLY:
         if 'lever_' + j['id'] not in objs: put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
     for k in L['knobs']:
         for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
-    for key in loose:
+    for key in L.get('sketch', loose):      # of things that take turns only the first
         for o in objs[key]: o.hide_render = False
     see(*objs)
     inks = printed()

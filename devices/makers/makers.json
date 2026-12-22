@@ -125,5 +125,14 @@
     "devices": ["chicha"],
     "label": {"w": 0.6, "weight": 0.19, "corner": 0.22, "steps": 3, "space": 0.17},
     "display": {"w": 0.78, "weight": 0.34, "thin": 0.2, "corner": 0.4, "steps": 6, "space": 0.1, "slant": 0.16}
+  },
+  "levee": {
+    "name": "LEVEE & DAUGHTERS",
+    "line": "sad songs mended here",
+    "idea": "A mother and three daughters who mend instruments on a porch by a wide brown river. Weathered boards in flaking blue paint, black tin, nickel, leather. Letters like wooden type on a dance hall bill: heavy, square, a little uneven.",
+    "colors": {"body": "#3d5a62", "deep": "#1d2c31", "ink": "#f1e4c4", "accent": "#d8963a"},
+    "devices": ["delta"],
+    "label": {"w": 0.62, "weight": 0.19, "corner": 0.1, "steps": 1, "space": 0.18, "wobble": 0.012},
+    "display": {"w": 0.86, "weight": 0.27, "thin": 0.2, "corner": 0.12, "steps": 1, "space": 0.13, "wobble": 0.015}
   }
 }

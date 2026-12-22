@@ -56,6 +56,7 @@ import dubBody from './bodies/dub.js';
 import riddimBody from './bodies/riddim.js';
 import ethioBody from './bodies/ethio.js';
 import chichaBody from './bodies/chicha.js';
+import deltaBody from './bodies/delta.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -322,6 +323,12 @@ export const FACES = {
     blurb: 'a psychedelic cumbia band from Peru: hand drums, scraped gourd, bass, organ and a surf guitar with four pedals, which you can play and slide yourself',
     ...chichaBody,
   },
+  delta: {
+    family: 'instrument', label: 'delta blues', model: 'DELTA BLUES', icon: 'note', jp: 'ブルース', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'a slide guitar, a stomping boot and a lot of space: slow, sad twelve-bar blues on a steel or a wooden guitar, with a glass you can slide yourself',
+    ...deltaBody,
+  },
   riddim: {
     family: 'instrument', label: 'riddim section', model: 'RIDDIM SECTION', icon: 'note', jp: 'リディム', deco: 'dots',
     theme: () => 'drums',
@@ -422,7 +429,7 @@ export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
   ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra', 'band']],
-  ['drums and beats', ['drums', 'house', 'riddim', 'ethio', 'chicha', 'tabla', 'pinball']],
+  ['drums and beats', ['drums', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap']],

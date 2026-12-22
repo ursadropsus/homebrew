@@ -83,6 +83,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] CHANCE by Rattle & Son: dice between a player and what it plays; they can be frozen into a pattern (2026-12-23). To be heard by the user
 - [x] TREMOLO by Sundvakt: a ship's lamp that shines as loud as the sound (2026-12-23). To be heard by the user
 - [x] CHICHA BAND by Fosforo: psychedelic cumbia from Peru, with a guitar you play and slide yourself and four pedals under it (2026-12-23). To be heard by the user
+- [x] DELTA BLUES by Levee & Daughters: slow slide guitar with a stomping boot and a harmonica, over a real twelve-bar form; a steel and a wooden guitar to switch between (both picked by the user from recordings), and a glass you slide yourself (2026-12-23). To be heard by the user
 - [ ] Many more modules: another 50 is fine (the user, 2026-12-23). Later: V2 versions of modules (more features, a little dearer), and a new way to browse the list. Bodies become more bespoke over time, so modules don't share 3D models
 - [ ] More bands in a box (see `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
