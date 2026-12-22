@@ -157,7 +157,7 @@ export class VoiceRecorder extends Device {
     const at = this.at, rate = this.ac.sampleRate, done = (what, sub) => { this.state = 'ready'; this.untap(); this.host.say?.(what, sub, 2600); };
     if (this.gone) return;
     if (l.length < rate * 0.12) return done('too short', 'hold rec while you talk, or click it once to start and once to stop');
-    const got = polish(l, r, rate);
+    const got = polish(l, r, rate, this.kind === 'mic' ? 0.12 : 0);
     if (!got) return done('nothing recorded', this.kind === 'mic' ? 'that was silent: is the right microphone on?' : 'that was silent');
     this.gains[this.kind] = got.gain;
     const body = l.length / rate, p = this.p;
@@ -198,15 +198,6 @@ export class VoiceRecorder extends Device {
     this.show(); this.host.say?.(`layer ${s.ids.length - 1}`, 'take off removes it again', 2400);
     this.host.changed();
     if (!(await saved)) this.host.say?.('not saved', 'storage is full: it is gone after a reload', 3000);
-  }
-
-  // ---------- the loop's length ----------
-  // the whole number of 16ths nearest to what the loop lasts now, exactly; null if the take is too short for any
-  fit() {
-    const { a, b } = this.part(), body = this.slot.body, one = 15 / this.host.tempo.value * this.p.speed.value, n = (b - a) / one, can = ROUNDS.filter(k => a + k * one <= body + 0.0005);
-    if (!can.length) return null;
-    const k = can.reduce((x, y) => (Math.abs(Math.log(y / n)) < Math.abs(Math.log(x / n)) ? y : x));
-    return { steps: k, b: Math.min(body, a + k * one) };
   }
 
   // ---------- the disc ----------
@@ -261,16 +252,17 @@ function frames(l, r, rate) {
   for (let k = 0; k < out.length; k++) { let e = 0; for (let i = k * n; i < (k + 1) * n; i++) e += l[i] * l[i] + r[i] * r[i]; out[k] = Math.sqrt(e / (2 * n)); }
   return out;
 }
-// brings it to the common level (measured while something sounds, not in the pauses) and finds where it begins and ends. null: silence
-export function polish(l, r, rate) {
-  const f = frames(l, r, rate), top = f.reduce((m, v) => Math.max(m, v), 0);
+// how loud it is while something sounds (not in the pauses). A single click doesn't count: 50 ms at least must be that loud
+const loudness = f => { const top = [...f].sort((a, b) => b - a)[Math.min(4, f.length - 1)], on = f.filter(v => v > top * 0.2); return { top, loud: Math.sqrt(on.reduce((s, v) => s + v * v, 0) / Math.max(1, on.length)) }; };
+const peakOf = (l, r, a = 0, b = l.length) => { let m = 0; for (const x of [l, r]) for (let i = a; i < b; i++) m = Math.max(m, Math.abs(x[i])); return m; };
+// brings it to the common level and finds where it begins and ends. hand: this much at either end may be the mouse button, not the voice. null: silence
+export function polish(l, r, rate, hand = 0) {
+  const all = frames(l, r, rate), skip = all.length * FRAME > 0.5 ? Math.round(hand / FRAME) : 0, f = all.subarray(skip, all.length - skip), { top, loud } = loudness(f);
   if (top < 0.0012) return null;
-  const on = f.filter(v => v > top * 0.2), loud = Math.sqrt(on.reduce((s, v) => s + v * v, 0) / on.length);
-  let peak = 0; for (const x of [l, r]) for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
-  const gain = Math.min(0.15 / loud, 0.92 / peak, 60), heard = v => v > loud * 0.1;
-  for (const x of [l, r]) for (let i = 0; i < x.length; i++) x[i] *= gain;
-  const first = f.findIndex(heard), last = f.length - 1 - [...f].reverse().findIndex(heard);
-  return { gain, a: Math.max(0, first * FRAME - 0.04), b: Math.min(l.length / rate, (last + 1) * FRAME + 0.12) };
+  const n = Math.round(rate * FRAME), gain = Math.min(0.15 / loud, 0.92 / peakOf(l, r, skip * n, l.length - skip * n), 60), heard = v => v > loud * 0.1;
+  for (const x of [l, r]) for (let i = 0; i < x.length; i++) x[i] = Math.max(-1, Math.min(1, x[i] * gain));
+  const first = f.findIndex(heard) + skip, last = f.length - 1 - [...f].reverse().findIndex(heard) + skip;
+  return { gain, a: Math.max(skip * FRAME, first * FRAME - 0.04), b: Math.min(l.length / rate - skip * FRAME, (last + 1) * FRAME + 0.12) };
 }
 // where words are: stretches of sound between pauses, long ones cut again where the voice dips. → [[from, to], ...] in seconds
 export function wordsIn(l, r, rate) {
@@ -291,6 +283,11 @@ export function wordsIn(l, r, rate) {
   return all.map(([a, b], i) => [Math.max(0, a * FRAME - 0.012), Math.min(end, all[i + 1] ? all[i + 1][0] * FRAME - 0.004 : end, b * FRAME + 0.05)]).slice(0, 32);
 }
 
+// the whole number of 16ths (`one` = how much of the take a 16th is) nearest to `len` seconds that fits into `room` seconds of the take. → seconds, or null if none does
+export function inSteps(len, one, room) {
+  const can = ROUNDS.filter(k => k * one <= room + 0.0005);
+  return can.length ? Math.min(room, one * can.reduce((x, y) => (Math.abs(Math.log(y * one / len)) < Math.abs(Math.log(x * one / len)) ? y : x))) : null;
+}
 // stretches of a recording one after another; where two meet that weren't neighbours they go over into each other for 5 ms
 function cutUp({ l, r, rate }, keep) {
   const n = Math.round(rate * 0.005), all = keep.map(([a, b]) => [Math.max(0, Math.round(a * rate)), Math.min(l.length, Math.round(b * rate))]).filter(([a, b]) => b > a);
@@ -351,14 +348,19 @@ class Book {
     return this.store.put(id, sample).then(() => true, () => false);
   }
   // cut the take: keep = the stretches that stay, in seconds, joined up in this order. Its layers are cut along with it, so they still come off.
-  // to: where the result goes (left out: here). Nothing is lost: the old recordings stay until the page is loaded again, so undo has them
-  cut(i, keep, to = i) {
-    const s = this.slots[i], parts = s.parts.map(q => ({ ...q, ...cutUp(q, keep) }));
+  // Nothing is lost: the old recordings stay until the page is loaded again, so undo has them
+  // level: what is left is brought to the common level, if it is far from it
+  cut(i, keep, level) {
+    const t = this.slots[i], s = { ids: t.ids, parts: t.parts }, parts = s.parts.map(q => ({ ...q, ...cutUp(q, keep) }));
     if (!parts.length) return null;
-    const t = this.slots[to], ids = parts.map((_, k) => (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6));
+    if (level) {
+      this.mix(t, parts); const { l, r, rate } = t.mix, { top, loud } = loudness(frames(l, r, rate)), k = top > 0.0012 ? Math.min(0.15 / loud, 0.92 / peakOf(l, r), 30) : 1;
+      if (k > 1.25 || k < 0.8) for (const q of parts) for (const x of [q.l, q.r]) for (let n = 0; n < x.length; n++) x[n] *= k;
+    }
+    const ids = parts.map((_, k) => (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6));
     ids.forEach((id, k) => this.recent.set(id, parts[k])); s.ids.forEach((id, k) => this.recent.set(id, s.parts[k]));
     while (this.recent.size > 24) this.recent.delete(this.recent.keys().next().value);
-    Object.assign(t, { ids, key: ids.join(), lost: false }); this.write(to, ids); this.mix(t, parts);
+    Object.assign(t, { ids, key: ids.join(), lost: false }); this.write(i, ids); this.mix(t, parts);
     return Promise.all(ids.map((id, k) => this.store.put(id, parts[k]))).then(() => true, () => false);
   }
   peel(i) { const s = this.slots[i]; if (s.ids.length < 2) return false; s.ids = s.ids.slice(0, -1); s.key = s.ids.join(); this.write(i, s.ids); this.mix(s, s.parts.slice(0, -1)); return true; }

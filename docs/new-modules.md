@@ -96,7 +96,7 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 - SEQUENCER has hard and soft steps now (right click a step, or H), for every instrument that listens to loudness. Players that send loudness (MARBLES) get accents without it.
 - Measured: in tune within 3 cents from 33 to 440 Hz, about 3 to 5% of one core, six minutes of random knobs and notes without NaN or runaway.
 
-**2. VOICE RECORDER is in the studio (2026-12-22),** as designed below. Second round after the user played it: looping is the main use, so it got a LOOP EDITOR (views ALL, LOOP and JOIN, cuts, FIT TO BEAT, SMOOTH, CROSSFADE), a PAUSE that says so, and sub-modules: deck, loop editor, voice, keys, effects, in and out. By Vantis Orbital: a small, expensive pocket recorder that is complete by itself.
+**2. VOICE RECORDER is in the studio (2026-12-22),** as designed below. Second round after the user played it: looping is the main use, so it got a LOOP EDITOR. Third round: that had far too many keys; now the loop is picked on the wave itself, with six keys below it, a PAUSE that says so, and sub-modules: deck, loop editor, voice, keys, effects, in and out. By Vantis Orbital: a small, expensive pocket recorder that is complete by itself.
 - Hold REC and talk, let go and it plays. Takes from the microphone, or from the rack through its IN. Short takes (up to about 30 s), several kept side by side.
 - A glass disc that turns while it records and plays: grab it to scrub, throw it to spin, hold it to stop.
 - Editing: trim, SPEED, PITCH (apart from each other), backwards, clean up (low cut and gate), level by itself.

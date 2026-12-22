@@ -400,4 +400,4 @@
 .vantis .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
 .dev[data-type="tape"] .slim { justify-content: center; padding: 0 4px; } .dev[data-type="tape"] .slim .ico path { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .dev[data-type="tape"] .slim[aria-pressed="true"] .go, .dev[data-type="tape"] .slim:not([aria-pressed="true"]) .halt { display: none; }
-.dev[data-type="tape"] [data-view][aria-pressed="true"] { color: #ffd23f; } .dev[data-type="tape"] .tapewave:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.dev[data-type="tape"] .tapewave:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
