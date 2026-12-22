@@ -37,30 +37,46 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   const remember = () => { try { localStorage.setItem(key, JSON.stringify({ scene: scene.id, level: level.base, light: bright.base })); } catch {} };
 
   // ---------- picture ----------
+  // A place comes up over the one before it, which stays until the new one has drawn itself: never a dark moment in between.
+  // up = the place that is loading or showing (worker, canvas, glow, cast and flare are its parts), under = those it covers:
+  // one, or a few when somebody clicks on while it still fades in
+  let up = null, under = [];
+  function drop(p) { if (!p || p.gone) return; p.gone = true; p.worker?.terminate(); for (const el of p.els) el.remove(); }
+  // their light goes at once, their pictures when the fade of `by` is over: by that, not by the clock, as a busy page fades late
+  function leave(by) {
+    const old = under;
+    const done = () => { if (up && up.els[0] !== by) return; old.forEach(drop); under = under.filter(p => !p.gone); };      // clicked on meanwhile: the next one clears up
+    by.addEventListener('transitionend', done, { once: true });
+    setTimeout(done, 5000);                                                           // should a fade ever not run
+    for (const p of old) for (const el of p.els.slice(1)) { el.style.transition = 'opacity .6s'; el.style.opacity = 0; }
+  }
   function hide() {
-    worker?.terminate(); canvas?.remove(); glow?.remove(); cast?.remove(); flare?.remove();
-    worker = canvas = glow = cast = flare = null;
+    under.forEach(drop); drop(up); under = [];
+    up = worker = canvas = glow = cast = flare = null;
     document.body.classList.remove('in-scene');
   }
   function show() {
-    hide();
-    if (!scene.folder) return;
+    if (up?.ready) under = [...under, up]; else drop(up);                              // clicked on before it was there: the last one seen stays
+    if (under.length > 3) drop(under.splice(1, 1)[0]);                                // each one draws: never more than a few at once
+    up = worker = canvas = glow = cast = flare = null;
+    if (!scene.folder) { for (const p of under) p.els[0].classList.remove('on'); if (under.length) leave(under.at(-1).els[0]); document.body.classList.remove('in-scene'); return; }
     canvas = Object.assign(document.createElement('canvas'), { className: 'backdrop' });
     glow = Object.assign(document.createElement('div'), { className: 'sceneglow' });
     if (scene.gear) glow.style.background = scene.gear;
     cast = Object.assign(document.createElement('canvas'), { className: 'castlight' });
     flare = Object.assign(document.createElement('canvas'), { className: 'flare' });
     for (const el of [canvas, glow, cast, flare]) el.setAttribute('aria-hidden', 'true');
-    document.body.prepend(canvas); document.body.append(glow, flare); rack.append(cast);
-    const mine = canvas, light = glow;
+    const me = up = { worker: null, els: [canvas, glow, cast, flare], ready: false }, mine = scene, light = glow;
+    if (under.length) under.at(-1).els[0].after(canvas); else document.body.prepend(canvas);
+    document.body.append(glow, flare); rack.append(cast);
     try {
-      worker = new Worker(new URL('stage-worker.js', import.meta.url), { type: 'module' });
-      worker.onerror = e => { console.warn('no scene:', e.message); if (canvas === mine) hide(); };
+      worker = me.worker = new Worker(new URL('stage-worker.js', import.meta.url), { type: 'module' });
+      worker.onerror = e => { console.warn('no scene:', e.message); if (up === me) hide(); };
       worker.onmessage = ({ data: m }) => {
-        if (canvas !== mine) return;
-        if (m.error) { console.warn('no scene:', m.error); hide(); }                  // the plain dark room
-        if (m.ready) { mine.classList.add('on'); if (scene.gear) light.style.opacity = 1; document.body.classList.add('in-scene'); }
-        if (m.dull) { console.warn('no light in front:', m.dull); cast.remove(); flare.remove(); }
+        if (up !== me) return;
+        if (m.error) { console.warn('no scene:', m.error); hide(); return; }          // the plain dark room
+        if (m.ready) { me.ready = true; me.els[0].classList.add('on'); if (mine.gear) light.style.opacity = 1; document.body.classList.add('in-scene'); leave(me.els[0]); }
+        if (m.dull) { console.warn('no light in front:', m.dull); me.els[2].remove(); me.els[3].remove(); }
         if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
         if (m.cost) api.measured?.(m);
       };

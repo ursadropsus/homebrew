@@ -168,7 +168,8 @@ function draw(dt) {
     gl.drawArrays(gl.POINTS, 0, list.length);
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
-  if (shine && room && amount > 0) lit = shine(dt, t, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
+  // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
+  if (shine && room?.boxes && amount > 0) lit = shine(dt, t, room, { ...lamp, x: (lamp.x - x - at[1] * lamp.depth * .012) / cw, y: (lamp.y - y - at[0] * lamp.depth * .085 - at[2] * lamp.depth * .004) / ch }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
 function loop(now) {
