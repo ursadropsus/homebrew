@@ -7,6 +7,7 @@
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
 @font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
 @font-face { font-family: "entoto label"; src: url(../makers/entoto-label.ttf); font-display: block; }
+@font-face { font-family: "deadshift label"; src: url(../makers/deadshift-label.ttf); font-display: block; }
 @font-face { font-family: "levee label"; src: url(../makers/levee-label.ttf); font-display: block; }
 @font-face { font-family: "fosforo label"; src: url(../makers/fosforo-label.ttf); font-display: block; }
 @font-face { font-family: "nightjar label"; src: url(../makers/nightjar-label.ttf); font-display: block; }
@@ -530,3 +531,17 @@
 .levee .blower { position: absolute; border: 0; padding: 0; background: none; border-radius: 9px; cursor: pointer; transform: translate(var(--up)); } .levee .blower[aria-pressed="false"] { background: rgba(18, 28, 32, .58); } .levee .blower:hover { box-shadow: 0 0 0 1.5px rgba(241, 228, 196, .5); } .levee .blower i { position: absolute; inset: 12% -4% -16%; opacity: 0; background: radial-gradient(closest-side, #ffd890bb, transparent); mix-blend-mode: screen; pointer-events: none; }
 .levee .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 4px; background: none; color: #1b1411; font: 10.5px/1 var(--letters); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
 .levee .cap.k-own[aria-pressed="false"] { background: rgba(18, 14, 11, .66); color: #f1e4c4; } .levee .cap:hover { background: rgba(255, 255, 255, .18); } .levee .cap:active, .levee .cap.busy { background: rgba(255, 255, 255, .5); } .levee :is(.fretneck, .tapper, .blower, .cap):focus-visible { outline: 2px dashed #f0ab4c; outline-offset: 2px; }
+
+/* Dead Shift: a steelworks after closing time */
+.dev.deadshift { border-radius: 3px; --ink: #1c1b1a; --muted: #3a3835; --letters: "deadshift label", var(--sans); }
+.dev.deadshift hb-knob .tick { stroke: #1c1b1a; opacity: .5; } .dev.deadshift hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.deadshift hb-knob .fill { stroke: #e0461f; } .dev.deadshift hb-knob .glow { display: none; } .dev.deadshift hb-knob .val { background: #141312; color: #ffb08a; }
+.deadshift hb-knob:not([param$="Vol"]) { --ink: #d9cfb8; color: #d9cfb8; } .deadshift hb-knob:not([param$="Vol"]) .tick { stroke: #d9cfb8; }
+.deadshift .number { color: #1c1b1a; opacity: .7; } .deadshift .option { font: 9.5px/1 var(--letters); color: #d9cfb8; opacity: .7; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .deadshift .option.picked { opacity: 1; color: #ff7a4a; }
+.powered .dev.deadshift hb-screen.count, .dev.deadshift hb-screen.count { border-radius: 1px; background: #0d0b0a; animation: none; box-shadow: none; } .deadshift hb-screen.count::after { display: none; }
+.deadshift .furnace { position: absolute; border: 0; padding: 0; background: #0b0908; overflow: hidden; cursor: pointer; } .deadshift .furnace i { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.deadshift .furnace .flame { inset: -20% -20% -10%; transform-origin: 50% 100%; background: radial-gradient(60% 75% at 50% 100%, var(--fire), color-mix(in srgb, var(--fire) 45%, transparent) 55%, transparent); } .deadshift .furnace .white { inset: 30% 0 -25%; background: radial-gradient(50% 60% at 50% 80%, #fff, color-mix(in srgb, var(--fire) 60%, #fff) 35%, transparent); } .deadshift .furnace .ember { background: linear-gradient(transparent 70%, color-mix(in srgb, var(--fire) 30%, transparent)); opacity: .35; }
+.deadshift .furnace img { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateY(-103%); transition: transform .22s cubic-bezier(.5, 0, .9, .6); pointer-events: none; } .deadshift .furnace[aria-pressed="false"] img { transform: none; } .deadshift .furnace:hover { box-shadow: 0 0 0 2px rgba(255, 190, 150, .5); }
+.deadshift .grate { position: absolute; pointer-events: none; filter: drop-shadow(2px 4px 2px rgba(0, 0, 0, .55)); }
+.deadshift .dialface { position: absolute; pointer-events: none; overflow: visible; } .deadshift .dialface text { font: 8px/1 var(--letters); fill: #2b2622; text-anchor: middle; }
+.deadshift .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 7px; background: none; color: #1c100c; font: 13px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; transform: translate(var(--up)); touch-action: none; user-select: none; } .deadshift .cap.k-shut { font-size: 25px; color: #fff0e4; }
+.deadshift .cap:hover { background: rgba(255, 255, 255, .12); } .deadshift .cap:active, .deadshift .cap.busy { background: rgba(255, 255, 255, .38); } .deadshift .cap.k-shut.busy { background: rgba(20, 4, 0, .45); box-shadow: inset 0 0 26px #000; } .deadshift :is(.furnace, .cap):focus-visible { outline: 2px dashed #ffb08a; outline-offset: 2px; }

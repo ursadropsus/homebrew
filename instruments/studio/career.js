@@ -9,7 +9,7 @@ export const SHOPS = {
   balcony: ['pokko', 'depot'],
   beach: ['sundvakt', 'nightjar'],
   orbit: ['vantis', 'institut'],
-  foundry: ['grundwerk', 'entoto'],
+  foundry: ['grundwerk', 'entoto', 'deadshift'],
   coast: ['veloura', 'lumen', 'fosforo'],
 };
 // a journey to another place
@@ -31,8 +31,8 @@ export const PRICES = {
   nebula: P(0, 0, 30), delay: P(0, 40), trem: P(0, 30), repeat: P(0, 90), ripples: P(0, 100, 220), riddim: P(60, 60, 120), ethio: P(40, 80, 160),
   // ORBIT: Vantis, Institut K
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), singer: P(0, 130), video: P(300, 900, 300),
-  // FOUNDRY: Grundwerk, Entoto Electric's bandstand
-  drive: P(30), eq: P(40), comp: P(50), cross: P(60),
+  // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
+  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
   ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
@@ -105,6 +105,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  industrial: 'press start and let the pressure build, then hold CUT and let go again',
   delta: 'press start and let him cry, then press on a string and slide: near a good note the glass finds it',
   chicha: 'press start, then press on the neck of the guitar and slide along it: every fret fits the tune',
   ethio: 'press start, then run the mouse along the vibraphone: every bar fits the tune',

@@ -57,6 +57,7 @@ import riddimBody from './bodies/riddim.js';
 import ethioBody from './bodies/ethio.js';
 import chichaBody from './bodies/chicha.js';
 import deltaBody from './bodies/delta.js';
+import industrialBody from './bodies/industrial.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -329,6 +330,12 @@ export const FACES = {
     blurb: 'a slide guitar, a stomping boot and a lot of space: slow, sad twelve-bar blues on a steel or a wooden guitar, with a glass you can slide yourself',
     ...deltaBody,
   },
+  industrial: {
+    family: 'instrument', label: 'industrial band', model: 'INDUSTRIAL BAND', icon: 'note', jp: 'インダストリアル', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'seven layers of machines, dirt and guitars that pile up as the pressure rises, then drop out to a worn piano. Plug in your own sound and it goes through the same furnace',
+    ...industrialBody,
+  },
   riddim: {
     family: 'instrument', label: 'riddim section', model: 'RIDDIM SECTION', icon: 'note', jp: 'リディム', deco: 'dots',
     theme: () => 'drums',
@@ -429,7 +436,7 @@ export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
   ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra', 'band']],
-  ['drums and beats', ['drums', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'tabla', 'pinball']],
+  ['drums and beats', ['drums', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap']],

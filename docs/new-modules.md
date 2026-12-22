@@ -159,6 +159,17 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 - Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
 - Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
 
+## INDUSTRIAL BAND (2026-12-23)
+
+The fifth band in a box: layers of machines and dirt that pile up. By **Dead Shift**, a new maker: welders who stayed when the steelworks closed. The user heard three sketches first (machine, wall, decay) and wanted all three, so they are its styles. **The module itself is to be heard by the user.**
+
+- Drums, bass, guitars, machine, scream, piano, drone, and YOURS: whatever is plugged into IN, levelled and driven like the rest. Each has a window (a click shuts it), a volume and an OUT.
+- PRESSURE is the big wheel: every style has its own order in which layers come in (the coloured dots on the gauge), and more pressure is also more drive in the bass and denser hits. BUILDS OVER lets it climb by itself; from eight bars on the last bar of a round is a cut.
+- CUT, for as long as it's held: only piano, drone and YOURS are left; let go, and all of it lands together on the next beat. BURST = the next bar at full pressure.
+- RUST wears the tape, the machine and in the end the drums; DIRT drives everything; PUMP ducks the rest under kick and snare. It steps back for a DUB VOICE.
+- Measured in `lab/industrial.js`: levels per layer and style, tuning of the guitars, no NaN with random settings.
+- Ideas for later: own riffs from a SEQUENCER, more styles (a slow march, a broken waltz), a singer who shouts through it.
+
 ## DELTA BLUES (2026-12-23)
 
 The fourth band in a box, and the smallest: one player, his thumb, his boot and a lot of space. By **Levee & Daughters**, a new maker: a porch by a brown river. The user heard one lick on three guitars first and picked steel and wood. **The module itself is to be heard by the user.**

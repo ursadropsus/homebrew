@@ -134,5 +134,14 @@
     "devices": ["delta"],
     "label": {"w": 0.62, "weight": 0.19, "corner": 0.1, "steps": 1, "space": 0.18, "wobble": 0.012},
     "display": {"w": 0.86, "weight": 0.27, "thin": 0.2, "corner": 0.12, "steps": 1, "space": 0.13, "wobble": 0.015}
+  },
+  "deadshift": {
+    "name": "DEAD SHIFT",
+    "line": "still running after closing time",
+    "idea": "Three welders who stayed when the steelworks closed. Raw cast concrete with the holes of its formwork, scorched steel, furnace windows, a red key you should not touch. Letters like the numbers on a gantry crane: narrow, heavy, sharp.",
+    "colors": {"body": "#77746e", "deep": "#1c1b1a", "ink": "#e8e2d4", "accent": "#a82a0c"},
+    "devices": ["industrial"],
+    "label": {"w": 0.6, "weight": 0.18, "corner": 0.06, "steps": 1, "space": 0.18},
+    "display": {"w": 0.68, "weight": 0.2, "thin": 0.17, "corner": 0.1, "steps": 1, "space": 0.14}
   }
 }

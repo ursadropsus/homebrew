@@ -499,7 +499,7 @@ if 'sketch' in ONLY:
         each = N.new('ShaderNodeSeparateColor'); K.new(pic.outputs['Color'], each.inputs[0])
         front = op('LESS_THAN', op('ABSOLUTE', xyz.outputs['Z'], 0), 0.012)          # the print is only on the front, z = 0
         tone = g
-        for i, how in ((0, 0.3), (1, 1), (2, 1)) if m.name == 'paint' else (): tone = op('MULTIPLY', tone, op('SUBTRACT', 1, op('MULTIPLY', op('MULTIPLY', each.outputs[i], front), how)))          # print: only on the painted front
+        for i, how in ((0, L.get('deep_ink', 0.3)), (1, 1), (2, 1)) if m.name == 'paint' else (): tone = op('MULTIPLY', tone, op('SUBTRACT', 1, op('MULTIPLY', op('MULTIPLY', each.outputs[i], front), how)))          # print: only on the painted front (deep_ink = 1: the dark ink is lettering)
         d = N.new('ShaderNodeBsdfDiffuse'); rgb = N.new('ShaderNodeCombineColor')
         for i in range(3):
             if isinstance(tone, float): rgb.inputs[i].default_value = tone
