@@ -107,6 +107,12 @@ and gas) and **POLYP** (singer, flesh). Then the economy has three kinds of poin
 **Done means** (for each species): the checklist in `docs/next-chapter.md` section 4, no NaN after minutes of random knobs
 and input, it costs what it should, and the user has played it and watched it live.
 
+## 6b. Tickling and EARGASMS (built for SLIME, 2026-12-22)
+Every creature has a spot of its own for life. For SLIME that is a note and a pace: a tone sliding back and forth over it (DRONE's PITCH moved by an LFO)
+strokes it. PITCH is where, AMOUNT how long the strokes, SPEED how fast; leaps don't count. It shivers, blushes, and wants it faster the more excited it is, so an LFO left
+alone only gets it purring. At the top: EARGASM, twice the points for 30 seconds, then a rest of two and a half minutes. Missing it costs nothing.
+Next: FIREFLIES (rhythms) and POLYP (swells) with a touch of their own; found spots noted in the manual; two going off at once move the scene.
+
 ## 7. Still open
 - The names of the kinds of point (now SLIME, LIGHT, WARMTH; SPORES comes with the plants).
 - What the shop sells first, and its prices.

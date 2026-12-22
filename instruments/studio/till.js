@@ -21,7 +21,7 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
 
   function tick() {
     if (!studio.ac) return;
-    const now = studio.ac.currentTime, hush = quiet();
+    const now = studio.ac.currentTime, hush = quiet(), twice = new Set();
     for (const inst of studio.inst.values()) {
       const C = SPECIES[inst.type], d = inst.dev;
       if (!C || !d?.belly) continue;
@@ -29,15 +29,39 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
       if (C.listens) d.taste.follow(inst.p.from?.value ? studio.listen(inst.p.from.value) : null);
       if (studio.running && inst.p.on.value && studio.fed(inst)) {
         d.taste.hear(now, studio);
+        const k = d.tickle, was = k?.phase;
+        d.feel?.(dt);
+        if (k && k.phase !== was && k.phase === 'bliss') { d.belly.full = 0; thrill(C.kind, inst); }      // its appetite is back, too
         const got = d.belly.eat(d.taste, dt);
-        if (!hush && got > 0) earn(C.kind, got * boost(C.kind), inst);
-      } else { d.taste.rest(dt); d.belly.rest(dt); }
+        if (!hush && got > 0) earn(C.kind, got * boost(C.kind) * (k?.times ?? 1), inst);
+      } else { d.taste.rest(dt); d.belly.rest(dt); d.tickle?.rest(dt); }
+      if (d.tickle?.times > 1 && !hush) twice.add(C.kind);
     }
+    for (const k of Object.keys(KINDS)) till.querySelector(`[data-kind="${k}"]`).classList.toggle('twice', twice.has(k));
   }
   function earn(kind, got, inst) {
     const was = Math.floor(wallet[kind]);
     wallet[kind] += got; dirty = true;
     if (Math.floor(wallet[kind]) > was) { show(kind); mote(kind, inst); }
+  }
+  // an EARGASM (devices/tickle.js): the word over the glass, and drops flying everywhere
+  function thrill(kind, inst) {
+    const from = els.get(inst.id)?.querySelector('.critter');
+    if (!from || document.hidden) return;
+    const a = from.getBoundingClientRect();
+    if (!a.width || a.bottom < 0 || a.top > innerHeight) return;
+    const put = (cls, text, x, y) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; e.style.cssText = `--c:${KINDS[kind].color};left:${x}px;top:${y}px`; document.body.append(e); return e; };
+    const x = a.x + a.width / 2, y = Math.max(90, a.y + a.height * 0.16), still = calm.matches;
+    const word = put('thrill', 'EARGASM', x, y);
+    word.animate(still ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+      : [{ transform: 'translate(-50%, 0) scale(.3) rotate(-8deg)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.25) rotate(3deg)', opacity: 1, offset: 0.1 }, { transform: 'translate(-50%, -50%) scale(1) rotate(-3deg)', opacity: 1, offset: 0.18 },
+        { transform: 'translate(-50%, -62%) scale(1.04) rotate(2deg)', opacity: 1, offset: 0.75 }, { transform: 'translate(-50%, -110%) scale(1.1) rotate(0deg)', opacity: 0 }], { duration: 3400, easing: 'ease-out' }).onfinish = () => word.remove();
+    if (still) return;
+    for (let i = 0; i < 26; i++) {
+      const m = put('drop', '', x + (Math.random() - 0.5) * a.width * 0.4, a.y + a.height * 0.6), w = (Math.random() - 0.5) * 340, up = 70 + Math.random() * 190, big = 0.5 + Math.random();
+      m.animate([{ transform: `translate(0, 0) scale(${big * 0.4})`, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `translate(${w * 0.6}px, ${-up}px) scale(${big})`, opacity: 1, offset: 0.4, easing: 'cubic-bezier(.6, 0, .9, .4)' },
+        { transform: `translate(${w}px, ${190 + Math.random() * 120}px) scale(${big * 0.7})`, opacity: 0 }], { duration: 1500 + Math.random() * 900, delay: Math.random() * 1100, fill: 'backwards' }).onfinish = () => m.remove();
+    }
   }
   // a point flies from the creature to the till
   function mote(kind, inst) {

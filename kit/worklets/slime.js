@@ -28,8 +28,9 @@ class Slime extends AudioWorkletProcessor {
     this.fast = 0; this.slow = 0; this.lows = 0; this.lp = 0; this.wait = 0;
     this.f = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];  // two filter states per formant, per channel
     this.blocks = 0; this.sent = 0; this.kick = 0;
+    this.shake = 0;                                      // a shake from the page: it is being tickled
     this.alive = true;
-    this.port.onmessage = e => { if (e.data === 'stop') this.alive = false; };
+    this.port.onmessage = e => { if (e.data === 'stop') this.alive = false; else if (e.data.shake > 0) this.shake = Math.min(1, e.data.shake); };
   }
   process(inputs, outputs, P) {
     const inp = inputs[0], out = outputs[0], n = out[0].length, L = inp[0], R = inp[1] ?? inp[0];
@@ -52,6 +53,7 @@ class Slime extends AudioWorkletProcessor {
       this.kick = Math.min(1, force);
       this.wait = 0.08;
     }
+    if (this.shake) { this.v += this.shake * 9; this.shake = 0; }
     // the spring, in small steps: a big blob is slower; goo is a little stickier
     const hz = 2.2 + (1 - size) * 4.5, w = 2 * Math.PI * hz, z = 0.09 + 0.12 * (1 - wob), bias = Math.min(0.6, this.lows * 6) * wob;
     for (let s = 0, k = dt / 4; s < 4; s++) { this.v += (-w * w * (this.x - bias) - 2 * z * w * this.v) * k; this.x += this.v * k; }

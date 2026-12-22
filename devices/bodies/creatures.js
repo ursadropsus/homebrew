@@ -32,7 +32,7 @@ export function creatureFace(type, own, { outs } = {}) {
         nextBlink -= dt;
         if (nextBlink < 0) { blink = 1; nextBlink = 1.5 + Math.random() * 4.5; }
         blink = Math.max(0, blink - dt * 7);
-        const asleep = look.awake < 0.06 || !look.running;
+        const asleep = (look.awake < 0.06 && !(d?.tickle?.excited > 0.05)) || !look.running;
         look.shut += ((asleep ? 1 : Math.min(1, blink * 2)) - look.shut) * Math.min(1, dt * (asleep ? 2 : 25));
         // the eyes follow the mouse, left and right
         const r = box.getBoundingClientRect(), want = Math.max(-1, Math.min(1, (mouse.x - r.x - r.width / 2) / 260));
@@ -46,7 +46,7 @@ export function creatureFace(type, own, { outs } = {}) {
       // what it's doing, in words, under the mouse
       const say = () => {
         const b = inst.dev?.belly;
-        const what = !host.running ? 'asleep: the rack is stopped' : !inst.p.on.value ? 'switched off' : !host.fed?.(inst) ? `asleep: ${C.hungry}` : b.full > 0.5 ? 'full of the same: something new wakes it up' : b.appetite > 0.25 ? 'eating' : 'awake, waiting for food';
+        const what = !host.running ? 'asleep: the rack is stopped' : !inst.p.on.value ? 'switched off' : !host.fed?.(inst) ? `asleep: ${C.hungry}` : inst.dev.tickle?.says ? inst.dev.tickle.says : b.full > 0.5 ? 'full of the same: something new wakes it up' : b.appetite > 0.25 ? 'eating' : 'awake, waiting for food';
         box.title = `${C.eats} · makes ${KINDS[C.kind].label.toUpperCase()}\nnow: ${what}`;
       };
       const timer = setInterval(say, 1000); say();

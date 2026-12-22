@@ -75,6 +75,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)
 - [ ] CAREER: an opening screen (TUTORIAL, CAREER, SANDBOX), modules bought in shops that are the scenes, travel for LIGHT, loans (`docs/career.md`)
+- [x] Tickling: SLIME has a secret spot; slide a tone over it, faster and faster, for an EARGASM (twice the points for a while) (2026-12-22)
+- [ ] Tickling for FIREFLIES (rhythms) and POLYP (swells); found spots in the manual
 - [ ] CREATURES, next: food chains and colonies, more species (`docs/creatures.md`)
 
 ## What we're making

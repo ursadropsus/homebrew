@@ -216,6 +216,12 @@ hb-knob.beacon { border-radius: 50%; }
 .bar .till .pot em { font: 7px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8d8f95; font-style: normal; }
 .bar .till .pot.got i::after { animation: till-got .6s ease-out; }
 @keyframes till-got { 0% { filter: brightness(2.2); box-shadow: 0 0 14px 3px var(--c); } 100% { filter: none; } }
+.bar .till .pot.twice b { color: var(--c); }
+.bar .till .pot.twice i { box-shadow: 0 0 9px 1px var(--c); }
+.bar .till .pot.twice b::after { content: "×2"; margin-left: 3px; font-size: 9px; }
+/* an EARGASM (devices/tickle.js) */
+.thrill { position: fixed; z-index: 61; pointer-events: none; font: 34px/1 "pokko label", var(--sans); letter-spacing: .04em; color: var(--c); white-space: nowrap; -webkit-text-stroke: 5px #14210a; paint-order: stroke fill; filter: drop-shadow(0 4px 0 #14210a); }
+.drop { position: fixed; z-index: 60; pointer-events: none; width: 11px; height: 13px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 22%), var(--c); }
 .mote { position: fixed; z-index: 60; pointer-events: none; font: 600 11px/1 var(--mono, monospace); color: var(--c); text-shadow: 0 0 8px var(--c), 0 1px 0 #000; }
 /* a career: modules for sale (main.js forSale). Dim until they can be bought here; the price in point chips */
 .browser .item.forsale img { filter: grayscale(.85) brightness(.7); }

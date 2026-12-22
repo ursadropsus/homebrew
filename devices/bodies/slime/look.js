@@ -2,7 +2,8 @@
 // (the thicker, the deeper its colour), lit from inside when it eats, with bubbles that rise through it, two eyes and a mouth that
 // makes the vowel it sings. Its squash is the worklet's spring, so it moves exactly as it sounds.
 //   k: 0 squash (-1 tall .. 1 wide), 1 how fast it moves, 2 a hit (1, falls), 3 the vowel (0 u, 1 o, 2 a, 3 e, 4 i), 4 size, 5 goo,
-//      6 eyes shut (0..1), 7 where it looks (-1..1), 8 colour (0..1), 9 seconds since the hit, 10 how loud it is, 11 a second lump (0..1)
+//      6 eyes shut (0..1), 7 where it looks (-1..1), 8 colour (0..1), 9 seconds since the hit, 10 how loud it is, 11 a second lump (0..1),
+//      12 shivering, 13 how excited (blush), 14 turned to jelly, 15 eyes wide open (all 0..1; devices/tickle.js)
 export const frag = `
 const vec3 C = vec3(147., -207.5, -106.);
 float R, RY, RX, SQ;
@@ -18,6 +19,8 @@ float lump(vec3 p) {
   float a = atan(q.z, q.x), r = length(q.xz);
   float wave = sin(a * 3. + t * 1.7 + seed * 6.) * .022 + sin(a * 5. - t * 1.1 + seed) * .012 + sin(q.y * .09 + t * 2.3) * .01;
   wave += k[2] * .09 * sin(r * .16 - k[9] * 34.) * exp(-k[9] * 2.5);              // a hit runs out from the middle as a ring
+  wave += k[12] * (.016 * sin(q.y * .34 - t * 34.) + .01 * sin(a * 9. + t * 41.));            // a shiver runs up it
+  wave += k[14] * (.075 * sin(a * 2. + t * 9.) * sin(q.y * .07 - t * 7.) + .05 * sin(q.y * .13 + a - t * 12.));     // jelly
   float d = ellipsoid(q, vec3(RX, RY, RX) * (1. + wave));
   // a second, smaller lump that wanders round it and melts into it
   float o = t * .23 + seed * 9.;
@@ -27,10 +30,10 @@ float lump(vec3 p) {
 }
 float face(vec3 p, out float which) {
   float sh = mix(1., .08, k[6]);                                                  // shut eyes are thin lines
-  vec3 er = vec3(R * .14, R * .17 * sh, R * .1);
+  vec3 er = vec3(R * .14, R * .17 * sh, R * .1) * (1. + .4 * k[15]);
   float e = min(ellipsoid(p - eye(-1.), er), ellipsoid(p - eye(1.), er));
   // the mouth: its width and height follow the vowel (u small and round, a open, e and i wide and flat)
-  float v = k[3], open = (.35 + .65 * clamp(k[10] * 2., 0., 1.)) * (1. - k[6] * .8);
+  float v = k[3], open = (.35 + .65 * clamp(k[10] * 2., 0., 1.)) * (1. - k[6] * .8 * (1. - k[14])) * (1. + .5 * k[14]);
   vec2 m = mix(mix(mix(vec2(.05, .05), vec2(.08, .09), clamp(v, 0., 1.)), vec2(.13, .1), clamp(v - 1., 0., 1.)), mix(vec2(.15, .05), vec2(.14, .025), clamp(v - 3., 0., 1.)), clamp(v - 2., 0., 1.));
   float mo = ellipsoid(p - onFront(vec3(k[7] * .08, .1, .99)), vec3(m.x * R, m.y * R * open + .6, R * .06));
   which = e < mo ? 1. : 2.;
@@ -87,6 +90,10 @@ void main() {
     }
     // fed, it glows from inside; a hit lights it up
     col += goo * (.18 * awake + .55 * hit * on) * through;
+    // tickled, it blushes under its eyes; at the very top it glows
+    vec3 c1 = onFront(vec3(-.52 + k[7] * .1, .12, .8)), c2 = onFront(vec3(.52 + k[7] * .1, .12, .8));
+    float blush = exp(-dot(p - c1, p - c1) / (R * R * .045)) + exp(-dot(p - c2, p - c2) / (R * R * .045));
+    col = mix(col, vec3(1.9, .3, .42), clamp(blush * k[13] * 1.1, 0., .88)) + goo * .4 * k[14] * on * through;
     // lower down and round the edges it is deeper; wet: a sharp highlight from the soft box and a broad sheen
     col *= mix(.62, 1.08, smoothstep(C.y, C.y + RY * 1.4, p.y)) * (1. - .35 * fres);
     vec3 hv = normalize(KEY - rd);
