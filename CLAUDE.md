@@ -88,7 +88,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
   SAVE CODE (`code.js`): the rack doc minus everything at its default, deflated, as text. So never change a param's default, and a new key
   in a device's `opts` that isn't a number or boolean must be added to `OPTS` there, or codes drop it. Codes come from strangers: `rebuild()` checks all of it.
-  DEMOS (`demo.js` = the list and what conducts them, one file each in `demos/`): a rack plus a score that plays itself, picked from the list under the DEMOS key. New ones go in `DEMOS`.
+  DEMOS (`demo.js` = the list and what conducts them, one file each in `demos/`): a rack plus a score that plays itself, picked from the list under the DEMOS key. New ones go in `DEMOS`; one written around a film goes in `FILMS` (grouped last, marked with a green V).
   Undead Orchestra, Flower, Flicker, Samiya and Astra are written around clips (`demos/undead.mp4`, `demos/flower.mp4`, `demos/flicker.mp4`, `demos/samiya.mp4`, `demos/astra.mp4`), the project author's own work and not under 0BSD (`demos/README.md`). `demos/clip.js` reads the clip into memory
   and hands it to the VIDEO; `roll`, `halt` and `cuts` in a score start, stop and cut a VIDEO exactly on the beat. `notes` play an instrument directly, for long notes (a SEQUENCER starts them again on every step).
   Flower's film has no tempo: its chords are written down by the moment (`CHART`) and a VOLUME FOLLOWER on it moves the conductor. Flicker's beat was straightened to 122 BPM before it went in, so `cuts` can call a word on any 16th.

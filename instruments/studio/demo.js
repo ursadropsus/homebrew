@@ -16,14 +16,13 @@ import flower from './demos/flower.js';
 import flicker from './demos/flicker.js';
 import samiya from './demos/samiya.js';
 import astra from './demos/astra.js';
-import saaz from './demos/saaz.js';
 import marbles from './demos/marbles.js';
-import felt from './demos/felt.js';
 import shift from './demos/shift.js';
 import bubbles from './demos/bubbles.js';
-import satie from './demos/satie.js';
 
-export const DEMOS = [marbles, flower, shift, undead, flicker, samiya, astra, saaz, felt, bubbles, satie];
+// played by the engine alone first, then the ones written around a film (FILMS: marked V in the list, a VIDEO plays a clip in them)
+export const FILMS = [undead, flower, flicker, samiya, astra];
+export const DEMOS = [marbles, shift, bubbles, ...FILMS];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;

@@ -26,7 +26,7 @@ import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
-import { DEMOS, lengthOf, createConductor } from './demo.js';
+import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
 import { LENGTHS, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
@@ -931,7 +931,8 @@ for (const type of ['wheel', 'pointerdown']) $('rackwrap').addEventListener(type
 function renderDemos() {
   const time = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`, now = demo?.which;
   $('demo').setAttribute('aria-pressed', !!demo);
-  $('demos').innerHTML = DEMOS.map((d, i) => `<button data-demo="${i}"${d === now ? ' class="now" aria-current="true"' : ''}><b>${d.title}</b><i>${d === now ? 'playing' : time(lengthOf(d))}</i><small>${d.about}</small></button>`).join('')
+  $('demos').innerHTML = DEMOS.map((d, i) => (d === FILMS[0] ? '<h4><span class="film" aria-hidden="true">V</span>with film</h4>' : '')
+    + `<button data-demo="${i}"${d === now ? ' class="now" aria-current="true"' : ''}><b>${FILMS.includes(d) ? '<span class="film" title="written around a film: a VIDEO plays a clip">V</span>' : ''}${d.title}</b><i>${d === now ? 'playing' : time(lengthOf(d))}</i><small>${d.about}</small></button>`).join('')
     + `<button data-demo="all"><b>play them all</b><i>${time(DEMOS.reduce((a, d) => a + lengthOf(d), 0))}</i></button>${demo ? '<button data-demo="stop" class="stop"><b>stop</b><small>your own rack comes back</small></button>' : ''}`;
 }
 $('demos').addEventListener('beforetoggle', e => {

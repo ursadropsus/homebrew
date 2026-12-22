@@ -56,6 +56,11 @@
 .demos small { grid-column: 1 / -1; font: 500 11.5px/1.3 var(--sans); color: #c9c4b4; }
 .demos button:hover { background: rgba(255, 255, 255, .12); } .demos button:focus-visible { outline: 2px dashed #ffd23f; outline-offset: -2px; }
 .demos .now b, .demos .stop b { color: #ff9a55; }
+/* demos written around a film: grouped under a heading, each marked with a green V */
+.demos h4 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 12px 10px 6px; border-top: 1px solid rgba(0, 0, 0, .5); font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #8fe39a; }
+.demos h4 + button { border-top: 0; } .demos [data-demo="all"] { margin-top: 6px; border-top: 1px solid rgba(0, 0, 0, .5); }
+.demos .film { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 7px; border: 1.5px solid #4ed46a; border-radius: 3px; vertical-align: -3px;
+  font: 700 10px/1 "grundwerk label", var(--sans); color: #4ed46a; background: rgba(78, 212, 106, .12); box-shadow: 0 0 6px rgba(78, 212, 106, .35); }
 
 /* ---------- knobs on the page ---------- */
 .dial.modelled { position: relative; flex: 0 0 auto; width: 104px; height: 44px; }
