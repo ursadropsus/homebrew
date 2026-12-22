@@ -73,7 +73,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [x] BASS by Veloura: a clean sub under a squelching, dirty body, six sounds, played by stroking velvet; SEQUENCER got hard and soft steps (2026-12-22). Approved by the user
 - [x] VOICE RECORDER by Vantis Orbital: six takes from the microphone or the rack, a disc to scratch and throw, speed and pitch apart, layers, words on the keys, its own character, echo and room (2026-12-22). Liked by the user, who missed control over loops: now with a LOOP EDITOR (drag across the wave to pick the loop, whole steps with IN TIME, joins smoothed by themselves, TRIM, CUT OUT and CLEAR TAKE with undo) and a body of docked sub-modules
-- [ ] then SINGER by Institut K: type a line and it says or sings it
+- [x] SINGER by Institut K: type a line and every note sings its next syllable, or it says the line by itself; from almost human to cold machine, with an X-ray of its mouth (2026-12-22). To be heard by the user
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)

@@ -81,6 +81,7 @@ const OPTS = {
   beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),
   locked: v => Array.isArray(v) && v.length <= 60 && v.every(x => Array.isArray(x) && x.length === 5 && /^[a-z]{1,14}$/.test(x[0]) && /^[a-z]{1,14}$/.test(x[2]) && [x[1], x[3], x[4]].every(n => Number.isInteger(n) && n >= 0 && n < 64)),
   takes: v => Array.isArray(v) && v.length <= 6 && v.every(x => x === null || (Array.isArray(x) && x.length > 0 && x.length <= 8 && x.every(id => typeof id === 'string' && /^\w{1,40}$/.test(id)))),
+  words: v => typeof v === 'string' && v.length <= 400,        // what a SINGER sings: only ever shown as text
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };

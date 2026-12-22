@@ -39,7 +39,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 | CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders | TEXTURE, FILTER, PINBALL · TANPURA, BANSURI, TABLA, SITAR |
 | CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, MARBLES · SAMPLER, SEQUENCER, NOISE |
 | BEACH | Sundvakt | DELAY, REVERB, DRONE, BEAT REPEAT, RIPPLES |
-| ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER |
+| ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER |
 | FOUNDRY | Grundwerk | DRIVE, COMPRESSOR, EQ, CROSSFADER |
 | NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
 

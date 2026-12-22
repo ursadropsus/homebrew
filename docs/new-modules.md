@@ -84,7 +84,7 @@ its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`
 
 ## Picked next: BASS, VOICE RECORDER and SINGER (2026-12-22)
 
-Picked by the user from a second round of ideas. The picks are settled. BASS and VOICE RECORDER are built; **the design of SINGER is a proposal**.
+Picked by the user from a second round of ideas. The picks are settled. All three are built.
 Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 
 **1. BASS is in the studio (2026-12-22),** as designed below, warm by default. Played and approved by the user. By Veloura. One voice, made for the low end; LEAD's `rubber` stays as it is for older racks.
@@ -109,19 +109,17 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 - Several takes: `opts.takes`, and `recordingsOf()` in `jar.js` for everything that keeps or cleans up recordings.
 - Measured: pitch within 1 cent at every speed, layers within 0.1 ms in the engine itself, 3 to 6% of one core, ten runs of random knobs without NaN or runaway.
 
-**3. SINGER**, by Institut K (its first module that makes sound; pale laboratory enamel suits a machine that talks). Type a line; it says or sings it.
-- Each note takes the next syllable; a tied note holds the vowel. Without notes it speaks the line by itself, on the beat or freely.
-- SNAP is the heart of it: from the up and down of speech to every syllable locked flat on a note of the rack's scale. That is what makes a machine sound polite and wrong.
-- Who it is: SIZE (child to giant), BREATH, GLITCH (repeated and torn syllables), STEADINESS, CHOIR (several slightly apart), MOOD (how sentences end).
-- Engine: a formant voice in a worklet, fed by a list of speech sounds. The browser's own speech can't be used: its sound can't be led into the rack.
-- Text to sounds: our own spelling rules for English plus a list of exceptions; a way to spell a word by its sounds when it says it wrong. Anything borrowed needs a free license.
-- The risk is being understood, consonants above all. So the engine first, judged by the user's ears in the studio, before the body gets its finish.
-- The text is a new kind of `opts` value: it must be checked in `OPTS` (codes come from strangers), shown only as text, and typing it must not play notes or trigger keys.
+**3. SINGER**, by Institut K (built 2026-12-22; the user hasn't heard it yet). Type a line on its paper; it sings or says it.
+- Each note takes the next syllable, a chord sings one together, a `~` in the line holds the vowel for one more note. SPEAK (or enter) says the whole line; SPEAKS repeats it every so many bars, RHYTHM puts the syllables on the grid.
+- SNAP is the heart of it: from the up and down of speech to every syllable locked flat on a note of the scale. That is what makes a machine sound polite and wrong. MOOD draws the melody of the sentence.
+- Text to sounds: our own rules (after the public domain scheme of the U.S. Naval Research Laboratory, 1976) plus a list of exceptions; `[HH AH L OW]` spells by sounds.
+- Measured: in tune within 0.1 cent, no faults in six runs of random notes and knobs, 0.6% of one core for one voice, 5% for five with CHOIR. Loudness is level with BASS and FELT PIANO.
+- How well it is understood: Windows' offline recogniser picks the right one of 65 short look-alike words about 78% of the time (its own voice: 98%). Weakest: "he" and "key" (heard as "fee"), "cow", "noon". The user likes some imperfection: tune by ear from here, not by score.
 - Its own character and words: borrow the idea of a cold machine, never GLaDOS's voice, lines or look.
 
 **Together:** SINGER into VOICE RECORDER to chop it up; BASS under both. A VOCODER would suit the recorder later.
 
-**To settle with the user:** whether the recorder keeps several takes or just one; whether SINGER first of all talks or sings.
+**To settle with the user:** how rough SINGER should stay, and whether its words are clear enough in a song.
 
 ## What we have, and what's missing
 

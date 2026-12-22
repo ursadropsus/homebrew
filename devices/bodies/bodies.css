@@ -401,3 +401,18 @@
 .dev[data-type="tape"] .slim { justify-content: center; padding: 0 4px; } .dev[data-type="tape"] .slim .ico path { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .dev[data-type="tape"] .slim[aria-pressed="true"] .go, .dev[data-type="tape"] .slim:not([aria-pressed="true"]) .halt { display: none; }
 .dev[data-type="tape"] .tapewave:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+
+/* SINGER: the typed line, an X-ray, a red key */
+.dev.institut hb-screen.xray { border-radius: 3px; background: #060d12; } .institut hb-screen.xray::after { display: none; }
+.institut .line { position: absolute; background: #f3ecd9 repeating-linear-gradient(transparent 0 29px, #b9d2c8 29px 30px); box-shadow: inset 0 8px 8px -7px rgba(0, 0, 0, .35), inset 0 -8px 8px -7px rgba(0, 0, 0, .3); overflow: hidden; }
+.institut .line > * { position: absolute; inset: 0; box-sizing: border-box; margin: 0; border: 0; padding: 1px 12px; font: 20px/30px ZF2334, monospace; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden scroll; scrollbar-width: none; }
+.institut .line textarea { resize: none; outline: 0; background: none; color: transparent; caret-color: #c22a38; cursor: text; user-select: text; }
+.institut .line textarea::selection { background: rgba(194, 42, 56, .22); }
+.institut .line:focus-within { outline: 1.5px solid #c22a38; outline-offset: 2px; }
+.institut .said { color: #26302e; pointer-events: none; } .institut .said b { font-weight: inherit; }
+.institut .said .next { box-shadow: inset 0 -3px 0 -1px rgba(194, 42, 56, .45); }
+.institut .said .now { color: #c22a38; background: linear-gradient(rgba(194, 42, 56, .2) 0 0) 0 0 / var(--done, 100%) 100% no-repeat; border-radius: 3px; }
+.institut .speakkey { border: 0; padding: 0; background: none; border-radius: 5px; cursor: pointer; color: #fff4ea; font: 14px/1 var(--letters); text-transform: uppercase; letter-spacing: .08em; }
+.institut .speakkey span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 5px; transform: translate(var(--up)); text-shadow: 0 1px 1px #5a0b16; }
+.institut .speakkey:hover span { background: rgba(255, 255, 255, .1); } .institut .speakkey:active span { background: rgba(50, 0, 6, .3); }
+.institut .speakkey.on span { background: radial-gradient(circle, #ffd9d2aa, #ff5a5a66 75%); box-shadow: 0 0 22px 3px #ff404877; } .institut .speakkey:focus-visible { outline: 2px dashed #c22a38; outline-offset: 5px; }

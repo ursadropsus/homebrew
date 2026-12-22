@@ -216,7 +216,7 @@ function junk(rows) {
 // drag a device by its plate (not by its controls); a click without moving selects it
 function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('hb-knob, button, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .hall, .x')) return;
+    if (e.button !== 0 || e.target.closest('hb-knob, button, textarea, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .hall, .x')) return;
     e.preventDefault();
     // the rack scrolls under the hand (wheel, or holding it near an edge): the module stays with the hand, in rack coordinates
     const wrap = $('rackwrap'), start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y, scroll: wrap.scrollTop };

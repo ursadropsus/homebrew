@@ -30,7 +30,7 @@ export function compute(name, sr) {
   return x;
 }
 
-const PRESS = 'button, .stomp, .lever', SILENT = '.taperec, [data-layer], .jack, .pad, .cue, .thingstage, .hall, .board, .piece, hb-grid .name, :disabled';      // these play something themselves, have a sound of their own, or a microphone is about to listen
+const PRESS = 'button, .stomp, .lever', SILENT = '.taperec, .speakkey, [data-layer], .jack, .pad, .cue, .thingstage, .hall, .board, .piece, hb-grid .name, :disabled';      // these play something themselves, have a sound of their own, or a microphone is about to listen
 export function createClicks({ key, button }) {
   let on = true, ac = null, out = null, rest = 0, last = 0, held = null;
   const made = new Map();

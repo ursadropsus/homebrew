@@ -25,7 +25,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX, house = GROOVE MAKER, drawpad = DRAWPAD.
-  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, singer, drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
@@ -252,6 +252,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   the page is loaded again so undo finds them (`recent`). Change a take and its ends together with `dev.atOnce(change, by)` (`by` = how far the playhead's place moved, null = from the start), or the worklet hears half of it.
   In the worklet a loop turns round in `turn()`: the old round goes on as `ghost` under the new one for `seam` seconds. REC makes no switch sound (`SILENT`), and `polish` leaves out the first and last 0.12 s of a microphone take: that's the mouse button.
   The body is seven slabs on one tray (`slabs`, `contacts` in its layout).
+- SINGER: `devices/speech.js` (text → syllables: `WORDS` = exceptions, `RULES` = spelling rules in order, numbers, stress; `[HH AH L OW1]` = by sounds, `~` = hold), `kit/worklets/phones.js` (every speech sound as numbers,
+  `shape()` = a syllable as moments: head, vowel, tail; shared by page and worklet), `kit/worklets/singer.js` (five singers, each a pulse and noise through resonances; the vowel falls on the note, so consonants start before it when there's time),
+  `devices/singer.js` (`MOODS`, `SPEAKS`, `RHYTHMS` grow at the END; `tell()` = a line as notes when it speaks by itself; `next` = the syllable the next note takes). The line is `opts.words`, shown only as text; no words = `FIRST`.
+  `devices/bodies/singer.js`: a transparent text field over the same words in HTML (the sung one lit), and the X-ray, drawn from what the worklet reports. Imperfect speech is part of its charm (the user): tune by ear.
+  To measure clearness: words as WAV files (with a trace of noise: perfect silence confuses it) to Windows' `System.Speech` recogniser with a fixed list of words.
 - SEQUENCER's hard and soft steps: the param `feel`, bits as in DRUMS (`feelOf`, `withFeel`). Without any, notes carry no loudness, as before; once a step is hard, the plain ones play at 0.72 so it stands out.
 - SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
   pitch). Mono: a new note replucks, or is pulled (`slide`: the string's length glides, no pluck) or plucked on the fret below and pulled up (`from`). Slides are an ornament:

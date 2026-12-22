@@ -68,7 +68,7 @@
     "line": "measuring apparatus",
     "idea": "Laboratory gear that happens to make sound. Pale enamel, fine grids, and letters drawn with a ruler.",
     "colors": {"body": "#d7dcd6", "deep": "#b9c2bc", "ink": "#23302f", "accent": "#d02f3c"},
-    "devices": ["env", "lfo", "follow"],
+    "devices": ["env", "lfo", "follow", "singer"],
     "label": {"w": 0.58, "weight": 0.13, "corner": 0.14, "steps": 3, "space": 0.18},
     "display": {"w": 0.5, "weight": 0.13, "corner": 0.2, "steps": 5, "space": 0.16}
   },
