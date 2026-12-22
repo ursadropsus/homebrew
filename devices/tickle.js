@@ -21,6 +21,7 @@ export class Tickle {
   since = 99;       // seconds since it went off
   slow = 0;         // the last strokes were: below 0 too fast, above 0 too slow (octaves of speed)
   times = 1;        // how many times the points
+  felt = { n: 0, kind: 'none' };   // the last stroke: a new n each time; kind: first · good · slow · fast · wide (too long) · spent · lost (they stopped)
   onStroke = null; onBliss = null;
   #t = 0; #note = null; #at = 0; #side = 0; #crossed = { 1: -99, '-1': -99 }; #far = { 1: 0, '-1': 0 }; #jump = false; #moving = 0; #last = -99;
   constructor(seed) { this.spot = spotOf(seed); }
@@ -48,18 +49,24 @@ export class Tickle {
     const trip = this.#t - this.#crossed[side], jumped = this.#jump;
     this.#crossed[side] = this.#t; this.#last = this.#t;
     if (jumped || this.phase === 'held' || this.phase === 'bliss') return;
-    if (this.phase === 'spent') { this.shiver = Math.max(this.shiver, 0.2); return; }
+    if (this.phase === 'spent') { this.shiver = Math.max(this.shiver, 0.2); this.#feels('spent'); return; }
     // long strokes only brush past the spot; small ones round it do more
     const wide = Math.max(this.#far[1], this.#far[-1]), touch = Math.min(1, Math.max(0.3, 1.45 - wide / 11));
     let match = 0;
     if (trip < 12) { this.slow = Math.log2(trip / this.want); match = Math.exp(-((this.slow / WIDTH) ** 2)); }
+    this.#feels(trip >= 12 ? 'first' : touch < 0.55 ? 'wide' : this.slow > 0.28 ? 'slow' : this.slow < -0.28 ? 'fast' : 'good');
     this.excited += 0.1 * match * touch;
     this.shiver = Math.min(1, Math.max(this.shiver, 0.25 + 0.3 * match * touch + 0.45 * this.excited));
     if (this.excited >= 1) { this.excited = 1; this.phase = 'held'; this.left = HOLD; this.found = true; }
     this.onStroke?.(this.shiver, this.excited);
   }
+  #feels(kind) { this.felt = { n: this.felt.n + 1, kind }; }
+  // what it wants now: above 0 faster (it rocks), below 0 slower (it flinches), 0 just like that, or nobody is stroking it
+  get mood() { return this.phase === 'calm' && (this.felt.kind === 'slow' || this.felt.kind === 'fast') && this.#t - this.#last < 3.5 ? Math.max(-1, Math.min(1, this.slow * 1.6)) : 0; }
+  get stroked() { return this.phase === 'calm' && this.#t - this.#last < 3.5; }
   #pass(dt) {
     this.#t += dt; this.since += dt;
+    if (this.phase === 'calm' && this.excited > 0.2 && this.felt.kind !== 'lost' && this.#t - this.#last > 3.5) this.#feels('lost');
     this.shiver *= Math.exp(-dt * 2.6);
     if (this.phase === 'calm') this.excited = Math.max(0, this.excited - dt * 0.04);
     else if (this.phase !== 'held') this.excited *= Math.exp(-dt * 0.5);
@@ -75,7 +82,7 @@ export class Tickle {
     if (this.phase === 'bliss') return `EARGASM: twice the points for ${Math.ceil(this.left)} s`;
     if (this.phase === 'spent') return this.left > 60 ? 'blissfully done: ticklish again in a few minutes' : 'nearly ticklish again';
     if (this.#t - this.#last > 6) return null;
-    const how = this.slow > 0.2 ? ', a little faster…' : this.slow < -0.2 ? ', not so fast…' : ', just like that…';
+    const how = this.felt.kind === 'wide' ? ', in shorter strokes…' : this.slow > 0.2 ? ', a little faster…' : this.slow < -0.2 ? ', not so fast…' : ', just like that…';
     return (this.excited > 0.6 ? "don't stop" : this.excited > 0.2 ? 'purring' : 'that tickles') + (this.excited > 0.04 || this.slow ? how : '');
   }
 }

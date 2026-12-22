@@ -22,10 +22,17 @@ export default await makeBody('slime', [11, 12], {
     ease('shiver', still.matches ? 0 : held ? 1 : tk?.shiver ?? 0, 22);
     ease('hot', tk ? Math.max(tk.excited, held ? 1 : 0, tk.phase === 'bliss' ? 0.8 : 0) : 0, 4);
     ease('jelly', bliss * (still.matches ? 0.25 : 1), 9);
-    ease('wide', held ? 1 : bliss > 0.1 || !tk || tk.phase === 'spent' ? 0 : Math.max(tk.near * 0.7, tk.excited * 0.5, tk.shiver * 0.8), 12);
-    const droop = held ? 0 : bliss > 0.1 ? 1 : tk?.phase === 'bliss' ? 0.55 : tk?.phase === 'spent' ? 0.3 : 0;
-    ease('droop', droop, 5);
+    ease('wide', held ? 1 : bliss > 0.1 || !tk || tk.phase === 'spent' ? 0 : Math.max(tk.near * 0.7, tk.excited * 0.5, tk.shiver * 0.8) * (1 - 0.8 * (s.melt ?? 0)) + 0.6 * (s.up ?? 0), 12);
+    // what it wants, by its body: too slow and it stretches up and rocks at exactly the pace it would like; too fast and it ducks,
+    // eyes squeezed; just right and it melts, swaying along
+    const mood = tk?.mood ?? 0, good = tk?.stroked && tk.felt.kind === 'good' ? 1 : 0;
+    ease('up', Math.max(0, mood), 6); ease('duck', Math.max(0, -mood), 14); ease('melt', good, 4);
+    s.beat = (s.beat ?? 0) + dt / (tk?.want ?? 2);
+    s.lean = Math.sin(s.beat * 6.283) * (0.38 * s.up + 0.1 * s.melt) * (still.matches ? 0.4 : 1);
+    const pose = -0.45 * s.up + 0.6 * s.duck + 0.12 * s.melt;
+    const droop = held ? 0 : bliss > 0.1 ? 1 : tk?.phase === 'bliss' ? 0.55 : tk?.phase === 'spent' ? 0.3 : Math.max(s.duck > 0.15 ? 1 : 0, 0.5 * s.melt);
+    ease('droop', droop, s.duck > 0.15 ? 16 : 5);
     const k6 = Math.max(look.shut, s.droop) * (held ? 0 : 1);
-    return [s.sq, b?.v ?? 0, s.hitK ?? 0, b?.vowel ?? 1.3, p.size.value, p.goo.value, k6, look.eyes, look.colour, since, look.level, Math.min(1, look.awake * 1.4), s.shiver, s.hot, s.jelly, s.wide];
+    return [s.sq + pose, s.lean, s.hitK ?? 0, b?.vowel ?? 1.3, p.size.value, p.goo.value, k6, look.eyes, look.colour, since, look.level, Math.min(1, look.awake * 1.4), s.shiver, s.hot, s.jelly, s.wide];
   }),
 });

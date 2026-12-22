@@ -110,7 +110,8 @@ and input, it costs what it should, and the user has played it and watched it li
 ## 6b. Tickling and EARGASMS (built for SLIME, 2026-12-22)
 Every creature has a spot of its own for life. For SLIME that is a note and a pace: a tone sliding back and forth over it (DRONE's PITCH moved by an LFO)
 strokes it. PITCH is where, AMOUNT how long the strokes, SPEED how fast; leaps don't count. It shivers, blushes, and wants it faster the more excited it is, so an LFO left
-alone only gets it purring. At the top: EARGASM, twice the points for 30 seconds, then a rest of two and a half minutes. Missing it costs nothing.
+alone only gets it purring. It shows what it wants: too slow and it stretches up and rocks at exactly the pace it would like, too fast and it ducks with its eyes squeezed, just right and it melts;
+words pop out of the glass with the strokes, and near the top the glass rattles. At the top: EARGASM, twice the points for 30 seconds, then a rest of two and a half minutes. Missing it costs nothing.
 Next: FIREFLIES (rhythms) and POLYP (swells) with a touch of their own; found spots noted in the manual; two going off at once move the scene.
 
 ## 7. Still open

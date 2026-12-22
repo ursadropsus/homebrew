@@ -273,7 +273,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Container shapes and the stand are shared in `bodies/vessels.py`; a glass extra with `clear` loses plain glass's grey veil (else it washes out the creature). After changing a creature's shader open `lab/critters.html`
   (it compiles them, then shows each on its stand, awake; `?asleep`). New creatures get `opts.seed` (0 for the first: it looks as drawn).
   TICKLING (`devices/tickle.js`, SLIME only so far): pure rules (`Tickle`) + `pitchOf`. A tone sliding over the creature's spot (`spotOf(seed)`: note and pace, for life, so never change that sum)
-  is a stroke; excited, it wants them faster; full = an EARGASM (twice the points 30 s, then a rest). A parked LFO must never get there: after changing a number, run `feel()` over many speeds and depths.
+  is a stroke; excited, it wants them faster; full = an EARGASM (twice the points 30 s, then a rest). `felt` = how the last stroke was, `mood` = faster (it rocks at the pace it wants) or slower (it flinches); words, drops and the rattling glass are `instruments/studio/thrills.js` (pictures only). A parked LFO must never get there: after changing a number, run `feel()` over many speeds and depths.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
 - `prototypes/` frozen sketches.

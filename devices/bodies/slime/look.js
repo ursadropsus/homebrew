@@ -1,7 +1,7 @@
 // SLIME, drawn live (critter-worker.js): a lump of goo on the dish under the bell. Ray-marched: the goo is a soft shape you see into
 // (the thicker, the deeper its colour), lit from inside when it eats, with bubbles that rise through it, two eyes and a mouth that
 // makes the vowel it sings. Its squash is the worklet's spring, so it moves exactly as it sounds.
-//   k: 0 squash (-1 tall .. 1 wide), 1 how fast it moves, 2 a hit (1, falls), 3 the vowel (0 u, 1 o, 2 a, 3 e, 4 i), 4 size, 5 goo,
+//   k: 0 squash (-1 tall .. 1 wide), 1 how far it leans over (- left, + right), 2 a hit (1, falls), 3 the vowel (0 u, 1 o, 2 a, 3 e, 4 i), 4 size, 5 goo,
 //      6 eyes shut (0..1), 7 where it looks (-1..1), 8 colour (0..1), 9 seconds since the hit, 10 how loud it is, 11 a second lump (0..1),
 //      12 shivering, 13 how excited (blush), 14 turned to jelly, 15 eyes wide open (all 0..1; devices/tickle.js)
 export const frag = `
@@ -14,7 +14,10 @@ float smax(float a, float b, float r) { return -smin(-a, -b, r); }
 // the eyes and the mouth: where they sit on the front of the lump
 vec3 onFront(vec3 d) { return C + vec3(0, RY * .62, 0) + normalize(d) * vec3(RX, RY, RX) * .97; }
 vec3 eye(float s) { return onFront(vec3(s * .34 + k[7] * .12, .3, .88)); }
+// it leans from the foot up: undone here, so its shape and face are worked out upright
+vec3 upright(vec3 p) { float h = clamp((p.y - C.y) / (RY * 1.6), 0., 1.3); p.x -= k[1] * RX * h * h; return p; }
 float lump(vec3 p) {
+  p = upright(p);
   vec3 q = p - C - vec3(0, RY * .62, 0);
   float a = atan(q.z, q.x), r = length(q.xz);
   float wave = sin(a * 3. + t * 1.7 + seed * 6.) * .022 + sin(a * 5. - t * 1.1 + seed) * .012 + sin(q.y * .09 + t * 2.3) * .01;
@@ -29,6 +32,7 @@ float lump(vec3 p) {
   return smax(d, C.y - p.y, 5.);                                                  // it sits on the dish: flat underneath
 }
 float face(vec3 p, out float which) {
+  p = upright(p);
   float sh = mix(1., .08, k[6]);                                                  // shut eyes are thin lines
   vec3 er = vec3(R * .14, R * .17 * sh, R * .1) * (1. + .4 * k[15]);
   float e = min(ellipsoid(p - eye(-1.), er), ellipsoid(p - eye(1.), er));
@@ -51,7 +55,7 @@ void main() {
   vec3 rd = look(), ro = front() - rd * 160.;
   float px = rect.z / res.x, d = 1e9, near = 1e9, s = 0., end = 0.;
   // march only where the slime can be: inside a ball round it (the second lump included)
-  vec3 bc = C + vec3(0, RY * .62, 0) - ro; float br = max(RX, RY) * 1.45 + R * .4, bb = dot(bc, rd), bh = bb * bb - dot(bc, bc) + br * br;
+  vec3 bc = C + vec3(0, RY * .62, 0) - ro; float br = max(RX, RY) * 1.45 + R * .4 + abs(k[1]) * RX, bb = dot(bc, rd), bh = bb * bb - dot(bc, bc) + br * br;
   if (bh > 0.) { s = max(bb - sqrt(bh), 0.); end = bb + sqrt(bh); }
   for (int i = 0; i < 96; i++) { if (s > end) break; vec3 p = ro + rd * s; d = map(p); near = min(near, d); if (d < .02) break; s += d * .8; }
   if (d < 1.) for (int i = 0; i < 3; i++) { d = map(ro + rd * s); s += d; }       // settle onto the surface: stopping short leaves rings
@@ -69,12 +73,12 @@ void main() {
   float fres = pow(1. - max(dot(n, v), 0.), 4.);
   if (isFace) {
     // eyes: black glass with the room in them; the mouth: dark inside
-    vec3 en = normalize(p - (which < 1.5 ? eye(p.x < C.x ? -1. : 1.) : p - n));
+    vec3 up = upright(p), en = normalize(which < 1.5 ? up - eye(up.x < C.x ? -1. : 1.) : n);
     col = which < 1.5 ? vec3(.012, .015, .01) + room(reflect(rd, en)) * .55 + vec3(1) * 2.5 * pow(max(dot(reflect(rd, en), KEY), 0.), 40.) : goo * .07 + vec3(.06, .01, .015);
   } else {
     // how thick the goo is along this ray: its colour gets deeper
     // (worked out on the plain ellipsoid: smooth, where stepping through it would leave rings)
-    vec3 er = vec3(RX, RY, RX), qo = (p - C - vec3(0, RY * .62, 0)) / er, qd = rd / er;
+    vec3 er = vec3(RX, RY, RX), qo = (upright(p) - C - vec3(0, RY * .62, 0)) / er, qd = rd / er;
     float qa = dot(qd, qd), qb = dot(qo, qd), qc = dot(qo, qo) - 1., qh = max(qb * qb - qa * qc, 0.);
     float thick = max((-qb + sqrt(qh)) / qa, 0.);
     float through = exp(-thick * .009);
@@ -91,8 +95,8 @@ void main() {
     // fed, it glows from inside; a hit lights it up
     col += goo * (.18 * awake + .55 * hit * on) * through;
     // tickled, it blushes under its eyes; at the very top it glows
-    vec3 c1 = onFront(vec3(-.52 + k[7] * .1, .12, .8)), c2 = onFront(vec3(.52 + k[7] * .1, .12, .8));
-    float blush = exp(-dot(p - c1, p - c1) / (R * R * .045)) + exp(-dot(p - c2, p - c2) / (R * R * .045));
+    vec3 u = upright(p), c1 = onFront(vec3(-.52 + k[7] * .1, .12, .8)), c2 = onFront(vec3(.52 + k[7] * .1, .12, .8));
+    float blush = exp(-dot(u - c1, u - c1) / (R * R * .045)) + exp(-dot(u - c2, u - c2) / (R * R * .045));
     col = mix(col, vec3(1.9, .3, .42), clamp(blush * k[13] * 1.1, 0., .88)) + goo * .4 * k[14] * on * through;
     // lower down and round the edges it is deeper; wet: a sharp highlight from the soft box and a broad sheen
     col *= mix(.62, 1.08, smoothstep(C.y, C.y + RY * 1.4, p.y)) * (1. - .35 * fres);
