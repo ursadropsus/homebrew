@@ -36,6 +36,7 @@ export class VoiceRecorder extends Device {
       { id: 'scale', label: 'scale', options: Object.keys(SCALES), default: 1 },
       { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
       { id: 'late', label: 'layer sync', min: -150, max: 250, step: 1, mod: false, bipolar: true, default: 0, fmt: v => (v ? (v > 0 ? '+' : '') + v + ' ms' : 'automatic') },
+      { id: 'seam', label: 'crossfade', min: 0.006, max: 1, curve: 'log', default: 0.006, fmt: v => (v < 0.0065 ? 'just enough' : fmt.sec(v)) },
       { id: 'kind', label: 'character', options: CHARACTERS, default: 0 },
       { id: 'amount', label: 'amount', min: 0, max: 1, default: 0.5, fmt: fmt.pct },
       { id: 'gap', label: 'echo time', options: Object.keys(GAPS), mod: true, default: 2 },
@@ -57,6 +58,7 @@ export class VoiceRecorder extends Device {
     this.ins.notes = { kind: 'note', node: this };
     this.held = [];
     this.seen = { pos: 0, speed: 0, notes: [], level: 0, heard: 0, rec: 0, t: 0 };       // for the picture
+    this.cutBy = null;                                        // a cut moved what plays by this much
     this.state = 'ready';                                     // ready | asking | recording | layering
     this.gains = { mic: 4, rack: 1 };                         // how much the last take was turned up: a layer gets the same
     this.node.port.onmessage = ({ data: m }) => {
@@ -77,10 +79,12 @@ export class VoiceRecorder extends Device {
   knobs() {
     const { p } = this, get = k => p[k].value;
     return { ...this.part(), speed: get('speed'), pitch: 2 ** (get('pitch') / 12), back: get('back'), tape: get('tape'), loop: get('loop'), grid: get('grid'), play: get('play'), clean: get('clean'),
-      kind: get('kind'), amount: get('amount'), gap: GAPS[p.gap.option] * 15 / (this.host.tempo?.value ?? 100), echo: get('echo'), again: get('again'), size: get('size'), room: get('room') };
+      kind: get('kind'), amount: get('amount'), gap: GAPS[p.gap.option] * 15 / (this.host.tempo?.value ?? 100), echo: get('echo'), again: get('again'), seam: get('seam'), size: get('size'), room: get('room') };
   }
+  // several changes that must arrive as one: a cut and the ends that go with it. by: how much further on the take plays then (null: from the start)
+  atOnce(change, by) { this.waits = true; try { change(); } finally { this.waits = false; } this.cutBy = by; this.apply(); }
   apply() {
-    if (!this.lvl) return;
+    if (!this.lvl || this.waits) return;
     this.show();
     this.say({ set: this.knobs() });
     this.to(this.lvl.gain, this.p.level.value ** 2 * 0.9, 0.04);
@@ -92,7 +96,8 @@ export class VoiceRecorder extends Device {
     if (this.n === this.shown?.n && want === this.shown.want) return;
     const same = !!s.mix && this.shown?.n === this.n && this.shown.first === s.ids[0] && this.shown.mixed;
     this.shown = { n: this.n, want, first: s.ids[0], mixed: !!s.mix };
-    this.say({ take: s.mix ? { l: s.mix.l, r: s.mix.r, rate: s.mix.rate } : null, same, set: this.knobs() });
+    this.say({ take: s.mix ? { l: s.mix.l, r: s.mix.r, rate: s.mix.rate } : null, same, shift: s.mix && this.cutBy !== null ? this.cutBy : undefined, set: this.knobs() });
+    this.cutBy = null;
   }
   tick(now) {
     this.book.sync(); this.show();
@@ -195,6 +200,15 @@ export class VoiceRecorder extends Device {
     if (!(await saved)) this.host.say?.('not saved', 'storage is full: it is gone after a reload', 3000);
   }
 
+  // ---------- the loop's length ----------
+  // the whole number of 16ths nearest to what the loop lasts now, exactly; null if the take is too short for any
+  fit() {
+    const { a, b } = this.part(), body = this.slot.body, one = 15 / this.host.tempo.value * this.p.speed.value, n = (b - a) / one, can = ROUNDS.filter(k => a + k * one <= body + 0.0005);
+    if (!can.length) return null;
+    const k = can.reduce((x, y) => (Math.abs(Math.log(y / n)) < Math.abs(Math.log(x / n)) ? y : x));
+    return { steps: k, b: Math.min(body, a + k * one) };
+  }
+
   // ---------- the disc ----------
   hand(pos, thrown = 0) { this.say({ hand: pos, throw: thrown }); }
   jump(pos) { this.say({ jump: pos }); }
@@ -277,9 +291,34 @@ export function wordsIn(l, r, rate) {
   return all.map(([a, b], i) => [Math.max(0, a * FRAME - 0.012), Math.min(end, all[i + 1] ? all[i + 1][0] * FRAME - 0.004 : end, b * FRAME + 0.05)]).slice(0, 32);
 }
 
+// stretches of a recording one after another; where two meet that weren't neighbours they go over into each other for 5 ms
+function cutUp({ l, r, rate }, keep) {
+  const n = Math.round(rate * 0.005), all = keep.map(([a, b]) => [Math.max(0, Math.round(a * rate)), Math.min(l.length, Math.round(b * rate))]).filter(([a, b]) => b > a);
+  const size = all.reduce((s, [a, b]) => s + b - a, 0), out = [l, r].map(x => {
+    const y = new Float32Array(size); let at = 0;
+    all.forEach(([a, b], k) => {
+      y.set(x.subarray(a, b), at);
+      if (k) { const m = Math.min(n, b - a), from = all[k - 1][1]; for (let i = 0; i < m; i++) { const f = i / m; y[at + i] = y[at + i] * f + (x[from + i] ?? 0) * (1 - f); } }
+      at += b - a;
+    });
+    return y;
+  });
+  return { l: out[0], r: out[1], body: size / rate };
+}
+// the place near b (up to `reach` seconds away) where the take looks most like it does at a: a loop from a to there has no bump. → { b, like } (like: 1 = the same)
+export function seamNear({ l, r, rate }, a, b, reach) {
+  const A = Math.round(a * rate), B = Math.round(b * rate), W = Math.round(0.009 * rate), R = Math.round(reach * rate), n = l.length, x = i => (i < 0 || i >= n ? 0 : l[i] + r[i]);
+  const off = (p, hop) => { let d = 0, e = 1e-9; for (let k = -W; k <= W; k += hop) { const u = x(p + k), v = x(A + k); d += (u - v) * (u - v); e += u * u + v * v; } return d / e; };
+  let best = B, least = Infinity;
+  const look = (p, hop) => { if (p <= A + W || p > n) return; const o = off(p, hop) + 0.06 * Math.abs(p - B) / R; if (o < least) { least = o; best = p; } };
+  for (let p = B - R; p <= B + R; p += 3) look(p, 5);
+  const mid = best; least = Infinity; for (let p = mid - 4; p <= mid + 4; p++) look(p, 1);
+  return { b: best / rate, like: 1 - off(best, 1) };
+}
+
 // ---------- the takes: shared by the device and the panel, which shows them before there is any sound ----------
 class Book {
-  constructor(opts, store) { this.opts = opts; this.store = store; this.slots = PLACES.map(() => ({ key: '', ids: [], parts: [], mix: null, body: 0, version: 0 })); this.sync(); }
+  constructor(opts, store) { this.opts = opts; this.store = store; this.recent = new Map(); this.slots = PLACES.map(() => ({ key: '', ids: [], parts: [], mix: null, body: 0, version: 0 })); this.sync(); }
   // read what opts name now (a rack was loaded, or something undone)
   sync() {
     this.slots.forEach((s, i) => {
@@ -288,7 +327,7 @@ class Book {
       const have = new Map(s.ids.map((id, k) => [id, s.parts[k]]));
       Object.assign(s, { key, ids: [...ids], lost: false });
       if (!ids.length) { this.mix(s, []); return; }
-      Promise.all(ids.map(id => have.get(id) ?? this.store.get(id))).then(all => {
+      Promise.all(ids.map(id => have.get(id) ?? this.recent.get(id) ?? this.store.get(id))).then(all => {
         if (s.key !== key) return;
         if (!all[0]) { s.lost = true; this.mix(s, []); return; }
         this.mix(s, all.map((q, k) => q ?? { ...all[0], l: new Float32Array(all[0].l.length), r: new Float32Array(all[0].l.length), missing: ids[k] }));
@@ -310,6 +349,17 @@ class Book {
     s.ids = [...s.ids, id]; s.key = s.ids.join(); s.lost = false; this.write(i, s.ids);
     this.mix(s, [...s.parts, sample]);
     return this.store.put(id, sample).then(() => true, () => false);
+  }
+  // cut the take: keep = the stretches that stay, in seconds, joined up in this order. Its layers are cut along with it, so they still come off.
+  // to: where the result goes (left out: here). Nothing is lost: the old recordings stay until the page is loaded again, so undo has them
+  cut(i, keep, to = i) {
+    const s = this.slots[i], parts = s.parts.map(q => ({ ...q, ...cutUp(q, keep) }));
+    if (!parts.length) return null;
+    const t = this.slots[to], ids = parts.map((_, k) => (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6));
+    ids.forEach((id, k) => this.recent.set(id, parts[k])); s.ids.forEach((id, k) => this.recent.set(id, s.parts[k]));
+    while (this.recent.size > 24) this.recent.delete(this.recent.keys().next().value);
+    Object.assign(t, { ids, key: ids.join(), lost: false }); this.write(to, ids); this.mix(t, parts);
+    return Promise.all(ids.map((id, k) => this.store.put(id, parts[k]))).then(() => true, () => false);
   }
   peel(i) { const s = this.slots[i]; if (s.ids.length < 2) return false; s.ids = s.ids.slice(0, -1); s.key = s.ids.join(); this.write(i, s.ids); this.mix(s, s.parts.slice(0, -1)); return true; }
   clear(i) { const s = this.slots[i]; if (!s.ids.length) return false; Object.assign(s, { ids: [], key: '', lost: false }); this.write(i, null); this.mix(s, []); return true; }

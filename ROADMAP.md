@@ -72,7 +72,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] BANSURI by Saaz Ghar: made live (breath, meend, kan, andolan); fingers on six holes that open as it plays (2026-12-21). No CC0 bansuri notes found; CC BY with credit would be an option
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
 - [x] BASS by Veloura: a clean sub under a squelching, dirty body, six sounds, played by stroking velvet; SEQUENCER got hard and soft steps (2026-12-22). Approved by the user
-- [x] VOICE RECORDER by Vantis Orbital: six takes from the microphone or the rack, a disc to scratch and throw, speed and pitch apart, layers, words on the keys, its own character, echo and room (2026-12-22). To be played by the user
+- [x] VOICE RECORDER by Vantis Orbital: six takes from the microphone or the rack, a disc to scratch and throw, speed and pitch apart, layers, words on the keys, its own character, echo and room (2026-12-22). Liked by the user, who missed control over loops: now with a LOOP EDITOR (zoom, start and end set while it plays, fit to beat, crossfade, cuts with undo) and a body of docked sub-modules
 - [ ] then SINGER by Institut K: type a line and it says or sings it
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

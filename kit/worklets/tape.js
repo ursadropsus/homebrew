@@ -6,7 +6,7 @@
 // where the wave looks the same (`splice`), so a voice stays whole.
 //
 // In (seconds of the take, unless it says audio time):
-//   { take: { l, r, rate } | null, same }     what to play. same: only a layer more or less, the playhead stays
+//   { take: { l, r, rate } | null, same, shift }   what to play. same: only a layer more or less, the playhead stays. shift: it was cut, and what plays now is this much further on
 //   { set: { ... } }                          see S below
 //   { round } · { jump }                      at this audio time from the start of the loop again (IN TIME) · go there now
 //   { hand: place | null, throw }             a hand on the disc / let go, spinning this fast
@@ -17,11 +17,12 @@
 const LONGEST = 30, HISTORY = 256, TAU = Math.PI * 2;
 // the characters: none, radio, tape, crush, megaphone, helmet. How soon AMOUNT has it all the way in (tape is late by a few ms: half of it over the plain voice would sound hollow)
 const QUICK = [1, 3, 20, 20, 6, 4];
-const S = { a: 0, b: 0, speed: 1, back: 0, tape: 0, pitch: 1, loop: 1, play: 0, grid: 0, clean: 0.3, kind: 0, amount: 0, gap: 0.3, echo: 0, again: 0.35, size: 0.5, room: 0 };
+const S = { a: 0, b: 0, speed: 1, back: 0, tape: 0, pitch: 1, loop: 1, play: 0, grid: 0, clean: 0.3, kind: 0, amount: 0, gap: 0.3, seam: 0.006, echo: 0, again: 0.35, size: 0.5, room: 0 };
 
-// the curve through four samples
+// the curve through four samples. Past either end it runs back the way it came, so a fade that reaches over the end has something to fade
 function read(x, p, end) {
-  if (p < 0 || p > end) return 0;
+  if (p < 0) p = -p; else if (p > end) p = 2 * end - p;
+  if (!(p >= 0 && p <= end)) return 0;
   const i = Math.floor(p), f = p - i, a = x[i > 0 ? i - 1 : 0], b = x[i], c = x[i < end ? i + 1 : end], d = x[i + 2 < end ? i + 2 : end];
   return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
 }
@@ -31,6 +32,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const FADE = Math.round(sampleRate * 0.006), LOOK = 0.012, NEAR = 0.007;
 class Head {
   pos = 0; at = 0; old = 0; fade = 0; rate = 1; wait = 0;
+  copy() { return Object.assign(new Head(), this); }
   leap(to) { this.old = this.at; this.fade = FADE; this.pos = this.at = to; }
   // v: how far the take moves on, r: how fast it is read (both in samples of the take, below 0 = backwards)
   step(c, v, r) {
@@ -149,7 +151,8 @@ class Tape extends AudioWorkletProcessor {
       else {
         const mid = new Float32Array(l.length); for (let i = 0; i < mid.length; i++) mid[i] = l[i] + r[i];
         this.c = { l, r, mid, rate };
-        if (!m.same) { this.notes = []; this.g = 0; Object.assign(s, m.set ?? {}); this.resting = !!(s.grid && s.loop); this.first = true; this.flip = 1; head.fade = 0; head.pos = head.at = this.start(); }
+        if (m.shift !== undefined) { const by = m.shift * rate; this.notes = []; Object.assign(s, m.set ?? {}); for (const h of [head, this.ghost?.head]) if (h) { h.pos += by; h.at += by; h.old += by; } if (!this.inside()) head.leap(this.start()); }
+        else if (!m.same) { this.notes = []; this.ghost = null; this.g = 0; Object.assign(s, m.set ?? {}); this.resting = !!(s.grid && s.loop); this.first = true; this.flip = 1; head.fade = 0; head.pos = head.at = this.start(); }
       }
     }
     if (m.set) {
@@ -181,7 +184,7 @@ class Tape extends AudioWorkletProcessor {
   inside() { return this.head.pos >= this.a - 64 && this.head.pos <= this.b + 64; }
   play(e, now) {
     const { c, s } = this;
-    if (e.k === 'round') { if (!s.play || !c || !s.loop || this.hand != null || this.thrown) return; if (s.loop === 2 && !this.first) this.flip = -this.flip; this.first = false; this.head.leap(this.start()); this.resting = false; return; }
+    if (e.k === 'round') { if (!s.play || !c || !s.loop || this.hand != null || this.thrown) return; if (s.loop === 2 && !this.first) this.flip = -this.flip; this.first = false; if (this.resting) this.head.leap(this.start()); else this.turn(); this.resting = false; return; }
     if (e.k === 'off') { for (const v of this.notes) if (v.id === e.v.id && !v.once) v.end = true; return; }
     if (!c) return;
     const { id, ratio, a, b, once, loud } = e.v, back = s.back ? -1 : 1, v = { id, ratio, once, loud, back, a: a * c.rate, b: Math.min(c.l.length - 1, b * c.rate), g: 0, end: false, head: new Head() };
@@ -233,6 +236,13 @@ class Tape extends AudioWorkletProcessor {
         if (this.g > 1e-4) {
           l = head.out(c, 0, end); r = head.out(c, 1, end);
           if (layer) { l += read(layer.l, head.at, end); r += read(layer.r, head.at, end); }
+          const o = this.ghost;                               // the end of the last round, going out under the start of this one
+          if (o) {
+            const k = o.left / o.len, out = k * k * (3 - 2 * k), up = (1 - out) ** 0.65, down = out ** 0.65, w = Math.abs(v || per) * o.dir;
+            l = l * up + o.head.out(c, 0, end) * down; r = r * up + o.head.out(c, 1, end) * down;
+            o.head.step(c, w, s.tape ? w * s.pitch : o.dir * per * s.pitch);
+            if ((o.left -= wild ? 8 : 1) <= 0) this.ghost = null;
+          }
           l *= this.g; r *= this.g;
         }
         // ---- notes ----
@@ -294,8 +304,15 @@ class Tape extends AudioWorkletProcessor {
     const { s, head } = this;
     if (!s.loop) { s.play = 0; this.resting = true; this.port.postMessage({ ended: true }); return; }
     if (s.grid) { this.resting = true; return; }              // the next round comes from the rack's beat
-    if (s.loop === 2) { this.flip = -this.flip; this.speed = -this.speed; }
-    head.leap(this.start());
+    if (s.loop === 2) { this.flip = -this.flip; this.speed = -this.speed; head.leap(this.start()); return; }
+    this.turn();
+  }
+  // from the end to the start: the two go over into each other for as long as `seam` says
+  turn() {
+    const { s, head, c } = this, pace = Math.max(0.05, Math.abs(this.speed)), n = Math.min(s.seam, 0.45 * (this.b - this.a) / c.rate / pace) * sampleRate;
+    if (n < FADE * 1.4) { head.leap(this.start()); return; }
+    this.ghost = { head: head.copy(), left: n, len: n, dir: this.speed < 0 ? -1 : 1 };
+    head.fade = 0; head.pos = head.at = this.start();
   }
   // on top: what comes in now belongs to what was heard `late` ago. Every place of the take the playhead passed gets it once
   write(inL, inR, slot) {

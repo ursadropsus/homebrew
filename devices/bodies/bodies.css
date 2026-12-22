@@ -398,3 +398,6 @@
 .vantis [data-layer][aria-pressed="true"] .led { background: #ff4a3d; box-shadow: 0 0 7px #ff4a3d; }
 .dev[data-type="tape"] .option { font: 8px/1 var(--letters); text-transform: uppercase; } .dev[data-type="tape"] .slim { white-space: nowrap; padding: 0 7px; gap: 5px; }
 .vantis .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
+.dev[data-type="tape"] .slim { justify-content: center; padding: 0 4px; } .dev[data-type="tape"] .slim .ico path { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.dev[data-type="tape"] .slim[aria-pressed="true"] .go, .dev[data-type="tape"] .slim:not([aria-pressed="true"]) .halt { display: none; }
+.dev[data-type="tape"] [data-view][aria-pressed="true"] { color: #ffd23f; } .dev[data-type="tape"] .tapewave:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }

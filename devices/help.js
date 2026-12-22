@@ -29,6 +29,7 @@ export const HELP = {
     tune: 'The small drum is tuned to Sa (the rack\'s KEY): this moves it by semitones', tone: 'Softer to brighter strokes', level: loud },
   tape: { take: 'Which of the six takes plays', speed: 'Slower or faster, the pitch stays (with LIKE TAPE on it goes along)', pitch: 'Higher or lower, the speed stays', clean: 'Takes out rumble, and hushes the noise between the words',
     loop: 'Once, round and round, or there and back', keys: 'What the keys and a SEQUENCER play: the whole take as notes, a word each, or equal pieces', scale: 'Which notes the keys give you: with words and pieces, one step is one piece', oct: 'Higher or lower by whole octaves',
+    seam: 'How long the end of the loop goes over into its start: a hair, or up to a second for a sound that never seems to begin',
     late: 'Only if layers from the microphone land early or late: up moves them earlier', kind: 'What the voice comes out of: a radio, a tape, a broken computer, a megaphone, a helmet', amount: 'How much of that character',
     gap: 'The time between echoes, in steps of the rack', echo: 'How loud its own echo is. It steps back while the voice speaks', again: 'How often the echo comes back', size: 'From a cupboard to a hangar', room: 'How much of its own room', level: loud },
   bass: { sound: 'What the body on top of the sub is made of: deep and round, hollow, squealing, growling, plucked or woody', tone: 'How open the filter rests: darker to brighter',
