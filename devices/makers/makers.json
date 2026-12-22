@@ -116,5 +116,14 @@
     "devices": ["ethio"],
     "label": {"w": 0.72, "weight": 0.17, "corner": 0.5, "steps": 7, "round": true, "space": 0.17},
     "display": {"w": 0.98, "weight": 0.3, "thin": 0.15, "corner": 0.5, "steps": 9, "round": true, "space": 0.13}
+  },
+  "fosforo": {
+    "name": "FOSFORO",
+    "line": "for dancing until morning",
+    "idea": "A print shop for concert posters that began to build the bands on them. Black with fluorescent ink: pink, lime, yellow, orange. Letters like a wall poster cut with a knife: fat, tall, leaning into the dance.",
+    "colors": {"body": "#17141d", "deep": "#ff2f8e", "ink": "#fff04a", "accent": "#38f0a0"},
+    "devices": ["chicha"],
+    "label": {"w": 0.6, "weight": 0.19, "corner": 0.22, "steps": 3, "space": 0.17},
+    "display": {"w": 0.78, "weight": 0.34, "thin": 0.2, "corner": 0.4, "steps": 6, "space": 0.1, "slant": 0.16}
   }
 }

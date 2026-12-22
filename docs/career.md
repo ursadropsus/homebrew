@@ -41,7 +41,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 | BEACH | Sundvakt, Nightjar Hi-Fi's sound system | DELAY, REVERB, DRONE, BEAT REPEAT, TREMOLO, RIPPLES · RIDDIM SECTION |
 | ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER |
 | FOUNDRY | Grundwerk, Entoto Electric's bandstand | DRIVE, COMPRESSOR, EQ, CROSSFADER · ETHIO JAZZ BAND |
-| NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
+| NEON COAST | Veloura, Casa Lumen lounge, Fosforo's poster wall | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO · CHICHA BAND |
 
 Each maker asks for certain kinds of points (Vantis: LIGHT, Casa Lumen: WARMTH, Rattle & Son: SLIME); the big pieces ask for a mix.
 The first shop (CAMPFIRE) must hold the rush's cheap modules. New makers and scenes slot into this table.

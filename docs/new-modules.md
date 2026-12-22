@@ -150,6 +150,15 @@ The beat to go under DUB VOICE: "the whole band in one box" (the user's choice).
 - MAKES ROOM: softer while a DUB VOICE talks, out of the way when a word is thrown.
 - Ideas for later: a melodica on top, more riddims, a siren that answers.
 
+## CHICHA BAND (2026-12-23)
+
+The third band in a box, picked by the user. By **Fosforo**, a new maker: a print shop for concert posters. **To be heard by the user.**
+
+- Drums, güiro, bass, organ and guitar; six tunes (scale, chords, melody and its answer), five grooves, solos for guitar, organ and drums.
+- The guitar across the front is played with the mouse: press to pick, along the neck to slide, up or down to bend; every fret is a note of the tune. PLAYS off = the guitarist sits out and it's yours.
+- Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
+- Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
+
 ## CHORDS, CHANCE and TREMOLO (2026-12-23)
 
 ACCOMPANIST and ETHIO JAZZ BAND were tried and approved; these three came next. **To be heard by the user.**

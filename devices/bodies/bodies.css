@@ -7,6 +7,7 @@
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
 @font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
 @font-face { font-family: "entoto label"; src: url(../makers/entoto-label.ttf); font-display: block; }
+@font-face { font-family: "fosforo label"; src: url(../makers/fosforo-label.ttf); font-display: block; }
 @font-face { font-family: "nightjar label"; src: url(../makers/nightjar-label.ttf); font-display: block; }
 @font-face { font-family: "tenger label"; src: url(../makers/tenger-label.ttf); font-display: block; }
 @font-face { font-family: "saaz label"; src: url(../makers/saaz-label.ttf); font-display: block; }
@@ -494,3 +495,23 @@
 .sundvakt .lens, .sundvakt .shine { position: absolute; pointer-events: none; mix-blend-mode: screen; } .sundvakt .lens { border-radius: 50%; overflow: hidden; }
 .sundvakt .lens i { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff4cf, #ffc24a 45%, #f08a1c 100%); } .sundvakt .lens .l { -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%); mask: linear-gradient(90deg, #000 40%, transparent 60%); } .sundvakt .lens .r { -webkit-mask: linear-gradient(90deg, transparent 40%, #000 60%); mask: linear-gradient(90deg, transparent 40%, #000 60%); }
 .sundvakt .shine { opacity: 0; background: radial-gradient(circle, #ffb84699 0 24%, #ffa02e33 46%, transparent 68%); }
+
+/* FOSFORO: black with fluorescent ink. CHICHA BAND: four coloured floors (a click mutes one), a guitar you can play, its pedals, three keys */
+.dev.fosforo { border-radius: 13px; --ink: #f3ead2; --muted: #b9b2c4; --letters: "fosforo label", var(--sans); }
+.dev.fosforo hb-knob .tick { stroke: var(--ink); opacity: .55; } .dev.fosforo hb-knob .track { stroke: rgba(255, 255, 255, .13); } .dev.fosforo hb-knob .fill { stroke: #ff4fa0; } .dev.fosforo hb-knob .glow { display: none; } .dev.fosforo hb-knob .val { background: #241c2e; color: #fff7a0; }
+.fosforo .number { color: var(--ink); opacity: .7; }
+.fosforo .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .78; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .fosforo .option.picked { opacity: 1; color: #fff04a; }
+.powered .dev.fosforo hb-screen.count, .dev.fosforo hb-screen.count { border-radius: 4px; background: #0c0a10; animation: none; box-shadow: none; } .fosforo hb-screen.count::after { display: none; }
+.fosforo .spk { position: absolute; border: 0; padding: 0; background: none; border-radius: 5px; cursor: pointer; overflow: hidden; } .fosforo .spk::before { content: ""; position: absolute; inset: 0; background: rgba(12, 8, 18, 0); transition: background .18s; z-index: 2; }
+.fosforo .spk:hover::before { background: rgba(255, 255, 255, .08); } .fosforo .spk[aria-pressed="false"]::before { background: rgba(12, 8, 18, .8); } .fosforo :is(.spk, .fretneck, .pedal, .cap):focus-visible { outline: 2px dashed #fff04a; outline-offset: 2px; }
+.fosforo .cutout { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; } .fosforo .spk .heat { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(farthest-side, #fff, rgba(255, 255, 255, .4) 60%, transparent); }
+.fosforo .spk.leads { box-shadow: inset 0 0 0 2px #fff04a, inset 0 0 22px rgba(255, 240, 74, .6); }
+.fosforo .scraper { position: absolute; width: 5px; height: 66px; border-radius: 3px; background: linear-gradient(90deg, #fff3d0, #d9b06a 55%, #8a5a24); box-shadow: 5px 7px 5px rgba(0, 30, 15, .4); transform-origin: 50% 85%; transform: rotate(24deg); pointer-events: none; }
+.fosforo .okey { position: absolute; border-radius: 2px; background: linear-gradient(transparent 45%, #7fd0ff); mix-blend-mode: screen; opacity: 0; }
+.fosforo .wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transform: translate(var(--up)); overflow: visible; filter: drop-shadow(1.5px 3px .8px rgba(0, 0, 0, .6)); } .fosforo .wires path { fill: none; stroke: #e6e9ef; }
+.fosforo .fretglow { position: absolute; pointer-events: none; opacity: 0; transform: translate(var(--up)); background: radial-gradient(closest-side, #fffbd0, #fff04acc 45%, #ff4fa055 80%, transparent); mix-blend-mode: screen; }
+.fosforo .fretneck { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; transform: translate(var(--up)); touch-action: none; border-radius: 4px; } .fosforo .fretneck:hover { background: rgba(255, 255, 255, .05); }
+.fosforo .pedal { position: absolute; border: 0; padding: 0; background: none; border-radius: 7px; cursor: pointer; transform: translate(var(--up)); } .fosforo .pedal b { position: absolute; left: 7px; top: 7px; font: 11px/1 var(--letters); color: #120d18; text-transform: uppercase; letter-spacing: .03em; } .fosforo .pedal:hover { background: rgba(255, 255, 255, .1); } .fosforo .pedal:active { background: rgba(0, 0, 0, .14); }
+.fosforo .pedal .led { position: absolute; right: 6px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #3a1414; } .fosforo .pedal[aria-pressed="true"] .led { background: #fff; box-shadow: 0 0 4px 2px #ff5a5a, 0 0 14px 5px #ff3a3acc; }
+.fosforo .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 7px; background: none; color: #140e1a; font: 11.5px/1 var(--letters); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.fosforo .cap.k-own[aria-pressed="false"] { background: rgba(12, 8, 18, .66); color: #8affc8; } .fosforo .cap:hover { background: rgba(255, 255, 255, .18); } .fosforo .cap:active, .fosforo .cap.busy { background: rgba(255, 255, 255, .5); box-shadow: 0 0 20px #ff4fa099; }

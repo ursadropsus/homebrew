@@ -150,6 +150,7 @@ export function snapshotRack(studio) {
     i.type === 'tape' ? !!i.dev?.slot.mix && (!!i.p.play.value || i.dev.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'riddim' ? !!i.p.on.value && ['drums', 'bass', 'skank', 'bubble'].some(k => i.p[k].value) && i.p.level.value > 0.05 :
     i.type === 'ethio' ? !!i.p.on.value && ['drums', 'bass', 'chords', 'vibes', 'horns'].some(k => i.p[k].value) && i.p.level.value > 0.05 :
+    i.type === 'chicha' ? !!i.p.on.value && ['drums', 'bass', 'guiro', 'organ', 'guitar'].some(k => i.p[k].value) && i.p.level.value > 0.05 :
     i.type === 'dub' ? !!i.dev?.words.length && (!!i.p.on.value || i.dev.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'band' ? !!i.p.on.value && i.dev?.seen?.warm > 0.05 && i.p.level.value > 0.05 :
     i.type === 'piano' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :

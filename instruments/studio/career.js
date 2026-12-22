@@ -10,7 +10,7 @@ export const SHOPS = {
   beach: ['sundvakt', 'nightjar'],
   orbit: ['vantis', 'institut'],
   foundry: ['grundwerk', 'entoto'],
-  coast: ['veloura', 'lumen'],
+  coast: ['veloura', 'lumen', 'fosforo'],
 };
 // a journey to another place
 export const TRAVEL = { light: 10 };
@@ -33,8 +33,8 @@ export const PRICES = {
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), singer: P(0, 130), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand
   drive: P(30), eq: P(40), comp: P(50), cross: P(60),
-  // NEON COAST: Veloura, the Casa Lumen lounge
-  ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
+  // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
+  ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
 // what a career starts with, and what it is given on the way (creatures are never sold)
 export const FIRST = ['blip', 'slime'];
@@ -105,6 +105,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  chicha: 'press start, then press on the neck of the guitar and slide along it: every fret fits the tune',
   ethio: 'press start, then run the mouse along the vibraphone: every bar fits the tune',
   riddim: 'press start, then click the speaker boxes to take players out and bring them back',
   dub: 'hold talk, say a few words and let go: it does the rest',
