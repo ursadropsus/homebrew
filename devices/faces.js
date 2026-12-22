@@ -435,8 +435,9 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
   ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer']],
-  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra', 'band']],
-  ['drums and beats', ['drums', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'tabla', 'pinball']],
+  ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'band']],
+  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
+  ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap']],
