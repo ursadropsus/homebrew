@@ -9,7 +9,7 @@ export const SHOPS = {
   balcony: ['pokko', 'depot'],
   beach: ['sundvakt', 'nightjar'],
   orbit: ['vantis', 'institut'],
-  foundry: ['grundwerk'],
+  foundry: ['grundwerk', 'entoto'],
   coast: ['veloura', 'lumen'],
 };
 // a journey to another place
@@ -28,10 +28,10 @@ export const PRICES = {
   // CITY BALCONY: Pokko, Depot 44
   air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
-  nebula: P(0, 0, 30), delay: P(0, 40), repeat: P(0, 90), ripples: P(0, 100, 220), riddim: P(60, 60, 120),
+  nebula: P(0, 0, 30), delay: P(0, 40), repeat: P(0, 90), ripples: P(0, 100, 220), riddim: P(60, 60, 120), ethio: P(40, 80, 160),
   // ORBIT: Vantis, Institut K
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), singer: P(0, 130), video: P(300, 900, 300),
-  // FOUNDRY: Grundwerk
+  // FOUNDRY: Grundwerk, Entoto Electric's bandstand
   drive: P(30), eq: P(40), comp: P(50), cross: P(60),
   // NEON COAST: Veloura, the Casa Lumen lounge
   ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
@@ -102,6 +102,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  ethio: 'press start, then run the mouse along the vibraphone: every bar fits the tune',
   riddim: 'press start, then click the speaker boxes to take players out and bring them back',
   dub: 'hold talk, say a few words and let go: it does the rest',
   band: 'put headphones on, press MIC and hold a long low note',

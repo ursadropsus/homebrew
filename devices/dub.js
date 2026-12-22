@@ -56,6 +56,12 @@ export function cell({ style, busy, chop, stutter }, seed, words, last) {
   return out;
 }
 
+// for a band in the same rack: what a DUB VOICE does at t. 0 nothing, 1 it talks, 2 the tail of a word that was thrown
+export function talking(host, t, beat) {
+  let is = 0; for (const i of host.inst?.values?.() ?? []) if (i.type === 'dub' && i.dev?.log) for (const q of i.dev.log) { if (t >= q.t - 0.02 && t < q.t + q.len) is = Math.max(is, 1); if (q.send > 0.9 && t >= q.t + q.len * 0.7 && t < q.t + q.len + beat * 1.5) is = 2; }
+  return is;
+}
+
 export class DubVoice extends Device {
   static type = 'dub';
   static family = 'instrument';

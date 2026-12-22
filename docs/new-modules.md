@@ -144,11 +144,19 @@ By Depot 44. It performs by itself, with many knobs to steer it (the user's choi
 ## RIDDIM SECTION (2026-12-22)
 
 The beat to go under DUB VOICE: "the whole band in one box" (the user's choice). By Nightjar Hi-Fi, a new maker: a sound system crew from the beach. The word riddim belongs to Jamaican music; the panel itself speaks plain English.
-**In the studio. To be heard by the user.**
+**In the studio. One of the user's favourites:** chords and bass that switch as one, clearly different moods, names for the sets. They cut up an interview with DUB VOICE and dropped it on top.
 - Four players, a speaker box each: drums, bass, skank, bubble (the organ). A click on a box mutes it, and coming back splashes into the echo. Each has a volume and an OUT of its own.
 - BEAT: one drop, rockers, steppers, dancehall, half-time. RIDDIM: six sets of chords and bass line, written for it. DUB = how much it mixes by itself. FILL rolls into the next bar, PULL UP winds the record back and starts from the top.
 - MAKES ROOM: softer while a DUB VOICE talks, out of the way when a word is thrown.
 - Ideas for later: a melodica on top, more riddims, a siren that answers.
+
+## ETHIO JAZZ BAND (2026-12-22)
+
+The second band in a box, after the user asked for more kits "to drop in for a vibe". By Entoto Electric, a new maker. **In the studio. To be heard by the user.**
+- Five players: drums, bass, chords (organ, electric piano or wah guitar), vibraphone, horns. A click on a stage mutes it; each has a volume and an OUT.
+- TUNE: six tunes written for it, each a scale (tizita minor and major, bati minor and major, ambassel, anchihoye) with its chords, bass line and melody. BEAT: six-eight, funk, boogaloo, shuffle, ballad.
+- SOLOS: how much somebody improvises. BREAK = one hit and silence for a bar, SOLO = eight bars for the next player. The bars are the tune's scale and can be played with the mouse; PLAYS off leaves them to the player.
+- Bands still to pick from: desert blues (guitars, claps, calabash, drone), night-drive (synth bass, big drums, glassy chords), dusty trio (upright bass, brushes, electric piano).
 
 ## What we have, and what's missing
 

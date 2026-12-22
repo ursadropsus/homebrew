@@ -8,6 +8,7 @@
 // In: { set: { ... } } see S · { hits: [{ at, k, g, len, hz | notes, send, spring }] } · { gate: [drums, bass, skank, bubble] } · { pull: { at, end } } wind the record back · 'hush' · 'stop'
 // Out 0..3: the players, 4: echo, springs and the record being pulled. 30 times a second { t, lv: [4], echo, spring, pull }
 import { Spring, Tape } from './springs.js';
+import { Hit } from './struck.js';
 const TAU = Math.PI * 2, N = 128;
 const S = { vol0: 0.7, vol1: 0.7, vol2: 0.7, vol3: 0.7, echo: 0.5, time: 0.4, again: 0.5, spring: 0.4, weight: 0.5, chop: 0 };
 const lp = hz => 1 - Math.exp(-TAU * hz / sampleRate), ok = (v, d) => (Number.isFinite(v) ? v : d);
@@ -23,20 +24,6 @@ const HITS = {
   shaker: { noise: [0.8, 34, 4200, 11000], rise: 0.014, gain: 0.36, pan: -0.3 },
   crash: { tones: [[3170, 0.12, 2.2], [4470, 0.12, 2.6], [5930, 0.1, 3]], noise: [0.8, 2.4, 3000, 14000], gain: 0.26, pan: 0.1 },
 };
-class Hit {
-  constructor(h, d) { this.d = d; this.g = h.g * d.gain; this.ph = new Float64Array(d.tones?.length ?? 0); this.t = 0; this.a = this.b = 0; this.n = d.noise; if (this.n) { this.up = lp(this.n[3]); this.dn = lp(this.n[2]); } }
-  run(out, from) {
-    const { d, n, ph } = this, tones = d.tones ?? [], dt = 1 / sampleRate; let last = 0;
-    for (let i = from; i < N; i++) {
-      const t = this.t; let x = 0; const drop = d.drop ? d.drop[0] * Math.exp(-t * d.drop[1]) : 0;
-      for (let k = 0; k < tones.length; k++) { ph[k] += (tones[k][0] + drop) * dt; x += Math.sin(TAU * ph[k]) * tones[k][1] * Math.exp(-t * tones[k][2]); }
-      if (n) { const w = Math.random() * 2 - 1; this.a += this.up * (w - this.a); this.b += this.dn * (this.a - this.b); x += (this.a - this.b) * n[0] * Math.exp(-t * n[1]) * (d.rise ? Math.min(1, t / d.rise) : 1); }
-      if (d.drive) x = Math.tanh(x * d.drive) / d.drive;
-      out[i] = x * this.g * Math.min(1, t * 3000); this.t += dt; last = Math.abs(out[i]);
-    }
-    const slow = Math.min(...tones.map(q => q[2]), n ? n[1] : 99); return this.t * slow < 9;
-  }
-}
 // one chord on three muted strings, struck a few ms apart
 class Chop {
   constructor(h) { this.g = h.g; this.t = 0; this.len = h.len; this.s = h.notes.map((hz, k) => { const size = sampleRate / hz - 0.5, n = Math.ceil(size) + 2, d = new Float32Array(n); let a = 0; for (let i = 0; i < n; i++) { a += 0.55 * ((Math.random() * 2 - 1) - a); d[i] = a; } return { d, size, w: 0, y: 0, late: k * 0.0045, n }; }); this.hp = this.bp = this.hq = 0; this.up = lp(3400); this.dn = lp(330); }

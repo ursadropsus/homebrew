@@ -107,5 +107,14 @@
     "devices": ["riddim"],
     "label": {"w": 0.66, "weight": 0.19, "corner": 0.3, "steps": 5, "round": true, "space": 0.17},
     "display": {"w": 0.86, "weight": 0.3, "thin": 0.22, "corner": 0.42, "steps": 7, "round": true, "space": 0.1, "slant": 0.14}
+  },
+  "entoto": {
+    "name": "ENTOTO ELECTRIC",
+    "line": "bands for every evening",
+    "idea": "A workshop for bandstands and club amplifiers, from the hills above a highland city, since 1969. Burgundy lacquer, brass, zigzag bands like a woven basket. Letters like a record sleeve of the time: wide, soft, thick and thin.",
+    "colors": {"body": "#6d2136", "deep": "#2f8f63", "ink": "#f4e3c1", "accent": "#edb23a"},
+    "devices": ["ethio"],
+    "label": {"w": 0.72, "weight": 0.17, "corner": 0.5, "steps": 7, "round": true, "space": 0.17},
+    "display": {"w": 0.98, "weight": 0.3, "thin": 0.15, "corner": 0.5, "steps": 9, "round": true, "space": 0.13}
   }
 }

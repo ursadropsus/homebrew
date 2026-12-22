@@ -76,7 +76,9 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] SINGER by Institut K: type a line and every note sings its next syllable, or it says the line by itself; from almost human to cold machine, with a low-poly hologram of its head in a box, and a LOOP locked to the beat (2026-12-22)
 - [x] ACCOMPANIST by Tenger: sing (or throat sing) into it and a small band plays along, tuned to your voice; the overtones are strings you see (2026-12-22). To be sung into by the user
 - [x] DUB VOICE by Depot 44: say a few words and it mixes them by itself, as dub, dubstep, pirate radio or jungle, with tape echo, springs and a siren (2026-12-22). Liked by the user
-- [x] RIDDIM SECTION by Nightjar Hi-Fi: a whole reggae rhythm section in a wall of speakers (drums, bass, skank, organ), mixed live as dub, with a fill, a pull-up and an OUT per player; it makes room for DUB VOICE (2026-12-22). To be heard by the user
+- [x] RIDDIM SECTION by Nightjar Hi-Fi: a whole reggae rhythm section in a wall of speakers (drums, bass, skank, organ), mixed live as dub, with a fill, a pull-up and an OUT per player; it makes room for DUB VOICE (2026-12-22). "One of my favs yet"
+- [x] ETHIO JAZZ BAND by Entoto Electric: drums, bass, organ, vibraphone and horns play six tunes in Ethiopian scales, take solos in turn, and you join in on the bars (2026-12-22). To be heard by the user
+- [ ] More bands in a box (see `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)

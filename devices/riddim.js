@@ -8,7 +8,7 @@
 // Each player is a part with a socket of its own (`riddim1:bass`); without a cable there they all go through OUT.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
-import { TIMES, hash } from './dub.js';
+import { TIMES, hash, talking } from './dub.js';
 
 export const PLAYERS = { drums: { label: 'drums' }, bass: { label: 'bass' }, skank: { label: 'skank' }, bubble: { label: 'bubble' } };
 const NAMES = Object.keys(PLAYERS);
@@ -106,15 +106,10 @@ export class Riddim extends Device {
   // how many units go in one 16th of the rack
   get pace() { return (this.host.tempo?.value ?? 100) < 110 ? 2 : 1; }
   chord([, root, minor], low) { const home = 69 + 12 * Math.log2(this.host.home() / 440); return [0, minor ? 3 : 4, 7].map(x => { let m = home + root + x; const from = low ? 50 : 60; while (m < from) m += 12; while (m >= from + 12) m -= 12; return 440 * 2 ** ((m - 69) / 12); }).sort((a, b) => a - b); }
-  // what a DUB VOICE in the rack does at t: 0 nothing, 1 it talks, 2 the tail of a word that was thrown
-  voice(t, beat) {
-    let is = 0; for (const i of this.host.inst?.values?.() ?? []) if (i.type === 'dub' && i.dev?.log) for (const q of i.dev.log) { if (t >= q.t - 0.02 && t < q.t + q.len) is = Math.max(is, 1); if (q.send > 0.9 && t >= q.t + q.len * 0.7 && t < q.t + q.len + beat * 1.5) is = 2; }
-    return is;
-  }
   step(s, t, dur) { if (s < (this.last ?? 0)) this.origin = 0; this.last = s; queueMicrotask(() => { if (!this.gone) this.play(s, t, dur); }); }      // after a DUB VOICE has said what it does on this step
   play(s, t, dur) {
     const { p, host } = this; if (!p.on.value || s < this.origin) return;
-    const pace = this.pace, unit = dur / pace, set = { beat: p.beat.option, riddim: p.line.option, dub: p.dub.value }, hits = [], bass = host.home() / 4 < 38 ? host.home() / 2 : host.home() / 4, talks = p.room.value ? this.voice(t, dur * 4) : 0, room = p.room.value;
+    const pace = this.pace, unit = dur / pace, set = { beat: p.beat.option, riddim: p.line.option, dub: p.dub.value }, hits = [], bass = host.home() / 4 < 38 ? host.home() / 2 : host.home() / 4, talks = p.room.value ? talking(host, t, dur * 4) : 0, room = p.room.value;
     for (let k = 0; k < pace; k++) {
       const u = (s - this.origin) * pace + k, i = u % 16, four = Math.floor(u / 64), now = mix(four, set.dub), then = mix(Math.floor((u + 1) / 64), set.dub), swing = i % 4 === 2 ? p.shuffle.value * 0.66 : i % 2 ? p.shuffle.value * 0.33 : 0;
       let all = unitAt(u, set);

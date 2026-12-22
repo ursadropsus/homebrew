@@ -6,6 +6,7 @@
 
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
 @font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
+@font-face { font-family: "entoto label"; src: url(../makers/entoto-label.ttf); font-display: block; }
 @font-face { font-family: "nightjar label"; src: url(../makers/nightjar-label.ttf); font-display: block; }
 @font-face { font-family: "tenger label"; src: url(../makers/tenger-label.ttf); font-display: block; }
 @font-face { font-family: "saaz label"; src: url(../makers/saaz-label.ttf); font-display: block; }
@@ -452,3 +453,18 @@
 .nightjar .spk .cone { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; } .nightjar .spk .heat { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(closest-side, #ffe9b0, rgba(255, 170, 50, .5) 60%, transparent); }
 .nightjar .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 6px; background: none; color: #2a1a05; font: 13px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
 .nightjar .cap.k-pull { color: #fff0cf; } .nightjar .cap:hover { background: rgba(255, 255, 255, .16); } .nightjar .cap:active, .nightjar .cap.busy { background: rgba(255, 240, 200, .5); box-shadow: 0 0 20px #ffc04a99; } .nightjar .cap:focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 3px; }
+
+/* ENTOTO ELECTRIC: burgundy lacquer and brass. ETHIO JAZZ BAND: four small stages (a click mutes one), bars you can play, three keys */
+.dev.entoto { border-radius: 17px; --ink: #f4e3c1; --muted: #dcbf97; --letters: "entoto label", var(--sans); }
+.dev.entoto hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.entoto hb-knob .track { stroke: rgba(20, 0, 6, .4); } .dev.entoto hb-knob .fill { stroke: #ffc650; } .dev.entoto hb-knob .glow { display: none; } .dev.entoto hb-knob .val { background: #2b0c15; color: #ffeac0; }
+.entoto .number { color: var(--ink); opacity: .75; }
+.entoto .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .entoto .option.picked { opacity: 1; color: #ffc650; }
+.powered .dev.entoto hb-screen.count, .dev.entoto hb-screen.count { border-radius: 4px; background: #0d0908; animation: none; box-shadow: none; } .entoto hb-screen.count::after { display: none; }
+.entoto .spk { position: absolute; border: 0; padding: 0; background: none; border-radius: 6px; cursor: pointer; overflow: hidden; } .entoto .spk::before { content: ""; position: absolute; inset: 0; background: rgba(12, 3, 5, 0); transition: background .18s; z-index: 2; }
+.entoto .spk:hover::before { background: rgba(255, 225, 170, .07); } .entoto .spk[aria-pressed="false"]::before { background: rgba(12, 3, 5, .76); } .entoto .spk:focus-visible, .entoto .vbar:focus-visible, .entoto .cap:focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 2px; }
+.entoto .cutout { position: absolute; pointer-events: none; will-change: transform; } .entoto .cutout.round { border-radius: 50%; } .entoto .spk .heat { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(farthest-side, #ffe9b8, rgba(255, 180, 70, .5) 60%, transparent); }
+.entoto .spk.leads { box-shadow: inset 0 0 0 1.5px #ffd36a, inset 0 0 26px rgba(255, 190, 80, .5); }
+.entoto .okey, .entoto .vbar { position: absolute; border: 0; padding: 0; background: none; } .entoto .okey { border-radius: 2px; background: linear-gradient(transparent 30%, #ffb52e); mix-blend-mode: multiply; opacity: 0; }
+.entoto .vbar { border-radius: 4px; cursor: pointer; transform: translate(var(--up)); } .entoto .vbar i { position: absolute; inset: 0; border-radius: 4px; opacity: 0; background: radial-gradient(closest-side, #fff6d8, #ffc650cc 70%, #ffb02e88); box-shadow: 0 0 22px #ffb52e; } .entoto .vbar:hover { background: rgba(255, 250, 225, .2); } .entoto .bars.off .vbar { background: rgba(12, 3, 5, .28); }
+.entoto .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 8px; background: none; color: #331505; font: 13px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.entoto .cap.k-solo { color: #f7ecd0; } .entoto .cap.k-vibes { font-size: 9px; } .entoto .cap.k-vibes[aria-pressed="false"] { background: rgba(30, 8, 4, .6); color: #e9c27a; } .entoto .cap:hover { background: rgba(255, 255, 255, .16); } .entoto .cap:active, .entoto .cap.busy { background: rgba(255, 240, 200, .5); box-shadow: 0 0 20px #ffc65099; }

@@ -40,7 +40,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 | CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, MARBLES · SAMPLER, SEQUENCER, NOISE, DUB VOICE |
 | BEACH | Sundvakt, Nightjar Hi-Fi's sound system | DELAY, REVERB, DRONE, BEAT REPEAT, RIPPLES · RIDDIM SECTION |
 | ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER |
-| FOUNDRY | Grundwerk | DRIVE, COMPRESSOR, EQ, CROSSFADER |
+| FOUNDRY | Grundwerk, Entoto Electric's bandstand | DRIVE, COMPRESSOR, EQ, CROSSFADER · ETHIO JAZZ BAND |
 | NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
 
 Each maker asks for certain kinds of points (Vantis: LIGHT, Casa Lumen: WARMTH, Rattle & Son: SLIME); the big pieces ask for a mix.
