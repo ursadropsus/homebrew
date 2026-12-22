@@ -1,5 +1,6 @@
 // SINGER's voice: a throat and a mouth, worked out live. A pulse from the vocal cords (and breath) goes through eight resonances one after the
 // other (the first three move, the rest only make it bright), plus one for the nose; hisses and bursts are noise through their own filters beside them. What the mouth does comes from phones.js.
+// whisper (only CAPTIVE uses it): the cords let go and only air goes through the same mouth
 // Up to five singers at once (a chord sings one syllable together), each with two more beside it for CHOIR.
 // Messages: { set } · { on: { slot, id, hz, at, loud, syl: { on, v, off }, k (which syllable, for the page), to (Hz at its end), over (s) } }
 //   · { on: { ..., tight: true, dice } } the vowel must fall on `at`, consonants are squeezed to fit; dice: the same number gives the same GLITCH
@@ -34,7 +35,7 @@ class Slot {
 class Singer extends AudioWorkletProcessor {
   constructor({ processorOptions = {} } = {}) {
     super();
-    this.k = { size: 0.45, breath: 0.12, machine: 0, snap: 0.4, steady: 0.7, choir: 0, glitch: 0 }; this.s = { ...this.k };
+    this.k = { size: 0.45, breath: 0.12, machine: 0, snap: 0.4, steady: 0.7, choir: 0, glitch: 0, whisper: 0 }; this.s = { ...this.k };
     this.slots = Array.from({ length: SLOTS }, (_, i) => new Slot(i)); this.t = 0; this.rnd = 12345; this.tell = 0; this.vol = 0.17; this.amp = 0; this.last = this.slots[0];
     this.comb = [new Float32Array(1024), new Float32Array(1024)]; this.cw = 0;
     this.port.onmessage = ({ data: m }) => {
@@ -135,7 +136,7 @@ class Singer extends AudioWorkletProcessor {
             const x = c.ph / open; let g = x < 1 ? x * (2 - 3 * x) : 0; g += 0.5 * blep(c.ph - open, d);
             c.seed = (c.seed * 1664525 + 1013904223) >>> 0; const noise = c.seed / 2147483648 - 1, puff = x < 1 ? 1 : 0.35;
             c.lp += (g - c.lp) * tilt; const e1 = c.lp + 10 * (c.lp - c.l1); c.l1 = c.lp;      // lips throw the highs out: more of everything above 800 Hz
-            let v = e1 * V * (1 - 0.45 * b) + noise * (A * 0.3 + V * b * b * 0.3 * puff + V * 0.006);
+            let v = e1 * V * (1 - 0.45 * b) * (1 - k.whisper) + noise * (A * 0.3 + V * b * b * 0.3 * puff + V * 0.006 + V * 0.5 * k.whisper);
             // the nose's own silence, then its resonance, then the mouth
             const zx = v; v = za * v + zb * c.zx + zc * c.zy; c.zy = c.zx; c.zx = zx;
             for (let p = 8, e = 0; e < 9; e++, p = e - 1) { const u = C[p * 3] * v + C[p * 3 + 1] * y[p * 2] + C[p * 3 + 2] * y[p * 2 + 1]; y[p * 2 + 1] = y[p * 2]; y[p * 2] = u; v = u; }

@@ -58,6 +58,7 @@ import ethioBody from './bodies/ethio.js';
 import chichaBody from './bodies/chicha.js';
 import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
+import captiveBody from './bodies/captive.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -336,6 +337,12 @@ export const FACES = {
     blurb: 'seven layers of machines, dirt and guitars that pile up as the pressure rises, then drop out to a worn piano. Plug in your own sound and it goes through the same furnace',
     ...industrialBody,
   },
+  captive: {
+    family: 'instrument', label: 'captive', model: 'CAPTIVE', icon: 'note', jp: 'とらわれ', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'something in a cage that whispers the words you type. It feels the INDUSTRIAL BAND next door and speaks up in its cuts. Plug a voice in and that whispers too',
+    ...captiveBody,
+  },
   riddim: {
     family: 'instrument', label: 'riddim section', model: 'RIDDIM SECTION', icon: 'note', jp: 'リディム', deco: 'dots',
     theme: () => 'drums',
@@ -434,7 +441,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 // what the list on the left offers, in this order
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
-  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer']],
+  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive']],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'band']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],

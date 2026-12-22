@@ -159,6 +159,17 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 - Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
 - Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
 
+## CAPTIVE (2026-12-23)
+
+INDUSTRIAL BAND's companion, by **Dead Shift** too. It began as a SHOUTER; the user wanted SINGER's head in it, behind bars, and of three recordings liked every whisper and no shout. So it only whispers. **The module itself is to be heard by the user.**
+
+- Its words are SINGER's without vocal cords, said a phrase at a time. VOICE: megaphone, broken robot, monster (all three picked from the recordings).
+- RESTLESS: faster, stammering, and the others in the cell say the last word after it. WITH THE BAND: the pressure next door makes it restless, and it speaks in every cut.
+- IN takes the voice out of whatever is plugged in and leaves only air (a vocoder on noise). THROAT brings the voice back.
+- SAY IT (or a click on the head), STUCK (held: the last syllable over and over). Notes take the next syllable.
+- Measured in `lab/captive.js`: levels, random settings, SINGER unchanged to the last sample. Windows' speech recogniser understood most phrases in all three voices; whispers need a slow rhythm (dotted 1/8 at least) and little hall.
+- Ideas for later: footsteps and keys in the corridor, a second cell that answers.
+
 ## INDUSTRIAL BAND (2026-12-23)
 
 The fifth band in a box: layers of machines and dirt that pile up. By **Dead Shift**, a new maker: welders who stayed when the steelworks closed. The user heard three sketches first (machine, wall, decay) and wanted all three, so they are its styles. **The module itself is to be heard by the user.**

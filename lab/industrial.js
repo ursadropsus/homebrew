@@ -2,11 +2,11 @@
 import { IndustrialBand, PLAYERS, STYLES } from '../devices/industrial.js';
 import { all, band } from './chicha.js';
 const SR = 48000, NAMES = Object.keys(PLAYERS), P = NAMES.length, n = k => Math.random() * k | 0, db = x => +(20 * Math.log10(x + 1e-9)).toFixed(1);
-// bars faster than real time, at a steady pressure (build 0) unless told otherwise. sing = a made voice in its IN
-export async function render(set = {}, { bars = 4, bpm = 100, home = 220, extra = [], sing = false } = {}) {
-  const b = Object.assign(band(IndustrialBand, { space: 0, build: 0, ...set }, home), { origin: 0, burstAt: -1, held: false, shut: false }), dur = 15 / bpm, cuts = []; b.say = m => { if (m.hits) b.out.push(...m.hits); else if (m.cut !== undefined) cuts.push(m); }; for (let u = 0; u < bars * 16; u++) b.play(u, 0.05 + u * dur, dur);
+// bars faster than real time, at a steady pressure (build 0) unless told otherwise. sing = a made voice in its IN · cut = it starts with so many bars of a cut
+export async function render(set = {}, { bars = 4, bpm = 100, home = 220, extra = [], sing = false, cut = 0 } = {}) {
+  const b = Object.assign(band(IndustrialBand, { space: 0, build: 0, ...set }, home), { origin: 0, burstAt: -1, held: false, shut: false }), dur = 15 / bpm, cuts = []; b.say = m => { if (m.hits) b.out.push(...m.hits); else if (m.cut !== undefined) cuts.push(m); }; for (let u = 0; u < bars * 16; u++) { b.held = u < cut * 16; b.play(u, 0.05 + u * dur, dur); }
   const sec = bars * 16 * dur + 0.5, ac = new OfflineAudioContext(P * 2, SR * sec, SR); await ac.audioWorklet.addModule(new URL('../kit/worklets/industrial.js', import.meta.url).href + new URL(import.meta.url).search);
-  const node = new AudioWorkletNode(ac, 'hb-industrial', { numberOfInputs: 1, numberOfOutputs: P, outputChannelCount: Array(P).fill(2), processorOptions: { set: b.knobs(), first: [{ gate: b.gates() }, { hits: b.out }, ...cuts.slice(0, 1), ...extra] } }), join = ac.createChannelMerger(P * 2);
+  const node = new AudioWorkletNode(ac, 'hb-industrial', { numberOfInputs: 1, numberOfOutputs: P, outputChannelCount: Array(P).fill(2), processorOptions: { set: b.knobs(), first: [{ gate: b.gates() }, { hits: b.out }, ...(cut ? [{ cut: true }, ...cuts.slice(1, 2)] : []), ...extra] } }), join = ac.createChannelMerger(P * 2);
   if (sing) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = home / 2; g.gain.value = 0.2; o.connect(g).connect(node); o.start(); }
   for (let o = 0; o < P; o++) { const s = ac.createChannelSplitter(2); node.connect(s, o); s.connect(join, 0, o * 2); s.connect(join, 1, o * 2 + 1); } join.connect(ac.destination); const t = performance.now(), buf = await ac.startRendering(); return Object.assign(buf, { hits: b.out, cost: (performance.now() - t) / 1000 / sec });
 }

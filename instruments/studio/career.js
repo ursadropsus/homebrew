@@ -32,7 +32,7 @@ export const PRICES = {
   // ORBIT: Vantis, Institut K
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), singer: P(0, 130), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
-  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60),
+  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
   ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
@@ -105,6 +105,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  captive: 'press start, type something on the card and lean in',
   industrial: 'press start and let the pressure build, then hold CUT and let go again',
   delta: 'press start and let him cry, then press on a string and slide: near a good note the glass finds it',
   chicha: 'press start, then press on the neck of the guitar and slide along it: every fret fits the tune',
