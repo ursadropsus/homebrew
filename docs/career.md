@@ -41,7 +41,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 | BEACH | Sundvakt | DELAY, REVERB, DRONE, BEAT REPEAT, RIPPLES |
 | ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD · ENVELOPE, LFO, VOLUME FOLLOWER |
 | FOUNDRY | Grundwerk | DRIVE, COMPRESSOR, EQ, CROSSFADER |
-| NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
+| NEON COAST | Veloura, Casa Lumen lounge | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO |
 
 Each maker asks for certain kinds of points (Vantis: LIGHT, Casa Lumen: WARMTH, Rattle & Son: SLIME); the big pieces ask for a mix.
 The first shop (CAMPFIRE) must hold the rush's cheap modules. New makers and scenes slot into this table.

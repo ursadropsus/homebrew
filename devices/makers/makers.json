@@ -86,7 +86,7 @@
     "line": "machines for the late shift",
     "idea": "Club gear made after midnight. Black lacquer, a chrome rim, a strip of violet velvet, a glass floor that lights up. Letters like bent neon tubes: one even stroke, round, a little tall.",
     "colors": {"body": "#17141c", "deep": "#2a1f3a", "ink": "#f3e9ff", "accent": "#ff4fb8"},
-    "devices": ["house"],
+    "devices": ["house", "bass"],
     "label": {"w": 0.6, "weight": 0.15, "corner": 0.5, "steps": 6, "round": true, "space": 0.2},
     "display": {"w": 0.74, "weight": 0.15, "corner": 0.5, "steps": 8, "round": true, "space": 0.16}
   }

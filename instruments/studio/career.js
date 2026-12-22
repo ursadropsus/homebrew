@@ -34,7 +34,7 @@ export const PRICES = {
   // FOUNDRY: Grundwerk
   drive: P(30), eq: P(40), comp: P(50), cross: P(60),
   // NEON COAST: Veloura, the Casa Lumen lounge
-  ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
+  ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
 // what a career starts with, and what it is given on the way (creatures are never sold)
 export const FIRST = ['blip', 'slime'];
@@ -102,6 +102,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  bass: 'stroke the velvet, then raise SQUELCH',
   jar: 'open it to see what is inside',
   orchestra: 'move the mouse over the players',
   disc: 'plug it into a creature, start the rack and leave it: it plays its tracks one after another',

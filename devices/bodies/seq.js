@@ -3,6 +3,7 @@ import { makeBody } from './body.js';
 import { around, number, pick, place, raised, plays as who } from './names.js';
 import { fmt } from '../../kit/params.js';
 import { keyOf } from '../melody.js';
+import { feelOf, withFeel } from '../drums.js';
 import { SEQ_STEPS, SEQ_ROWS, REST, FITS, randomTune, partFor } from '../sequencer.js';
 
 // forward, backward, back and forth, random
@@ -10,7 +11,7 @@ const ICONS = ['M2 6H12M8 2L12 6L8 10', 'M12 6H2M6 2L2 6L6 10', 'M1 6H13M4 3L1 6
 export default await makeBody('seq', [20, 13], {
   extra: (L, n) => {
     const g = L.grid;
-    return `<hb-grid class="notegrid" style="left:${g.x}px;top:${g.top}px;grid-template-columns:${g.left - g.x}px repeat(${SEQ_STEPS},${g.step}px);grid-auto-rows:${g.row}px;${raised(L, g.lift)}"></hb-grid>
+    return `<hb-grid class="notegrid" title="click: a note on or off · right click: hard, soft, normal" style="left:${g.x}px;top:${g.top}px;grid-template-columns:${g.left - g.x}px repeat(${SEQ_STEPS},${g.step}px);grid-auto-rows:${g.row}px;${raised(L, g.lift)}"></hb-grid>
     <select class="fit" aria-label="fit" title="how it goes with the first SEQUENCER that is alone. in harmony: its notes are bent to the chords of that tune · as bass: the roots of those chords · second voice: the same tune, a third or sixth from it · answers: plays where the other one rests" style="${place(L.window)}">${FITS.map((f, i) => `<option value="${i}">${f}</option>`).join('')}</select>
     <span class="chord" title="the chord of the tune it follows" style="right:216px;top:332px"></span>
     <div class="plays" style="left:474px;top:288px;width:88px"></div>
@@ -30,7 +31,13 @@ export default await makeBody('seq', [20, 13], {
     };
     grid.setup({ cols: SEQ_STEPS, rows: names(),
       value: (r, c) => steps[c].value === rowOf(r),
-      set: (r, c, on) => { if (on) steps[c].set(rowOf(r), 'ui'); else if (steps[c].value === rowOf(r)) steps[c].set(REST, 'ui'); },
+      set: (r, c, on) => { if (on) steps[c].set(rowOf(r), 'ui'); else if (steps[c].value === rowOf(r)) { steps[c].set(REST, 'ui'); p.feel.set(withFeel(p.feel.base, c, 0), 'ui'); } },
+      feel: (r, c) => feelOf(p.feel.base, c),
+      shade: (r, c) => {                                      // normal → hard → soft → normal; an empty step starts hard
+        const now = steps[c].value === rowOf(r) ? (feelOf(p.feel.base, c) + 1) % 3 : 1;
+        steps[c].set(rowOf(r), 'ui'); p.feel.set(withFeel(p.feel.base, c, now), 'ui');
+        host.say?.('step ' + (c + 1), ['normal', 'hard', 'soft'][now], 900);
+      },
       active: c => c < p.length.value && p.fit.value !== SECOND,
       heard: () => {
         const h = inst.dev?.heard, text = h ? chordName(h.chord) : ''; if (text !== chord) { chord = text; tell(); }
@@ -56,8 +63,8 @@ export default await makeBody('seq', [20, 13], {
     };
     host.addEventListener('change', follow);
     inst.unsubs.push(() => { host.removeEventListener('change', follow); offs.forEach(f => f()); }, host.onKey(relabel),
-      p.length.on(() => grid.render()), ...steps.map(s => s.on(() => grid.render())));
-    const fill = tune => steps.forEach((s, i) => s.set(tune[i], 'ui'));
+      p.length.on(() => grid.render()), p.feel.on(() => grid.render()), ...steps.map(s => s.on(() => grid.render())));
+    const fill = tune => { steps.forEach((s, i) => s.set(tune[i], 'ui')); p.feel.set(0, 'ui'); };
     const box = el.querySelector('.fit'), hook = () => (p.fit.value ? host.hookFor(inst.id) : null);
     const part = () => { const h = hook(), div = { '1/4': 4, '1/8': 2, '1/16': 1, '1/2': 8 }, at = h ? s => { const q = h.p, d = div[q.rate.option]; return s % d === 0 && q[`s${(s / d) % q.length.value + 1}`].value >= 0; } : null; fill(h ? partFor(p.fit.value, div[p.rate.option], p.length.value, at) : randomTune(p.length.value)); };
     const showFit = () => { box.value = p.fit.base; box.classList.toggle('on', !!p.fit.base); grid.classList.toggle('bends', !!p.fit.base); if (!p.fit.base) { chord = ''; tell(); } grid.render(); };
@@ -69,9 +76,9 @@ export default await makeBody('seq', [20, 13], {
     inst.unsubs.push(p.fit.on(showFit)); showFit();
     // added next to another one: a bass for low players, else harmony and answers in turn
     inst.join = () => {
-      const lead = host.seqTarget(inst.id), others = [...host.inst.values()].filter(i => i.type === 'seq' && i !== inst && i.p.fit.value), low = /:low$/.test(lead?.id ?? '');
+      const lead = host.seqTarget(inst.id), others = [...host.inst.values()].filter(i => i.type === 'seq' && i !== inst && i.p.fit.value), deep = lead?.type === 'bass', low = deep || /:low$/.test(lead?.id ?? '');
       p.fit.set(low ? FITS.indexOf('as bass') : FITS.indexOf(others.filter(i => i.p.fit.value !== 2).length % 2 ? 'answers' : 'in harmony'), 'ui');
-      p.gate.set(0.85, 'ui'); if (low) p.rate.set(0, 'ui');
+      p.gate.set(0.85, 'ui'); if (low && !deep) p.rate.set(0, 'ui');
       part();
     };
     el.querySelector('[data-new]').addEventListener('click', part);

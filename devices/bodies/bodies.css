@@ -221,6 +221,8 @@
 .depot hb-grid .cell:hover::before { background: rgba(255, 255, 255, .2); }
 .depot hb-grid .cell.now::before { background: rgba(255, 255, 255, .16); }
 .depot hb-grid .cell[aria-pressed="true"]::before { background: linear-gradient(#ffb061, #f0641f); box-shadow: 0 0 10px #ff6a1a99, inset 0 1px 0 #ffe0b0; }
+.depot hb-grid .cell.hard[aria-pressed="true"]::before { background: radial-gradient(circle, #fff 0 22%, transparent 32%), linear-gradient(#ffb061, #f0641f); box-shadow: 0 0 14px 2px #ff6a1a, inset 0 0 0 1.5px #ffe9c9; }
+.depot hb-grid .cell.soft[aria-pressed="true"]::before { background: linear-gradient(#ffb06188, #f0641f77); box-shadow: none; }
 .depot hb-grid .cell.now[aria-pressed="true"]::before { background: #fff3dc; box-shadow: 0 0 16px 3px #ff8a3d; }
 .depot :is(.cap, .cell):focus-visible { outline: 2px dashed #ffd23f; outline-offset: -1px; }
 
@@ -350,6 +352,12 @@
 .veloura .sec.playing { color: #fff; background: linear-gradient(#ff6cc6, #e8329f); box-shadow: 0 0 14px 3px rgba(255, 79, 184, .6), inset 0 1px 0 rgba(255, 255, 255, .5); text-shadow: 0 0 4px rgba(255, 255, 255, .8); }
 .veloura .sec.next { animation: hb-house-next .5s steps(2, jump-none) infinite alternate; }
 @keyframes hb-house-next { from { background: rgba(255, 79, 184, 0); box-shadow: none; } to { color: #fff; background: linear-gradient(#ff6cc6, #e8329f); box-shadow: 0 0 10px 2px rgba(255, 79, 184, .45); } }
+/* BASS: velvet to stroke. The names of the notes are stitched into it */
+.dev.veloura hb-ribbon { margin: 0; height: auto; border-radius: 3px; background: none; box-shadow: none; transform: translate(0, 0); } .veloura hb-ribbon::after { display: none; }
+.veloura canvas.pile { pointer-events: none; border-radius: 3px; }
+.veloura hb-ribbon .marks line { stroke: rgba(243, 214, 255, .16); stroke-width: 1.5; stroke-dasharray: 3 3; } .veloura hb-ribbon .marks line.major { stroke: rgba(255, 143, 210, .5); }
+.veloura hb-ribbon .marks text { font: 10px/1 var(--letters); fill: rgba(243, 233, 255, .6); paint-order: stroke; stroke: rgba(38, 14, 62, .75); stroke-width: 5px; } .veloura hb-ribbon .marks text.major { fill: #ffb3df; }
+.veloura hb-ribbon .puck { width: 34px; height: 34px; margin: -17px 0 0 -17px; background: radial-gradient(circle at 50% 45%, rgba(12, 0, 26, .6), rgba(12, 0, 26, 0) 68%); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .veloura .sec.next { animation: none; background: rgba(255, 79, 184, .25); } .veloura .tile i { transition: none; } }
 
 /* creatures (creatures.js): the live picture lies between the stand and its glass; the still only when it can't be drawn */

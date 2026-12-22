@@ -75,7 +75,7 @@
 .shop.open .good .tag { animation: hb-shop-tag .4s ease-out calc(620ms + var(--i) * 90ms) both; }
 .shop.open .sign { animation: hb-shop-tag .6s ease-out both; }
 @keyframes hb-shop-rise { from { opacity: 0; transform: translate(-50%, 18px); } }
-@keyframes hb-shop-tag { from { opacity: 0; clip-path: inset(-40px 100% -40px -40px); } to { clip-path: inset(-40px -40px -40px -40px); } }
+@keyframes hb-shop-tag { from { opacity: 0; clip-path: inset(-40px 100% -40px -40px); } to { clip-path: inset(-40px -240px -40px -240px); } }
 .shop .good.nope .tag { animation: hb-shop-nope .45s ease-in-out !important; }
 @keyframes hb-shop-nope { 20% { translate: -6px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
 .shop .good.stamped .tag b::after { animation: hb-shop-stamp .45s cubic-bezier(.3, 1.6, .5, 1) both; }

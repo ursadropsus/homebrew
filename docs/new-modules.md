@@ -84,17 +84,17 @@ its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`
 
 ## Picked next: BASS, VOICE RECORDER and SINGER (2026-12-22)
 
-Picked by the user from a second round of ideas. The picks are settled; **the designs below are proposals**, nothing is built.
+Picked by the user from a second round of ideas. The picks are settled. BASS is built; **the designs of the other two are proposals**.
 Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 
-**1. BASS**, by Veloura (it has only GROOVE MAKER so far). One voice, made for the low end; LEAD's `rubber` stays as it is for older racks.
+**1. BASS is in the studio (2026-12-22),** as designed below, warm by default. To be played by the user. By Veloura. One voice, made for the low end; LEAD's `rubber` stays as it is for older racks.
 - SOUND, a list that grows at the END: sub, rubber, acid, growl, plucked string, reed.
 - Two layers: a clean mono sub that is never distorted, and a body above it that takes the filter, SQUELCH and DRIVE. So it can get filthy without losing its weight.
 - SLIDE (tied notes glide, like `rubber`), ACCENT (loud notes open the filter too, not only the level), LENGTH, SUB, TONE.
 - Gesture: the velvet strip is the instrument. Stroke along it to slide, higher up on it bites harder; the velvet stays darker where it was stroked. `kit/ribbon.js` is the start.
 - Fits what exists: a SEQUENCER with FIT on bass already writes its line, and PUMP on DRUMS already ducks it.
-- To add: SEQUENCER has ties but no accent per step. Players that send loudness (MARBLES) get accents without it.
-- Engine: a worklet (clean oscillators, a ladder filter with drive). Check maxed SQUELCH for stability and NaN.
+- SEQUENCER has hard and soft steps now (right click a step, or H), for every instrument that listens to loudness. Players that send loudness (MARBLES) get accents without it.
+- Measured: in tune within 3 cents from 33 to 440 Hz, about 3 to 5% of one core, six minutes of random knobs and notes without NaN or runaway.
 
 **2. VOICE RECORDER**, by Vantis Orbital: a small, expensive pocket recorder that is complete by itself.
 - Hold REC and talk, let go and it plays. Takes from the microphone, or from the rack through its IN. Short takes (up to about 30 s), several kept side by side.
@@ -121,7 +121,7 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 
 **Together:** SINGER into VOICE RECORDER to chop it up; BASS under both. A VOCODER would suit the recorder later.
 
-**To settle with the user:** what BASS should do best (deep and warm, or squelchy and dirty); whether the recorder keeps several takes or just one; whether SINGER first of all talks or sings.
+**To settle with the user:** whether the recorder keeps several takes or just one; whether SINGER first of all talks or sings.
 
 ## What we have, and what's missing
 

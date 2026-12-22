@@ -146,7 +146,7 @@ for c in {k['color'] for k in L['knobs'] + L.get('toggles', []) + L.get('pushes'
 def printed():
     """what is printed on the front (layout.json, "print") as a picture: how much of each ink is where"""
     k, fine = 8, 2; w, h = W * k, H * k; out = np.zeros((h, w, 4), np.float32); out[..., 3] = 1
-    for item in L['print']:
+    for item in L.get('print', []):
         if 'rects' in item: polys = [[(x, y + b), (x + a, y + b), (x + a, y), (x, y)] for x, y, a, b in item['rects']]
         elif 'poly' in item: polys = item['poly']
         elif 'disc' in item:

@@ -237,6 +237,11 @@ Engineering aesthetic with Reason-style tactile embodiment.
   live: falling-sine kick, six-square metal for hats and crash, burst clap; tambourine, snap, scrape and zap are noise only, so no groove carries a tune; DRIVE and the sweep filters over the whole kit). SECTION changes from the
   next bar; BUILD is a key, not a setting (undo records every setting): a roll up to the next four-bar line at least two bars away, then the drop. FEEL moves drums apart
   in time (`LATE`, swing of the style). `devices/bodies/house.js`: the floor lights per drum (class `playing`, never `lit`), tiles hit a drum.
+- BASS: `devices/bass.js` (`SOUNDS`, in the order of `VOICES` in the worklet: both grow at the END) + `kit/worklets/bass.js` (a clean sine sub that nothing touches, and a body at twice the
+  rate through a ladder filter and DRIVE; both on one phase. A new sound's body must add to the sub, not cancel it: compare its level with SUB at 0 and up, and turn `trim` negative if it's upside down).
+  A note without a loudness has no accent; from `PLAIN` (0.72) to 1 it grows. A note while another is held slides (`tie`). `devices/bodies/bass.js`: the velvet is an `hb-ribbon`, how it was stroked
+  is a small map (`nap`) drawn over the picture; `bite()` = how high the finger is.
+- SEQUENCER's hard and soft steps: the param `feel`, bits as in DRUMS (`feelOf`, `withFeel`). Without any, notes carry no loudness, as before; once a step is hard, the plain ones play at 0.72 so it stands out.
 - SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
   pitch). Mono: a new note replucks, or is pulled (`slide`: the string's length glides, no pluck) or plucked on the fret below and pulled up (`from`). Slides are an ornament:
   at most two in a row. The tarafs are tuned to the SCALE from the Sa an octave up and only listen (fed by the main string, never feeding back). CHIKARI strokes come from

@@ -1,0 +1,37 @@
+{
+  "about": "BASS by Veloura: black lacquer with a chrome rim, and across its whole width a bed of violet velvet you play by stroking it. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [754, 274],
+  "depth": 34,
+  "corner": 12,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "veloura",
+  "stripe": {"y": 152, "h": 92},
+  "ribbon": {"x": 30, "y": 152, "w": 694, "h": 92},
+  "knobs": [
+    {"id": "sound", "x": 92, "y": 100, "kind": "sel", "color": "jet"},
+    {"id": "tone", "x": 200, "y": 98, "kind": "big", "color": "chrome"},
+    {"id": "squelch", "x": 264, "y": 98, "kind": "big", "color": "chrome"},
+    {"id": "drive", "x": 328, "y": 98, "kind": "big", "color": "chrome"},
+    {"id": "sub", "x": 390, "y": 104, "kind": "small", "color": "chrome"},
+    {"id": "length", "x": 442, "y": 104, "kind": "small", "color": "chrome"},
+    {"id": "slide", "x": 494, "y": 104, "kind": "small", "color": "chrome"},
+    {"id": "accent", "x": 546, "y": 104, "kind": "small", "color": "chrome"},
+    {"id": "scale", "x": 598, "y": 104, "kind": "small", "color": "jet"},
+    {"id": "oct", "x": 650, "y": 104, "kind": "small", "color": "jet"},
+    {"id": "level", "x": 702, "y": 104, "kind": "small", "color": "chrome"}
+  ],
+  "kinds": {
+    "big": {"r": 21, "h": 18, "style": "knurled"},
+    "small": {"r": 15, "h": 14, "style": "knurled"},
+    "sel": {"r": 18, "h": 16, "style": "pointer"}
+  },
+  "jacks": [{"id": "notes", "x": 656, "y": 42, "label": [648, 66]}, {"id": "out", "x": 708, "y": 42, "label": [700, 66]}],
+  "title": {"text": "BASS", "cap": 19, "at": [30, 46]},
+  "maker_at": [118, 46, 7],
+  "screws": [[14, 14], [740, 14], [14, 260], [740, 260]],
+  "colors": {"paint": "#17141c", "metal": "#cfd3da", "chrome": "#d6dae1", "jet": "#16131b", "glass": "#2b2238"},
+  "finish": {"chrome": [0.2, 1, 0], "jet": [0.18, 0, 0.8]}
+}

@@ -5,11 +5,13 @@
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { keyOf } from './melody.js';
+import { feelOf } from './drums.js';
 import { HALF, chordsFor, semi, bend, bass, beside } from './harmony.js';
 
 export const SEQ_STEPS = 16, SEQ_ROWS = 10, REST = -1;
 const RATES = { '1/4': 4, '1/8': 2, '1/16': 1, '1/2': 8 };     // in 16th notes; new ones at the END
 const ORDERS = ['forward', 'backward', 'back + forth', 'random'];
+const HARD = 1, SOFT = 2, STEP_LOUD = { [HARD]: 1, [SOFT]: 0.42 }, BESIDE = 0.72;     // how loud: a hard step, a soft one, and a plain one once there are hard ones to stand out from it
 export const FITS = ['alone', 'in harmony', 'as bass', 'second voice', 'answers'];      // new ones at the END
 const HARMONY = 1, BASS = 2, SECOND = 3, ANSWERS = 4, mod12 = x => ((x % 12) + 12) % 12;
 const TUNE = [0, -1, 2, -1, 4, -1, 3, -1, 5, -1, 4, 2, -1, 1, -1, -1];
@@ -118,6 +120,7 @@ export class Sequencer extends Player {
       { id: 'order', label: 'order', options: ORDERS, mod: true, default: 0 },
       { id: 'chance', label: 'chance', min: 0, max: 1, default: 1, fmt: fmt.pct },
       { id: 'fit', label: 'fit', options: FITS, default: 0, mod: false },
+      { id: 'feel', label: 'hard and soft steps', min: 0, max: 2 ** 32 - 1, step: 1, mod: false, default: 0 },     // as in DRUMS: a bit per step, hard in the low 16, soft in the high
       ...TUNE.map((d, i) => ({ id: `s${i + 1}`, label: `step ${i + 1}`, min: REST, max: SEQ_ROWS - 1, step: 1, default: d, fmt: v => (v < 0 ? 'rest' : `note ${v + 1}`) })),
     ];
   }
@@ -134,6 +137,8 @@ export class Sequencer extends Player {
     if (!x || x.n !== n) { this.turns.set(k, (x = { n, i: this.position(k, n), luck: Math.random() })); if (this.turns.size > 40) this.turns.delete(this.turns.keys().next().value); }
     return x;
   }
+  // how loud step i is (left out = as ever: a pattern without hard or soft steps plays as it always did)
+  loud(i) { const f = this.p.feel.value; return STEP_LOUD[feelOf(f, i)] ?? (f & 0xffff ? BESIDE : undefined); }
   // ---------- being followed ----------
   scale() { const t = this.host.seqTarget(this.id); return t ? this.host.tuning(t).scale.option : 'minor pent'; }
   // the note that starts at 16th s, in semitones (null: none)
@@ -182,7 +187,7 @@ export class Sequencer extends Player {
     const plays = out != null && target?.dev && Math.random() <= p.chance.value, end = p.gate.value > 0.98 ? null : t + dur * long * p.gate.value;
     this.later(t, () => {
       this.now = i; this.heard = { hz: plays ? hz(out) : null, chord };
-      if (!plays) this.rest(t); else if (p.on.value) this.play(hz(out), t, end);
+      if (!plays) this.rest(t); else if (p.on.value) this.play(hz(out), t, end, this.loud(i));
     });
   }
   position(k, n) {                 // k: how many steps have passed since the start
@@ -204,7 +209,7 @@ export class Sequencer extends Player {
     const target = this.host.seqTarget(this.id);
     if (d < 0 || !target?.dev || luck > p.chance.value) { this.later(t, () => this.rest(t)); return; }
     const end = p.gate.value > 0.98 ? null : t + dur * div * p.gate.value, hz = keyOf(this.host.home(), this.host.tuning(target)).degreeHz(d);
-    this.later(t, () => { if (p.on.value) this.play(hz, t, end); });
+    this.later(t, () => { if (p.on.value) this.play(hz, t, end, this.loud(i)); });
   }
   silence() { super.silence(); this.now = -1; this.heard = null; }
 }
