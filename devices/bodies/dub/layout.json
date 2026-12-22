@@ -1,0 +1,22 @@
+{
+  "about": "DUB VOICE, a sound system's mixing desk. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [814, 454],
+  "depth": 56,
+  "corner": 9,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "depot",
+  "screen": {"x": 34, "y": 72, "w": 500, "h": 146},
+  "tank": {"x": 556, "y": 72, "w": 224, "h": 60},
+  "buttons": [{"id": "talk", "x": 556, "y": 148, "w": 166, "h": 70, "lift": 9, "color": "red"}, {"id": "throw", "x": 448, "y": 326, "w": 84, "h": 72, "lift": 9, "color": "orange"}, {"id": "drop", "x": 540, "y": 326, "w": 84, "h": 72, "lift": 9, "color": "key"}, {"id": "siren", "x": 632, "y": 326, "w": 84, "h": 72, "lift": 9, "color": "blue"}],
+  "switch": {"x": 755, "y": 356, "r": 18, "up": 17, "down": 10},
+  "knobs": [{"id": "style", "x": 100, "y": 276, "kind": "sel", "color": "orange"}, {"id": "busy", "x": 196, "y": 276, "kind": "small", "color": "dark"}, {"id": "chop", "x": 256, "y": 276, "kind": "small", "color": "dark"}, {"id": "stutter", "x": 316, "y": 276, "kind": "small", "color": "dark"}, {"id": "surprise", "x": 376, "y": 276, "kind": "small", "color": "dark"}, {"id": "pitch", "x": 436, "y": 276, "kind": "small", "color": "dark"}, {"id": "wobble", "x": 516, "y": 276, "kind": "small", "color": "dark"}, {"id": "rate", "x": 576, "y": 276, "kind": "small", "color": "dark"}, {"id": "radio", "x": 648, "y": 276, "kind": "small", "color": "dark"}, {"id": "level", "x": 740, "y": 276, "kind": "mid", "color": "steel"}, {"id": "echo", "x": 76, "y": 362, "kind": "big", "color": "orange"}, {"id": "time", "x": 146, "y": 362, "kind": "small", "color": "dark"}, {"id": "again", "x": 206, "y": 362, "kind": "small", "color": "dark"}, {"id": "wear", "x": 266, "y": 362, "kind": "small", "color": "dark"}, {"id": "spring", "x": 340, "y": 362, "kind": "mid", "color": "steel"}, {"id": "length", "x": 402, "y": 362, "kind": "small", "color": "dark"}],
+  "kinds": {"big": {"r": 20, "h": 22, "style": "knurled"}, "mid": {"r": 18, "h": 18}, "small": {"r": 15, "h": 16}, "sel": {"r": 18, "h": 17, "style": "pointer"}},
+  "toggles": [{"id": "add", "label": "add", "x": 755, "y": 176, "tip": "on: the next talk is added to the words you have · off: it takes their place"}],
+  "jacks": [{"id": "listen", "x": 640, "y": 36, "label": [616, 36]}, {"id": "notes", "x": 706, "y": 36, "label": [674, 36]}, {"id": "out", "x": 772, "y": 36, "label": [746, 36]}],
+  "screws": [[17, 17], [797, 17], [17, 437], [797, 437]],
+  "print": [{"ink": "accent", "poly": [[[428.4, 24], [438.4, 24], [430, 38], [420, 38]], [[448.4, 24], [458.4, 24], [450, 38], [440, 38]], [[468.4, 24], [478.4, 24], [470, 38], [460, 38]], [[488.4, 24], [498.4, 24], [490, 38], [480, 38]], [[508.4, 24], [518.4, 24], [510, 38], [500, 38]], [[528.4, 24], [538.4, 24], [530, 38], [520, 38]], [[548.4, 24], [558.4, 24], [550, 38], [540, 38]]]}, {"ink": "ink", "text": "DUB VOICE", "cut": "display", "at": [34, 54], "cap": 32}, {"ink": "ink", "text": "DEPOT 44", "cut": "label", "at": [290, 54], "cap": 8}, {"ink": "ink", "text": "SOUND SYSTEM / 4 TONS", "cut": "label", "at": [290, 36], "cap": 6}, {"ink": "ink", "text": "HANDS ON", "cut": "label", "at": [448, 418], "cap": 6}, {"ink": "ink", "text": "PLAYS ALONE", "cut": "label", "at": [722, 404], "cap": 6}, {"ink": "ink", "rects": [[34, 232, 434, 0.8], [34, 314, 434, 0.8], [34, 232, 0.8, 82], [467.2, 232, 0.8, 82]]}, {"ink": "ink", "rects": [[478, 232, 216, 0.8], [478, 314, 216, 0.8], [478, 232, 0.8, 82], [693.2, 232, 0.8, 82]]}, {"ink": "ink", "rects": [[34, 320, 266, 0.8], [34, 402, 266, 0.8], [34, 320, 0.8, 82], [299.2, 320, 0.8, 82]]}, {"ink": "ink", "rects": [[310, 320, 126, 0.8], [310, 402, 126, 0.8], [310, 320, 0.8, 82], [435.2, 320, 0.8, 82]]}],
+  "colors": {"paint": "#40565a", "under": "#8f4a30", "metal": "#b4b5ab", "dark": "#1d1e1a", "steel": "#a9aba0", "red": "#c93a22", "orange": "#e8501f", "key": "#2e3029", "blue": "#d8a32a", "drab": "#3b3e30"}
+}

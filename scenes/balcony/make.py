@@ -177,7 +177,7 @@ air('night', (.42, .40, .75), .016)
 sun('night', .05, (.6, .72, 1), (-4, -3, 6))
 lamp('room', (1.6, -1.2, EYE + .5), 20, (1, .66, .36), .5)                  # the lit room behind us
 camera(EYE, -5.5, 30, 1.66, 1.3)
-if only('shop', ''): shop([[.44, .835, .8], [.54, .835, .8], [.2, .835, .8], [.63, .835, .8], [.84, .765, .75], [.95, .835, .8], [.765, .845, .8]], 'riser', ['night', 'room'], 2.3)
+if only('shop', ''): shop([[.44, .835, .8], [.54, .835, .8], [.2, .835, .8], [.63, .835, .8], [.84, .765, .75], [.95, .835, .8], [.765, .845, .8], [.305, .744, .8]], 'riser', ['night', 'room'], 2.3)
 place['mug'] = spot(MUG + Vector((0, 0, .10))); place['street'] = STREET; place['bulbs'] = [spot(q) for q in BULBS]
 if only('far', EVERY): render('far', {'': ['night'], 'a': ['a'], 'b': ['b']}, 99.7)
 if only('city', EVERY): render('city', {'': ['night'], 'a': ['a'], 'b': ['b'], 's': ['s']}, 99.7)

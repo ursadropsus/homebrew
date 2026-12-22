@@ -41,7 +41,7 @@
     "line": "surplus and recovery",
     "idea": "Army stores, repainted once too often. Stencils, stripes and numbers nobody can explain.",
     "colors": {"body": "#6b6f47", "deep": "#51553a", "ink": "#ece5c9", "accent": "#e8501f"},
-    "devices": ["sampler", "seq", "air"],
+    "devices": ["sampler", "seq", "air", "dub"],
     "label": {"w": 0.56, "weight": 0.17, "thin": 0.15, "corner": 0.12, "space": 0.16},
     "display": {"w": 0.66, "weight": 0.22, "thin": 0.2, "corner": 0.18, "space": 0.12, "slot": 0.075}
   },

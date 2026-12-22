@@ -133,6 +133,14 @@ so instead of a synthetic singer: a band that listens to the player's own voice.
 - Not done: singing over loudspeakers (it hears itself). Subtracting its own sound from the microphone would be the way.
 - Next in the family, if wanted: the jaw harp, the horsehead fiddle and the drum as instruments of their own.
 
+## DUB VOICE (2026-12-22)
+
+The user loved being sung back to by ACCOMPANIST and asked for something between that and VOICE RECORDER, for spoken words: "a dubstep radio reverb samplefest", like the echoing voice samples in reggae.
+By Depot 44. It performs by itself, with many knobs to steer it (the user's choice). **In the studio. To be heard by the user.**
+- TALK, let go, and the words are mixed: DUB, DUBSTEP, RADIO or JUNGLE. BUSY, CHOP, STUTTER and SURPRISE say how; tape echo, springs, wobble and a small radio say with what. THROW, DROP and SIREN are held by hand, the springs are kicked with a click, a click on a word plays it.
+- Covers the old idea of a spring reverb as far as voices go. A SPRING effect for everything could reuse `Spring` from the worklet.
+- Ideas for later: words that talk a bass sound (a vocoder), more styles.
+
 ## What we have, and what's missing
 
 We are strong in held and drifting sound (DRONE, TEXTURE, NOISE, FREEZE, REVERB), in synth notes (LEAD, POLY SYNTH) and

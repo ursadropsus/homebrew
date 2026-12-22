@@ -75,6 +75,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] VOICE RECORDER by Vantis Orbital: six takes from the microphone or the rack, a disc to scratch and throw, speed and pitch apart, layers, words on the keys, its own character, echo and room (2026-12-22). Liked by the user, who missed control over loops: now with a LOOP EDITOR (drag across the wave to pick the loop, whole steps with IN TIME, joins smoothed by themselves, TRIM, CUT OUT and CLEAR TAKE with undo) and a body of docked sub-modules
 - [x] SINGER by Institut K: type a line and every note sings its next syllable, or it says the line by itself; from almost human to cold machine, with a low-poly hologram of its head in a box, and a LOOP locked to the beat (2026-12-22)
 - [x] ACCOMPANIST by Tenger: sing (or throat sing) into it and a small band plays along, tuned to your voice; the overtones are strings you see (2026-12-22). To be sung into by the user
+- [x] DUB VOICE by Depot 44: say a few words and it mixes them by itself, as dub, dubstep, pirate radio or jungle, with tape echo, springs and a siren (2026-12-22). To be heard by the user
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)

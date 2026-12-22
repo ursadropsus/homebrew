@@ -434,3 +434,8 @@
 .tenger .mickey span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 7px; transform: translate(var(--up)); text-shadow: 0 1px 2px #03202f; }
 .tenger .mickey:hover span { background: rgba(255, 255, 255, .12); } .tenger .mickey:active span { background: rgba(0, 20, 40, .3); }
 .tenger .mickey[aria-pressed="true"] span { background: radial-gradient(circle, #d7f4ffcc, #5cc9ff77 75%); box-shadow: 0 0 22px 3px #56c8ff88; color: #062a3d; text-shadow: none; } .tenger .mickey:focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 5px; }
+
+/* DUB VOICE: words and tape in a window, springs in a slot, keys to hold */
+.dev.depot[data-type="dub"] hb-screen, .powered .dev.depot[data-type="dub"] hb-screen { background: #14150f; animation: none; box-shadow: inset 4px 0 10px -3px #000, inset 0 6px 10px -3px #000; } .dev[data-type="dub"] hb-screen::after { display: none; } .dev[data-type="dub"] .tank { cursor: pointer; }
+.depot .cap.talk { font-size: 18px; letter-spacing: .06em; } .depot .cap.talk .led { width: 11px; height: 11px; background: #5a150c; } .depot .cap.talk.rec { background: rgba(255, 90, 60, .55); box-shadow: 0 0 26px #ff4a2c; } .depot .cap.talk.rec .led { background: #fff; box-shadow: 0 0 10px #fff; }
+.depot .cap.hand { font-size: 14px; letter-spacing: .05em; touch-action: none; } .depot .cap.h-siren { color: #2a1d05; } .depot .cap.hand.on { background: rgba(255, 236, 190, .5); box-shadow: 0 0 26px #ffb14acc; color: #fff; }
