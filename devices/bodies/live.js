@@ -8,7 +8,7 @@ function start() {
   if (worker) return;
   worker = new Worker(new URL('live-worker.js', import.meta.url), { type: 'module' });      // throws when there are no workers
   worker.onmessage = ({ data: m }) => {
-    if (m.ready) bodies.get(m.ready).done(m.error);
+    if (m.ready) { const b = bodies.get(m.ready); if (m.error) bodies.delete(m.ready); b.done(m.error); }      // failed: asked for again next time
     else { alive = m.alive; items.forEach(i => i.status()); }        // the graphics driver restarted: plain knobs meanwhile
   };
   worker.onerror = e => { for (const b of bodies.values()) b.done(e.message || 'the worker did not start'); };

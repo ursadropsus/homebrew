@@ -4,7 +4,7 @@
 import { SCENES } from '../../scenes/scenes.js';
 import { SHOPS, PRICES, TRY, soldAt, priceOf, missing } from './career.js';
 import { KINDS } from '../../devices/creature.js';
-import { FACES } from '../../devices/faces.js';
+import { FACES, getReady } from '../../devices/faces.js';
 
 // Where things stand is the scene's: `make.py -- --only shop` renders stands into it (shop.webp, see blend.py) and writes
 // shop.json: the camera, and for every stand where its top is in the picture and how high a module looks there. The cheapest
@@ -164,6 +164,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
   function near(g, on) {
     if (g.classList.contains('near') === on) return;
     g.classList.toggle('near', on);
+    if (on) getReady([g.dataset.type]);      // it may be bought: then it flies onto the rack
     g.sign?.(g.lift, g.side);
   }
   // prices, what's missing, what's owned: called every second while open

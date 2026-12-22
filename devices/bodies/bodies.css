@@ -47,6 +47,10 @@
 
 /* the knob you grab: its printed scale, label and readout show; the live drawing shows the cap */
 :is(.dev, .strip, .dial).modelled .front > hb-knob { position: absolute; width: var(--d); min-width: 0; gap: 0; }
+/* its picture and shapes are still loading: only its place, faintly */
+.modelled > .shell { transition: opacity .2s; }
+.dev.modelled.coming { background: rgba(160, 170, 190, .07); border-radius: 12px; }
+.modelled.coming > * { opacity: 0; }
 :is(.dev, .strip, .dial).modelled hb-knob .knob { margin: 0; cursor: grab; }
 :is(.dev, .strip, .dial).modelled hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
 :is(.dev, .strip, .dial).modelled hb-knob .tick { stroke: #e9f4ef; opacity: .6; }

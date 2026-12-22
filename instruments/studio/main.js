@@ -7,7 +7,7 @@ import { createPullback } from './pullback.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
 import { mountDials, preloadDials } from './bar.js';
-import { FACES, GROUPS, nameOf, preloadBodies } from '../../devices/faces.js';
+import { FACES, GROUPS, nameOf, getReady } from '../../devices/faces.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { celebrate } from '../../devices/painters.js';
@@ -598,6 +598,7 @@ function renderBrowser() {
       it.dataset.theme = face.theme(1);
       it.title = `${face.model}: ${face.blurb}`;
       it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b><span class="order">+ add</span>`);
+      for (const e of ['pointerenter', 'focus']) it.addEventListener(e, () => getReady([type]), { once: true });
       it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
       tiles.append(it);
     }
@@ -893,6 +894,7 @@ async function startDemo(which, all = false) {
   const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id }, { title, rack, ready } = which;
   if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.beam?.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
+  getReady(rack.devices.map(d => d.type));
   select(null);
   load(rack);
   document.body.classList.add('demo');
@@ -1233,5 +1235,5 @@ saveProgress();      // so the opening screen knows this mode has begun
 history.reset();
 clearKey();
 if (lesson()) beginStep();
-Promise.all([preloadBodies(), preloadDesk(), preloadDials()]);
+Promise.all([preloadDesk(), preloadDials()]);
 window.studio = { studio, backdrop, pull, clicks, select, load, discover };

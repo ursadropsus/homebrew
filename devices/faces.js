@@ -382,9 +382,9 @@ export const FACES = {
   },
 };
 
-// load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
-export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, discBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody, bassBody, singerBody, bandBody, dubBody, riddimBody, ethioBody, tapeBody, drawpadBody, slimeBody, firefliesBody, polypBody].map(b => b.preload()));
+// A module's picture and 3D parts load when it's needed: what is on the rack asks for its own, and `getReady` a moment
+// earlier for what is about to be added, so it's there by the click. Never all of them: that was 20 MB at every start.
+export const getReady = types => Promise.all([...new Set(types)].map(t => FACES[t]?.preload?.()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;

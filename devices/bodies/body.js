@@ -22,13 +22,14 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
   const pictures = L.variants ? L.variants.map((_, i) => here(`body-${i}.webp`)) : [here('body.webp')];
   const lift = h => [-L.view.side * h, L.view.top * h];      // how far something this high moves in the picture
 
-  // everything slow happens here, once, before the module is needed
+  // everything slow happens here, once: when the first one is about to be added (the mouse is on it in the list) or is on the rack
   let live = null;
   const preload = () => (live ??= import('./live.js').then(async m => {
     const ready = src => { const picture = new Image(); picture.src = src; return picture.decode(); };
     const [ok] = await Promise.all([m.prepare(type, L, here('shapes.glb'), [-LEFT, -TOP, BOX[0] - LEFT, BOX[1] - TOP]), Promise.all(pictures.map(ready)), document.fonts.load(`10px "${L.maker} label"`)]);
+    if (!ok) live = null;                                   // a download can fail: the next one added tries again
     return ok ? m : null;
-  }).catch(err => { console.warn('no live 3D:', err.message); return null; }));
+  }).catch(err => { live = null; console.warn('no live 3D:', err.message); return null; }));
 
   const html = (q, n) => `
   <img class="shell" src="${pictures[(n - 1) % pictures.length]}" alt="" draggable="false" style="left:${LEFT - M.left}px;top:${TOP - M.top}px;width:${W + M.left + M.right}px;height:${H + M.top + M.bottom}px">
@@ -70,8 +71,10 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
     for (const k of shared) k.each.forEach((_, i) => { knobFor(k, i).querySelector('.lbl').textContent = k.label; });
     const pick = to => { out = to; for (const k of shared) { k.each.forEach((_, i) => { knobFor(k, i).hidden = i !== to; }); turn(k); } };
     const press = down => { state.down = down; parts?.press(down); };
+    el.classList.add('coming');                               // an empty place until picture and shapes are there; ready already: never seen
     preload().then(m => {
       if (gone) return;
+      el.classList.remove('coming');
       if (!m) { el.dataset.draw = 'flat'; return; }
       parts = m.attach(type, $('.parts'), $('.lit'), how => { el.dataset.draw = how; });
       L.knobs.forEach(turn); toggles.forEach(flip); press(state.down);
