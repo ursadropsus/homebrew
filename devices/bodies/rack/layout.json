@@ -1,0 +1,21 @@
+{
+  "about": "The rack itself: two steel posts, perforated rails, a bar on top, feet, and what is left hanging on it. Only pictures, all of them extras. `rails` repeats every 480 px down the page (four rails, one every 120 = 4 cells; `loop` in ../make.py makes its ends meet). 1 unit = 1 CSS pixel; x right, y down from the top left of the rack; heights rise towards you. Read by ../make.py; used by .steel in instruments/studio/studio.css.",
+  "size": [1080, 480],
+  "depth": 34,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 0, "top": 0, "right": 0, "bottom": 0},
+  "sweep": [-135, 270],
+  "maker": "grundwerk",
+  "knobs": [], "kinds": {}, "jacks": [], "print": [],
+  "colors": {"paint": "#6b6864", "metal": "#b4b8bf"},
+  "post": {"w": 16, "right": 1052, "deep": 34},
+  "rail": {"y": 99, "h": 20, "deep": 15, "every": 120, "end": 1068},
+  "extras": [
+    {"file": "rails", "rect": [0, 0, 1080, 520], "show": ["posts", "rails", "bolts"], "loop": 40},
+    {"file": "head", "rect": [0, -10, 1080, 24], "show": ["head"]},
+    {"file": "foot", "rect": [-26, 0, 50, 62], "show": ["foot"]},
+    {"file": "plate", "rect": [-4, -4, 92, 92], "show": ["plate"]},
+    {"file": "bolt", "rect": [0, 0, 24, 24], "show": ["bolt"]},
+    {"file": "tie", "rect": [0, 0, 40, 60], "show": ["tie"]}
+  ]
+}

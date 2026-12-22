@@ -34,7 +34,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)
 - [x] Module list: bigger pictures and names in two columns, sounds in smaller groups, sorted by type or by maker, folds away; HIDE ALL leaves only the scene and a small remote (2026-12-22)
 - [x] The pull-back: on the BEACH, HIDE ALL draws the camera back until your own rack stands in the sand, still playing; tall racks unfold side by side (2026-12-22)
-- [ ] The pull-back in the other scenes
+- [x] The pull-back in every scene: by the campfire, on the balcony's ledge, on the desk in orbit, up on the foundry's gallery, across the pool at the neon coast (2026-12-22)
+- [x] The rack itself modelled in Blender: steel posts, perforated rails, a bar on top, feet; loose bolts, plates and ties hang on the rails instead of in the air (2026-12-22)
 - [x] Scenes: a station window over a ringed planet, a cathedral-like foundry in a storm, a neon hotel roof by the sea; more life in the old ones (smoke and fireflies, searchlights and a train, sun rays and gulls) (2026-12-22)
 - [x] BEAT REPEAT in the light: the place replays the moments that are heard again, and every repeat leaves a ring of light (2026-12-20)
 - [x] FREEZE and DELAY in the light: the place freezes over and thaws, echoes are copies of the light to the left and right (2026-12-20)

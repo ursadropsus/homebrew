@@ -106,9 +106,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants), and its ink drawing for the manual: `--only sketch`.
   The list groups by what modules do (`GROUPS` in faces.js) or by who makes them (`makers.json`, in its order); it folds to a tab; in a career ALL / YOURS shows the modules for sale or only your own (`listing.show`); all of it is kept in
   `homebrew.studio.shelf`. HIDE ALL (scene plate) fades the whole page but the scene and a small Vantis remote (`view()` in main.js; esc comes back).
-  THE PULL-BACK (`pullback.js`): in a scene with a `stand` (scenes.js; so far BEACH) HIDE ALL moves the camera away instead, until the real rack stands in the place, still playing.
+  THE PULL-BACK (`pullback.js`): in a scene with a `stand` (`STANDS` in scenes.js: spot, room, light; a new scene needs one, else the page just fades) HIDE ALL moves the camera away instead, until the real rack stands in the place, still playing.
   Rack and cables get one transform, which `cables.js` takes off again when it measures (`cam`); a tall rack is cut into bays side by side (`plan`). The scene's `dolly` (1 = at the rack, 0 = whole place, also in the shop)
-  moves its layers by depth. A transformed rack can't have the `castlight` over it (its gaps would turn black), so that goes out first.
+  moves its layers by depth. The rack itself is modelled too (`devices/bodies/rack`, `--only extras`): `rails` repeats every 480 px (`loop`), and a rail runs through the last of every four rows (`onRail`), where all loose hardware hangs. A transformed rack can't have the `castlight` over it (its gaps would turn black), so that goes out first.
   Switch sounds (`clicks.js`): computed, in an audio context of their own, so never in a recording. It listens to presses on any button; things that
   play something themselves are in `SILENT`. Stepped knobs send `hb-notch`, `cables.js` sends `hb-cable`. On or off: `homebrew.studio.clicks`.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that

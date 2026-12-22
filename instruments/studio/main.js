@@ -165,7 +165,8 @@ function layoutAll() {
   junk(bottom + 2);
 }
 
-// stray hardware in the gaps: screws, cable ties, stickers, blanking plates
+// stray hardware in the gaps: bolts, cable ties, stickers, blanking plates. All of it hangs on a rail: one runs through the last of every four rows
+const onRail = y => y % 4 === 3;
 const STICKERS = [['WARRANTY VOID', '#ffd23f'], ['♥ 2045', '#ff8fc7'], ['DO NOT OPEN', '#ff4f7b'], ['QC PASSED', '#3fd28b'], ['TOKYO', '#6fe3ff'], ['v0.2', '#fffdf6'], ['ハッピー', '#c48cff']];
 function junk(rows) {
   caseEl.querySelectorAll('.junk').forEach(j => j.remove());
@@ -176,14 +177,14 @@ function junk(rows) {
   for (const ph of PHENOMENA.filter(ph => found?.[ph.id])) {
     for (let k = 0; k < 400; k++) {
       const x = Math.floor(seed(ph.id, k) * (COLS - 3)), y = Math.floor(seed(ph.id, k + 999) * rows);
-      if (!free(x, y, 3, 1)) continue;
+      if (!free(x, y, 3, 1) || k < 300 && !onRail(y)) continue;                     // on the steel, unless that is full
       const el = document.createElement('i');
       el.className = 'junk sticker souvenir' + (ph.id === fresh ? ' fresh' : '');
       el.textContent = '★ ' + ph.tag;
       el.title = ph.name;
       el.style.setProperty('--c', ph.color);
       el.style.setProperty('--r', ((seed(ph.id, 5) - 0.5) * 16).toFixed(1) + 'deg');
-      Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 7 + 'px' });
+      Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + (onRail(y) ? 11 : 7) + 'px' });
       used.push({ x, y, w: 3, h: 1 });
       caseEl.append(el);
       break;
@@ -193,15 +194,17 @@ function junk(rows) {
   let n = 0;
   const cap = studio.inst.size < 3 ? 0 : Math.min(16, Math.round((studio.inst.size - 2) * 1.5));
   for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
-    if (!free(x, y) || n >= cap) continue;
+    if (!onRail(y) || !free(x, y) || n >= cap) continue;
     const r = seed(`${x},${y}`, 11), el = document.createElement('i');
-    if (r < 0.035 && free(x, y, 3, 3)) { el.className = 'junk blank'; Object.assign(el.style, { left: x * G + 3 + 'px', top: y * G + 3 + 'px', width: 3 * G - 6 + 'px', height: 3 * G - 6 + 'px', transform: `rotate(${(r - 0.017) * 60}deg)` }); used.push({ x, y, w: 3, h: 3 }); }
-    else if (r < 0.07) { el.className = 'junk screw'; el.style.setProperty('--r', Math.round(r * 5000) + 'deg'); Object.assign(el.style, { left: x * G + 9 + 'px', top: y * G + 9 + 'px' }); }
-    else if (r < 0.085 && free(x, y, 2, 1)) { el.className = 'junk tie'; Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 12 + 'px', transform: `rotate(${(r - 0.07) * 1800 - 12}deg)` }); }
-    else if (r < 0.1 && free(x, y, 3, 1)) {
+    const put = (cls, dx, dy) => { el.className = 'junk ' + cls; Object.assign(el.style, { left: x * G + dx + 'px', top: y * G + dy + 'px' }); };
+    if (x < 1 || x > COLS - 2) continue;                       // the posts
+    if (r < 0.03 && free(x, y, 3, 3)) { put('blank', -1, -2); used.push({ x, y, w: 3, h: 3 }); }
+    else if (r < 0.10) { put('screw', 3, 7); el.style.setProperty('--r', Math.round(r * 5000) + 'deg'); }
+    else if (r < 0.13 && free(x, y - 1)) put('tie', 3, -11);
+    else if (r < 0.16 && free(x, y, 3, 1)) {
       const [txt, c] = STICKERS[Math.floor(seed(`${x}${y}`, 3) * STICKERS.length)];
       el.className = 'junk sticker'; el.textContent = txt; el.style.setProperty('--c', c);
-      Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 8 + 'px', transform: `rotate(${(r - 0.092) * 900}deg)` });
+      Object.assign(el.style, { left: x * G + 4 + 'px', top: y * G + 11 + 'px', transform: `rotate(${(r - 0.145) * 240}deg)` });
     } else continue;
     n++;
     caseEl.append(el);

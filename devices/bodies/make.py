@@ -398,6 +398,10 @@ def clear(a, veil=.11):
     lit = np.maximum(a[..., :3] - veil, 0) * 1.15
     glow = np.concatenate([lit, lit.max(-1, keepdims=True)], -1)
     return a * solid + glow * (1 - solid)
+def looped(a, px):
+    """a picture that repeats downwards: its last px (CSS px) go over into its first ones, so the ends meet"""
+    n = round(px * SCALE); k = np.linspace(0, 1, n, dtype=np.float32)[:, None, None]
+    out = a[:-n].copy(); out[:n] = a[-n:] * (1 - k) + a[:n] * k; return out
 def save(name, a):
     h, w = a.shape[:2]
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
@@ -434,7 +438,8 @@ if 'extras' in ONLY:
         out(*e['show']); see(*e['show'])
         rest = [o for k, group in objs.items() if e.get('alone') and k not in loose for o in group]      # alone: the body is not even there (for what is far behind or in front of it)
         for o in rest: o.hide_render = True
-        save(e['file'], clear(shoot(*e['rect'])) if e.get('clear') else shoot(*e['rect']))
+        a = shoot(*e['rect'])
+        save(e['file'], clear(a) if e.get('clear') else looped(a, e['loop']) if 'loop' in e else a)
         for o in rest: o.hide_render = False
     out()
 if 'switch' in ONLY:

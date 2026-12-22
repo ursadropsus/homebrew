@@ -12,16 +12,32 @@ import { foundry } from './foundry/sound.js';
 import { coast } from './coast/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
-// stand: where the rack stands when everything else is hidden (pullback.js): its feet and width in the picture, whose shape it is
+// stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
+//   where to where in the window a rack of several bays may reach, depth = of that ground, as in the scene's look(), pull = how far the place
+//   moves along with the camera, step = how much closer several bays stand, look = its light (custom properties, `.staged` in studio.css)
+const STANDS = {
+  campfire: { at: [.398, .818], wide: .262, room: [.03, .53], depth: .62, pull: .6, step: .012,
+    look: { dark: .32, sepia: .18, edge: '1.6px -.6px .9px rgba(255, 142, 52, .85)', foot: '#4a3018', shadow: 'rgba(8, 5, 4, .60)', fall: 'perspective(700px) rotateX(48deg) skewX(-38deg)', long: '260px' } },
+  balcony: { at: [.534, .766], wide: .24, room: [.10, .90], depth: 1, pull: .35,
+    look: { dark: .34, sepia: .20, edge: '0 -1.5px .8px rgba(255, 222, 168, .75)', foot: 'transparent', shadow: 'rgba(8, 4, 3, .62)', fall: 'none', long: '46px' } },
+  beach: { at: [.505, .822], wide: .262, room: [.18, .82], depth: .40, pull: 1, step: .018,
+    look: { dark: .22, sepia: .14, edge: '0 -1.6px .8px rgba(255, 178, 104, .75)', foot: '#8d6250', shadow: 'rgba(24, 8, 14, .46)', fall: 'perspective(700px) rotateX(38deg)', long: '420px' } },
+  orbit: { at: [.207, .770], wide: .25, room: [.04, .70], depth: 1, pull: .35,
+    look: { dark: .28, sepia: 0, edge: '0 -1.5px .8px rgba(196, 226, 255, .85)', foot: 'transparent', shadow: 'rgba(3, 5, 9, .60)', fall: 'none', long: '54px' } },
+  foundry: { at: [.315, .90], wide: .262, room: [.03, .585], depth: 1, pull: .35,
+    look: { dark: .36, sepia: .18, edge: '1.6px -.4px .9px rgba(255, 138, 48, .85)', foot: 'transparent', shadow: 'transparent', fall: 'none', long: '0px' } },
+  coast: { at: [.388, .694], wide: .25, room: [.06, .94], depth: .45, pull: .7,
+    look: { dark: .24, sepia: 0, edge: '1px -1.4px .9px rgba(255, 112, 206, .90)', foot: 'transparent', shadow: 'rgba(22, 4, 34, .55)', fall: 'none', long: '60px' } },
+};
 export const SCENES = [
   { id: 'none', name: 'none' },
   { id: 'campfire', name: 'campfire', folder: 'campfire/', sound: campfire },
   { id: 'balcony', name: 'city balcony', folder: 'balcony/', sound: balcony, gear: 'radial-gradient(ellipse 80% 45% at 45% 0%, rgba(255, 170, 90, .10), transparent)' },
-  { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, stand: { at: [.505, .822], wide: .262, shape: 2048 / 1296 }, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
+  { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
   { id: 'orbit', name: 'orbit', folder: 'orbit/', sound: orbit, gear: 'radial-gradient(ellipse 60% 80% at 100% 15%, rgba(255, 236, 210, .11), rgba(150, 170, 255, .03) 60%, transparent)' },
   { id: 'foundry', name: 'foundry', folder: 'foundry/', sound: foundry, gear: 'radial-gradient(ellipse 70% 60% at 35% 100%, rgba(255, 110, 30, .12), rgba(255, 80, 20, .03) 60%, transparent)' },
   { id: 'coast', name: 'neon coast', folder: 'coast/', sound: coast, gear: 'radial-gradient(ellipse 70% 60% at 60% 40%, rgba(255, 80, 160, .11), rgba(120, 60, 255, .04) 60%, transparent)' },
-];
+].map(s => ({ ...s, stand: STANDS[s.id] }));
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
 // { host: the studio, scroller: what scrolls, rack: what the light falls on, covers: elements a lamp can't be seen through,
@@ -82,7 +98,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
         if (m.cost) api.measured?.(m);
       };
       const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
-      worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, near: scene.stand ? near : 0, base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
+      worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
       told = ''; holds = 'null'; scrolled(); lit();
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
@@ -171,7 +187,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
       api.set(SCENES[i].id); return scene;
     },
     // how close the camera is to the rack, 1 to 0; now = exactly this, else it glides there. Only places with a stand move
-    dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v, now }); },
+    dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v * scene.stand.pull, now }); },
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so

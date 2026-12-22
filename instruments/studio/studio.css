@@ -11,33 +11,21 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
 .caption { font: 700 9px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 
 /* ---------- the rack: steel rails and holes, showing wherever no device sits ---------- */
-.rackwrap { overflow-y: auto; overflow-x: hidden; padding: 6px 0 40px; }
+.rackwrap { overflow-y: auto; overflow-x: hidden; padding: 10px 0 36px; }
 .case {
   position: relative; width: calc(var(--G) * var(--cols)); margin: 0 auto; min-height: 100%;
   padding: 0; border-radius: 6px;
-  background:
-    /* slotted holes along each rail */
-    radial-gradient(ellipse 5px 3px at 50% 50%, #08080a 0 90%, transparent 100%) 0 calc(var(--G) * 4 - 11px) / var(--G) calc(var(--G) * 4),
-    /* horizontal steel strips every 4 rows */
-    repeating-linear-gradient(180deg, transparent 0 calc(var(--G) * 4 - 22px), #6f7279 calc(var(--G) * 4 - 22px), #a6a9b0 calc(var(--G) * 4 - 19px),
-      #7d8087 calc(var(--G) * 4 - 6px), #4d5056 calc(var(--G) * 4 - 2px), transparent calc(var(--G) * 4)),
-    /* vertical uprights */
-    linear-gradient(90deg, #55585e 0 14px, transparent 14px calc(100% - 14px), #55585e calc(100% - 14px)),
-    /* the dark cavity behind */
-    radial-gradient(ellipse at 50% 0%, #26262c, #18181c 70%);
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, .8);
+  /* posts and rails (devices/bodies/rack, modelled): four rails, over and over; behind them the dark, unless there is a scene */
+  background: var(--steel), radial-gradient(ellipse at 50% 0%, #26262c, #18181c 70%);
+  --steel: url(../../devices/bodies/rack/rails.webp) 0 0 / 1080px 480px repeat-y;
 }
-/* with a scene: the same rails in front of it, no dark back, and their holes in the steel */
+/* with a scene: nothing behind the rails but the place */
 .backdrop { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
 .backdrop.on { opacity: 1; }
-:is(.in-scene .case, .bay i) {
-  background:
-    radial-gradient(ellipse 5px 3px at 50% 50%, #08080a 0 90%, transparent 100%) 0 calc(var(--G) * 2 - 12px) / var(--G) calc(var(--G) * 4),
-    repeating-linear-gradient(180deg, transparent 0 calc(var(--G) * 4 - 22px), #55585f calc(var(--G) * 4 - 22px), #868a92 calc(var(--G) * 4 - 19px),
-      #5c5f66 calc(var(--G) * 4 - 6px), #35373c calc(var(--G) * 4 - 2px), transparent calc(var(--G) * 4)),
-    linear-gradient(90deg, #44474c 0 14px, transparent 14px calc(100% - 14px), #44474c calc(100% - 14px));
-  box-shadow: none;
-}
+:is(.in-scene .case, .bay i) { background: var(--steel); }
+/* the bar on top; it stands 10 px higher than the rack begins */
+.case::before, .bay b { content: ""; position: absolute; left: 0; top: -10px; width: 1080px; height: 34px; pointer-events: none; background: url(../../devices/bodies/rack/head.webp) 0 0 / 100% 100%; }
+.staged .case::before { display: none; }
 /* the fire's light on the gear: one soft patch that only changes strength */
 .sceneglow { position: fixed; inset: 64px 0 0; z-index: 30; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(ellipse 60% 75% at 62% 92%, rgba(255, 120, 30, .17), rgba(255, 110, 30, .05) 55%, transparent); }
 /* light in front of the scene (scenes/light.js): what falls on the gear is multiplied onto it, so dark things stay dark; what the lens does is added */
@@ -75,20 +63,14 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
 
 /* junk in the gaps */
 .junk { position: absolute; pointer-events: none; z-index: 1; }
-.junk.screw { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f0f0ec, #8a8a86 70%); box-shadow: 0 2px 2px rgba(0, 0, 0, .6); }
-.junk.screw::after { content: ""; position: absolute; left: 2px; right: 2px; top: 5px; height: 2px; background: #555; transform: rotate(var(--r)); }
-.junk.tie { width: 46px; height: 7px; border-radius: 3px; background: repeating-linear-gradient(90deg, #f2efe6 0 3px, #d8d4c8 3px 5px); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
-.junk.tie::after { content: ""; position: absolute; right: -6px; top: -2px; width: 9px; height: 11px; border-radius: 2px; background: #e6e2d6; }
+:is(.junk.screw, .junk.tie, .junk.blank) { background: 0 0 / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }      /* modelled with the rack */
+.junk.screw { width: 24px; height: 24px; rotate: var(--r); background-image: url(../../devices/bodies/rack/bolt.webp); }
+.junk.tie { width: 40px; height: 60px; background-image: url(../../devices/bodies/rack/tie.webp); }
+.junk.blank { width: 96px; height: 96px; background-image: url(../../devices/bodies/rack/plate.webp); }
 .junk.sticker {
   padding: 3px 6px; border-radius: 4px; font: 800 8px var(--mono); letter-spacing: .12em; white-space: nowrap;
   background: var(--c, #ffd23f); color: #1a1a22; box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
-.junk.blank {
-  border-radius: 8px; background: linear-gradient(180deg, #4a4c52, #3a3c41);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 4px 8px rgba(0, 0, 0, .5);
-}
-.junk.blank::before, .junk.blank::after { content: ""; position: absolute; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #8a8a86; }
-.junk.blank::before { left: 7px; } .junk.blank::after { right: 7px; }
 .case .empty {
   position: absolute; inset: 60px 0 auto; text-align: center; font: 600 12px/1.8 var(--mono); color: #8d8aa3;
 }
@@ -295,19 +277,19 @@ svg.cables.dropping { transition: opacity .28s ease-in, transform .32s cubic-bez
 /* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first: scaled, it would cover the gaps */
 .castlight { transition: opacity .28s; } .pulling .castlight { opacity: 0 !important; } .staged .castlight { display: none; }
 .staged .rackwrap { overflow: visible; min-height: 0; } .staged .case.rack { background: none; }
-.bay { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; } .bay i { position: absolute; left: 0; right: 0; }
+.bay { position: absolute; left: 0; width: 100%; pointer-events: none; } .bay i { position: absolute; left: 0; right: 0; }
  .staged svg.cables { overflow: visible; transform-origin: 0 -64px; }
-/* the light is behind it there: darker towards us, a bright edge on top */
+/* the light there (`look` of a stand, scenes.js): darker towards us, a bright edge on the side of the lamp */
 @property --away { syntax: '<number>'; inherits: false; initial-value: 0; }      /* not handed down: a change restyles only the two that use it */
-.staged svg.cables { filter: brightness(calc(1 - var(--away) * .22)) sepia(calc(var(--away) * .14)); }
-.staged .case { filter: brightness(calc(1 - var(--away) * .22)) sepia(calc(var(--away) * .14)) drop-shadow(0 -1.6px .8px rgba(255, 178, 104, calc(var(--away) * .75))); } .staged .case .x { display: none; }
+.staged svg.cables { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))); }
+.staged .case { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))) drop-shadow(var(--edge)); } .staged .case .x { display: none; }
 .moving :is(.case, svg.cables) { will-change: transform; }
 .standing { position: fixed; left: 0; top: 0; height: 0; pointer-events: none; transform-origin: 0 0; } .standing[hidden] { display: none; } .standing.front { z-index: 21; }
 .standing i, .standing > div { position: absolute; } .standing > div { top: 0; width: 100%; }
-.standing .leg { left: 0; top: -2px; width: 14px; height: 46px; background: linear-gradient(90deg, #26282c, #5a5d64 45%, #303238); } .standing .leg.r { left: auto; right: 0; }
-.standing .shadow { left: -30px; right: -30px; top: 30px; height: 420px; transform-origin: 50% 0; transform: perspective(700px) rotateX(38deg); filter: blur(9px);
-  background: linear-gradient(rgba(24, 8, 14, .46), rgba(24, 8, 14, .24) 45%, transparent); }
-.standing .sand { left: -34px; top: 30px; width: 84px; height: 22px; background: radial-gradient(ellipse 50% 62% at 50% 82%, #8d6250 0 55%, transparent 100%); } .standing .sand.r { left: auto; right: -34px; }
+.standing .leg { left: -26px; top: 0; width: 76px; height: 62px; background: url(../../devices/bodies/rack/foot.webp) 0 0 / 100% 100%; } .standing .leg.r { left: 1026px; }
+.standing .shadow { left: -30px; right: -30px; top: 30px; height: var(--long); transform-origin: 50% 0; transform: var(--fall); filter: blur(9px);
+  background: linear-gradient(var(--shadow), color-mix(in srgb, var(--shadow) 52%, transparent) 45%, transparent); }
+.standing .sand { left: -34px; top: 30px; width: 84px; height: 22px; background: radial-gradient(ellipse 50% 62% at 50% 82%, var(--foot) 0 55%, transparent 100%); } .standing .sand.r { left: auto; right: -34px; }
 .viewing.still, .viewing.still * { cursor: none; }
 .remote {
   position: fixed; right: 22px; bottom: 20px; z-index: 40; display: grid; grid-template-columns: 136px auto; grid-template-rows: auto 26px; gap: 4px 10px; align-items: center;
