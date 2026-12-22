@@ -68,12 +68,13 @@ export class EthioBand extends Device {
   }
   constructor(host, p, opts) {
     super(host, p, opts);
-    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-ethio', { numberOfInputs: 0, numberOfOutputs: 6, outputChannelCount: [2, 2, 2, 2, 2, 2], processorOptions: { set: this.knobs(), first: [{ gate: NAMES.map(k => p[k].value) }] } }));
+    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-ethio', { numberOfInputs: 0, numberOfOutputs: 6, outputChannelCount: [2, 2, 2, 2, 2, 2], processorOptions: { set: this.knobs(), first: [{ gate: NAMES.map(k => (k === 'vibes' ? 1 : p[k].value)) }] } }));
     this.lvl = this.gain(0); this.outs.out = { kind: 'audio', node: this.lvl }; this.desk = this.gain(0.25); const soft = this.ac.createWaveShaper(); soft.curve = GLUE; this.desk.connect(soft).connect(this.lvl); this.node.connect(this.desk, 5);
     this.parts = Object.fromEntries(NAMES.map((k, i) => { const out = this.gain(1), home = this.gain(1); this.node.connect(out, i); out.connect(home).connect(this.desk); return [k, { outs: { out: { kind: 'audio', node: out } }, home, p: EthioBand.partParams(p, k) }]; }));
     this.seen = null; this.breakAt = -1; this.call = null; this.shown = [];
     this.node.port.onmessage = ({ data: m }) => { this.seen = m; };
-    for (const k of NAMES) this.unsubs.push(p[k].on(() => this.say({ gate: NAMES.map(n => p[n].value) })));
+    // the vibraphone's gate stays open: with its player out, the bars are still there to be struck by hand
+    for (const k of NAMES) this.unsubs.push(p[k].on(() => this.say({ gate: NAMES.map(n => (n === 'vibes' ? 1 : p[n].value)) })));
     this.watch();
   }
   knobs() { const { p } = this, get = k => p[k].value; return { ...Object.fromEntries(NAMES.map((k, i) => ['vol' + i, get(k + 'Vol')])), room: get('room'), wear: get('wear'), motor: get('motor'), sound: get('sound') }; }
