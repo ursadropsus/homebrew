@@ -387,3 +387,14 @@
 .pokko .mdkey:hover svg { opacity: 1; }
 .pokko .mdkey:active { background: radial-gradient(circle, rgba(0, 0, 0, .12) 0 58%, transparent 62%); } .pokko .mdkey:active svg { transform: translateY(1px) scale(.94); }
 .pokko .mdkey:focus-visible { outline: 2px solid #fff4e4; outline-offset: 2px; }
+/* VOICE RECORDER: the disc and the wave are screens; REC lies in the picture as red glass, here are its word and its light */
+.hw .rack .dev.vantis .tapedisc { border: 0; border-radius: 50%; overflow: hidden; cursor: grab; touch-action: none; background: none; } .vantis .tapedisc:active { cursor: grabbing; }
+.vantis .tapedisc canvas { border-radius: 50%; } .vantis .tapewave { touch-action: none; }
+.vantis .taperec { border: 0; padding: 0; background: none; border-radius: 6px; cursor: pointer; color: #fff; font: 13px/1 var(--letters); text-transform: uppercase; touch-action: none; }
+.vantis .taperec span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 6px; transform: translate(var(--up)); text-shadow: 0 1px 2px #5a0b06; }
+.vantis .taperec:hover span { background: rgba(255, 255, 255, .12); } .vantis .taperec:active span { background: rgba(60, 0, 0, .3); }
+.vantis .taperec.on span { background: radial-gradient(circle, #ffd9d2cc, #ff5a4a88 70%); box-shadow: 0 0 26px 5px #ff4a3daa; color: #4a0703; text-shadow: none; }
+.vantis .taperec.asks span { box-shadow: 0 0 0 2px #ffd23f; } .vantis .taperec:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+.vantis [data-layer][aria-pressed="true"] .led { background: #ff4a3d; box-shadow: 0 0 7px #ff4a3d; }
+.dev[data-type="tape"] .option { font: 8px/1 var(--letters); text-transform: uppercase; } .dev[data-type="tape"] .slim { white-space: nowrap; padding: 0 7px; gap: 5px; }
+.vantis .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }

@@ -71,8 +71,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] TABLA by Saaz Ghar: bayan and dayan made live, five taals with theka, density, fills and tihais landing on sam; bols lit on a strip (2026-12-21)
 - [x] BANSURI by Saaz Ghar: made live (breath, meend, kan, andolan); fingers on six holes that open as it plays (2026-12-21). No CC0 bansuri notes found; CC BY with credit would be an option
 - [ ] ORCHESTRA, step 5: moving sections on the stage (plan in `docs/new-modules.md`)
-- [x] BASS by Veloura: a clean sub under a squelching, dirty body, six sounds, played by stroking velvet; SEQUENCER got hard and soft steps (2026-12-22). To be played by the user
-- [ ] Picked next (designs in `docs/new-modules.md`): VOICE RECORDER by Vantis Orbital: microphone takes to scrub, loop and layer, with effects of its own
+- [x] BASS by Veloura: a clean sub under a squelching, dirty body, six sounds, played by stroking velvet; SEQUENCER got hard and soft steps (2026-12-22). Approved by the user
+- [x] VOICE RECORDER by Vantis Orbital: six takes from the microphone or the rack, a disc to scratch and throw, speed and pitch apart, layers, words on the keys, its own character, echo and room (2026-12-22). To be played by the user
 - [ ] then SINGER by Institut K: type a line and it says or sings it
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

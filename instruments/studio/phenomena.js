@@ -145,6 +145,7 @@ export function snapshotRack(studio) {
     i.type === 'bansuri' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'sitar' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'bass' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
+    i.type === 'tape' ? !!i.dev?.slot.mix && (!!i.p.play.value || i.dev.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'piano' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'orchestra' ? (i.dev?.held.length > 0 || [...i.parts.values()].some(s => s.dev?.held.length > 0 || sequenced.has(s.id)) || sequenced.has(i.id)) :
     i.type === 'poly' ? (i.dev?.held.length > 0 || (!!i.p.hold.value && i.dev?.voices.length > 0) || sequenced.has(i.id)) :

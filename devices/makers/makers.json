@@ -23,7 +23,7 @@
     "line": "a division of everything",
     "idea": "The megacorporation. Black glass, hairlines, triangles. It knows you opened the box.",
     "colors": {"body": "#14161d", "deep": "#0b0c11", "ink": "#cfe8ff", "accent": "#39d7ff"},
-    "devices": ["video", "pitch", "freeze", "zap", "drawpad"],
+    "devices": ["video", "pitch", "freeze", "zap", "drawpad", "tape"],
     "label": {"w": 0.78, "weight": 0.12, "thin": 0.12, "corner": 0.22, "space": 0.22},
     "display": {"w": 1.25, "weight": 0.085, "thin": 0.085, "corner": 0.34, "space": 0.3, "swap": {"A": [[[0, 0], [0.5, 1], [1, 0]]], "E": [[[0, 1], [1, 1]], [[0, 0.5], [1, 0.5]], [[0, 0], [1, 0]]]}}
   },

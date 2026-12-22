@@ -84,10 +84,10 @@ its `seats`, plate, jacks and `each` in `layout.json`, its figures in `parts.py`
 
 ## Picked next: BASS, VOICE RECORDER and SINGER (2026-12-22)
 
-Picked by the user from a second round of ideas. The picks are settled. BASS is built; **the designs of the other two are proposals**.
+Picked by the user from a second round of ideas. The picks are settled. BASS and VOICE RECORDER are built; **the design of SINGER is a proposal**.
 Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 
-**1. BASS is in the studio (2026-12-22),** as designed below, warm by default. To be played by the user. By Veloura. One voice, made for the low end; LEAD's `rubber` stays as it is for older racks.
+**1. BASS is in the studio (2026-12-22),** as designed below, warm by default. Played and approved by the user. By Veloura. One voice, made for the low end; LEAD's `rubber` stays as it is for older racks.
 - SOUND, a list that grows at the END: sub, rubber, acid, growl, plucked string, reed.
 - Two layers: a clean mono sub that is never distorted, and a body above it that takes the filter, SQUELCH and DRIVE. So it can get filthy without losing its weight.
 - SLIDE (tied notes glide, like `rubber`), ACCENT (loud notes open the filter too, not only the level), LENGTH, SUB, TONE.
@@ -96,7 +96,7 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 - SEQUENCER has hard and soft steps now (right click a step, or H), for every instrument that listens to loudness. Players that send loudness (MARBLES) get accents without it.
 - Measured: in tune within 3 cents from 33 to 440 Hz, about 3 to 5% of one core, six minutes of random knobs and notes without NaN or runaway.
 
-**2. VOICE RECORDER**, by Vantis Orbital: a small, expensive pocket recorder that is complete by itself.
+**2. VOICE RECORDER is in the studio (2026-12-22),** as designed below. To be played by the user, with a real microphone: it was only tested with a made-up voice. By Vantis Orbital: a small, expensive pocket recorder that is complete by itself.
 - Hold REC and talk, let go and it plays. Takes from the microphone, or from the rack through its IN. Short takes (up to about 30 s), several kept side by side.
 - A glass disc that turns while it records and plays: grab it to scrub, throw it to spin, hold it to stop.
 - Editing: trim, SPEED, PITCH (apart from each other), backwards, clean up (low cut and gate), level by itself.
@@ -105,9 +105,9 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 - Settings for the microphone: echo cancelling, noise suppression and automatic gain off, or music sounds terrible.
 - Nothing is heard live by default: speakers into a microphone howl. A LISTEN key for headphones, off after every page load.
 - The microphone is asked for on the first REC, never on page load, and let go when idle. Takes stay in this browser; save codes don't carry them.
-- Recording on top has to be shifted back by the delay of the sound card and browser, or every layer lands late: measure it once, with a small knob to correct it.
-- Watch out: a module keeps ONE recording today (`opts.sample`). Several takes need `samplesOf()` in `jar.js`, `OPTS` in `code.js`, the recall after an undo and the clean-up on page load to
-  know about a list, or the clean-up deletes the player's takes.
+- Recording on top has to be shifted back by the delay of the sound card and browser, or every layer lands late: it goes by what the browser reports (12 ms for a microphone that doesn't say), and LAYER SYNC corrects it. Measuring it with a click through the speakers would be the next step if that isn't close enough.
+- Several takes: `opts.takes`, and `recordingsOf()` in `jar.js` for everything that keeps or cleans up recordings.
+- Measured: pitch within 1 cent at every speed, layers within 0.1 ms in the engine itself, 3 to 6% of one core, ten runs of random knobs without NaN or runaway.
 
 **3. SINGER**, by Institut K (its first module that makes sound; pale laboratory enamel suits a machine that talks). Type a line; it says or sings it.
 - Each note takes the next syllable; a tied note holds the vowel. Without notes it speaks the line by itself, on the beat or freely.

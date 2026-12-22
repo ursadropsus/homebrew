@@ -5,6 +5,7 @@
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
 import { TYPES, splitId, isSource, isEffect, hasTwo } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
+import { recordingsOf } from '../../devices/jar.js';
 
 const VERSION = 1, LONGEST = 200_000, BIGGEST = 2_000_000;
 const round = v => (typeof v === 'number' ? +v.toPrecision(7) : v);
@@ -79,6 +80,7 @@ const OPTS = {
   cues: v => Array.isArray(v) && v.length <= 8 && v.every(x => x === null || (num(x) && x >= 0)),
   beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),
   locked: v => Array.isArray(v) && v.length <= 60 && v.every(x => Array.isArray(x) && x.length === 5 && /^[a-z]{1,14}$/.test(x[0]) && /^[a-z]{1,14}$/.test(x[2]) && [x[1], x[3], x[4]].every(n => Number.isInteger(n) && n >= 0 && n < 64)),
+  takes: v => Array.isArray(v) && v.length <= 6 && v.every(x => x === null || (Array.isArray(x) && x.length > 0 && x.length <= 8 && x.every(id => typeof id === 'string' && /^\w{1,40}$/.test(id)))),
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };
@@ -113,6 +115,6 @@ function rebuild(s, studio, depth = 0) {
 // modules whose recording or clip isn't on this computer: [{ id, wants: the file's name, if known }]
 export async function missing(studio) {
   const out = [];
-  for (const i of studio.inst.values()) if (i.opts.sample && !(await studio.samples.has(i.opts.sample).catch(() => true))) out.push({ id: i.id, wants: i.opts.wants });
+  for (const i of studio.inst.values()) for (const s of recordingsOf(i.opts)) if (!(await studio.samples.has(s).catch(() => true))) { out.push({ id: i.id, wants: i.opts.wants }); break; }
   return out;
 }

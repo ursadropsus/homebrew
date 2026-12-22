@@ -22,10 +22,10 @@ const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NOTES = '#4fb3ff';
 const NS = 'http://www.w3.org/2000/svg';
 export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + ({ env: 2, follow: 1 }[inst.type] ?? 0)) % COLORS.length];
-const listens = type => type === 'follow' || type === 'drums' || type === 'sprout' || type === 'strike' || !!SPECIES[type]?.listens;
+const listens = type => type === 'follow' || type === 'drums' || type === 'sprout' || type === 'strike' || type === 'tape' || !!SPECIES[type]?.listens;
 const eats = type => !!SPECIES[type];
 const grabs = type => type === 'drums';
-const listenTip = { drums: 'plug the OUT of a VIDEO or any other sound in here, then press GRAB · empty: grabs the whole mix', follow: 'plug the OUT of a sound in here to follow only that · empty: follows the whole mix', sprout: 'plug in DRUMS and the hits set this texture off · any other sound: it plays as loud as that', strike: 'plug the OUT of any sound in here and it strikes the thing, on the notes you played last' };
+const listenTip = { drums: 'plug the OUT of a VIDEO or any other sound in here, then press GRAB · empty: grabs the whole mix', follow: 'plug the OUT of a sound in here to follow only that · empty: follows the whole mix', sprout: 'plug in DRUMS and the hits set this texture off · any other sound: it plays as loud as that', tape: 'plug the OUT of any sound in here and REC records that · empty: the microphone', strike: 'plug the OUT of any sound in here and it strikes the thing, on the notes you played last' };
 
 // the sockets at the top left of a panel
 const port = (kind, label, title) => `<span><button class="jack" data-port="${kind}" aria-label="${title}" title="${title}"></button><i>${label}</i></span>`;
@@ -173,7 +173,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
   const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.only ? 'drop on another instrument or SEQUENCER · on nothing: unplug' : drag.end === 'to' ? 'drop on a synth, SAMPLER, TEXTURE or ORCHESTRA' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
-    : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE, STRIKE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'strike' ? 'drop on the sound that strikes it' : drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
+    : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE, STRIKE, VOICE RECORDER or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'strike' ? 'drop on the sound that strikes it' : drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;
     document.body.classList.remove('patching');

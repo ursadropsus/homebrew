@@ -109,10 +109,12 @@ export function seal(l, r, rate, body) {
   });
 }
 
+// the recordings one module keeps: its own, or a VOICE RECORDER's takes with their layers
+export const recordingsOf = opts => [...(opts?.sample ? [opts.sample] : []), ...(opts?.takes ?? []).flatMap(t => t ?? [])];
 // every recording a rack needs, jars inside jars included
 export function samplesOf(doc, out = []) {
   for (const d of doc?.devices ?? []) {
-    if (d.opts?.sample) out.push(d.opts.sample);
+    out.push(...recordingsOf(d.opts));
     if (d.opts?.recipe) samplesOf(d.opts.recipe, out);
   }
   return out;

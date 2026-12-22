@@ -241,6 +241,12 @@ Engineering aesthetic with Reason-style tactile embodiment.
   rate through a ladder filter and DRIVE; both on one phase. A new sound's body must add to the sub, not cancel it: compare its level with SUB at 0 and up, and turn `trim` negative if it's upside down).
   A note without a loudness has no accent; from `PLAIN` (0.72) to 1 it grows. A note while another is held slides (`tie`). `devices/bodies/bass.js`: the velvet is an `hb-ribbon`, how it was stroked
   is a small map (`nap`) drawn over the picture; `bite()` = how high the finger is.
+- VOICE RECORDER (type `tape`): `devices/tape.js` + `kit/worklets/tape.js` (recording, layers, playing and its own effects, all in one worklet) + `devices/bodies/tape.js` (the disc is drawn live: one turn = 1 to 4 s of the take).
+  Takes are a `Book` (`bookOf(opts, samples)`), shared by device and panel, so they show before the first start. `opts.takes` = six places, each null or [take, layer, layer...] as recording ids; whatever keeps, cleans up or
+  copies recordings asks `recordingsOf(opts)` (`jar.js`), never `opts.sample` alone, or the clean-up on page load deletes the player's takes. Trim = params `a1 b1`...`a6 b6` (parts of the take).
+  In the worklet `pos` is where the take should be, `at` where it is read; SPEED moves the one, PITCH the other, and `splice()` brings them together where the wave fits. A layer is written where the playhead was `late` seconds ago (`trail`).
+  IN TIME: rounds start from `step()`, a whole number of 16ths (`ROUNDS`). Notes play the take (`ratio`) or, by KEYS PLAY, a piece per scale step (`pieceOf`; words = `wordsIn`). IN = `opts.hears` + `from` as on STRIKE, 0 = the microphone.
+  The microphone is asked for on the first REC or LISTEN only, let go after 20 s idle; LISTEN is never saved. `CHARACTERS`, `LOOPS`, `KEYS` grow at the END. To test without a real microphone, replace `navigator.mediaDevices.getUserMedia` with a made stream.
 - SEQUENCER's hard and soft steps: the param `feel`, bits as in DRUMS (`feelOf`, `withFeel`). Without any, notes carry no loudness, as before; once a step is hard, the plain ones play at 0.72 so it stands out.
 - SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
   pitch). Mono: a new note replucks, or is pulled (`slide`: the string's length glides, no pluck) or plucked on the fret below and pulled up (`from`). Slides are an ornament:

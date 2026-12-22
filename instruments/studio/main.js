@@ -28,7 +28,7 @@ import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
-import { LENGTHS, samplesOf } from '../../devices/jar.js';
+import { LENGTHS, recordingsOf, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
 import { createTill } from './till.js';
@@ -1016,7 +1016,7 @@ const codeBox = $('codebox'), codeIn = $('codein');
 async function openCode() {
   codeBox.hidden = false;
   codeIn.value = $('codewhy').textContent = ''; $('codeload').disabled = true;
-  const code = await toCode(studio), files = [...studio.inst.values()].filter(i => i.opts.sample).map(nameOf);
+  const code = await toCode(studio), files = [...studio.inst.values()].filter(i => recordingsOf(i.opts).length).map(nameOf);
   $('codeout').value = code; $('codesize').textContent = `${code.length} characters`;
   $('codenote').textContent = files.length ? `Not in the code: what ${files.join(', ')} recorded or loaded. Sound and video are too big for text. The settings and cues are in it, and the names of video files.` : '';
   $('codeout').focus(); $('codeout').select(); $('codeout').scrollTop = 0;

@@ -30,7 +30,7 @@ export const PRICES = {
   // BEACH: Sundvakt
   nebula: P(0, 0, 30), delay: P(0, 40), repeat: P(0, 90), ripples: P(0, 100, 220),
   // ORBIT: Vantis, Institut K
-  lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), video: P(300, 900, 300),
+  lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk
   drive: P(30), eq: P(40), comp: P(50), cross: P(60),
   // NEON COAST: Veloura, the Casa Lumen lounge
@@ -102,6 +102,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  tape: 'hold REC and say something, then turn the disc by hand',
   bass: 'stroke the velvet, then raise SQUELCH',
   jar: 'open it to see what is inside',
   orchestra: 'move the mouse over the players',
