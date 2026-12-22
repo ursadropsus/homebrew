@@ -692,7 +692,7 @@ function pulse(now) {
   backdrop.light(lamps(), now, studio.forLight());
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
-// for the light on the rack: where every module and its screen is, the colour it glows in, and how bright
+// for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
 const screens = new WeakMap();
 function lamps() {
   const list = new Float32Array(els.size * 12);
@@ -702,11 +702,13 @@ function lamps() {
     if (!inst) continue;
     let s = screens.get(el);
     if (!s) {
-      const r = el.getBoundingClientRect(), b = el.querySelector('hb-screen, .board')?.getBoundingClientRect(), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
-      screens.set(el, s = [...(b ? [b.left - r.left, b.top - r.top, b.width, b.height] : [0, 0, 0, 0]), ...[1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2)]);
+      const r = el.getBoundingClientRect(), z = r.width / el.offsetWidth || 1, inside = e => { const q = e.getBoundingClientRect(); return [(q.left - r.left) / z, (q.top - r.top) / z, q.width / z, q.height / z]; };      // z: the rack may stand far away
+      const screen = el.querySelector('hb-screen, .board'), front = el.querySelector(':scope > .front'), solid = +(front?.dataset.solid ?? 0), f = front && inside(front), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
+      screens.set(el, s = { body: f && [f[0], f[1] + solid, f[2], f[3] - solid], screen: screen ? inside(screen) : [0, 0, 0, 0], glow: [1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2) });
     }
     const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;
-    list.set([x, y, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0, x + s[0], y + s[1], ...s.slice(2), on ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) : 0], i++ * 12);
+    const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
+    list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) : 0], i++ * 12);
   }
   return list.subarray(0, i * 12);
 }
