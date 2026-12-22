@@ -48,6 +48,7 @@ import tablaBody from './bodies/tabla.js';
 import houseBody from './bodies/house.js';
 import bassBody from './bodies/bass.js';
 import singerBody from './bodies/singer.js';
+import bandBody from './bodies/band.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -284,6 +285,12 @@ export const FACES = {
     blurb: 'type a line and it sings it, a syllable for every note, or says it by itself: from almost human to cold machine',
     ...singerBody,
   },
+  band: {
+    family: 'instrument', label: 'accompanist', model: 'ACCOMPANIST', icon: 'note', jp: '伴奏', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'sing into it and a small band plays along, tuned to you: made for throat singing, with fiddle, jaw harp, ringing strings and drum',
+    ...bandBody,
+  },
   tape: {
     family: 'instrument', label: 'recorder', model: 'VOICE RECORDER', icon: 'sampler', jp: 'ボイス', deco: 'dots',
     theme: () => 'poly',
@@ -356,7 +363,7 @@ export const FACES = {
 
 // load the 3D parts and pictures of bodies ahead of time, so adding one never holds up the page
 export const preloadBodies = () => Promise.all([delayBody, driveBody, videoBody, lfoBody, envBody, followBody, drumsBody, melodyBody, arpBody, eqBody, compBody, blipBody, nebulaBody,
-  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, discBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody, bassBody, singerBody, tapeBody, drawpadBody, slimeBody, firefliesBody, polypBody].map(b => b.preload()));
+  sproutBody, puffBody, polyBody, ensembleBody, samplerBody, seqBody, airBody, pitchBody, freezeBody, zapBody, repeatBody, crossBody, strikeBody, marblesBody, ripplesBody, pinballBody, orchestraBody, jarBody, discBody, tanpuraBody, bansuriBody, tablaBody, sitarBody, pianoBody, houseBody, bassBody, singerBody, bandBody, tapeBody, drawpadBody, slimeBody, firefliesBody, polypBody].map(b => b.preload()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;
@@ -365,7 +372,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
   ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer']],
-  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
+  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra', 'band']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'arp', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],

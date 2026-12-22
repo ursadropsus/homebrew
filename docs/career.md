@@ -36,7 +36,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 
 | Scene | Shops | Modules |
 |---|---|---|
-| CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders | TEXTURE, FILTER, PINBALL · TANPURA, BANSURI, TABLA, SITAR |
+| CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders, Tenger's wagon | TEXTURE, FILTER, PINBALL · TANPURA, BANSURI, TABLA, SITAR · ACCOMPANIST |
 | CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, MARBLES · SAMPLER, SEQUENCER, NOISE |
 | BEACH | Sundvakt | DELAY, REVERB, DRONE, BEAT REPEAT, RIPPLES |
 | ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER |

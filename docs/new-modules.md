@@ -123,6 +123,16 @@ Suggested order: BASS (smallest, wanted most), VOICE RECORDER, SINGER.
 
 **To settle with the user:** how rough SINGER should stay, and whether its words are clear enough in a song.
 
+## Picked next: ACCOMPANIST (2026-12-22)
+
+From a talk about a family of traditional instruments. A list of world music sounded too well trodden to the user; overtone music of the steppe didn't. The user can throat sing,
+so instead of a synthetic singer: a band that listens to the player's own voice. By Tenger, a new maker. **In the studio. To be sung into by the user**, live first (headphones), or with a VOICE RECORDER or SINGER plugged into IN.
+- It finds the low note and the whistled overtone. A horsehead fiddle bows the one and shadows the other, a jaw harp twangs on it, twelve strings ring by themselves, a drum grows into a gallop.
+- They tune to the singer, come in one after another, answer in the breaths and wind down. Its NOTES send the melody to any instrument. Ordinary singing works too: the sung note is the melody then.
+- Measured with made voices at 92, 148 and 212 Hz: every whistle right once it has settled, about 0.1 s behind, no false ones on a plain note, nothing on noise; the band within 3 cents; no NaN with random and broken input; 8 to 11% of one core.
+- Not done: singing over loudspeakers (it hears itself). Subtracting its own sound from the microphone would be the way.
+- Next in the family, if wanted: the jaw harp, the horsehead fiddle and the drum as instruments of their own.
+
 ## What we have, and what's missing
 
 We are strong in held and drifting sound (DRONE, TEXTURE, NOISE, FREEZE, REVERB), in synth notes (LEAD, POLY SYNTH) and

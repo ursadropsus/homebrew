@@ -134,7 +134,7 @@ export function snapshotRack(studio) {
   const depth = id => (isEffect(studio.inst.get(id).type) ? 1 + Math.max(0, ...studio.insOf(id).map(depth)) : 0);
   const voices = insts.filter(i => i.type === 'blip' && i.p.on.value && audible(i.id) && i.p.level.value > 0.05)
     .map(i => ({ hz: i.p.pitch.value, level: i.p.level.value }));
-  const sequenced = new Set(insts.filter(i => i.p.on?.value && (i.type === 'seq' || i.type === 'marbles' || i.type === 'pinball' || (i.type === 'arp' && i.dev?.keys.size))).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
+  const sequenced = new Set(insts.filter(i => i.p.on?.value && (i.type === 'seq' || i.type === 'marbles' || i.type === 'pinball' || (i.type === 'band' && i.dev?.seen?.mel > 0) || (i.type === 'arp' && i.dev?.keys.size))).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
   // is a source actually making sound? (a lead only while a note plays, air only when turned up)
   const sourceOn = i => audible(i.id) && (
     i.type === 'blip' ? !!i.p.on.value && i.p.level.value > 0.05 :
@@ -147,6 +147,7 @@ export function snapshotRack(studio) {
     i.type === 'bass' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'singer' ? (i.dev?.held.length > 0 || !!i.p.loop.value || i.dev?.until > i.dev?.ac.currentTime || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'tape' ? !!i.dev?.slot.mix && (!!i.p.play.value || i.dev.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
+    i.type === 'band' ? !!i.p.on.value && i.dev?.seen?.warm > 0.05 && i.p.level.value > 0.05 :
     i.type === 'piano' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'orchestra' ? (i.dev?.held.length > 0 || [...i.parts.values()].some(s => s.dev?.held.length > 0 || sequenced.has(s.id)) || sequenced.has(i.id)) :
     i.type === 'poly' ? (i.dev?.held.length > 0 || (!!i.p.hold.value && i.dev?.voices.length > 0) || sequenced.has(i.id)) :

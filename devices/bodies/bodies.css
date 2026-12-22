@@ -6,6 +6,7 @@
 
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
 @font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
+@font-face { font-family: "tenger label"; src: url(../makers/tenger-label.ttf); font-display: block; }
 @font-face { font-family: "saaz label"; src: url(../makers/saaz-label.ttf); font-display: block; }
 @font-face { font-family: "lumen label"; src: url(../makers/lumen-label.ttf); font-display: block; }
 @font-face { font-family: "depot label"; src: url(../makers/depot-label.ttf); font-display: block; }
@@ -421,3 +422,15 @@
 .institut .speakkey span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 5px; transform: translate(var(--up)); text-shadow: 0 1px 1px #5a0b16; }
 .institut .speakkey:hover span { background: rgba(255, 255, 255, .1); } .institut .speakkey:active span { background: rgba(50, 0, 6, .3); }
 .institut .speakkey.on span { background: radial-gradient(circle, #ffd9d2aa, #ff5a5a66 75%); box-shadow: 0 0 22px 3px #ff404877; } .institut .speakkey:focus-visible { outline: 2px dashed #c22a38; outline-offset: 5px; }
+
+/* TENGER: orange lacquer. ACCOMPANIST: strings in a dark window, four players on felt, a blue key */
+.dev.tenger { border-radius: 12px; --ink: #f8e8c2; --muted: #f0cf9a; --letters: "tenger label", var(--sans); }
+.dev.tenger hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.tenger hb-knob .track { stroke: rgba(40, 8, 0, .4); } .dev.tenger hb-knob .fill { stroke: #ffcf4f; } .dev.tenger hb-knob .glow { display: none; }
+.dev.tenger hb-knob .val { background: #3b130a; color: #ffeec4; }
+.tenger .number { color: var(--ink); opacity: .75; }
+.powered .dev.tenger hb-screen.hairs, .dev.tenger hb-screen.hairs { border-radius: 3px; background: #120b0a; animation: none; box-shadow: inset 4px 0 10px -3px #000, inset 0 6px 10px -3px #000; cursor: pointer; } .tenger hb-screen.hairs::after { display: none; }
+.tenger .who { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; pointer-events: none; opacity: 0; mix-blend-mode: soft-light; background: radial-gradient(closest-side, #fff 10%, rgba(255, 196, 80, .85) 45%, rgba(255, 150, 40, 0)); }
+.tenger .mickey { border: 0; padding: 0; background: none; border-radius: 7px; cursor: pointer; color: #eaf7ff; font: 15px/1 var(--letters); text-transform: uppercase; letter-spacing: .1em; }
+.tenger .mickey span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 7px; transform: translate(var(--up)); text-shadow: 0 1px 2px #03202f; }
+.tenger .mickey:hover span { background: rgba(255, 255, 255, .12); } .tenger .mickey:active span { background: rgba(0, 20, 40, .3); }
+.tenger .mickey[aria-pressed="true"] span { background: radial-gradient(circle, #d7f4ffcc, #5cc9ff77 75%); box-shadow: 0 0 22px 3px #56c8ff88; color: #062a3d; text-shadow: none; } .tenger .mickey:focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 5px; }

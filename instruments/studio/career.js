@@ -5,7 +5,7 @@ import { KINDS } from '../../devices/creature.js';
 
 // each place is a shop of the makers that belong there (makers.json says who makes what)
 export const SHOPS = {
-  campfire: ['rattle', 'saaz'],
+  campfire: ['rattle', 'saaz', 'tenger'],
   balcony: ['pokko', 'depot'],
   beach: ['sundvakt'],
   orbit: ['vantis', 'institut'],
@@ -22,9 +22,9 @@ export const welcomes = type => !!PRICES[type] && Object.values(PRICES[type]).re
 // then mid modules, then instruments in mixed points, then the rare pieces.
 const P = (s = 0, l = 0, w = 0) => Object.fromEntries([['slime', s], ['light', l], ['warmth', w]].filter(([, v]) => v));
 export const PRICES = {
-  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders
+  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon
   // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
-  puff: P(3), sprout: P(6), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), pinball: P(300, 200, 150),
+  puff: P(3), sprout: P(6), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), pinball: P(300, 200, 150),
   // CITY BALCONY: Pokko, Depot 44
   air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), seq: P(20, 60), sampler: P(100, 0, 60), marbles: P(0, 200, 100),
   // BEACH: Sundvakt
@@ -102,6 +102,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  band: 'put headphones on, press MIC and hold a long low note',
   tape: 'hold REC and say something, then turn the disc by hand',
   singer: 'type your name on the paper and press SPEAK',
   bass: 'stroke the velvet, then raise SQUELCH',

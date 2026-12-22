@@ -52,6 +52,7 @@ import { House } from '../../devices/house.js';
 import { Bass } from '../../devices/bass.js';
 import { Singer } from '../../devices/singer.js';
 import { VoiceRecorder } from '../../devices/tape.js';
+import { Accompanist } from '../../devices/band.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
@@ -61,7 +62,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer'];
@@ -69,8 +70,9 @@ export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' |
 // the ones that get notes without being asked: a TEXTURE or TANPURA only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
-// devices that send notes. PINBALL also sounds by itself, so it plays another one only when it's plugged in
-export const isPlayer = type => TYPES[type].family === 'player' || type === 'pinball';
+// devices that send notes. PINBALL and ACCOMPANIST also sound by themselves, so they play another one only when they're plugged in
+const SOUNDS_TOO = ['pinball', 'band'];
+export const isPlayer = type => TYPES[type].family === 'player' || SOUNDS_TOO.includes(type);
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 export const isEffect = type => TYPES[type].family === 'effect';
 // a CROSSFADER has two inputs. A cable into the second one says so: [from, to, 'b']
@@ -189,7 +191,7 @@ export class Studio extends EventTarget {
     const i = this.inst.get(id);
     if (!i || i.opts.target === 'none') return [];      // unplugged by hand
     const list = [...new Set([i.opts.target, ...(i.opts.also ?? [])])].map(t => this.inst.get(t)).filter(x => x && isPlayable(x.type));
-    const any = !list.length && i.type !== 'pinball' && [...this.inst.values()].find(x => isSynth(x.type));
+    const any = !list.length && !SOUNDS_TOO.includes(i.type) && [...this.inst.values()].find(x => isSynth(x.type));
     return any ? [any] : list;
   }
   // the first of them: its scale is the one the notes are from
@@ -358,7 +360,7 @@ export class Studio extends EventTarget {
   listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house'].includes(i.type) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -619,7 +621,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'slime'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'slime'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

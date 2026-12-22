@@ -171,7 +171,7 @@ sun('moon', .16, (.55, .72, 1), (-5, 6, 7))
 air('moon', (.35, .55, 1), .010)
 for side, at in (('a', (-.20, -.12, .62)), ('b', (.20, .06, .92))): lamp(side, FIRE + Vector(at), 260, (1, .40, .11))
 camera(1.35, 1.5, 26, 6.8, .55)
-if only('shop', ''): shop([[.36, .9, 1], [.8, .93, 1], [.21, .97, 1.05], [.49, .99, 1.1], [.92, .86, .9], [.09, .89, .95], [.67, .99, 1.15]], 'stump', ['moon', 'a', 'embers'], 2.6, skip=('near',))
+if only('shop', ''): shop([[.36, .9, 1], [.8, .93, 1], [.21, .97, 1.05], [.49, .99, 1.1], [.92, .86, .9], [.09, .89, .95], [.67, .99, 1.15], [.225, .865, .9]], 'stump', ['moon', 'a', 'embers'], 2.6, skip=('near',))
 place['fire'] = {'at': spot(FIRE + Vector((0, 0, .10))), 'top': spot(FIRE + Vector((0, 0, 1.10)))}
 for layer in ('trees', 'ground', 'near'):
     if only(layer, EVERY): render(layer, {'': ['moon'], 'a': ['a', 'embers'], 'b': ['b', 'embers']})
