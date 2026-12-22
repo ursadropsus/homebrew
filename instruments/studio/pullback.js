@@ -1,0 +1,140 @@
+// THE PULL-BACK: HIDE ALL in a place that has room for the rack (`stand` in scenes/scenes.js). The rack doesn't fade: the camera
+// moves away from it, until it stands in the place, still playing, cables and all. Coming back is the same way in.
+// The real page is what gets small, nothing is copied: the rack and the cables' drawing get the same transform, and cables.js
+// takes it off again when it measures sockets (`cam`). Depth comes from scenes: what is close to the camera slides past
+// it (`dolly`, 1 = at the rack, 0 = the whole place in view), and the rack follows the mouse as the ground it stands on does.
+// A tall rack unfolds on the way: it is cut into bays that end up side by side (`plan`), so it stays large and leaves the sky free.
+import { framed } from '../../scenes/project.js';
+
+const OUT = 3.6, BACK = 2.2, DIM = 0.28;       // seconds: the way out, the way back, and the lights on the rack going down before it
+const LEG = 40, DEPTH = 0.40;                  // legs under the rack, in its px · how far away the ground there is (as in the scene's look())
+const TALL = 0.56, WIDE = 0.64;                // no higher and no wider than these shares of the window
+const GAP = 70, MOST = 5;                      // between two bays, in the rack's px · how many at most
+
+export function createPullback({ backdrop, wrap, rack, calm }) {
+  const body = document.body, make = cls => { const el = document.createElement('div'); el.className = `standing ${cls}`; el.setAttribute('aria-hidden', 'true'); el.hidden = true; return el; };
+  const under = make('under'), front = make('front');
+  wrap.before(under); body.append(front);
+  let on = false, t = 0, cam = null, scroll = 0, last = 0, busy = false, timer = 0;
+  const mouse = [0, 0], goal = [0, 0];
+  addEventListener('pointermove', e => { goal[0] = e.clientX / innerWidth * 2 - 1; goal[1] = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+  let bays = null;                             // { cuts: where each bay starts (px down the rack), h: how high they all are, far: their size out there, parts, sig }
+  const all = () => [...rack.querySelectorAll(':scope > :is(.dev, .junk)')], sigOf = () => rack.style.height + '|' + rack.querySelectorAll(':scope > .dev').length + '|' + innerWidth + 'x' + innerHeight;
+  // how many bays make it largest, and where to cut: at the top of a module, where the fewest others hang over the cut
+  function plan() {
+    fold();
+    const s = backdrop.scene.stand, W = innerWidth, H = innerHeight, f = framed([W, H], s.shape), w = rack.offsetWidth, devs = [...rack.querySelectorAll(':scope > .dev')].map(el => [el.offsetTop, el.offsetTop + el.offsetHeight]).sort((a, b) => a[0] - b[0]);
+    const end = Math.max(0, ...devs.map(d => d[1]));
+    let best = null;
+    for (let n = 1; n <= MOST; n++) {
+      const cuts = [0];
+      for (let i = 1; i < n; i++) {
+        const goal = end / n * i, tops = devs.map(d => d[0]).filter(y => y > cuts.at(-1) + 200), cost = y => Math.abs(y - goal) + 1.5 * Math.max(0, ...devs.filter(d => d[0] < y).map(d => d[1] - y));
+        if (tops.length) cuts.push(tops.reduce((a, y) => cost(y) < cost(a) ? y : a));
+      }
+      if (cuts.length < n) break;
+      const h = n === 1 ? rack.offsetHeight : Math.max(...cuts.map((c, i) => Math.max(...devs.filter(d => d[0] >= c && d[0] < (cuts[i + 1] ?? Infinity)).map(d => d[1])) - c)) + 60;
+      const far = Math.min(s.wide / f.cw * W / w, WIDE * W / (n * (w + GAP) - GAP), TALL * H / (h + LEG));
+      if (!best || far > best.far * 1.06) best = { cuts, h, far };
+    }
+    bays = best;
+    const n = bays.cuts.length, step = w + GAP, bayOf = y => bays.cuts.findLastIndex(c => y >= c);
+    // the steel behind the modules, a piece per bay; before they part they look like the one rack
+    const frames = bays.cuts.map(c => { const el = document.createElement('div'); el.className = 'bay'; el.style.cssText = `top:${c}px;height:${bays.h}px`; el.innerHTML = `<i style="top:${-c}px;height:${c + bays.h}px"></i>`; return el; });
+    rack.prepend(...frames);
+    const way = i => [(i - (n - 1) / 2) * step, -bays.cuts[i]];
+    bays.parts = [...frames.map((el, i) => [el, ...way(i)]), ...all().map(el => [el, ...way(Math.max(0, bayOf(el.offsetTop)))])];
+    bays.sig = sigOf();
+    const each = html => bays.cuts.map((_, i) => `<div style="left:${way(i)[0]}px">${html}</div>`).join('');
+    under.innerHTML = each('<i class="shadow"></i><i class="leg"></i><i class="leg r"></i>');
+    front.innerHTML = each('<i class="sand"></i><i class="sand r"></i>');
+  }
+  function fold() {
+    for (const [el] of bays?.parts ?? []) if (el.className === 'bay') el.remove(); else el.style.translate = '';
+    bays = null;
+  }
+  const cables = () => document.querySelector('svg.cables');
+
+  function lay() {
+    const s = backdrop.scene.stand;
+    if (!s) return;
+    const page = document.scrollingElement;
+    if (page.scrollTop || page.scrollLeft) page.scrollTo(0, 0);      // something asked to be scrolled into view
+    if (bays?.sig !== sigOf()) plan();         // also when a demo ends meanwhile, or the window changes
+    const W = innerWidth, H = innerHeight, f = framed([W, H], s.shape), left = wrap.offsetLeft + rack.offsetLeft, top = wrap.offsetTop + rack.offsetTop, w = rack.offsetWidth, { h, far } = bays;
+    // moving away at an even pace makes things small quickly at first: size = 1 / distance. Everything else follows from the size
+    const e = t * t * t * (t * (6 * t - 15) + 10), k = 1 / (1 + (1 / far - 1) * e), near = far < 1 ? (k - far) / (1 - far) : 1 - e;
+    const x = ((s.at[0] - f.x - mouse[0] * DEPTH * .012) / f.cw * W - far * (left + w / 2)) * (1 - near);
+    const low = s.at[1] + Math.min(.035, (bays.cuts.length - 1) * .018);                  // several stand a little closer
+    const y = ((low - f.y - mouse[1] * DEPTH * .004) / f.ch * H - far * (top - scroll + h + LEG)) * (1 - near);
+    cam = { x, y, k };
+    rack.style.transformOrigin = `${-left}px ${-top}px`;             // the window's corner
+    rack.style.transform = `translate(${x}px, ${y}px) scale(${k}) translate(0, ${-scroll}px)`;
+    for (const [el, dx, dy] of bays.parts) el.style.translate = `${dx * (1 - near)}px ${dy * (1 - near)}px`;
+    const svg = cables();
+    if (svg) svg.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    for (const el of [under, front]) {
+      el.style.width = w + 'px';
+      el.style.transform = `translate(${x + k * left}px, ${y + k * (top - scroll + h)}px) scale(${k})`;
+      el.style.opacity = Math.max(0, 1 - near * 2.5);
+    }
+    if (busy) for (const el of [rack, svg]) el?.style.setProperty('--away', (1 - near).toFixed(2));
+    backdrop.dolly(near, true);
+  }
+  function clear() {
+    clearTimeout(timer);
+    if (!body.classList.contains('staged')) { body.classList.remove('pulling'); return; }
+    t = 0; cam = null; busy = false;
+    rack.style.transform = rack.style.transformOrigin = '';
+    fold();
+    if (cables()) cables().style.transform = '';
+    under.hidden = front.hidden = true;
+    body.classList.remove('staged', 'moving', 'pulling');
+    wrap.scrollTop = scroll;
+    backdrop.dolly(1);
+  }
+  function begin() {
+    if (body.classList.contains('staged')) return;
+    scroll = wrap.scrollTop;                   // out of its frame the rack isn't scrolled: lay() keeps it where it was
+    body.classList.add('staged');
+    under.hidden = front.hidden = false;
+  }
+  function frame(now) {
+    if (!cam && !busy) return;
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    for (const i of [0, 1]) mouse[i] += (goal[i] - mouse[i]) * (1 - Math.exp(-dt * 2.5));      // as the place does (stage-worker.js)
+    if (busy) {
+      t = Math.max(0, Math.min(1, t + (on ? dt / OUT : -dt / BACK)));
+      if (!on && t === 0) { clear(); return; }
+      if (on && t === 1) { lay(); busy = false; body.classList.remove('moving'); return; }      // drawn sharp again at its new size
+    }
+    lay();
+  }
+  const run = () => { const idle = !cam && !busy; busy = true; body.classList.add('moving'); last = performance.now(); if (idle) requestAnimationFrame(frame); };
+
+  return {
+    get on() { return on; },
+    get cam() { return cam; },
+    // out to the place, if it has room for the rack
+    out() {
+      if (on || !backdrop.scene.stand) return;
+      on = true; clearTimeout(timer);
+      body.classList.add('pulling');
+      if (calm.matches) { begin(); t = 1; run(); return; }
+      timer = setTimeout(() => { begin(); run(); }, cam ? 0 : DIM * 1000);
+    },
+    back() {
+      if (!on) { if (body.classList.contains('staged')) clear(); return; }
+      on = false; clearTimeout(timer);
+      if (!cam || calm.matches) clear(); else run();
+    },
+    // another place while everything is hidden: the rack is there, or it isn't
+    moved(viewing) {
+      if (!viewing) return;
+      if (backdrop.scene.stand && !on) { clear(); on = true; begin(); t = 1; run(); requestAnimationFrame(() => body.classList.add('pulling')); }
+      else if (!backdrop.scene.stand && on) { on = false; busy = false; clearTimeout(timer); body.classList.remove('pulling'); timer = setTimeout(clear, 950); }
+    },
+    to(v) { t = v; lay(); },                   // for looking at one moment of it (console)
+  };
+}

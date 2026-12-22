@@ -30,7 +30,7 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
 /* with a scene: the same rails in front of it, no dark back, and their holes in the steel */
 .backdrop { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
 .backdrop.on { opacity: 1; }
-.in-scene .case {
+:is(.in-scene .case, .bay i) {
   background:
     radial-gradient(ellipse 5px 3px at 50% 50%, #08080a 0 90%, transparent 100%) 0 calc(var(--G) * 2 - 12px) / var(--G) calc(var(--G) * 4),
     repeating-linear-gradient(180deg, transparent 0 calc(var(--G) * 4 - 22px), #55585f calc(var(--G) * 4 - 22px), #868a92 calc(var(--G) * 4 - 19px),
@@ -291,7 +291,23 @@ svg.cables.dropping { transition: opacity .28s ease-in, transform .32s cubic-bez
 
 /* ---------- hide all: the page fades, the scene stays, a small glass remote (Vantis Orbital) brings it back ---------- */
 .bar, .browser, .rackwrap, .side, svg.cables { transition: opacity .9s ease; }
-.viewing :is(.bar, .browser, .rackwrap, .side, svg.cables, .cabletag) { opacity: 0; pointer-events: none; }
+.viewing :is(.bar, .browser, .side, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, svg.cables, .cabletag) { pointer-events: none; }
+/* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first: scaled, it would cover the gaps */
+.castlight { transition: opacity .28s; } .pulling .castlight { opacity: 0 !important; } .staged .castlight { display: none; }
+.staged .rackwrap { overflow: visible; min-height: 0; } .staged .case.rack { background: none; }
+.bay { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; } .bay i { position: absolute; left: 0; right: 0; }
+ .staged svg.cables { overflow: visible; transform-origin: 0 -64px; }
+/* the light is behind it there: darker towards us, a bright edge on top */
+@property --away { syntax: '<number>'; inherits: false; initial-value: 0; }      /* not handed down: a change restyles only the two that use it */
+.staged svg.cables { filter: brightness(calc(1 - var(--away) * .22)) sepia(calc(var(--away) * .14)); }
+.staged .case { filter: brightness(calc(1 - var(--away) * .22)) sepia(calc(var(--away) * .14)) drop-shadow(0 -1.6px .8px rgba(255, 178, 104, calc(var(--away) * .75))); } .staged .case .x { display: none; }
+.moving :is(.case, svg.cables) { will-change: transform; }
+.standing { position: fixed; left: 0; top: 0; height: 0; pointer-events: none; transform-origin: 0 0; } .standing[hidden] { display: none; } .standing.front { z-index: 21; }
+.standing i, .standing > div { position: absolute; } .standing > div { top: 0; width: 100%; }
+.standing .leg { left: 0; top: -2px; width: 14px; height: 46px; background: linear-gradient(90deg, #26282c, #5a5d64 45%, #303238); } .standing .leg.r { left: auto; right: 0; }
+.standing .shadow { left: -30px; right: -30px; top: 30px; height: 420px; transform-origin: 50% 0; transform: perspective(700px) rotateX(38deg); filter: blur(9px);
+  background: linear-gradient(rgba(24, 8, 14, .46), rgba(24, 8, 14, .24) 45%, transparent); }
+.standing .sand { left: -34px; top: 30px; width: 84px; height: 22px; background: radial-gradient(ellipse 50% 62% at 50% 82%, #8d6250 0 55%, transparent 100%); } .standing .sand.r { left: auto; right: -34px; }
 .viewing.still, .viewing.still * { cursor: none; }
 .remote {
   position: fixed; right: 22px; bottom: 20px; z-index: 40; display: grid; grid-template-columns: 136px auto; grid-template-rows: auto 26px; gap: 4px 10px; align-items: center;

@@ -3,6 +3,7 @@
 import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText, textWidth } from '../../kit/kit.js';
 import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo } from './studio.js';
 import { createCables, portsFor } from './cables.js';
+import { createPullback } from './pullback.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
 import { mountDials, preloadDials } from './bar.js';
@@ -905,7 +906,7 @@ async function startDemo(which, all = false) {
   studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
     if (part.scene && part.scene !== backdrop.scene.id) { backdrop.set(part.scene); showScene(); }
-    if (!mine.still) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    if (!mine.still && !pull.cam) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }, onEnd: () => { const next = mine.all && DEMOS[DEMOS.indexOf(which) + 1]; if (next) startDemo(next, true); else endDemo(); } });
 }
 // on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
@@ -1053,7 +1054,8 @@ function describe(id) {
   const [dev, local] = id.split('.'), inst = studio.inst.get(dev), name = getParam(id)?.label.replace(/ \d+$/, '') ?? local;
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
-createCables({ studio, els, say, describe, nameOf });
+const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
+createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam });
 till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
@@ -1071,6 +1073,7 @@ $('cables').addEventListener('click', () => showCables(document.body.classList.c
 let viewing = false, still = 0;
 function view(on) {
   viewing = on;
+  if (on) pull.out(); else pull.back();
   document.body.classList.toggle('viewing', on);
   $('remote').hidden = !on;
   if (on) { wake(); $('rback').focus({ preventScroll: true }); } else $('viewkey').focus({ preventScroll: true });
@@ -1107,6 +1110,7 @@ const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: 
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },
   shown: on => {
     const wrap = $('rackwrap');
+    backdrop.dolly(on ? 1 : 0);                      // the stands are where the whole place is seen from
     if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
     document.body.classList.toggle('shopping', !on);
   } });
@@ -1115,6 +1119,7 @@ function showScene() {
   $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder);
   $('shopkey').hidden = MODE !== 'career' || !shop.has(backdrop.scene.id);
   if (shop.open && !shop.has(backdrop.scene.id)) shop.close();
+  pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
 // in a career the place is somewhere to go to, and going costs LIGHT (travel.js); elsewhere the key just shows the next scene
@@ -1226,4 +1231,4 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadBodies(), preloadDesk(), preloadDials()]);
-window.studio = { studio, backdrop, clicks, select, load, discover };
+window.studio = { studio, backdrop, pull, clicks, select, load, discover };

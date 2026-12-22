@@ -130,10 +130,10 @@ export function createLight(cast, flare) {
   const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F]]), lens = painter(flare, [[FULL_V, FLARE_F]]);
   const near = new Float32Array(COPIES * 4), over = new Float32Array(COPIES * 4);      // the echoes, on the rack and in the window
   let seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
-  // room: { size: window, rack: [x, y, w, h] in it, covers: boxes nothing shines through, boxes: Float32Array } in CSS px
+  // room: { size: window, rack: [x, y, w, h] in it (zoom: drawn that much smaller than its boxes say), covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
   return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }, frost, echo) => {
-    const { size: [W, H], rack: [rx, ry, rw, rh], boxes } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
+    const { size: [W, H], rack: [rx, ry, rw, rh], boxes, zoom = 1 } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
     if (echo.set) {
       const { tone } = echo.set;
       for (let k = 0; k < COPIES; k++) {
@@ -144,7 +144,7 @@ export function createLight(cast, flare) {
     }
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
-    if (rw > 0 && rh > 0) {
+    if (rw > 0 && rh > 0 && zoom === 1) {                  // a rack that stands in the place (pullback.js) has its light from there
       const k = Math.min(0.75, 2048 / rh); rack.size(rw * k, rh * k);
       const at = [L[0] - rx, L[1] - ry, lamp.reach * W, lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
       rack.use(0, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount });
@@ -160,7 +160,7 @@ export function createLight(cast, flare) {
     const hides = (x, y, X, Y, w, h) => x > X && x < X + w && y > Y && y < Y + h, R = H * 0.035;
     for (let i = 0; i < 9; i++) {
       const x = L[0] + (i % 3 - 1) * R, y = L[1] + (Math.floor(i / 3) - 1) * R; let hid = room.covers.some(c => hides(x, y, ...c));
-      for (let j = 0; j < n && !hid; j++) { const b = j * EACH; hid = hides(x, y, boxes[b] + rx, boxes[b + 1] + ry, boxes[b + 2], boxes[b + 3]); }
+      for (let j = 0; j < n && !hid; j++) { const b = j * EACH; hid = hides(x, y, boxes[b] * zoom + rx, boxes[b + 1] * zoom + ry, boxes[b + 2] * zoom, boxes[b + 3] * zoom); }
       if (!hid) open++;
     }
     const goal = 0.22 + 0.78 * open / 9; seen = first ? goal : seen + (goal - seen) * (1 - Math.exp(-dt * 6)); first = false;

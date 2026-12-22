@@ -181,7 +181,7 @@ def render(layer, shots, clip=99.8):
 # Spots are read off the picture in a 16:9 window: [x, y, size] (0..1 of the window; size 1 = a module 10.5% of the window high).
 # A ray from the camera finds the surface under each; the stand is built there facing the camera, the module stands on its top.
 def frame16(A=2048 / 1296, w=16, h=9):
-    """where the picture lies in a window: the same sums as frameOf() in stage-worker.js"""
+    """where the picture lies in a window: the same sums as framed() in project.js"""
     tall = .89; cw = .975; ch = cw * A * h / w
     if ch > tall: cw *= tall / ch; ch = tall
     return cw, ch, min(1 - cw - .0125, max(.0125, (1 - cw) * .5 + (.975 - cw) * .24)), tall - ch + .01

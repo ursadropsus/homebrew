@@ -106,6 +106,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants), and its ink drawing for the manual: `--only sketch`.
   The list groups by what modules do (`GROUPS` in faces.js) or by who makes them (`makers.json`, in its order); it folds to a tab; in a career ALL / YOURS shows the modules for sale or only your own (`listing.show`); all of it is kept in
   `homebrew.studio.shelf`. HIDE ALL (scene plate) fades the whole page but the scene and a small Vantis remote (`view()` in main.js; esc comes back).
+  THE PULL-BACK (`pullback.js`): in a scene with a `stand` (scenes.js; so far BEACH) HIDE ALL moves the camera away instead, until the real rack stands in the place, still playing.
+  Rack and cables get one transform, which `cables.js` takes off again when it measures (`cam`); a tall rack is cut into bays side by side (`plan`). The scene's `dolly` (1 = at the rack, 0 = whole place, also in the shop)
+  moves its layers by depth. A transformed rack can't have the `castlight` over it (its gaps would turn black), so that goes out first.
   Switch sounds (`clicks.js`): computed, in an audio context of their own, so never in a recording. It listens to presses on any button; things that
   play something themselves are in `SILENT`. Stepped knobs send `hb-notch`, `cables.js` sends `hb-cable`. On or off: `homebrew.studio.clicks`.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that
@@ -160,7 +163,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Lights that change are separate pictures added on top (fire left / right, windows a / b, signs). `projector()` (JS) and `ray()` (shader) use
   Blender's camera, so live things (cars, waves) sit right in the picture. Sound leads, picture follows: `onPop` starts a spark, siren or wave.
   Light in front (`light.js`, same worker, two canvases of its own): `cast` lies in the rack (`color-dodge`, scrolls with it) and lights each module from the
-  scene's `lamp` (returned by `frame()`), `flare` lies over the window. Strokes = `dabs()`, the harmony's colour = `tone()`, both also usable in a `look.js`.
+  scene's `lamp` (returned by `frame()`; only its `.front` is lit, and of a body with a `base` only the stand, never the air round the glass), `flare` lies over the window. Strokes = `dabs()`, the harmony's colour = `tone()`, both also usable in a `look.js`.
   `ear.js` listens to the mix (bands, hits, harmony, `unfold` = minutes of music); shaders get it as `music` and `mood`, `frame()` as `m`. Keep it subtle and at most
   three hits a second. Set `studio.backdrop.ear.unfold = 1` in the console to see a late state. Knob LIGHT = `scene.light` (0 = off, stored with the scene).
   BEAT REPEAT reaches the place through `host.repeated()` → `backdrop.repeat()` → `replay.js` (in the worker): what the scene drew in the last seconds is kept as

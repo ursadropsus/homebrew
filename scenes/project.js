@@ -7,3 +7,14 @@ export function projector(place) {
     return [0.5 + x / ahead / wide, 0.5 - up / ahead / wide * A];
   };
 }
+
+// the part of a picture (shape = width / height) that fills the window: { x, y, cw, ch } as shares of the picture. There is
+// picture left below for scrolling, and a little at the sides
+export function framed([w, h], shape) {
+  const tall = 0.89;                                                          // share of the height in view in a 16:9 window
+  let cw = 0.975, ch = cw * shape * h / w;
+  if (ch > tall) { cw *= tall / ch; ch = tall; }
+  // narrow windows look a little to the right, where the rack leaves more open; very wide ones cut the sky, not the ground
+  const x = Math.min(1 - cw - 0.0125, Math.max(0.0125, (1 - cw) * 0.5 + (0.975 - cw) * 0.24));
+  return { cw, ch, x, y: tall - ch + 0.01 };
+}

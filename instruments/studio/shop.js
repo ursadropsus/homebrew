@@ -38,7 +38,7 @@ async function stands(id) {
   return STANDS[id];
 }
 
-// where the picture lies in the window: the same sums as frameOf() in scenes/stage-worker.js (change them together)
+// where the picture lies in the window: the same sums as framed() in scenes/project.js (change them together)
 function frame(w, h, A = 2048 / 1296) {
   const tall = 0.89; let cw = 0.975, ch = cw * A * h / w;
   if (ch > tall) { cw *= tall / ch; ch = tall; }

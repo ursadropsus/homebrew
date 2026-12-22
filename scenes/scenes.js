@@ -12,11 +12,12 @@ import { foundry } from './foundry/sound.js';
 import { coast } from './coast/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
+// stand: where the rack stands when everything else is hidden (pullback.js): its feet and width in the picture, whose shape it is
 export const SCENES = [
   { id: 'none', name: 'none' },
   { id: 'campfire', name: 'campfire', folder: 'campfire/', sound: campfire },
   { id: 'balcony', name: 'city balcony', folder: 'balcony/', sound: balcony, gear: 'radial-gradient(ellipse 80% 45% at 45% 0%, rgba(255, 170, 90, .10), transparent)' },
-  { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
+  { id: 'beach', name: 'beach', folder: 'beach/', sound: beach, stand: { at: [.505, .822], wide: .262, shape: 2048 / 1296 }, gear: 'radial-gradient(ellipse 70% 70% at 68% 30%, rgba(255, 130, 60, .13), rgba(255, 90, 60, .04) 60%, transparent)' },
   { id: 'orbit', name: 'orbit', folder: 'orbit/', sound: orbit, gear: 'radial-gradient(ellipse 60% 80% at 100% 15%, rgba(255, 236, 210, .11), rgba(150, 170, 255, .03) 60%, transparent)' },
   { id: 'foundry', name: 'foundry', folder: 'foundry/', sound: foundry, gear: 'radial-gradient(ellipse 70% 60% at 35% 100%, rgba(255, 110, 30, .12), rgba(255, 80, 20, .03) 60%, transparent)' },
   { id: 'coast', name: 'neon coast', folder: 'coast/', sound: coast, gear: 'radial-gradient(ellipse 70% 60% at 60% 40%, rgba(255, 80, 160, .11), rgba(120, 60, 255, .04) 60%, transparent)' },
@@ -81,7 +82,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
         if (m.cost) api.measured?.(m);
       };
       const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
-      worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
+      worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, near: scene.stand ? near : 0, base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
       told = ''; holds = 'null'; scrolled(); lit();
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
@@ -90,7 +91,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]] } }) });
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
-  let where = null, walls = [], lookAt = 0, told = '', holds = 'null', echoed = false, painting = false;
+  let near = 1;                                                                       // the camera is close to the rack (dolly)
+  let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
   const lit = () => { const on = bright.value > 0; for (const c of [cast, flare]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
   function light(boxes, now, { hold = null, echo = null } = {}) {
@@ -105,13 +107,15 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
       if (echo || echoed) worker.postMessage({ echo });
       echoed = !!echo;
     }
-    if (!where || now - lookAt > 400) {                                                           // the window's layout changes rarely
+    const small = document.body.classList.contains('staged');                         // standing in the place, small (pullback.js)
+    if (!where || now - lookAt > 400 || small !== (zoom !== 1)) {                                                           // the window's layout changes rarely
       lookAt = now;
       const r = rack.getBoundingClientRect();
+      zoom = small ? Math.min(.999, r.width / rack.offsetWidth) : 1;
       where = [r.left, r.top + scroller.scrollTop, r.width, r.height];
       walls = covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
     }
-    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes }, text = JSON.stringify([room.size, room.rack, walls]) + boxes.join();
+    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom }, text = JSON.stringify([room.size, room.rack, walls, zoom]) + boxes.join();
     if (text !== told) { told = text; worker.postMessage({ room }); }
   }
   // from the sound's clock to the worker's: when something comes out of the speakers
@@ -166,6 +170,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
       do i = (i + by + SCENES.length) % SCENES.length; while (places && !SCENES[i].folder);
       api.set(SCENES[i].id); return scene;
     },
+    // how close the camera is to the rack, 1 to 0; now = exactly this, else it glides there. Only places with a stand move
+    dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v, now }); },
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so

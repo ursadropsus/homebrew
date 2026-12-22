@@ -40,7 +40,8 @@ export function portsFor(type) {
   return html && `<div class="ports">${html}${audio ? '<em class="dest"></em>' : ''}</div>`;
 }
 
-export function createCables({ studio, els, say, describe, nameOf }) {
+// cam() = { x, y, k } while the rack is drawn smaller somewhere else (pullback.js): the drawing is too, so it needs places as they'd be without
+export function createCables({ studio, els, say, describe, nameOf, cam = () => null }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.classList.add('cables');
   svg.setAttribute('aria-hidden', 'true');
@@ -297,9 +298,10 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     return { x: k0 * a.x + k1 * p.x + k2 * q.x + k3 * b.x, y: k0 * a.y + k1 * p.y + k2 * q.y + k3 * b.y };
   };
   // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
-  const centre = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2 + +(el.dataset?.dx ?? 0)), y: Math.round(r.y + r.height / 2 + +(el.dataset?.dy ?? 0)) }; };
+  const spot = (x, y, dx = 0, dy = 0) => { const c = cam(); return c ? { x: Math.round((x - c.x) / c.k + dx), y: Math.round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx), y: Math.round(y + dy) }; };
+  const centre = el => { const r = el.getBoundingClientRect(); return spot(r.x + r.width / 2, r.y + r.height / 2, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0)); };
   let inUse = new Set();                // sockets on bodies with a cable drawn in them: those show a plug
-  const foot = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.bottom + 1) }; };
+  const foot = el => { const r = el.getBoundingClientRect(); return spot(r.x + r.width / 2, r.bottom, 0, 1); };
   function put(key, a, b, col, kind, src) {
     let c = drawn.get(key);
     if (!c) {
@@ -347,7 +349,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
   });
   const show = (el, p, r) => { el.setAttribute('cx', p.x.toFixed(1)); el.setAttribute('cy', p.y.toFixed(1)); if (r != null) el.setAttribute('r', r.toFixed(1)); };
   function light(now, dt) {
-    const hidden = (document.body.classList.contains('no-cables') && !drag) || document.body.classList.contains('viewing');
+    const hidden = (document.body.classList.contains('no-cables') && !drag) || (document.body.classList.contains('viewing') && !cam());
     // sparks: a note's runs before it's heard and rings at the instrument; a hit's rings at the OUT and runs after
     sparks = sparks.filter(s => {
       const c = drawn.get(s.key), run = s.lands ? (now - s.at + TRAVEL) / TRAVEL : (now - s.at) / TRAVEL, ring = (now - s.at) / RING;
@@ -399,7 +401,7 @@ export function createCables({ studio, els, say, describe, nameOf }) {
     const picked = document.querySelector('.dev.selected')?.dataset.id;
     for (const [a, b, port] of studio.wires) {
       const row = !studio.inst.has(b);
-      if (row && ![splitId(a)[0], b].some(x => x === hot || x === picked)) continue;
+      if (row && (cam() || ![splitId(a)[0], b].some(x => x === hot || x === picked))) continue;
       if (drag?.kind === 'audio' && drag.inst.id === a && drag.only === b) continue;       // in hand
       draw(`${a}>${b}`, portOf(a, 'out'), row ? rowOf(b) : portOf(b, port ?? 'in'), colorOf(a), row ? 'audio row' : 'audio', a);
     }
