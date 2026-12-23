@@ -159,6 +159,15 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 - Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
 - Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
 
+## WRECKER (2026-12-23)
+
+An effect by **Dead Shift** that plays destruction as a rhythm: that sets it apart from DRIVE (only distorts), BEAT REPEAT (only repeats) and MULTI-FX. The user heard three recordings and took **all three**, so they are a switch. **The module itself is to be heard by the user.**
+
+- PRESS drags the sound to a stop, flattens it and lets it spring back with a blow on the beat. SHREDDER cuts it into strips that come back reversed, at the wrong speed, to one side or not at all. MELTDOWN: wrong numbers, memory stuck on a note, whining.
+- DAMAGE grows over BUILDS OVER bars and starts again whole. The pattern comes back after REPEATS AFTER, so it grooves; NEW PATTERN takes another. WRECK IT (or a press on the boombox) = everything, for as long as it's held. SPARE BASS leaves the low notes whole.
+- Measured in `lab/wrecker.js`: the press lets go within 1 ms of the beat, at DAMAGE 0 nothing changes, output within about 3 dB of what went in, also for a sound 20 dB quieter.
+- Ideas for later: other victims in the press (a small piano, a toy car), a fourth way.
+
 ## CAPTIVE (2026-12-23)
 
 INDUSTRIAL BAND's companion, by **Dead Shift** too. It began as a SHOUTER; the user wanted SINGER's head in it, behind bars, and of three recordings liked every whisper and no shout. So it only whispers. **The module itself is to be heard by the user.**

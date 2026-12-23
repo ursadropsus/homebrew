@@ -59,6 +59,7 @@ import chichaBody from './bodies/chicha.js';
 import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
+import wreckBody from './bodies/wreck.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -201,6 +202,12 @@ export const FACES = {
     theme: () => 'wobble',
     blurb: 'turns the sound up and down in time, or from side to side',
     ...tremBody,
+  },
+  wreck: {
+    family: 'effect', label: 'wrecker', model: 'WRECKER', icon: 'wave', jp: 'スクラップ', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'destroys any sound on the beat: a press, a shredder or a meltdown, worse from bar to bar and then whole again. A little boombox shows how it feels',
+    ...wreckBody,
   },
   ripples: {
     family: 'effect', label: 'ripples', model: 'RIPPLES', icon: 'again', jp: '波紋', deco: 'dots',
@@ -447,7 +454,7 @@ export const GROUPS = [
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
-  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap']],
+  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck']],
   ['mixing tools', ['cross', 'eq', 'comp']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

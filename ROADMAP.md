@@ -85,7 +85,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] CHICHA BAND by Fosforo: psychedelic cumbia from Peru, with a guitar you play and slide yourself and four pedals under it (2026-12-23). To be heard by the user
 - [x] DELTA BLUES by Levee & Daughters: slow slide guitar with a stomping boot and a harmonica, over a real twelve-bar form; a steel and a wooden guitar to switch between (both picked by the user from recordings), and a glass you slide yourself (2026-12-23). To be heard by the user
 - [x] INDUSTRIAL BAND by Dead Shift: seven layers of machines, dirt and guitars that pile up with one PRESSURE wheel, a CUT key that leaves only a worn piano, and an IN that burns your own sound with them (three styles, all picked by the user from recordings) (2026-12-23). To be heard by the user
-- [x] CAPTIVE by Dead Shift, the INDUSTRIAL BAND's companion: a rougher version of SINGER's head behind bars that whispers the words you type in three voices, speaks in the band's cuts, and turns any voice plugged into it into a whisper (2026-12-23). To be heard by the user
+- [x] CAPTIVE by Dead Shift, the INDUSTRIAL BAND's companion: a rougher version of SINGER's head behind bars that whispers the words you type in three voices, speaks in the band's cuts, and turns any voice plugged into it into a whisper (2026-12-23). The user: "works great"
+- [x] WRECKER by Dead Shift: an effect that destroys any sound on the beat, as a press, a shredder or a meltdown, worse from bar to bar and then whole again, with a boombox that suffers along (2026-12-23). To be heard by the user
 - [ ] Many more modules: another 50 is fine (the user, 2026-12-23). Later: V2 versions of modules (more features, a little dearer), and a new way to browse the list. Bodies become more bespoke over time, so modules don't share 3D models
 - [ ] More bands in a box (see `docs/new-modules.md`)
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`

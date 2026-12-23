@@ -192,7 +192,7 @@ sun('moon', 1.6, (.55, .68, 1), (1, .25, .55), .02)
 air('moon', (.30, .38, .55), .003)
 sun('l', 22, (.70, .80, 1), (.9, -.15, .7), .08)
 camera(EYE, -7, 22, 28, 2.8, CAMX)
-if only('shop', ''): shop([[.2, .86, 1], [.42, .81, .9], [.63, .83, .95], [.83, .88, 1.05], [.53, .95, 1.1], [.735, .95, 1.1], [.39, .96, 1.1]], 'iron', ['moon', 'f'], 2.2)
+if only('shop', ''): shop([[.2, .86, 1], [.42, .81, .9], [.63, .83, .95], [.83, .88, 1.05], [.53, .95, 1.1], [.735, .95, 1.1], [.39, .96, 1.1], [.245, .96, 1.1]], 'iron', ['moon', 'f'], 2.2)
 place['ladle'] = spot(LIP); place['fill'] = spot(FILL + Vector((0, 0, .85))); place['rose'] = spot((0, L, ROSE)); place['rose_r'] = round(spot((RR, L, ROSE))[0] - spot((0, L, ROSE))[0], 4)
 place['furnaces'] = [spot((-WIDE / 2 + 4.6, y, 1.6)) for y in (14, 38, 54)]
 place['stacks'] = [spot((-WIDE / 2 + 2.1, y, TOP + 1)) for y in (14, 38, 54)]
