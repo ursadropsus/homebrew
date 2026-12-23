@@ -128,6 +128,8 @@ export class EthioBand extends Device {
     }
     return out;
   }
+  // the chord it plays on step s of the rack, root first, in half-tones above the key (for a GLITCHER)
+  says(s) { return this.p.on.value ? TUNES[this.p.tune.option].chords.filter(q => q[0] <= s % 32).at(-1)[1] : null; }
   play(s, t, dur) {
     const { p, host } = this; if (!p.on.value) return;
     const low = host.home() / 4 < 41 ? 0.5 : 0.25, room = p.space.value, talks = room ? talking(host, t, dur * 4) : 0, lead = this.now(s).solo, late = this.lilt * [0, 1 / 3, 2 / 3, 1 / 3][s % 4] * dur, hits = [];

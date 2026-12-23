@@ -134,6 +134,8 @@ export class DeltaBlues extends Device {
     return out;
   }
   step(s, t, dur) { const k = DeltaBlues.steps(15 / dur); if (k !== this.per) { this.per = k; this.origin = 0; this.crying = null; } this.lastStep = s; if (s % k === 0) queueMicrotask(() => { if (!this.gone) this.play(s / k, t, dur * k); }); }
+  // the chord it plays on step s of the rack, root first, in half-tones above the key (for a GLITCHER)
+  says(s) { if (!this.p.on.value) return null; const n = this.form[this.now(Math.floor(s / (this.per ?? 4))).bar]; return [n, n + 4, n + 7]; }
   play(b, t, dur) {
     const { p, host } = this; if (!p.on.value) return; this.last = b; const room = p.space.value, talks = room ? talking(host, t, dur) : 0, hits = [];
     for (const e of this.at(b)) {

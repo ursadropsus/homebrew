@@ -6,7 +6,7 @@ const SR = 48000, NAMES = Object.keys(PLAYERS), db = x => +(20 * Math.log10(x + 
 // a band without a rack: only what decides the notes
 export function band(Kind, set = {}, home = 220) {
   const p = Object.fromEntries(Kind.params({}).map(d => { const value = set[d.id] ?? d.default; return [d.id, { value, base: value, get option() { return d.options?.[this.value]; } }]; }));
-  const b = Object.create(Kind.prototype); return Object.assign(b, { p, host: { home: () => home, struck() {}, inst: new Map(), values: () => [] }, shown: [], breakAt: -1, call: null, rate: 1, dur: 0.15, out: [], say(m) { if (m.hits) this.out.push(...m.hits); } });
+  const b = Object.create(Kind.prototype); return Object.assign(b, { p, host: { home: () => home, tempo: { value: 100 }, struck() {}, inst: new Map(), values: () => [] }, shown: [], was: [1, 1, 1, 1], origin: 0, fillTo: 0, back: [false, false, false, false], breakAt: -1, call: null, rate: 1, dur: 0.15, out: [], say(m) { if (m.hits) this.out.push(...m.hits); } });
 }
 export async function render(Kind, name, set = {}, { bars = 8, bpm = 96, extra = [], home = 220, options = {} } = {}) {
   const b = band(Kind, { space: 0, ...set }, home), dur = 15 / bpm; b.dur = dur; for (let s = 0; s < bars * 16; s++) b.play(s, 0.05 + s * dur, dur);

@@ -242,6 +242,17 @@ export class Studio extends EventTarget {
     const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].p.scale) ?? all.find(l => l[0].p.scale);
     return (l && !own(l[0]) ? l[0] : this.inst.get(id))?.p.scale ?? [...this.inst.values()].find(i => i.p.scale)?.p.scale ?? FIXED('minor pent');      // an effect has no scale of its own
   }
+  // the chord on step s, for something that wants to play along with what runs through it: { chord: half-tones above the key, root first, near } or null.
+  // near: somebody who knows it is in what comes in (a band, or an instrument that CHORDS or a SEQUENCER plays); else it's only somewhere in the rack
+  chordFor(id, s) {
+    const all = [...this.inst.values()].filter(i => i.dev?.says && !i.p.mute?.value), fed = this.busOf(id) ? null : new Set(this.upstream(id).map(x => splitId(x)[0])), led = this.chordsNow(), hook = led ? null : this.hookFor(null);
+    const plays = i => (isPlayer(i.type) ? this.seqTargets(i.id).map(t => this.behind(t)).filter(Boolean).map(t => splitId(t.id)[0]) : [i.id]), heard = i => !fed || plays(i).some(x => fed.has(x));
+    // bands first (their chords are written down), then CHORDS, then what a SEQUENCER's tune asks for
+    const bands = all.filter(i => !isPlayer(i.type)), order = [...bands.filter(heard), ...(led && heard(led) ? [led] : []), ...bands.filter(i => !heard(i)), ...(led && !heard(led) ? [led] : []), ...(hook ? [hook] : [])];
+    const near = bands.some(heard) || (led && heard(led)) || all.some(i => i.type === 'seq' && i.p.on.value && heard(i));
+    for (const i of order) { const chord = i.dev?.says?.(s); if (chord) return { chord, near: !!near }; }
+    return null;
+  }
   // a TEXTURE that gets a cable (or loses it) starts to play with it
   suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
   // position in 16th notes since the start, without swing

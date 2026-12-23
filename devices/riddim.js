@@ -107,6 +107,8 @@ export class Riddim extends Device {
   get pace() { return (this.host.tempo?.value ?? 100) < 110 ? 2 : 1; }
   chord([, root, minor], low) { const home = 69 + 12 * Math.log2(this.host.home() / 440); return [0, minor ? 3 : 4, 7].map(x => { let m = home + root + x; const from = low ? 50 : 60; while (m < from) m += 12; while (m >= from + 12) m -= 12; return 440 * 2 ** ((m - 69) / 12); }).sort((a, b) => a - b); }
   step(s, t, dur) { if (s < (this.last ?? 0)) this.origin = 0; this.last = s; queueMicrotask(() => { if (!this.gone) this.play(s, t, dur); }); }      // after a DUB VOICE has said what it does on this step
+  // the chord it plays on step s of the rack, root first, in half-tones above the key (for a GLITCHER)
+  says(s) { if (!this.p.on.value || s < (this.origin ?? 0)) return null; const u = ((s - (this.origin ?? 0)) * this.pace) % 32, [, root, minor] = RIDDIMS[this.p.line.option].chords.filter(q => q[0] <= u).at(-1); return [root, root + (minor ? 3 : 4), root + 7]; }
   play(s, t, dur) {
     const { p, host } = this; if (!p.on.value || s < this.origin) return;
     const pace = this.pace, unit = dur / pace, set = { beat: p.beat.option, riddim: p.line.option, dub: p.dub.value }, hits = [], bass = host.home() / 4 < 38 ? host.home() / 2 : host.home() / 4, talks = p.room.value ? talking(host, t, dur * 4) : 0, room = p.room.value;

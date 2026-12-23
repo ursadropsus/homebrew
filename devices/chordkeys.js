@@ -89,6 +89,7 @@ export class ChordKeys extends Player {
     return { i, d: NONE, fresh: false };
   }
   chordAt(s) { return chordOf(this.scale(), Math.max(0, this.hand ?? (this.p.loop.value ? this.order(s).d : this.last))); }
+  says(s) { return this.p.on.value ? this.chordAt(s).pcs : null; }      // the same for a GLITCHER
   starts() { return null; }        // it has no tune anybody could get in the way of
   sounds() { return null; }
   chords() { return { gaps: false }; }

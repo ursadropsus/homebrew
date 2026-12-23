@@ -106,6 +106,8 @@ export class IndustrialBand extends Device {
     return out;
   }
   step(s, t, dur) { const per = IndustrialBand.per(15 / dur, this.p.style.option); this.per = per; if (s % per === 0) queueMicrotask(() => { if (!this.gone) this.play(s / per, t, dur * per); }); }
+  // the chord it plays on step s of the rack, root first, in half-tones above the key ; only root and fifth, like its guitars (for a GLITCHER)
+  says(s) { if (!this.p.on.value) return null; const n = RIFFS[this.p.riff.option][this.now(Math.floor(s / (this.per ?? 1))).bar % 4]; return [n, n + 7]; }
   play(u, t, dur) {
     const { p, host } = this; this.last = u; if (!p.on.value) { if (this.shut) this.close(false, 0); return; } if (this.held && this.letAt !== undefined && u >= this.letAt) { this.held = false; this.letAt = undefined; }
     const cut = this.held || this.now(u).cut, slam = this.shut && !cut; if (cut !== this.shut) this.close(cut, t); const room = p.space.value, talks = room ? talking(host, t, dur * 4) : 0, hits = [];

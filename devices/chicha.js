@@ -150,6 +150,8 @@ export class ChichaBand extends Device {
   }
   // the third of a major chord a bass takes, or the fifth, instead of anything outside chord and scale
   fits(semis, chord) { const pc = x => ((x % 12) + 12) % 12, ok = x => chord.some(q => pc(q) === pc(x)) || this.scale.includes(pc(x)); return [0, 1, -1, 2, -2].map(k => semis + k).find(ok) ?? semis; }
+  // the chord it plays on step s of the rack, root first, in half-tones above the key (for a GLITCHER)
+  says(s) { if (!this.p.on.value) return null; const u = Math.floor(s * (this.rate ?? 1)) % 32; return TUNES[this.p.tune.option].chords.filter(q => q[0] <= u).at(-1)[1]; }
   play(u, t, dur) {
     const { p, host } = this; if (!p.on.value) return; this.last = u;
     const low = host.home() / 4 < 41 ? 0.5 : 0.25, room = p.space.value, talks = room ? talking(host, t, dur * 4) : 0, lead = this.now(u).solo ?? 'guitar', lean = GROOVES[p.groove.option].lean * p.swing.value * 1.6 + p.swing.value * 0.15, late = lean * [0, 0.12, 0, 0.42][u % 4] * dur, hits = [];

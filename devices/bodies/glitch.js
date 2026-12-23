@@ -34,9 +34,9 @@ export default await makeBody('glitch', [20, 11], {
       cx.fillStyle = BACK; cx.fillRect(0, 0, w, h); cx.fillStyle = FLOOR; for (let i = 0; i < w; i += 4) cx.fillRect(i + (i % 8 ? 1 : 0), h - 11, 3, 1);
       // the three layers, lit as they sound
       ['pixels', 'scratch', 'crumbs'].forEach((k, i) => { const n = Math.round(p[k].value * 6), lit = on && sec - hit[i] < 0.12; for (let q = 0; q < 6; q++) { cx.fillStyle = q < n ? (lit ? '#fff' : [MINT, SUN, SKY][i]) : FLOOR; cx.fillRect(4 + i * 5, 24 - q * 3, 3, 2); } });
-      // the notes it hears (a scale's, with IN SCALE or when it hears none)
-      const s = d?.seen, heard = on && s?.loud > 2e-4 ? s.notes : []; if (heard.length) heard.forEach((n, i) => pixelText(cx, NAMES[n], 4 + i * 14, h - 8, 1, RGB[i])); else pixelText(cx, !d ? 'SLEEPING' : on ? 'LISTENING' : 'OFF', 4, h - 8, 1, '#8a5c96');
-      if (heard.length) pixelText(cx, p.tune.value || s.sure < 0.4 ? 'SCALE' : 'EAR', w - 4, h - 8, 1, '#8a5c96', 'right');
+      // the notes it plays, and where it has them from: CHORD = somebody in the rack knows it, EAR = found by listening, SCALE = the rack's
+      const s = d?.seen, heard = on && s?.loud > 2e-4 ? s.notes.slice(0, 3) : []; if (heard.length) heard.forEach((n, i) => pixelText(cx, NAMES[n], 4 + i * 14, h - 8, 1, RGB[i])); else pixelText(cx, !d ? 'SLEEPING' : on ? 'LISTENING' : 'OFF', 4, h - 8, 1, '#8a5c96');
+      if (heard.length) pixelText(cx, { told: 'CHORD', ear: 'EAR' }[s.from] ?? 'SCALE', w - 4, h - 8, 1, '#8a5c96', 'right');
       // the cat
       const [a, b, c] = hit.map(v => (still ? 9 : sec - v)), beat = on ? host.position(t) / 4 : 0, bob = on && !still ? Math.round(1.4 * Math.max(0, 1 - (((beat % 1) + 1) % 1) * 3)) : 0, hop = on && c < 0.3 ? Math.round(10 * Math.sin(Math.PI * c / 0.3)) : 0, slip = on && b < 0.35 ? (1 - b / 0.35) : 0, X = 39, Y = h - 11 - 28 - hop + bob;
       const cat = (dx, color, jag) => CAT.forEach((r, j) => { const off = dx + (jag ? Math.round(jag * Math.sin(j * 1.9 + count) * 3) : 0); cx.fillStyle = color; for (let i = 0; i < 16; i++) if (r[i] === '#') cx.fillRect(X + i * 2 + off, Y + j * 2, 2, 2); });

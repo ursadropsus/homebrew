@@ -160,6 +160,7 @@ export class Sequencer extends Player {
     return this.known;
   }
   chordAt(s) { const { list } = this.chords(); return list[Math.floor(s / HALF) % list.length]; }
+  says(s) { return this.p.on.value ? this.chordAt(s).pcs : null; }      // the same for a GLITCHER
   // ---------- following ----------
   // led: who says the chords: CHORDS if there is one, else the hook itself
   along(hook, s, t, dur, led = hook) {

@@ -1,10 +1,12 @@
 // Measures GLITCHER without a speaker, faster than real time. In the console of any page of the dev server: const m = await import('/lab/glitcher.js'); await m.levels(); await m.torture(); await m.tuning()
 import { Glitcher, LOOPS } from "../devices/glitcher.js";
 import { ChichaBand } from '../devices/chicha.js';
-import { render as chicha } from './chicha.js';
+import { EthioBand } from '../devices/ethio.js';
+import { Riddim } from '../devices/riddim.js';
+import { band, render as chicha } from './chicha.js';
 import { render as industrial } from './industrial.js';
 const SR = 48000, BPM = 100, DUR = 15 / BPM, BAR = Math.round(SR * DUR * 16), db = x => +(20 * Math.log10(x + 1e-9)).toFixed(1); let src = null;
-const mix = (buf, outs) => { const o = Math.round(0.05 * SR), d = [0, 1].map(c => { const y = new Float32Array(BAR * 4); for (let k = 0; k < outs; k++) { const x = buf.getChannelData(k * 2 + c); for (let i = 0; i < y.length; i++) y[i] += x[i + o] || 0; } return y; }); let e = 0; for (const x of d[0]) e += x * x; const g = 0.16 / Math.sqrt(e / BAR / 4 + 1e-12); return d.map(q => q.map(x => Math.tanh(x * g))); };
+const mix = (buf, outs, bars = 4) => { const o = Math.round(0.05 * SR), d = [0, 1].map(c => { const y = new Float32Array(BAR * bars); for (let k = 0; k < outs; k++) { const x = buf.getChannelData(k * 2 + c); for (let i = 0; i < y.length; i++) y[i] += x[i + o] || 0; } return y; }); let e = 0; for (const x of d[0]) e += x * x; const g = 0.16 / Math.sqrt(e / BAR / bars + 1e-12); return d.map(q => q.map(x => Math.tanh(x * g))); };
 // four bars of CHICHA BAND, four of INDUSTRIAL BAND
 export async function source() { if (src) return src; const [a, b] = await Promise.all([chicha(ChichaBand, 'chicha', { solo: 0 }, { bars: 4, bpm: BPM }), industrial({ style: 0, pressure: 0.75 }, { bars: 4, bpm: BPM })]), A = mix(a, 6), B = mix(b, 8); return src = [0, 1].map(c => { const d = new Float32Array(BAR * 8); d.set(A[c]); d.set(B[c], BAR * 4); return d; }); }
 export async function render(set = {}, { data = null, gain = 1, dur = DUR, hold = false } = {}) {
@@ -22,4 +24,29 @@ export async function levels() { const s = await source(), out = { source: stats
 export async function tuning(set = {}) {
   const chords = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]], data = [0, 1].map(() => Float32Array.from({ length: BAR * 8 }, (_, i) => { const c = chords[Math.floor(i / BAR / 2)]; return 0.08 * c.reduce((s, m) => s + Math.sin(2 * Math.PI * 440 * 2 ** ((m - 69) / 12) * i / SR), 0); })), o = await render({ pixels: 1, scratch: 0, crumbs: 0, dry: 0, echo: 0, crush: 0, ...set }, { data });
   return chords.map((c, q) => { const from = BAR * (q * 2 + 0.25), pc = new Float64Array(12); for (let m = 74; m < 98; m++) { const f = 440 * 2 ** ((m - 69) / 12) / SR * 2 * Math.PI; for (let j = 0; j < 24; j++) { let a = 0, b = 0; for (let i = 0; i < 3500; i++) { const x = o[0][Math.floor(from) + j * 6000 + i]; a += x * Math.cos(f * i); b += x * Math.sin(f * i); } pc[m % 12] += a * a + b * b; } } const all = pc.reduce((a, b) => a + b, 0); return +(c.reduce((s, m) => s + pc[m % 12], 0) / all).toFixed(2); });
+}
+// Do the PIXELS fit? Every tune of three bands goes in; how many of their notes are in the chord the band really plays there, and how many jump more than a fifth.
+// know: false = the band says nothing, it has to listen. file: another worklet, to compare. detune: the whole band so many half-tones off
+const tapes = (globalThis.glitchTapes ??= {});      // the bands' recordings, kept between comparisons
+export async function harmony({ know = true, file = '../kit/worklets/glitch.js', detune = 0, bars = 6 } = {}) {
+  const out = {}, home = 220 * 2 ** (detune / 12); await Promise.all([[ChichaBand, 'chicha', 'tune'], [EthioBand, 'ethio', 'tune'], [Riddim, 'riddim', 'line']].map(async ([Kind, name, id]) => {
+    const list = Kind.params({}).find(d => d.id === id).options; for (const [i, tune] of list.entries()) {
+      const set = { [id]: i, space: 0 }, data = await (tapes[`${name} ${i} ${bars} ${home}`] ??= chicha(Kind, name, set, { bars, bpm: BPM, home }).then(buf => mix(buf, 6, bars))), mine = Object.assign(band(Kind, set, home), { rate: 1, origin: 0 }), says = s => mine.says(s).map(n => (((57 + n) % 12) + 12) % 12), steps = bars * 16, told = [];
+      if (know) for (let s = 0; s < steps; s++) { const chord = says(s); if (!s || chord.join() !== told.at(-1).told.chord.join()) told.push({ told: { chord, near: true }, at: s, bend: detune }); }
+      const ac = new OfflineAudioContext(2, data[0].length, SR); await ac.audioWorklet.addModule(new URL(file, import.meta.url).href + new URL(import.meta.url).search); const b = ac.createBuffer(2, data[0].length, SR), src = ac.createBufferSource(); data.forEach((x, c) => b.copyToChannel(x, c)); src.buffer = b;
+      const node = new AudioWorkletNode(ac, 'hb-glitch', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { trace: true, set: { pixels: 1, scratch: 0, crumbs: 0 }, beat: { s: 0, t: 0, dur: DUR }, told } }), sung = []; node.port.onmessage = ({ data: m }) => { if (m.sung) sung.push(...m.sung); }; src.connect(node).connect(ac.destination); src.start(); await ac.startRendering(); await new Promise(r => setTimeout(r, 60));
+      const late = sung.filter(([t]) => t > 4.8 && t < steps * DUR - 0.1), fits = late.filter(([t, m]) => says(Math.floor(t / DUR + 0.02)).includes(((m % 12) + 12) % 12)).length, jumps = late.filter(([, m], k) => k && Math.abs(m - late[k - 1][1]) > 7).length; out[`${name} ${tune}`] = [Math.round(100 * fits / late.length), Math.round(100 * jumps / late.length)];
+    }
+  })); const all = Object.values(out), mean = k => Math.round(all.reduce((a, v) => a + v[k], 0) / all.length); return { inChord: mean(0), jumps: mean(1), each: Object.entries(out).map(([k, v]) => `${k} ${v[0]}`).join(' · ') };
+}
+// tweak = [[text, other text]] tries a change to the ear without writing it down.
+// what the ear picks, in a copy of the worklet's Ear run right here (fast: no rendering but the band): [heard, true] per half bar, and how often the notes are right
+export async function hearing(only = null, { detune = 0, bars = 6, show = false, from = 32, tweak = [] } = {}) {
+  let src = await (await fetch(new URL('../kit/worklets/glitch.js', import.meta.url) + '?' + Math.random())).text(); for (const [a, b] of tweak) { if (!src.includes(a)) throw new Error('not there: ' + a); src = src.replace(a, b); } const Ear = new Function('sampleRate', src.slice(0, src.indexOf('registerProcessor(')) + 'return Ear;')(SR), home = 220 * 2 ** (detune / 12), out = {}; let sum = 0, n = 0, root = 0, near = 0, rub = 0, notes = 0;
+  for (const [Kind, name, id] of [[ChichaBand, 'chicha', 'tune'], [EthioBand, 'ethio', 'tune'], [Riddim, 'riddim', 'line']]) for (const [i, tune] of Kind.params({}).find(d => d.id === id).options.entries()) {
+    if (only && !`${name} ${tune}`.includes(only)) continue; const set = { [id]: i, space: 0 }, data = await (tapes[`${name} ${i} ${bars} ${home}`] ??= chicha(Kind, name, set, { bars, bpm: BPM, home }).then(buf => mix(buf, 6, bars))), mine = Object.assign(band(Kind, set, home), { rate: 1, origin: 0 }), ear = new Ear(), rows = []; let held = [], good = 0, all = 0;
+    for (let s = 0; s < bars * 16; s++) { ear.turn(s); if (s % 2 === 0) held = ear.pick(null, s); const got = held, want = mine.says(s).map(q => (((57 + q) % 12) + 12) % 12); if (s >= from) { good += got.filter(q => want.includes(q)).length; all += got.length; n++; notes += got.length; rub += got.filter(q => !want.includes(q) && want.some(w => [1, 11].includes((q - w + 12) % 12))).length; root += got[0] === want[0] ? 1 : 0; } if (show && s % 4 === 2) rows.push(`${got.join()}|${want.join()} ${[...ear.fast].map(v => Math.round(v * 100)).join(' ')} b ${ear.bass.indexOf(Math.max(...ear.bass))} s ${ear.sure.toFixed(2)}`); const a = Math.round(s * DUR * SR), b = Math.round((s + 1) * DUR * SR); for (let j = a; j < b; j++) ear.hear((data[0][j] + data[1][j]) / 2); }
+    out[`${name} ${tune}`] = show ? rows : `${Math.round(100 * good / all)}`; sum += good / all; near = ear.bend;
+  }
+  const k = Object.keys(out).length; return { fits: Math.round(100 * sum / k), rub: Math.round(100 * rub / notes), root: Math.round(100 * root / n), bend: +near.toFixed(2), out };
 }

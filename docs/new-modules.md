@@ -162,7 +162,9 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 ## GLITCHER (2026-12-23)
 
 The cheerful sibling of WRECKER, by Pokko. The user heard three sketches and wanted all of them, so they are three layers with a knob each: PIXELS (game bleeps and runs), SCRATCH ("candy scratch", the user's name:
-the sound itself, crushed at the speed of one of its own notes) and CRUMBS (bits of what was just heard, hopping up in octaves and fifths). It listens for the three strongest notes and uses only those; drums have none, so it takes the rack's scale.
+the sound itself, crushed at the speed of one of its own notes) and CRUMBS (bits of what was just heard, hopping up in octaves and fifths). Its notes, second try (the user: "too out of scale, they blip all over the place"): the first version took the three loudest notes, and only 67 % of the bleeps were in the chord.
+Now whoever knows the chord tells it: bands, CHORDS, SEQUENCER (`says(s)`). Only without one it listens, for a whole chord in a key, also on recordings that aren't tuned to 440, and learns a round that repeats. Bleeps walk up and down the chord instead of jumping, and the crushing no longer adds tones of its own.
+Measured on 18 tunes (`harmony()` in `lab/glitcher.js`): 100 % in the chord when told, 86 % by ear; jumps over a fifth 38 % → 6 % and 18 %. **To be heard by the user.**
 The same moments go to the scenery: PIXELS break a patch into chunky pixels and send up a little picture, SCRATCH lets a band slip, CRUMBS make tiles hop. The heart, held, is all of it at once.
 
 ## WRECKER (2026-12-23)

@@ -27,7 +27,7 @@ export class Glitcher extends Device {
   }
   constructor(host, p, opts) {
     super(host, p, opts); this.held = false; this.seen = { notes: [], step: -1, sure: 0, loud: 0 }; this.log = [];
-    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-glitch', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { set: this.knobs(), scale: this.scale() } }));
+    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-glitch', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { set: this.knobs(), scale: this.scale(), bend: this.key().bend } }));
     this.node.port.onmessage = ({ data: m }) => {
       if (!m.hits) { this.seen = m; return; }
       for (const [kind, t, note, side, secs, strong] of m.hits) { const h = { kind, t, note, side, secs, strong }; this.log.push(h); host.glitched?.(this, { ...h, much: this.held ? Math.max(0.8, p.scenery.value) : p.scenery.value, held: this.held }); }
@@ -35,14 +35,22 @@ export class Glitcher extends Device {
     };
     this.ins.in = { kind: 'audio', node: this.node }; this.outs.out = { kind: 'audio', node: this.node }; this.watch();
   }
-  // the notes of the rack's key and scale by name, the most important ones first
+  // the key as a note number, and from half-tones above it to names (C = 0). bend: how far the rack's key is from A = 440
+  key() { const k = 69 + 12 * Math.log2((this.host.home?.() ?? 220) / 440), root = Math.round(k); return { bend: k - root, name: n => (((root + n) % 12) + 12) % 12 }; }
+  // the notes of the rack's scale, its own chord first
   scale() {
-    const h = this.host, s = SCALES[h.harmony?.(this.id)?.option] ?? SCALES['minor pent'], root = Math.round(69 + 12 * Math.log2((h.home?.() ?? 220) / 440)), five = s.length > 5 ? [0, 2, 4, 1, 5].map(i => s[i]) : [0, s.length > 3 ? 3 : 1, 1, 2, 4].map(i => s[i] ?? 0);
-    return five.map(n => (((root + n) % 12) + 12) % 12);
+    const h = this.host, s = SCALES[h.harmony?.(this.id)?.option] ?? SCALES['minor pent'], { name } = this.key();
+    return (s.length > 5 ? [0, 2, 4, 1, 5, 3, 6] : s.length > 4 ? [0, s[3] === 7 && s[2] === 4 ? 2 : 1, 3, 2, 4] : [0, 1, 2, 3]).map(i => name(s[i]));
   }
+  told(s) { const q = this.host.chordFor?.(this.id, s), { name } = this.key(); return q ? { chord: q.chord.slice(0, 4).map(name), near: q.near } : null; }
   knobs() { const { p } = this; return { ...Object.fromEntries(SENT.map(k => [k, p[k].value])), loop: LOOPS[p.loop.option] }; }
   apply() { this.node.port.postMessage({ set: this.knobs() }); }
   hold(on) { this.held = on; this.node.port.postMessage({ hold: on }); }
   // where the beat is: every other step, so SWING (which moves the odd ones) can't shake it
-  step(s, t, dur) { if (s % 2) return; this.node.port.postMessage({ s, t, dur }); const now = this.scale(), text = now.join(); if (text !== this.told) { this.told = text; this.node.port.postMessage({ scale: now }); } }
+  step(s, t, dur) {
+    const now = this.scale(), { bend } = this.key(), text = `${now} ${bend.toFixed(3)}`, told = this.told(s), chord = JSON.stringify(told) + bend.toFixed(3);
+    if (text !== this.text) { this.text = text; this.node.port.postMessage({ scale: now, bend }); }
+    if (chord !== this.chord) { this.chord = chord; this.node.port.postMessage({ told, at: s, bend }); }
+    if (s % 2 === 0) this.node.port.postMessage({ s, t, dur });
+  }
 }
