@@ -1180,8 +1180,8 @@ function showScene() {
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
 // The way into the dollhouse (../terror, a page of its own): the rack falls silent, everything goes black, and the house is there.
-// Paid once, it's open in every mode. Coming back starts the studio in the mode one left, with the rack as it was
-const HOUSE_OPEN = storeKey('homebrew.dollhouse');
+// Paid once, it stays open in this mode until that is started over. Coming back starts the studio in the mode one left, with the rack as it was
+const HOUSE_OPEN = modeKey('homebrew.studio.house');
 function enterHouse() {
   try { localStorage.setItem(HOUSE_OPEN, '1'); } catch {}
   const night = Object.assign(document.createElement('div'), { className: 'nightfall' });

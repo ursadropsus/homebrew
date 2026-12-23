@@ -121,7 +121,7 @@ Some combinations turn a thing into its opposite; most do nothing. This is the f
    DARKNESS is `hidden`: no vial on the till, no mention in the shop, before the first was made. With a Dead Shift module in the rack that they don't hear, one fly now and then drifts to its side of the glass and is black for a moment. Never a word about why.
 2. **Built.** DARKNESS pays for one journey: the Dollhouse (`instruments/terror`, a page of its own, unchanged). Price `HOUSE` in `career.js`: 15, about three minutes of CAPTIVE. From the first DARKNESS on, the list of places (`travel.js`)
    has a row without a name, only its price; the scene grows darker from the edges in with every DARKNESS made (`.gloom`), and the scene key flashes violet once there is enough; both end with the first visit. Outside a career the scene key opens that list too from then on, instead of stepping through the scenes. Going there: the rack stops and is saved, night falls,
-   and the page changes (`enterHouse` in main.js). Paid once, it stays open in every mode (`homebrew.dollhouse`, not cleared by starting a mode over). `?from=…` tells the house which mode to go back to. It is no longer on the opening screen or the front page.
+   and the page changes (`enterHouse` in main.js). Paid once, it stays open in that mode (`homebrew.studio.house`, in `KEPT`: starting a mode over closes it again, so the whole path can be walked anew). `?from=…` tells the house which mode to go back to. It is no longer on the opening screen or the front page.
 3. **After that.** SALT SLATE, a module brought home from there: the sigil that survives a release plays any instrument. What DARKNESS does to other creatures is open.
 
 ## 7. Still open

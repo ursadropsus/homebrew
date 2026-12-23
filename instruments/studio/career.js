@@ -14,7 +14,7 @@ export const SHOPS = {
 };
 // a journey to another place
 export const TRAVEL = { light: 10 };
-// and the one way that light can't pay for (travel.js): once, in any mode, then it stays open
+// and the one way that light can't pay for (travel.js): once in each mode, then it stays open there
 export const HOUSE = { darkness: 15 };
 // the first time a place's shop opens, one module there worth up to this many points in all is on the house (the player picks)
 export const WELCOME = 50;
