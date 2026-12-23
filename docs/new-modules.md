@@ -159,6 +159,16 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 - Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
 - Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
 
+## Picked next: LOOM, then ANT FARM and BELL TOWER (2026-12-23)
+
+New ways to drive notes, after MARBLES and PINBALL. The user likes all three ("all amazing") and wants LOOM first.
+
+- **LOOM: weave a pattern.** Threads are notes, every pass of the shuttle is a step. As on a real loom, three short lists make the cloth: which shaft each thread hangs on (threading), which shafts each pedal lifts (tie-up)
+  and the order of the pedals (treadling). A thread sounds where it is lifted. Few settings, long patterns that hang together, and the cloth grows as it plays: you see the tune as fabric. A pulled thread = a flaw in the pattern. A craft maker (Saaz Ghar or Tenger).
+- **ANT FARM: a tune that finds itself.** Behind glass a nest and crumbs you place; a crumb is a note and sounds when an ant walks over it. Ants leave scent and follow it, so scattered plinks settle into a melody. Move a crumb, block a path, wipe a trail,
+  and they have to find a new one. Knobs: how many ants, how strongly they follow, how fast scent fades, how restless they are. Steps land on the beat, notes follow the chord (`studio.chordFor`).
+- **BELL TOWER: tunes by swapping places.** English change ringing: every round each bell rings once, neighbours swap by strict rules, and no order returns before the whole cycle is through. Hypnotic; the least to do by hand.
+
 ## GLITCHER (2026-12-23)
 
 The cheerful sibling of WRECKER, by Pokko. The user heard three sketches and wanted all of them, so they are three layers with a knob each: PIXELS (game bleeps and runs), SCRATCH ("candy scratch", the user's name:

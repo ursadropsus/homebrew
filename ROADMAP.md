@@ -91,6 +91,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] GADGETS, a new group in the module list for small helpers, by a new maker, Kleinkram. The first: COMBINER, four sounds in and one cable out, nothing done to them (2026-12-23). The second: SPLITTER, one sound in and four OUTs, each with its own level (2026-12-23). The third: TAPPER, the rack's tempo by tapping (2026-12-23); a V2 could also play tempo changes by itself (steps, ramps, a tempo per part). Next ideas: BIG BUTTON, SWITCHER, TUNER, METRONOME
 - [ ] Many more modules: another 50 is fine (the user, 2026-12-23). Later: V2 versions of modules (more features, a little dearer), and a new way to browse the list. Bodies become more bespoke over time, so modules don't share 3D models
 - [ ] More bands in a box (see `docs/new-modules.md`)
+- [ ] LOOM: a sequencer that weaves; then ANT FARM (a tune that finds itself) and BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)
