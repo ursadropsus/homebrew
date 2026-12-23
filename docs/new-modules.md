@@ -169,6 +169,16 @@ By hand: hold a pedal, drag across the hanging threads like a harp, pull a threa
 Built, by Casa Lumen. The user heard three sketches and wanted all of them, so they are three keys: TRAIL (from crumb to crumb, following each other's scent until all walk one round, a little apart), CARRY (out in silence, a run of notes on the way home) and DIG (seen from the side: tunnels from crumb to crumb, every chamber a note).
 The same crumbs serve all three; higher up is a higher note, stones are in the way, brushing over the ground wipes a trail or lets a tunnel fall in. TRAIL settles after about six bars. Digging has no thump of its own as in the sketch: it plays the lowest note on the instrument. **To be heard by the user.** Ideas for a V2: two nests that compete, a rainy day that washes scent away.
 
+## TAPE PLAYER (2026-12-23)
+
+Built, by Institut K. The user's idea: a public domain library of voices, famous to esoteric, as a TP-7 and Walkman hybrid with tapes, to sample or to hand to DUB VOICE and VOICE RECORDER; and information about each voice front and centre.
+Ten tapes. Left out: the Edison doll (its recording is no longer online; Völuspá took its place), Tennyson and Nightingale (first publication unclear), Night of the Living Dead, the Conet Project (not free), Artemis II (living astronauts).
+**To be heard by the user**: the three Apollo cuts and the start of Roosevelt's speech were found by measuring, not by ear. Ideas for a V2: more shelves, own tapes, a SEQUENCER that calls phrases.
+
+## After the TAPE PLAYER: RADIO CHATTER and SPACE BAND
+
+Also the user's idea: Kerbal's Chatterer as a settable module, and a kit in a box with lots of space to go with it. First two or three short sound sketches to pick from.
+
 ## Picked next: BELL TOWER (2026-12-23)
 
 New ways to drive notes, after MARBLES and PINBALL. The user likes them ("all amazing"); LOOM and ANT FARM are built.

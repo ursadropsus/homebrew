@@ -98,6 +98,8 @@ export const HELP = {
   polyp: { on: 'Switches the polyp on and off', from: 'Which mixer channel it eats from: plug a sound into its IN', level: loud, mouths: 'How many mouths may sing at once',
     often: 'How often a mouth opens to sing, when it is fed', open: 'How wide its mouths open: closed is a hum, open an ah', oct: 'Higher or lower by whole octaves',
     scale: 'Which notes it sings, unless a SEQUENCER plays: then it sings in that one' },
+  cassette: { on: 'Plays the tape, or stops it: it keeps its place', reel: 'Which tape is in the machine', loop: 'Goes round and round the marked stretch, or the whole tape if nothing is marked', grid: 'With LOOP on: every round starts on the beat, and nothing is cut off', back: 'Plays the tape backwards',
+    speed: 'Slower and deeper, or faster and higher, as tape does', wobble: 'A tired motor: the voice sways and flutters', hush: 'Turns down the crackle between the words', tone: 'Darker to as bright as the recording is', level: loud },
   disc: { on: 'Plays the disc while the rack runs, or stops it: it keeps its place', track: 'Which track on the disc', order: 'After a track: the next one, the same again, or any other',
     sync: 'Off: the disc plays at its own speed. On: at the rack\'s tempo, faster or slower, and higher or lower with it', level: loud, tone: 'Darker to as bright as it was recorded' },
   jar: { on: 'Plays the loop in the jar, or not', level: 'How loud the jar is: 100% is as loud as the rack was', tone: 'Darker to as bright as it was recorded' },

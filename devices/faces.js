@@ -45,6 +45,7 @@ import crossBody from './bodies/cross.js';
 import zapBody from './bodies/zap.js';
 import jarBody from './bodies/jar.js';
 import discBody from './bodies/disc.js';
+import cassetteBody from './bodies/cassette.js';
 import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
@@ -446,6 +447,12 @@ export const FACES = {
     blurb: 'a whole rack in one loop: the top bar key INTO A JAR fills it',
     ...jarBody,
   },
+  cassette: {
+    family: 'instrument', label: 'tape player', model: 'TAPE PLAYER', icon: 'sampler', jp: 'カセット', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a shelf of old voices, from the Moon back to 1860: turn the reel by hand, mark a phrase and hand it to your other voice modules',
+    ...cassetteBody,
+  },
   disc: {
     family: 'instrument', label: 'disc player', model: 'DISC PLAYER', icon: 'sampler', jp: 'ディスク', deco: 'dots',
     theme: () => 'poly',
@@ -494,7 +501,7 @@ export const GROUPS = [
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'band']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
-  ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
+  ['samples and film', ['tape', 'cassette', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
   ['mixing tools', ['cross', 'eq', 'comp']],

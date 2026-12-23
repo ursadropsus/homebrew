@@ -30,7 +30,7 @@ export const PRICES = {
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
   nebula: P(0, 0, 30), delay: P(0, 40), trem: P(0, 30), repeat: P(0, 90), ripples: P(0, 100, 220), riddim: P(60, 60, 120), ethio: P(40, 80, 160),
   // ORBIT: Vantis, Institut K
-  lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), singer: P(0, 130), video: P(300, 900, 300),
+  lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), cassette: P(0, 90), singer: P(0, 130), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
   drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), combine: P(15), split: P(15), tapper: P(15),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
@@ -120,6 +120,7 @@ export const TRY = {
   riddim: 'press start, then click the speaker boxes to take players out and bring them back',
   dub: 'hold talk, say a few words and let go: it does the rest',
   band: 'put headphones on, press MIC and hold a long low note',
+  cassette: 'pick a tape, press PLAY, then hold the reel and turn it',
   tape: 'hold REC and say something, then turn the disc by hand',
   singer: 'type your name on the paper and press SPEAK',
   bass: 'stroke the velvet, then raise SQUELCH',

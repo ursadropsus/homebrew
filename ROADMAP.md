@@ -93,6 +93,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] More bands in a box (see `docs/new-modules.md`)
 - [x] LOOM by Tenger: a sequencer that weaves. Threads are notes, eight pedals lift them, and the cloth grows as it plays; ROWS plays small chords, PATTERN a melody that follows the shapes (the user liked both sketches), in tune with whatever band plays (2026-12-23). To be heard by the user
 - [x] ANT FARM by Casa Lumen: ants that find a tune, three ways (the user wanted all three sketches): TRAIL settles into one round, CARRY plays runs on the way home, DIG grows a nest of notes. Crumbs and stones to move, trails to wipe away (2026-12-23). To be heard by the user
+- [x] TAPE PLAYER by Institut K: ten old voices from the Moon back to 1860, each with a card that says who, when and thanks to whom; a reel to turn by hand, phrases to mark, and keys that hand the mark to DUB VOICE, VOICE RECORDER or SAMPLER (2026-12-23). To be heard by the user
+- [ ] RADIO CHATTER (space radio like Kerbal's Chatterer, settable) and SPACE BAND, a kit to go with it: two or three short sound sketches for the user to pick from first
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
