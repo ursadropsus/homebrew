@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="house.css">
 </head>
 <body>
-<main id="stage">
+<main id="stage" aria-label="a model house in the dark. Escape leaves it">
   <canvas id="view" aria-hidden="true"></canvas>
   <canvas id="salt" aria-hidden="true"></canvas>
   <div id="slate" aria-label="the slate: pour salt from pin to pin with the mouse"></div>
@@ -18,20 +18,6 @@
   </div>
   <p id="fault" role="alert"></p>
 </main>
-<header>
-  <a href="../studio/">homebrew</a>
-</header>
-<aside id="set" aria-label="settings">
-  <div class="step"><span>key</span><button data-key="-1" aria-label="key down">‹</button><output id="key">D</output><button data-key="1" aria-label="key up">›</button></div>
-  <label><span>volume</span><input type="range" id="volume" min="0" max="1" step="0.01"></label>
-  <label><span>crackle</span><input type="range" id="crackle" min="0" max="1" step="0.01"></label>
-  <button id="hand" aria-pressed="false">play by sliders</button>
-  <button id="keep" aria-pressed="false">fire burns down</button>
-  <button id="over">start over</button>
-  <button id="full" aria-pressed="false">full screen</button>
-  <button id="rec" aria-pressed="false" disabled>record</button>
-  <button id="out" disabled>put out the fire</button>
-</aside>
 <script type="module" src="main.js"></script>
 </body>
 </html>

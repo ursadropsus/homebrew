@@ -30,7 +30,7 @@ Dread and road are not set but caused: a ritual poured in salt, slowly completed
 - Fully cinematic (the user, 2026-12-24, who calls the rest perfect: keep it): nothing lies over the scene. No words, hints, help, tooltips, guides on the slate or mouse arrow (the hand is a
   small light). The scene says what is needed: the hearth breathes a faint ember until it is lit, frost on the roof shows the mark, and after the third one the circle.
   Obscure, but never illegible: if something confuses, make the clue itself readable, never explain it. Only a real fault (no sound, no strings) may put up a line of text.
-- The settings wait in the corners: esc, or the mouse at the top edge; they go by themselves. Shift + F = full screen. A to L play the horn, Z and C change octave, X feeds the fire.
+- There is no menu and no setting (2026-12-24, the user's wish: strip it all out). The way out: esc, or the mouse held still on the dark for two seconds, which takes the room bit by bit and gives it back when let go. The fire goes out, and one is back at one's rack. Shift + F = full screen. A to L play the horn, Z and C change octave, X feeds the fire.
 - A finished mark goes round (the user's wish: "many looping sigils", a long dark band in a box). Its ember walks one line per pulse and the pin it leaves is a note: across = a step of
   the scale, up = three. So the shape is a phrase one can learn to write; nothing says so. Poured in one breath it's wind (reed, horn, trumpet), in three or more strokes strings (cello, viola, violin).
 - What keeps it from repeating: lengths of 7, 9 and 11 lines; two embers that meet (same pin, or lines that cross) lean on each other a half-tone; walking wears the salt, so notes fall
@@ -40,7 +40,7 @@ Dread and road are not set but caused: a ritual poured in salt, slowly completed
 - After the third mark dread is a tide. A circle closed at high water opens wide. The release takes all but the loop with the most salt, and what is left goes on in another room (`ROOMS`: key and scale).
 - The house, once it has seen one ritual through and nobody touches the slate for half a minute, goes on by itself: pours worn lines again, every third or so with a corner one pin
   further (no sound, no word), draws the next marks, and closes the circle. About six minutes per ritual. Before its first ritual it only mends.
-- Nothing fails or ends: the worst is that it looks away. Marks are our own, never borrowed signs. Sliders stay as a second way to play (PLAY BY SLIDERS).
+- Nothing fails or ends: the worst is that it looks away. Marks are our own, never borrowed signs. The sliders are only for listening to one place in the music now: `?sliders` in the address.
 - Still rough: the slate and salt are drawn, not modelled; drawing needs a mouse (the sliders have keys).
 
 ## The objects
@@ -74,5 +74,5 @@ A model house on a workbench, one room lit at first (the parlour). More rooms la
 - `kit/worklets/salt-loops.js`: what a pin sounds like, when embers meet, the rooms; shared by page and worklet. The page owns the salt and sends all loops once per pulse (`loops`); the
   worklet walks them, so every note is on the pulse, and reports where they are (`at`). `lab/terror.js`: `loops()` = balance, `tuning()`, `alone()` = the house by itself.
 - `rite.js`: the ritual's rules, pure sums. `slate.js`: salt, pins, embers, frost. After changing a number run `hands()` in `lab/terror.js`: steady hands must get there, scribbling must not.
-- It is a page of its own, not one of the studio's modes, so it isn't in `MODES`. Its settings are kept in `homebrew.terror`.
+- It is a page of its own, not one of the studio's modes, so it isn't in `MODES`. What it remembers (`homebrew.studio.dollhouse`) belongs to the mode one came from and is in `KEPT`: starting that over makes the house forget, too. Opened without `?from=` it keeps `homebrew.terror`.
 - `lab/terror.js` measures it without a speaker. After a change in the worklet run `levels()` and `torture()`.

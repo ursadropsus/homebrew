@@ -1,11 +1,11 @@
-/* THE MODEL HOUSE: the picture is the page. Nothing lies over it: no words, no arrow. The corners come when asked for (esc, or the mouse at the top edge). */
+/* THE MODEL HOUSE: the picture is the page. Nothing lies over it: no words, no arrow, no menu.
+   One leaves with esc, or by holding the mouse on the dark until it has taken the room. */
 @font-face { font-family: Bainsley; src: url(../studio/fonts/Bainsley_Roman.otf); }
-@font-face { font-family: Bainsley; font-weight: 700; src: url(../studio/fonts/Bainsley_Bold.otf); }
 @font-face { font-family: Bainsley; font-style: italic; src: url(../studio/fonts/Bainsley_Italic.otf); }
 :root { --bone: #cfc3a6; --ember: #e0702c; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #000; color: var(--bone); font: 17px/1.4 Bainsley, Georgia, serif; user-select: none; }
-#stage, #stage *, body.idle { cursor: none; }
+html, body, #stage, #stage * { cursor: none; }
 #stage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
 #salt, #house { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } #house { transform-origin: 50% 87.4%; } #house > * { pointer-events: auto; }
 #slate { position: absolute; touch-action: none; } #slate[hidden] { display: none; }
@@ -13,19 +13,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #000; color:
 .ready #view { opacity: 1; }
 .hot { position: absolute; padding: 0; border: 0; background: none; border-radius: 4px; touch-action: none; }
 .hot[hidden] { display: none; }
-.hot:focus { outline: none; } .hot:focus-visible { outline: 1px dashed rgba(207, 195, 166, .55); outline-offset: 2px; }
+.hot:focus { outline: none; }      /* the fire glows up instead (main.js) */
+#stage { transition: opacity .6s; } .sinking #stage { opacity: 0; transition: opacity 2.2s cubic-bezier(.3, 0, .8, .7); } .leaving #stage { opacity: 0; transition: opacity 1.5s ease-in; }
 #fault { position: absolute; margin: 0; left: 50%; top: 8.5%; transform: translateX(-50%); width: 80%; text-align: center; font-style: italic; pointer-events: none; text-shadow: 0 0 12px #000; }
-header { position: fixed; left: 26px; top: 20px; display: flex; gap: 22px; align-items: baseline; }
-#set { position: fixed; right: 26px; top: 20px; display: grid; justify-items: end; gap: 7px; }
-header, #set { opacity: 0; pointer-events: none; transition: opacity .8s; } .corners :is(header, #set) { opacity: .6; pointer-events: auto; } .corners :is(header, #set):hover, :is(header, #set):has(:focus-visible) { opacity: 1; pointer-events: auto; }
-header a, header button, #set button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
-header a:hover, header button:hover, #set button:hover:not(:disabled) { color: #fff3d6; }
-#set button:disabled { opacity: .35; cursor: default; }
-#set :is(button, input):focus-visible, header :focus-visible { outline: 1px dashed var(--bone); outline-offset: 3px; }
-#set label, #set .step { display: flex; align-items: center; gap: 10px; }
-#set .step output { min-width: 1.6em; text-align: center; font-weight: 700; } #set .step button { padding: 0 5px; }
-#set button[aria-pressed="true"] { color: var(--ember); }
-input[type="range"] { appearance: none; width: 96px; height: 16px; margin: 0; background: linear-gradient(var(--bone), var(--bone)) center / 100% 1px no-repeat; cursor: pointer; }
-input[type="range"]::-webkit-slider-thumb { appearance: none; width: 9px; height: 9px; border-radius: 50%; background: var(--bone); }
-input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--bone); }
-@media (prefers-reduced-motion: reduce) { #view, header, #set { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #view { transition: none; } }
