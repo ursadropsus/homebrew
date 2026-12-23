@@ -1,24 +1,23 @@
-/* THE MODEL HOUSE: the picture is the page. Words are few, bone coloured, and keep to the corners. */
+/* THE MODEL HOUSE: the picture is the page. Nothing lies over it: no words, no arrow. The corners come when asked for (esc, or the mouse at the top edge). */
 @font-face { font-family: Bainsley; src: url(../studio/fonts/Bainsley_Roman.otf); }
 @font-face { font-family: Bainsley; font-weight: 700; src: url(../studio/fonts/Bainsley_Bold.otf); }
 @font-face { font-family: Bainsley; font-style: italic; src: url(../studio/fonts/Bainsley_Italic.otf); }
 :root { --bone: #cfc3a6; --ember: #e0702c; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #000; color: var(--bone); font: 17px/1.4 Bainsley, Georgia, serif; user-select: none; }
+#stage, #stage *, body.idle { cursor: none; }
 #stage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
 #salt, #house { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } #house { transform-origin: 50% 87.4%; } #house > * { pointer-events: auto; }
-#slate { position: absolute; cursor: crosshair; touch-action: none; } #slate[hidden] { display: none; }
+#slate { position: absolute; touch-action: none; } #slate[hidden] { display: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 2.5s; }
 .ready #view { opacity: 1; }
-.hot { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4px; touch-action: none; }
+.hot { position: absolute; padding: 0; border: 0; background: none; border-radius: 4px; touch-action: none; }
 .hot[hidden] { display: none; }
-.slider { cursor: grab; } .slider:active { cursor: grabbing; }
 .hot:focus { outline: none; } .hot:focus-visible { outline: 1px dashed rgba(207, 195, 166, .55); outline-offset: 2px; }
-#say { position: absolute; margin: 0; left: 50%; top: 8.5%; transform: translateX(-50%); width: 80%; text-align: center; font-style: italic; font-size: clamp(16px, 1.75vw, 27px); color: var(--bone); opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 0 12px #000; }
-#say.on { opacity: .82; }
+#fault { position: absolute; margin: 0; left: 50%; top: 8.5%; transform: translateX(-50%); width: 80%; text-align: center; font-style: italic; pointer-events: none; text-shadow: 0 0 12px #000; }
 header { position: fixed; left: 26px; top: 20px; display: flex; gap: 22px; align-items: baseline; }
 #set { position: fixed; right: 26px; top: 20px; display: grid; justify-items: end; gap: 7px; }
-header, #set { opacity: .5; transition: opacity .4s; } header:is(:hover, :focus-within), #set:is(:hover, :focus-within) { opacity: 1; }
+header, #set { opacity: 0; pointer-events: none; transition: opacity .8s; } .corners :is(header, #set) { opacity: .6; pointer-events: auto; } .corners :is(header, #set):hover, :is(header, #set):has(:focus-visible) { opacity: 1; pointer-events: auto; }
 header a, header button, #set button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
 header a:hover, header button:hover, #set button:hover:not(:disabled) { color: #fff3d6; }
 #set button:disabled { opacity: .35; cursor: default; }
@@ -29,7 +28,4 @@ header a:hover, header button:hover, #set button:hover:not(:disabled) { color: #
 input[type="range"] { appearance: none; width: 96px; height: 16px; margin: 0; background: linear-gradient(var(--bone), var(--bone)) center / 100% 1px no-repeat; cursor: pointer; }
 input[type="range"]::-webkit-slider-thumb { appearance: none; width: 9px; height: 9px; border-radius: 50%; background: var(--bone); }
 input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--bone); }
-#note { position: fixed; left: 26px; top: 58px; width: min(400px, calc(100vw - 52px)); max-height: calc(100vh - 80px); overflow: auto; padding: 22px 26px 20px; color: #1d1812; background: #d9ceb3; box-shadow: 0 18px 50px #000; transform: rotate(-.6deg); }
-#note h1 { margin: 0 0 10px; font-size: 25px; line-height: 1.1; } #note dl { margin: 0; } #note dt { font-weight: 700; } #note dd { margin: 0 0 9px; }
-kbd { font: inherit; font-weight: 700; padding: 0 4px; border-bottom: 1.5px solid currentColor; }
-@media (prefers-reduced-motion: reduce) { #view, #say, header, #set { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #view, header, #set { transition: none; } }

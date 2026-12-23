@@ -37,7 +37,7 @@ void main() {
     vec2 b = (q - caps[k] - capBox.xy) / capBox.zw; if (b.x > 0. && b.x < 1. && b.y > 0. && b.y < 1.) { vec4 t = texture(tCap, b); c = mix(c, t.rgb * t.rgb * gCap * (dim * vec3(1.) + open * .5 * tint + fire * .08 * vec3(1., .5, .2)), t.a); } }
   // the room leans in with dread
   float v = length((q - vec2(.5, .58)) * vec2(1.05, 1.)); c *= 1. - smoothstep(.42 - .14 * dread, .78 - .12 * dread, v) * (.75 + .25 * dread) * (1. - .35 * min(1., open));
-  c *= mix(smoothstep(.93, .86, q.y), 1., rail) * smoothstep(.62, .47, abs(q.x - .5)); vec2 edge = min(uv, 1. - uv); c *= smoothstep(0., .035, edge.x) * smoothstep(0., .03, uv.y);
+  c *= mix(smoothstep(.8875, .866, q.y), 1., rail) * smoothstep(.62, .47, abs(q.x - .5)); vec2 edge = min(uv, 1. - uv); c *= smoothstep(0., .035, edge.x) * smoothstep(0., .03, uv.y);
   c *= 8.5; c = c * (1. + c * .1) / (1. + c); c = pow(clamp(c, 0., 1.), vec3(1. / 2.1)); c += (h1(uv * 913. + fract(time) * 7.) - .5) * .018; o = vec4(c, 1);
 }`;
 export class View {

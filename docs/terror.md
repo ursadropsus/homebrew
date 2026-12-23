@@ -27,8 +27,10 @@ Dread and road are not set but caused: a ritual poured in salt, slowly completed
   a while finished lines slide off again. The pulse gets faster with dread, so the needle gets finer. A finished mark holds for good (a window lights up).
 - How it is drawn is the road: one unbroken line = one breath = the reed; every new stroke = one more player = the strings.
 - Then a circle round it all: at half way everybody breathes in, closed it opens on the beat. Let go early and they breathe out again.
-- Obscure, but never illegible: the roof shows the mark and the pins, and that is all. No guide on the slate, no help when lost, few words. We tried a dashed line with a
-  light walking along it; the user: it makes it trivial, "we're trying to do rituals here". START OVER brings the first ritual back.
+- Fully cinematic (the user, 2026-12-24, who calls the rest perfect: keep it): nothing lies over the scene. No words, hints, help, tooltips, guides on the slate or mouse arrow (the hand is a
+  small light). The scene says what is needed: the hearth breathes a faint ember until it is lit, frost on the roof shows the mark, and after the third one the circle.
+  Obscure, but never illegible: if something confuses, make the clue itself readable, never explain it. Only a real fault (no sound, no strings) may put up a line of text.
+- The settings wait in the corners: esc, or the mouse at the top edge; they go by themselves. Shift + F = full screen. A to L play the horn, Z and C change octave, X feeds the fire.
 - A finished mark goes round (the user's wish: "many looping sigils", a long dark band in a box). Its ember walks one line per pulse and the pin it leaves is a note: across = a step of
   the scale, up = three. So the shape is a phrase one can learn to write; nothing says so. Poured in one breath it's wind (reed, horn, trumpet), in three or more strokes strings (cello, viola, violin).
 - What keeps it from repeating: lengths of 7, 9 and 11 lines; two embers that meet (same pin, or lines that cross) lean on each other a half-tone; walking wears the salt, so notes fall
