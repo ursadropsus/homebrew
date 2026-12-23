@@ -21,7 +21,7 @@ export function creatureFace(type, own, { outs } = {}) {
     mount(el, inst, host, L) {
       if (outs) el.querySelectorAll('.out i').forEach((i, k) => { i.textContent = outs[k]; });
       const box = el.querySelector('.critter'), [x0, y0, x1, y1] = L.creature.rect, C = SPECIES[type];
-      const look = { s: {}, shut: 1, eyes: 0, awake: 0, level: 0, running: false, colour: inst.opts.seed ?? 0 };
+      const look = { s: {}, box, shut: 1, eyes: 0, awake: 0, level: 0, running: false, colour: inst.opts.seed ?? 0 };
       let blink = 0, nextBlink = 2;
       const state = (dt, now) => {
         const d = inst.dev, b = d?.belly, tz = d?.taste;
@@ -47,7 +47,8 @@ export function creatureFace(type, own, { outs } = {}) {
       const say = () => {
         const b = inst.dev?.belly;
         const what = !host.running ? 'asleep: the rack is stopped' : !inst.p.on.value ? 'switched off' : !host.fed?.(inst) ? `asleep: ${C.hungry}` : inst.dev.tickle?.says ? inst.dev.tickle.says : b.full > 0.5 ? 'full of the same: something new wakes it up' : b.appetite > 0.25 ? 'eating' : 'awake, waiting for food';
-        box.title = `${C.eats} · makes ${KINDS[C.kind].label.toUpperCase()}\nnow: ${what}`;
+        const now = inst.dev?.turned ? C.turned : C;
+        box.title = `${now.eats} · makes ${KINDS[now.kind].label.toUpperCase()}\nnow: ${what}`;
       };
       const timer = setInterval(say, 1000); say();
       inst.unsubs.push(() => clearInterval(timer));

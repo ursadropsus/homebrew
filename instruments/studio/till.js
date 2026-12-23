@@ -2,13 +2,18 @@
 // Points are earned only while a creature is fed (something plugged into its IN), switched on, and the rack runs; never while a
 // demo plays. The wallet is the player's, not the rack's: it isn't in rack docs, undo or save codes (homebrew.studio.wallet).
 // In a career they buy modules (career.js): spend() takes them out again.
-import { KINDS, SPECIES } from '../../devices/creature.js';
+import { KINDS, SPECIES, known } from '../../devices/creature.js';
+import { splitId } from './studio.js';
 import { modeKey } from './modes.js';
 import { createThrills } from './thrills.js';
 
 const KEY = modeKey('homebrew.studio.wallet');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-export const readWallet = () => { try { return { ...Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])); } };
+const none = () => Object.fromEntries(known({}).map(k => [k, 0]));
+export const readWallet = () => { try { return { ...none(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return none(); } };
+// who makes what, for creatures that turn on a maker's sound (`turned` in creature.js)
+let makes = {};
+fetch(new URL('../../devices/makers/makers.json', import.meta.url)).then(r => r.json()).then(m => { makes = Object.fromEntries(Object.entries(m).map(([id, { devices }]) => [id, new Set(devices)])); }).catch(() => {});
 
 // till: the element on the top bar; quiet() says when nothing may be earned (a demo)
 // boost(kind): how many times as fast this kind of point comes (a career's knack doubles one)
@@ -16,33 +21,52 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
   const wallet = readWallet(), last = new Map();
   const thrills = createThrills(els);
   let dirty = false;
-  till.innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span class="pot" data-kind="${k}" style="--c:${color}" title="${label}: points made by creatures"><i></i><b>0</b><em>${label}</em></span>`).join('');
+  const pot = k => { const { label, color } = KINDS[k]; return `<span class="pot" data-kind="${k}" style="--c:${color}" title="${label}: points made by creatures"><i></i><b>0</b><em>${label}</em></span>`; };
+  till.innerHTML = known(wallet).map(pot).join('');
   const show = k => { till.querySelector(`[data-kind="${k}"] b`).textContent = Math.floor(wallet[k]); };
-  Object.keys(KINDS).forEach(show);
+  known(wallet).forEach(show);
   till.title = 'points your creatures have made from what they hear · they only eat while something is plugged into them and the rack runs';
 
+  // is anything by this maker, switched on, in what this creature hears?
+  function hears(inst, maker) {
+    const own = studio.oneOut(inst.opts), row = own ? own.id : studio.channels.find(c => +c.id.slice(2) === inst.p.from?.value)?.id;
+    return !!row && studio.upstream(row).some(id => { const i = studio.inst.get(splitId(id)[0]); return i && makes[maker]?.has(i.type) && i.p.on?.value; });
+  }
+  // on which side of it one stands that it doesn't hear: -1, 0 (none) or 1
+  function scent(inst, maker) {
+    const it = [...studio.inst.values()].find(i => makes[maker]?.has(i.type));
+    return it ? (it.x ?? 0) < (inst.x ?? 0) ? -1 : 1 : 0;
+  }
+  let looks = 0;
   function tick() {
     if (!studio.ac) return;
-    const now = studio.ac.currentTime, hush = quiet(), twice = new Set();
+    const now = studio.ac.currentTime, hush = quiet(), twice = new Set(), look = looks++ % 10 === 0;      // the cables needn't be followed 40 times a second
     for (const inst of studio.inst.values()) {
       const C = SPECIES[inst.type], d = inst.dev;
       if (!C || !d?.belly) continue;
       const dt = Math.min(0.25, now - (last.get(d) ?? now)); last.set(d, now);
       if (C.listens) d.taste.follow(inst.p.from?.value ? studio.listen(inst.p.from.value, inst.opts) : null);
+      if (C.turned && look) {
+        d.turned = !hush && !!studio.fed(inst) && hears(inst, C.turned.maker);
+        d.scent = hush || d.turned ? 0 : scent(inst, C.turned.maker);
+      }
       if (studio.running && inst.p.on.value && studio.fed(inst)) {
         d.taste.hear(now, studio);
         const k = d.tickle, was = k?.phase;
         d.feel?.(dt);
         if (k && k.phase !== was && k.phase === 'bliss') d.belly.full = 0;      // its appetite is back, too
         if (k && !hush) thrills.feel(inst, k, KINDS[C.kind].color);
-        const got = d.belly.eat(d.taste, dt);
-        if (!hush && got > 0) earn(C.kind, got * boost(C.kind) * (k?.times ?? 1), inst);
+        const got = d.belly.eat(d.taste, dt, d.turned ? C.turned.diet : undefined), kind = d.turned ? C.turned.kind : C.kind;
+        // halfway turned it makes half as much, whichever way it is going
+        const part = C.turned ? (d.turned ? d.share : 1 - d.share) : 1;
+        if (!hush && got * part > 0) earn(kind, got * part * boost(kind) * (k?.times ?? 1), inst);
       } else { d.taste.rest(dt); d.belly.rest(dt); d.tickle?.rest(dt); }
       if (d.tickle?.times > 1 && !hush) twice.add(C.kind);
     }
-    for (const k of Object.keys(KINDS)) till.querySelector(`[data-kind="${k}"]`).classList.toggle('twice', twice.has(k));
+    for (const k of known(wallet)) till.querySelector(`[data-kind="${k}"]`).classList.toggle('twice', twice.has(k));
   }
   function earn(kind, got, inst) {
+    if (wallet[kind] == null) { wallet[kind] = 0; till.insertAdjacentHTML('beforeend', pot(kind)); till.lastElementChild.classList.add('new'); }      // never made before
     const was = Math.floor(wallet[kind]);
     wallet[kind] += got; dirty = true;
     if (Math.floor(wallet[kind]) > was) { show(kind); mote(kind, inst); }
@@ -77,6 +101,6 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
   }
   // points per minute of each kind, over the last minute or so (for "about 4 min" on a price)
   const rate = Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])), was = { ...wallet };
-  setInterval(() => { for (const k of Object.keys(KINDS)) { rate[k] = rate[k] * 0.8 + Math.max(0, wallet[k] - was[k]) * 6 * 0.2; was[k] = wallet[k]; } }, 10000);
+  setInterval(() => { for (const k of known(wallet)) { rate[k] = rate[k] * 0.8 + Math.max(0, wallet[k] - (was[k] ?? 0)) * 6 * 0.2; was[k] = wallet[k]; } }, 10000);
   return { wallet, spend, rate };
 }

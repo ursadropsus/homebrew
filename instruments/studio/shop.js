@@ -3,7 +3,7 @@
 // Buying is main.js's (buy); this only shows, and says what happened.
 import { SCENES } from '../../scenes/scenes.js';
 import { SHOPS, PRICES, TRY, soldAt, priceOf, missing } from './career.js';
-import { KINDS } from '../../devices/creature.js';
+import { KINDS, known } from '../../devices/creature.js';
 import { FACES, getReady } from '../../devices/faces.js';
 
 // Where things stand is the scene's: `make.py -- --only shop` renders stands into it (shop.webp, see blend.py) and writes
@@ -172,7 +172,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
   function mark() {
     if (!open || paying) return;
     const mine = new Set(owned());
-    el.querySelector('.purse').innerHTML = Object.entries(KINDS).map(([k, { label, color }]) => `<span data-kind="${k}" style="--c:${color}"><i></i><b>${Math.floor(till.wallet[k])}</b><em>${label}</em></span>`).join('');
+    el.querySelector('.purse').innerHTML = known(till.wallet).map(k => [k, KINDS[k]]).map(([k, { label, color }]) => `<span data-kind="${k}" style="--c:${color}"><i></i><b>${Math.floor(till.wallet[k])}</b><em>${label}</em></span>`).join('');
     for (const g of goods.children) {
       const type = g.dataset.type, gift = !mine.has(type) && free(type), price = priceOf(type), gap = gift ? {} : missing(till.wallet, price), have = mine.has(type);
       g.classList.toggle('owned', have);

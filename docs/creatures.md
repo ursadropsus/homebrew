@@ -114,6 +114,14 @@ alone only gets it purring. It shows what it wants: too slow and it stretches up
 words pop out of the glass with the strokes, and near the top the glass rattles. At the top: EARGASM, twice the points for 30 seconds, then a rest of two and a half minutes. Missing it costs nothing.
 Next: FIREFLIES (rhythms) and POLYP (swells) with a touch of their own; found spots noted in the manual; two going off at once move the scene.
 
+## 6c. Turning: DARKNESS and the way to the Dollhouse (agreed with the user, 2026-12-24)
+Some combinations turn a thing into its opposite; most do nothing. This is the first and the easy one, meant to be found: it teaches that who made a module matters.
+1. **Built.** FIREFLIES that eat anything by Dead Shift (INDUSTRIAL BAND, CAPTIVE, WRECKER; `turned` in `devices/creature.js`) go black one after the other, in about 14 seconds of sound, and turn back when it's unplugged or switched off.
+   Black, they eat any sound at all, make DARKNESS instead of LIGHT (CAPTIVE alone about 5 a minute, measured), and GLOW is upside down: high between the flashes, dipping on them.
+   DARKNESS is `hidden`: no vial on the till, no mention in the shop, before the first was made. With a Dead Shift module in the rack that they don't hear, one fly now and then drifts to its side of the glass and is black for a moment. Never a word about why.
+2. **Next.** DARKNESS pays for one journey, to a place that isn't on the list until there is enough: the Dollhouse (`instruments/terror`), as it is, the rack silent while one is there. About three minutes of feeding, so a price of about 15. Then it leaves the opening screen.
+3. **After that.** SALT SLATE, a module brought home from there: the sigil that survives a release plays any instrument. What DARKNESS does to other creatures is open.
+
 ## 7. Still open
 - The names of the kinds of point (now SLIME, LIGHT, WARMTH; SPORES comes with the plants).
 - What the shop sells first, and its prices.

@@ -8,12 +8,18 @@ export const KINDS = {
   slime: { label: 'slime', color: '#a6e35a' },
   light: { label: 'light', color: '#ffe27a' },
   warmth: { label: 'warmth', color: '#ff8f6b' },
+  darkness: { label: 'darkness', color: '#8f6bff', hidden: true },      // hidden: nobody hears of it before they have made some
 };
+// the kinds a wallet knows of: a hidden one is only in there once some was made
+export const known = wallet => Object.keys(KINDS).filter(k => !KINDS[k].hidden || wallet[k] != null);
+// turned: what a maker's sound does to a creature that lives on the opposite. While any module of that maker is in what it eats it
+// turns, bit by bit (the device's `shade`), eats by another diet and makes another kind of point. Unplugged, it turns back.
 // the species: what each eats (weights add up to 1), the kind of point it makes, and in words what it eats and what wakes it.
 // Grows at the END. A creature that listens (`listens`) has an IN like VOLUME FOLLOWER's; the others are effects, fed through their IN.
 export const SPECIES = {
   slime: { diet: { hits: 0.6, low: 0.4 }, kind: 'slime', eats: 'eats hits and lows', hungry: 'plug a sound into its IN' },
-  fireflies: { diet: { pulse: 0.7, high: 0.3 }, kind: 'light', listens: true, eats: 'eats a steady beat and high sounds', hungry: 'plug a sound with a beat into its IN' },
+  fireflies: { diet: { pulse: 0.7, high: 0.3 }, kind: 'light', listens: true, eats: 'eats a steady beat and high sounds', hungry: 'plug a sound with a beat into its IN',
+    turned: { maker: 'deadshift', diet: { level: 1 }, kind: 'darkness', eats: 'eats the dark' } },
   polyp: { diet: { held: 0.6, mid: 0.4 }, kind: 'warmth', listens: true, eats: 'eats long notes and warm middle sounds', hungry: 'plug a sound with long notes into its IN' },
 };
 // at most this many points a minute, from a creature that eats all it likes and isn't full
@@ -102,9 +108,9 @@ export class Belly {
   kept = 0;        // points made but not yet whole
   constructor(diet, kind) { this.diet = diet; this.kind = kind; }
   // dt seconds of food; returns the points made meanwhile
-  eat(taste, dt) {
+  eat(taste, dt, diet = this.diet) {
     let a = 0;
-    for (const [k, w] of Object.entries(this.diet)) a += w * (taste[k] ?? 0);
+    for (const [k, w] of Object.entries(diet)) a += w * (taste[k] ?? 0);
     a = Math.min(1, Math.max(0, a * 1.25));
     this.appetite = a;
     this.fed += (a - this.fed) * (1 - Math.exp(-dt * (a > this.fed ? 1.5 : 0.3)));

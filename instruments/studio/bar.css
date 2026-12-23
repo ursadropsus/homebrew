@@ -216,6 +216,9 @@ hb-knob.beacon { border-radius: 50%; }
 .bar .till .pot em { font: 7px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #8d8f95; font-style: normal; }
 .bar .till .pot.got i::after { animation: till-got .6s ease-out; }
 @keyframes till-got { 0% { filter: brightness(2.2); box-shadow: 0 0 14px 3px var(--c); } 100% { filter: none; } }
+.bar .till .pot.new { animation: till-new 2.4s ease-out; }
+@keyframes till-new { 0% { opacity: 0; filter: brightness(3); } 60% { opacity: 1; filter: brightness(1.6); } 100% { filter: none; } }
+.bar .till .pot[data-kind="darkness"] i::after { background: radial-gradient(circle at 50% 60%, #000 35%, var(--c)); }
 .bar .till .pot.twice b { color: var(--c); }
 .bar .till .pot.twice i { box-shadow: 0 0 9px 1px var(--c); }
 .bar .till .pot.twice b::after { content: "×2"; margin-left: 3px; font-size: 9px; }

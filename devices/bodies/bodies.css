@@ -377,7 +377,7 @@
 .dev .critter .still { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 .dev .critter[data-critter="broken"] .still { display: block; }
 .dev .critter[data-critter="broken"] canvas { display: none; }
-.dev .critter[data-species="fireflies"] canvas { mix-blend-mode: screen; }
+.dev .critter[data-species="fireflies"] canvas:not(.holes) { mix-blend-mode: screen; }
 .dev .glassover { position: absolute; pointer-events: none; }
 
 /* DISC PLAYER (bodies/disc.js): a silver disc turning in the window under a light that stays put, a glass lid over both; round keys */
