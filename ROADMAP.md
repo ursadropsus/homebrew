@@ -4,7 +4,8 @@
 A page of its own for awe-inspiring terror, played through objects in a dark model house. Plan and rules: `docs/terror.md`.
 - [x] Three recorded sketches: breathing reed, pulse and sour strings, radiant release. All three approved (2026-12-23)
 - [x] Step 1: the parlour with fire and roof; ROAD, DREAD and RELEASE live (`instruments/terror`)
-- [ ] Step 2: candles and salt
+- [x] Step 2a: the ritual, rough: marks poured in salt on the pulse raise dread and choose the road, a circle opens the house
+- [ ] Step 2b: after the user has played it: tune the feel, model slate, sack and salt; candles
 - [ ] Step 3: the spirit board
 - [ ] Step 4: more rooms, more chords, the workbench
 

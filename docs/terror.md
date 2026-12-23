@@ -20,6 +20,16 @@ It stands alone: its own page (`instruments/terror/`), a sheet on the opening sc
 - Chords, bass and tune are matched sets, so the release always lands. KEY moves all of it.
 - The reed can be played from the keyboard: one key is a long note, several are what it turns around.
 
+## The ritual (the user's idea, 2026-12-23)
+Dread and road are not set but caused: a ritual poured in salt, slowly completed. The music sees you. Like tickling a creature, but with the hand.
+- The slate has 7 x 4 pins. Frost on the roof shows a mark; it is drawn from pin to pin, in any order and direction. Three marks, each starting where the last one ended.
+- The house looks up once per pulse, never in between. One or two right lines since the last look: closer. Rushed, a wrong line, nothing: it turns away, and after
+  a while finished lines slide off again. The pulse gets faster with dread, so the needle gets finer. A finished mark holds for good (a window lights up).
+- How it is drawn is the road: one unbroken line = one breath = the reed; every new stroke = one more player = the strings.
+- Then a circle round it all: at half way everybody breathes in, closed it opens on the beat. Let go early and they breathe out again.
+- Nothing fails or ends: the worst is that it looks away. Marks are our own, never borrowed signs. Sliders stay as a second way to play (PLAY BY SLIDERS).
+- Still rough: the slate and salt are drawn, not modelled; drawing needs a mouse (the sliders have keys).
+
 ## The objects
 | Object | Sound |
 |---|---|
@@ -47,5 +57,6 @@ A model house on a workbench, one room lit at first (the parlour). More rooms la
 - Strings and brass are ORCHESTRA's CC0 recordings with a reader of their own: these players slide without end.
 - `instruments/terror/`: the page. `make.py` (Blender) renders each light as a picture of its own (far lamp, hearth, the open house) and the roof alone;
   `view.js` adds them up as the sound says. The page never decides what sounds: phase, chord and dread come from the worklet 30 times a second.
+- `rite.js`: the ritual's rules, pure sums. `slate.js`: salt, pins, embers, frost. After changing a number run `hands()` in `lab/terror.js`: steady hands must get there, scribbling must not.
 - It is a page of its own, not one of the studio's modes, so it isn't in `MODES`. Its settings are kept in `homebrew.terror`.
 - `lab/terror.js` measures it without a speaker. After a change in the worklet run `levels()` and `torture()`.

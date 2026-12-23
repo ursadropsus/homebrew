@@ -3,7 +3,7 @@
 // 'hb-terror' · outputs: 0 dry, 1 what goes to the hall. Made with processorOptions { set, tapes, script } (script: [[seconds, message]], for the lab).
 //   { set: { road, dread, key, crackle, keep } }   0..1 (key: half-tones; keep 1: the fire stays lit)
 //   { tape: name, x, takes }                       a recording: Int16 mono, takes: { how: [soft, loud] } of { hz, a, b, end } in samples
-//   { stoke: 0..1 } · { hold: 1 } everybody breathes in · { open: 1 } it opens on the next beat · { on / off: half-tones above home } keys · { wake: 1 } the fire is lit again · 'stop'
+//   { stoke: 0..1 } · { hold: 1 } everybody breathes in · { open: 1 } it opens on the next beat · { on / off: half-tones above home } keys · { let: 1 } they breathe out again, nothing opens · { nod: 0..1 } the next pulse is leaned on · { wake: 1 } the fire is lit again · 'stop'
 // It reports 30 times a second: { d, heat, charge, phase, size, chord, pulse (0..1, falls after each), lv, hz }.
 // 'hb-ceiling' · inputs: 0 dry, 1 from the hall. Holds the hall back while everybody breathes in, and looks 4 ms ahead so nothing clips.
 import { ReedPipe } from './reed-pipe.js';
@@ -67,7 +67,7 @@ class Terror extends AudioWorkletProcessor {
     super(); this.k = { road: 0.5, dread: 0, key: 0, crackle: 0.4, keep: 0, ...o.set }; this.tapes = { ...o.tapes }; this.script = (o.script ?? []).slice(); this.at = 0; this.tell = 0; this.alive = true; shared.duck = 1;
     this.home = HOME * st(this.k.key); this.road = this.k.road; this.d = this.k.dread; this.back = 0; this.charge = this.d * 0.5; this.creep = 0; this.heat = 0.85; this.phase = 'road'; this.t0 = 0; this.size = 0; this.chord = 3; this.from = 0; this.str = 1; this.keys = [];
     this.sections = SECTIONS.map((s, i) => new Section(s, i)); this.one = new Horn(this.home, { low: 0.3, bright: 4.5 }); this.two = new Horn(this.home / 2, { low: 0.3, bright: 5 }); this.breaths = []; this.pushes = []; this.pops = []; this.nextNote = 0.6; this.n = 0; this.bar = 0; this.nextPulse = 1; this.lastPulse = 0; this.gap = 1.25; this.beatNo = 0; this.sniff = 4; this.pulseSeen = 0;
-    this.bus = { str: stereo(), low: stereo(), brass: stereo(), tune: stereo(), wrong: stereo(), one: stereo(), two: stereo(), keys: stereo(), pulse: stereo(), air: stereo(), fire: stereo() }; this.grain = [new Svf(1900, 0.8), new Svf(1900, 0.8)]; this.cut = [new Svf(1474, 4), new Svf(1474, 4)]; this.roar = [new Svf(120), new Svf(140)]; this.hiss = [new Svf(1800, 0.6), new Svf(2100, 0.6)]; this.lv = 0; this.m = 0.6;
+    this.bus = { str: stereo(), low: stereo(), brass: stereo(), tune: stereo(), wrong: stereo(), one: stereo(), two: stereo(), keys: stereo(), pulse: stereo(), air: stereo(), fire: stereo() }; this.grain = [new Svf(1900, 0.8), new Svf(1900, 0.8)]; this.cut = [new Svf(1474, 4), new Svf(1474, 4)]; this.roar = [new Svf(120), new Svf(140)]; this.hiss = [new Svf(1800, 0.6), new Svf(2100, 0.6)]; this.lv = 0; this.m = 0.6; this.nod = 0; this.beats_ = 0;
     this.port.onmessage = ({ data }) => this.hear(data);
   }
   hear(m) { if (m === 'stop') { this.alive = false; return; }
@@ -79,6 +79,8 @@ class Terror extends AudioWorkletProcessor {
     if (m.off != null) { this.keys = this.keys.filter(k => k !== m.off); if (!this.keys.length) this.nextNote = this.now + 0.5; }
     if (m.hold && this.phase !== 'hold') { this.phase = 'hold'; this.t0 = this.now; this.wants = 0; this.size = clamp(this.charge * 1.12); this.nextChord = this.chord < 3 && this.was === 'open' ? this.chord + 1 : 0; this.breaths = this.breaths.filter(b => b.i >= 0); for (let k = 0; k < 7; k++) this.breaths.push(new Breath(rnd() * 0.12, 0.72 + rnd() * 0.12, 0.06 * (0.5 + this.size), rnd())); }
     if (m.open && this.phase === 'hold') this.wants = 1;
+    if (m.let && this.phase === 'hold' && !this.wants) { this.phase = this.was = 'road'; this.nextNote = this.now + 0.3; this.nextPulse = this.now + 0.15; }
+    if (m.nod) this.nod = clamp(Math.max(this.nod, m.nod));
   }
   get now() { return this.at / FS; }
   release(t) { this.phase = this.was = 'open'; this.t0 = t; this.chord = this.nextChord; this.plan = []; let b = 0; for (let c = this.chord; c < 4; c++) { this.plan.push({ c, t: t + b * BEAT, b }); b += CHORDS[c].beats; } this.end = t + b * BEAT; this.beats = b; this.n = 0; this.nextNote = t; this.nextPulse = t; this.beatNo = 0; for (const s of this.sections) if (s.o.tune) for (const d of s.desks) { d.heads = null; d.g = 0; } }
@@ -117,7 +119,7 @@ class Terror extends AudioWorkletProcessor {
   // notes and pulses that fall into this block
   time(now, till, d, home) { while (this.phase !== 'hold' && this.nextNote < till) { if (this.phase === 'open' && this.nextNote >= this.end - 0.01) break; this.play(this.nextNote, clamp((this.nextNote - now) * FS | 0, 0, B - 1)); }
     while (this.nextPulse < till) { const t = this.nextPulse, i = clamp((t - now) * FS | 0, 0, B - 1); if (this.phase === 'open') { if (t >= this.end - 0.01) { this.nextPulse = 1e9; break; } const p = this.here(t + 0.001), first = Math.abs(t - p.t) < 0.01, u = (t - this.t0) / 24; this.push(i, home * CHORDS[p.c].root, (first ? 0.75 : 0.34) * (0.85 + 0.3 * u) * 0.177 * (0.45 + 0.55 * this.size), 0.6, first ? 0.7 : 0.3); this.nextPulse = this.t0 + BEAT * ++this.beatNo; this.lastPulse = t; }
-      else if (this.phase === 'road') { const goal = 1.3 * (0.72 / 1.3) ** clamp(d * 0.9 + 0.25 * (1 - this.heat)); this.gap = clamp(goal, this.gap * 0.98, this.gap * 1.03); this.push(i, home / 2, (0.3 + 0.45 * d ** 1.2) * 0.383 * (0.4 + 0.6 * Math.sin(this.road * Math.PI / 2)) * (0.55 + 0.45 * this.heat), 0.7 + 0.3 * d, 0.36); this.short = [i, d]; this.nextPulse = t + this.gap; this.lastPulse = t; }
+      else if (this.phase === 'road') { const goal = 1.3 * (0.72 / 1.3) ** clamp(d * 0.9 + 0.25 * (1 - this.heat)); this.gap = clamp(goal, this.gap * 0.98, this.gap * 1.03); this.push(i, home / 2, (0.3 + 0.45 * d ** 1.2) * 0.383 * (0.4 + 0.6 * Math.sin(this.road * Math.PI / 2)) * (0.55 + 0.45 * this.heat) * (1 + 0.7 * this.nod), 0.7 + 0.3 * d, 0.36); this.nod = 0; this.beats_++; this.short = [i, d]; this.nextPulse = t + this.gap; this.lastPulse = t; }
       else { this.nextPulse = this.phase === 'hold' ? till : 1e9; break; } } }
   // where every section should be, and how loud
   strings(now, home) { const { d, phase, road, size } = this, u = clamp((now - this.lastPulse) / this.gap), lean = u < 0.12 ? 1 - u / 0.12 : ((u - 0.12) / 0.88) ** 2.2, str = Math.sin(road * Math.PI / 2), t = now - this.t0, opening = phase === 'open', tail = phase === 'tail' ? now - this.end : 0;
@@ -149,7 +151,7 @@ class Terror extends AudioWorkletProcessor {
         const y = (s + lo + br + tu + wr + o + w + k + p + a) * m + f; O[i] = y; W[i] = (W[i] + s * 0.35 + lo * 0.26 + br * 0.34 + tu * 0.42 + wr * 0.3 + o * 0.38 + w * 0.25 + k * 0.28 + p * 0.09) * m + f * 0.05; sum += y * y; } }
     if (!Number.isFinite(sum)) { L.fill(0); R.fill(0); wet[0].fill(0); wet[1].fill(0); this.one = new Horn(this.home, this.one); this.two = new Horn(this.home / 2, this.two); for (const k of ['grain', 'cut', 'roar', 'hiss']) for (const f of this[k]) f.a = f.b = 0; for (const s of this.sections) { s.hz = 0; s.g = 0; for (const p of s.desks) { p.g = 0; p.heads = null; } } sum = 0; this.bad = (this.bad ?? 0) + 1; }
     this.lv += (Math.sqrt(sum / B / 2) - this.lv) * 0.05; this.pulseSeen *= Math.exp(-DT / 0.3); this.at = Math.max(this.at + B, currentFrame + B);
-    if ((this.tell += B) > FS / 30) { this.tell = 0; this.port.postMessage({ d: this.d, heat: this.heat, charge: this.charge, phase: this.phase, size: this.size, chord: this.chord, pulse: this.pulseSeen, lv: this.lv, hz: this.one.hz, gap: this.gap, bad: this.bad ?? 0 }); } return true; }
+    if ((this.tell += B) > FS / 30) { this.tell = 0; this.port.postMessage({ d: this.d, heat: this.heat, charge: this.charge, phase: this.phase, size: this.size, chord: this.chord, pulse: this.pulseSeen, lv: this.lv, hz: this.one.hz, gap: this.gap, beats: this.beats_, bad: this.bad ?? 0 }); } return true; }
 }
 registerProcessor('hb-terror', Terror);
 
