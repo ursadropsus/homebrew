@@ -1,0 +1,3 @@
+// The five colours of the TINY boxes on TINY GAME's screen (four shades each) and the mark of each: drums, tune, bass, effects, noises
+export const SANDS = [['#a06bff', '#b384ff', '#8f58f0', '#c49dff'], ['#2fc4ee', '#54d2f5', '#1fb0da', '#86e2fb'], ['#7fd63a', '#96e354', '#6cc22a', '#b2ef7c'], ['#ff3d62', '#ff5b7a', '#ea2a50', '#ff8399'], ['#ffb224', '#ffc14a', '#f09f10', '#ffd47e']];
+export const MARKS = [['.###.', '#...#', '#####', '#...#', '.###.'], ['..##.', '..#.#', '..#..', '###..', '###..'], ['#...#', '##.##', '#.#.#', '#...#', '#...#'], ['..#..', '.##..', '#####', '..##.', '..#..'], ['#.#.#', '.###.', '##.##', '.###.', '#.#.#']];

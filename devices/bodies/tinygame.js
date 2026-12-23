@@ -7,13 +7,14 @@ import { pixelText, textWidth } from '../../kit/pixel.js';
 import { FULL, done } from '../sand.js';
 import { COLORS, Match } from '../tinygame.js';
 import { tuneName, worldOf } from '../tinytunes.js';
+import { MARKS, SANDS } from './tinygame.marks.js';
+import { TRACKS, trackOf } from '../ride.js';
 import { PLACES } from './tinygame.places.js';
 
 const W = 280, H = 162, IN = 22, LAYER = 22, TALL = FULL * LAYER + 8, FLOOR = 146, TOP = FLOOR - TALL, PITCH = 36, GRAINS = IN * LAYER, LOOSE = 64;
 const TILT = 108 * Math.PI / 180, UP = 0.1, TURN = 0.09, BACK = 0.13, TICK = 1 / 560;
 // each colour in four shades. Brighter and further apart than the boxes' paint, and every colour has a mark of its own (the same as on the body)
-const SANDS = [['#a06bff', '#b384ff', '#8f58f0', '#c49dff'], ['#2fc4ee', '#54d2f5', '#1fb0da', '#86e2fb'], ['#7fd63a', '#96e354', '#6cc22a', '#b2ef7c'], ['#ff3d62', '#ff5b7a', '#ea2a50', '#ff8399'], ['#ffb224', '#ffc14a', '#f09f10', '#ffd47e']];
-const MARKS = [['.###.', '#...#', '#####', '#...#', '.###.'], ['..##.', '..#.#', '..#..', '###..', '###..'], ['#...#', '##.##', '#.#.#', '#...#', '#...#'], ['..#..', '.##..', '#####', '..##.', '..#..'], ['#.#.#', '.###.', '##.##', '.###.', '#.#.#']], ASK = ['.##.', '...#', '..#.', '....', '..#.'];
+const ASK = ['.##.', '...#', '..#.', '....', '..#.'];
 const DARK = ['#4a2a92', '#0b5f7a', '#2f6410', '#86102c', '#875300'], COVER = ['#474a66', '#50536f', '#40435e', '#555975'], DOWN = ['..#..', '..#..', '#####', '.###.', '..#..'], ABOVE = ['..#..', '.###.', '#####', '..#..', '..#..'];
 const DOG = [['......##.', '#....####', '#.#######', '.#######.', '.######..', '.#.#.#.#.'], ['......##.', '.#...####', '#.#######', '.#######.', '.######..', '..#.#.#.#']], ASLEEP = ['.........', '.........', '...####..', '.#######.', '#########', '#########'];
 const pack = (r, g, b) => (255 << 24 | Math.min(255, b) << 16 | Math.min(255, g) << 8 | Math.min(255, r)) >>> 0, parts = c => { const v = parseInt(c.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, rgb = c => pack(...parts(c));
@@ -75,7 +76,7 @@ export default await makeBody('tinygame', [24, 14], {
     const N = () => m.sand.length, x0 = i => Math.round(W / 2 - N() * PITCH / 2 + i * PITCH + (PITCH - IN) / 2), slot = c => W - 6 - (5 - c) * 13;
     const flowing = i => pourings.some(q => q.a === i || q.b === i), book = () => JSON.stringify(m.sand);
     const rebuild = () => { pourings = []; marks = []; glasses = m.sand.map(b => { const g = new Glass(); g.fill(b); return g; }); lifts = m.sand.map((_, i) => lifts[i] ?? { y: 0, v: 0 }); corks = m.sand.map(b => (done(b) ? 1 : 0)); shown = book(); };
-    const lines = () => [...(m.o.mine ? [0] : []), ...Array.from({ length: m.o.best }, (_, i) => i + 1)];
+    const lines = () => [...(m.o.mine ? [0] : []), ...Array.from({ length: m.known }, (_, i) => i + 1).filter(n => m.has(n))];
     const refuse = i => { no = { i, t: 0.25 }; held = null; };
     const burst = (x, y, c, n, v, up = 0) => { if (still.matches) return; for (let k = 0; k < n && bits.length < 260; k++) { const a = Math.random() * Math.PI * 2, s = v * (0.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - up, c: SANDS[c][rnd(4)], t: 0.35 + Math.random() * 0.5, big: n > 12 && k % 4 === 0 }); } };
     function pourNow(a, b) {
@@ -97,7 +98,7 @@ export default await makeBody('tinygame', [24, 14], {
     const show = on => { list = on; held = null; const l = lines(); if (on) { line = Math.max(0, l.length - 1); if (!l.length) { list = false; host.say('no tunes yet', 'sort a level and its tune is kept here', 2200); } } };
     const choose = k => { const l = lines(); if (l[k] == null) return; m.pick(l[k]); if (inst.on()) host.say(l[k] ? tuneName(l[k]) : 'your own tune', 'comes in with the beat', 1600); list = false; };
     function go(k) {
-      idle = 0; if (k === 'swap') { swap(); return; } if (m.o.game && !list && k !== 'tunes') return; if (k === 'tunes') { show(!list); return; }
+      idle = 0; if (k === 'swap') { swap(); return; } if (m.o.game && !list && k !== 'tunes') { if (k === 'left' || k === 'right') turn(k === 'left' ? -1 : 1); return; } if (k === 'tunes') { show(!list); return; }
       if (list) { const n = lines().length; if (k === 'up') line = Math.max(0, line - 1); else if (k === 'down') line = Math.min(n - 1, line + 1); else if (k === 'a') choose(line); else list = k !== 'b' && k !== 'again' && k !== 'hint'; return; }
       if (k === 'left' || k === 'right') { keys = true; at = (at + (k === 'left' ? N() - 1 : 1)) % N(); } else if (k === 'a') { keys = true; press(at); }
       else if (m.won) return;
@@ -113,7 +114,7 @@ export default await makeBody('tinygame', [24, 14], {
     screen.addEventListener('pointerdown', e => {
       if (boot != null) { boot = null; intro = 0; return; }
       const c = cell(e), w = wordAt(c); if (e.button === 2) { go('b'); return; } if (e.button) return; keys = false;
-      if (w) { go(w.k); return; } if (list) { choose(lineAt(c[1])); return; } if (m.o.game) { screen.setPointerCapture(e.pointerId); hold(true); return; } press(bottleAt(c));
+      if (w) { go(w.k); return; } if (list) { choose(lineAt(c[1])); return; } if (m.o.game) { if (c[1] > 38 && c[1] < 74 && (c[0] < 34 || c[0] > W - 34)) { turn(c[0] < 34 ? -1 : 1); return; } screen.setPointerCapture(e.pointerId); hold(true); return; } press(bottleAt(c));
     });
     screen.addEventListener('contextmenu', e => e.preventDefault());
     // a bottle can be dragged onto another one as well
@@ -121,7 +122,9 @@ export default await makeBody('tinygame', [24, 14], {
     screen.addEventListener('pointermove', e => { const c = cell(e), w = wordAt(c); over = list || m.o.game ? -1 : bottleAt(c); if (onWord !== w) { onWord = w; screen.title = w?.tip ?? ''; } if (list && !w) { const k = lineAt(c[1]); if (k >= 0 && k < lines().length) line = k; } screen.style.cursor = w || list || m.o.game || (over >= 0 && (held != null || (m.sand[over].length && !done(m.sand[over])))) ? 'pointer' : ''; });
     screen.addEventListener('pointerleave', () => { over = -1; onWord = null; }); screen.addEventListener('pointercancel', () => hold(false)); screen.addEventListener('blur', () => hold(false)); screen.addEventListener('keyup', e => { if (e.key === 'Enter') hold(false); });
     // ---------- the second cartridge: RIDE (../ride.js, tinygame.ride.js). It starts only after its key was held for a moment, never by a stray click ----------
-    const hold = on => { if (on && (heldAt || launched)) return; if (on) { heldAt = performance.now(); el.dispatchEvent(new CustomEvent('hb-ride', { bubbles: true, detail: { inst, screen, go: false } })); } else if (heldAt) { if (!launched && performance.now() - heldAt < 400) host.say('hold to ride', 'keep the button down until the bar is full', 1800); heldAt = 0; if (!launched) el.dispatchEvent(new CustomEvent('hb-ride', { bubbles: true, detail: { inst, off: true } })); launched = false; } };
+    // the track that is chosen; one that isn't open yet can be looked at, not ridden
+    const track = () => Math.min(m.o.at ?? 0, TRACKS.length), locked = () => track() < TRACKS.length && track() > (m.o.tracks ?? 0), turn = by => { const n = TRACKS.length + 1; hold(false); m.o.at = (track() + by + n) % n; m.changed(); };
+    const hold = on => { if (on && (heldAt || launched)) return; if (on && locked()) { host.say(`${trackOf(track()).name} isn't open yet`, `ride the ${trackOf(track() - 1).name} to its end first`, 2200); return; } if (on) { heldAt = performance.now(); el.dispatchEvent(new CustomEvent('hb-ride', { bubbles: true, detail: { inst, screen, go: false } })); } else if (heldAt) { if (!launched && performance.now() - heldAt < 400) host.say('hold to ride', 'keep the button down until the bar is full', 1800); heldAt = 0; if (!launched) el.dispatchEvent(new CustomEvent('hb-ride', { bubbles: true, detail: { inst, off: true } })); launched = false; } };
     const cart = el.querySelector('.gamecart'), slip = cart.firstElementChild, dress = () => { cart.classList.toggle('cart-ride', !!m.o.game); };
     function swap() {
       if (away) return; hold(false); held = null; list = false; tip = null; const to = m.o.game ? 0 : 1, put = () => { m.o.game = to; m.changed(); dress(); charge = 0; brief = true; if (!still.matches) boot = 0; name = null; onWord = null; }; if (still.matches) { put(); return; }
@@ -131,13 +134,15 @@ export default await makeBody('tinygame', [24, 14], {
     // the road in dots, waiting; the longer the start is held, the faster it goes
     function waiting(cx, dt, pos, beat, calm, ms) {
       const w = heldAt && !launched ? (performance.now() - heldAt) / 1000 / HOLD : 0; charge = w ? Math.min(1, w) : Math.max(0, charge - dt * 4); if (w >= 1) { launched = true; el.dispatchEvent(new CustomEvent('hb-ride', { bubbles: true, detail: { inst, screen, go: true } })); }
-      travel += dt * (calm ? 0 : 0.7 + charge * charge * 7); const b = m.boxes('tinytune')[0]?.dev, on = inst.on(), n = Math.floor(((pos % 64) + 64) % 64 / 16) + 1, c = TONE[(b?.root(on ? n : 1, on ? (pos % 16) >> 3 : 0) ?? 0) % 7], hy = 62, mx = W / 2 + (calm ? 0 : Math.sin(ms / 2600) * 16), at = z => hy + 74 / z, side = (x, z) => mx + (x * 74 + (W / 2 - mx) * 1) / z;
-      cx.fillStyle = '#05040f'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#0d0822'; cx.fillRect(0, 46, W, 18); const r = 26 + beat * 2; cx.fillStyle = c; for (let y = 0; y < r; y++) { if (y < 12 && y % 4 < 1 + (12 - y) / 5) continue; const q = Math.sqrt(r * r - y * y); cx.globalAlpha = 0.55 + y / r * 0.4; cx.fillRect(Math.round(mx - q), hy - 1 - y, Math.round(q * 2), 1); } cx.globalAlpha = 1; cx.fillRect(0, hy, W, 1);
+      travel += dt * (calm ? 0 : 0.7 + charge * charge * 7); const b = m.boxes('tinytune')[0]?.dev, on = inst.on(), n = Math.floor(((pos % 64) + 64) % 64 / 16) + 1, c = TONE[(b?.root(on ? n : 1, on ? (pos % 16) >> 3 : 0) ?? 0) % 7], hy = 88, mx = W / 2 + (calm ? 0 : Math.sin(ms / 2600) * 16), at = z => hy + 74 / z, side = (x, z) => mx + (x * 74 + (W / 2 - mx) * 1) / z;
+      cx.fillStyle = '#05040f'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#0d0822'; cx.fillRect(0, 72, W, 18); const r = 22 + beat * 2; cx.fillStyle = c; for (let y = 0; y < r; y++) { if (y < 12 && y % 4 < 1 + (12 - y) / 5) continue; const q = Math.sqrt(r * r - y * y); cx.globalAlpha = 0.55 + y / r * 0.4; cx.fillRect(Math.round(mx - q), hy - 1 - y, Math.round(q * 2), 1); } cx.globalAlpha = 1; cx.fillRect(0, hy, W, 1);
       for (let y = hy + 2; y < H; y++) { const z = 74 / (y - hy); for (const x of [-3.4, -2, -1.2, -0.4, 0.4, 1.2, 2, 3.4]) { const X = Math.round(side(x, z)); if (X < 0 || X >= W) continue; cx.globalAlpha = Math.abs(x) === 2 ? 1 : 0.35; cx.fillRect(X, y, Math.abs(x) === 2 ? 2 : 1, 1); } }
       for (let k = 0; k < 16; k++) { const z = k + 1 - (travel % 1) + 0.0; if (z < 0.75) continue; const y = Math.round(at(z)); if (y >= H) continue; cx.globalAlpha = Math.min(1, 1.6 / z + 0.1); cx.fillRect(Math.max(0, Math.round(side(-2, z))), y, Math.round(side(2, z) - side(-2, z)), 1); if ((k + Math.floor(travel)) % 4 === 0) { const g = Math.round(46 / z); for (const x of [-2.5, 2.5]) cx.fillRect(Math.round(side(x, z)), y - g, Math.max(1, Math.round(2 / z)), g); cx.fillRect(Math.round(side(-2.5, z)), y - g, Math.round(side(2.5, z) - side(-2.5, z)), Math.max(1, Math.round(1.6 / z))); } } cx.globalAlpha = 1;
       const lean = Math.round(Math.sin(ms / 700) * (calm ? 0 : 5)), x = W / 2 + lean, y = 134; cx.fillStyle = '#dff8ff'; for (let k = 0; k < 13; k++) { cx.fillRect(Math.round(x - k * 1.3), y - 13 + k, 2, 1); cx.fillRect(Math.round(x + k * 1.3) - 1, y - 13 + k, 2, 1); } cx.fillRect(x - 15, y, 31, 1); cx.fillStyle = c; for (const k of [-6, 5]) cx.fillRect(x + k, y + 1, 2, 3 + rnd(4) + Math.round(charge * 9));
-      edged(cx, 'ride', W / 2, 24, 5, charge > 0 ? '#fff3c4' : '#eaf6ff'); cx.fillStyle = 'rgba(8, 8, 24, .72)'; cx.fillRect(0, 0, W, 15); const t = m.playing; pixelText(cx, m.o.ride ? `best ${m.o.ride}%` : 'cart 2', 6, 5, 1, '#ffd46b'); for (const q of RIDE_BUTTONS) { const o = onWord === q || (q.k === 'tunes' && list); cx.fillStyle = o ? '#ffd46b' : '#2c3060'; cx.fillRect(q.x, 3, q.w, 9); pixelText(cx, q.name, q.x + 4, 5, 1, o ? '#1a1430' : '#dbe2ff'); } pixelText(cx, t ? tuneName(t) : 'your own tune', W - 6, 5, 1, '#aab4e0', 'right');
-      cx.fillStyle = 'rgba(8, 8, 24, .8)'; cx.fillRect(W / 2 - 53, 147, 106, 11); cx.fillStyle = '#ffd46b'; cx.fillRect(W / 2 - 52, 148, Math.round(104 * charge), 9); pixelText(cx, charge > 0 ? 'keep holding' : 'hold to ride', W / 2, 150, 1, charge > 0.5 ? '#1a1430' : '#fff3c4', 'center');
+      edged(cx, 'ride', W / 2, 18, 3, charge > 0 ? '#fff3c4' : '#eaf6ff'); const k0 = track(), T = trackOf(k0), shut = locked(); cx.fillStyle = 'rgba(8, 8, 28, .82)'; cx.fillRect(10, 38, W - 20, 36);
+      for (const [x, d] of [[18, -1], [W - 19, 1]]) { cx.fillStyle = '#cfd8ff'; for (let q = 0; q < 8; q++) cx.fillRect(x + d * (q - 4), 56 - 7 + q, 1, 15 - q * 2); }
+      pixelText(cx, T.name, W / 2, 42, 2, shut ? '#6b74ac' : '#ffd46b', 'center'); pixelText(cx, shut ? `finish the ${trackOf(k0 - 1).name} first` : T.tunes ? T.tunes.map(tuneName).join(' > ') : m.playing ? tuneName(m.playing) : 'your own tune', W / 2, 56, 1, shut ? '#6b74ac' : '#cfd8ff', 'center'); pixelText(cx, m.o.tops?.[T.name] ? `best ${m.o.tops[T.name]}` : T.tunes ? `track ${k0 + 1} of ${TRACKS.length}` : 'what the boxes play now', W / 2, 65, 1, '#8f9ad0', 'center'); cx.fillStyle = 'rgba(8, 8, 24, .72)'; cx.fillRect(0, 0, W, 15); const t = m.playing; pixelText(cx, 'cart 2', 6, 5, 1, '#ffd46b'); for (const q of RIDE_BUTTONS) { const o = onWord === q || (q.k === 'tunes' && list); cx.fillStyle = o ? '#ffd46b' : '#2c3060'; cx.fillRect(q.x, 3, q.w, 9); pixelText(cx, q.name, q.x + 4, 5, 1, o ? '#1a1430' : '#dbe2ff'); } pixelText(cx, t ? tuneName(t) : 'your own tune', W - 6, 5, 1, '#aab4e0', 'right');
+      cx.fillStyle = 'rgba(8, 8, 24, .8)'; cx.fillRect(W / 2 - 53, 147, 106, 11); cx.fillStyle = '#ffd46b'; cx.fillRect(W / 2 - 52, 148, Math.round(104 * charge), 9); pixelText(cx, charge > 0 ? 'keep holding' : shut ? 'not open yet' : 'hold to ride', W / 2, 150, 1, charge > 0.5 ? '#1a1430' : '#fff3c4', 'center');
     }
     screen.addEventListener('wheel', e => { if (!list) return; e.preventDefault(); e.stopPropagation(); line = Math.max(0, Math.min(lines().length - 1, line + Math.sign(e.deltaY))); }, { passive: false });
     screen.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Backspace: 'b', Enter: 'a', h: 'hint', r: 'again', t: 'tunes', g: 'swap' }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); if (m.o.game && k === 'a' && !list) { if (!e.repeat) hold(true); return; } if (!e.repeat || k === 'left' || k === 'right' || k === 'up' || k === 'down') go(k); });

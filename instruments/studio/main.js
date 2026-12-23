@@ -84,9 +84,10 @@ function gameComes() {
 // after any change: without the whole row there is no game
 function gameGoes() { const g = theGame(); if (g) build.ready(); if (!g || loading || demo || fullRow(studio)) return; const { x, y } = g; studio.remove(g.id); build.go(x * G, y * G); say('TINY GAME came apart', 'join all five again: it goes on where you were', 3200); }
 // RIDE, its second cartridge: over the whole window, loaded when its start is first held. While it runs the page behind rests
-let ride = null, riding = false; const rideLoads = () => (ride ??= import('../../devices/bodies/tinygame.ride.js').then(({ createRide }) => createRide({ studio, say, power: setPower, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
+// borrowed: a ride is changing the TINY boxes for a while: nothing is saved or undone until they have their own parts back
+let ride = null, riding = false, borrowed = false; const rideLoads = () => (ride ??= import('../../devices/bodies/tinygame.ride.js').then(({ createRide }) => createRide({ studio, say, power: setPower, borrow: on => { if (on === borrowed) return; if (on) { history.hold(true); borrowed = true; } else { borrowed = false; history.hold(false); } }, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
 caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } = e.detail, r = await rideLoads().catch(() => { ride = null; say('RIDE did not load', 'try again in a moment', 2500); }); if (!r) return; if (off) r.forget(); else if (go) { if (!demo && !viewing) { r.open(inst, screen); if (window.studio) window.studio.ride = r; } } else r.ready(); });
-function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine, game, ride } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine, game, ride })); } catch {} }
+function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine, game, at, tracks, tops, tunes } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine, game, at, tracks, tops, tunes })); } catch {} }
 // a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
   const [w, h] = sizeOf(inst), shy = seed(inst.id, 7) < 0.4 ? 1 : 0;
@@ -859,7 +860,7 @@ addEventListener('drop', e => {
 for (const knob of document.querySelectorAll('.bar hb-knob, .scenebar hb-knob')) knob.title = helpFor('top', knob.getAttribute('param'));
 const CURRENT = modeKey('homebrew.studio.current');
 let loading = false;
-function save() { if (!loading && !demo) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
+function save() { if (!loading && !demo && !borrowed) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
 function load(doc) {
   loading = true;
   els.forEach(el => el.remove()); els.clear();
