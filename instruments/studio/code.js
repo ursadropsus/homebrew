@@ -3,7 +3,7 @@
 // So a param's default may never change: codes (like older racks) leave it out.
 // Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
-import { TYPES, splitId, isSource, isEffect, hasTwo } from './studio.js';
+import { TYPES, splitId, isSource, isEffect, hasTwo, otherSocket } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
 import { recordingsOf } from '../../devices/jar.js';
 
@@ -106,7 +106,7 @@ function rebuild(s, studio, depth = 0) {
   const wires = [], leads = (a, b) => a === b || wires.some(w => w[0] === a && leads(w[1], b)), sounds = t => t && (isSource(t) || isEffect(t));
   for (const w of list(s.w, 1000)) {
     const [a, b, port] = list(w), [whole, part] = splitId(a), type = known.get(whole), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
-    if (sounds(type) && (!part || Object.hasOwn(TYPES[type].parts ?? {}, part)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push(port === 'b' && hasTwo(known.get(b)) ? [a, b, port] : [a, b]);
+    if (sounds(type) && (!part || Object.hasOwn(TYPES[type].parts ?? {}, part)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, a)) wires.push(otherSocket(known.get(b), port) ? [a, b, port] : [a, b]);
   }
   const [key, tempo, swing] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
   return { devices, channels, wires, spaceFx, masterFx, master: { ...base(studio.master.p), ...numbers(s.o) },

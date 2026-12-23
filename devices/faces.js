@@ -60,6 +60,7 @@ import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
+import combineBody from './bodies/combine.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -202,6 +203,12 @@ export const FACES = {
     theme: () => 'wobble',
     blurb: 'turns the sound up and down in time, or from side to side',
     ...tremBody,
+  },
+  combine: {
+    family: 'effect', label: 'combiner', model: 'COMBINER', icon: 'cross', jp: 'まとめ', deco: 'dots',
+    theme: () => 'comp',
+    blurb: 'four sounds in, one cable out, and nothing done to them. For whatever takes only one cable',
+    ...combineBody,
   },
   wreck: {
     family: 'effect', label: 'wrecker', model: 'WRECKER', icon: 'wave', jp: 'スクラップ', deco: 'dots',
@@ -456,5 +463,6 @@ export const GROUPS = [
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck']],
   ['mixing tools', ['cross', 'eq', 'comp']],
+  ['gadgets', ['combine']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

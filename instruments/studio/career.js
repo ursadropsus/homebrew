@@ -7,7 +7,7 @@ import { KINDS } from '../../devices/creature.js';
 export const SHOPS = {
   campfire: ['rattle', 'saaz', 'tenger', 'levee'],
   balcony: ['pokko', 'depot'],
-  beach: ['sundvakt', 'nightjar'],
+  beach: ['sundvakt', 'nightjar', 'kleinkram'],
   orbit: ['vantis', 'institut'],
   foundry: ['grundwerk', 'entoto', 'deadshift'],
   coast: ['veloura', 'lumen', 'fosforo'],
@@ -32,7 +32,7 @@ export const PRICES = {
   // ORBIT: Vantis, Institut K
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), singer: P(0, 130), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
-  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60),
+  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), combine: P(15),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
   ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
@@ -80,6 +80,7 @@ export const TRY = {
   chords: 'plug it into a POLY SYNTH and a BASS, then press the big keys',
   chance: 'put it between a SEQUENCER and its LEAD, then turn CHANCE down',
   wreck: 'put it after a band or the DRUMS, start the rack and hold WRECK IT',
+  combine: 'plug a few DRONES into A, B, C and D, then its OUT into anything',
   trem: 'put it after a drone and turn LEFT / RIGHT up',
   arp: 'hold a chord on the keyboard; it plays the notes one by one',
   seq: 'click a few steps on and start the rack',

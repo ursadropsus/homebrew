@@ -307,7 +307,7 @@ function addOne(type) {
     // behind the selected device, else behind the newest sound
     const sel = selected?.kind === 'dev' && studio.isAudio(selected.id) ? selected.id : null;
     const last = [...studio.inst.values()].findLast(i => isSource(i.type))?.id;
-    if (hasTwo(type) && (selected?.kind === 'bus' || (sel && studio.busOf(sel)))) where = null;        // it's for two sounds, not for a bus
+    if (hasTwo(type) && (selected?.kind === 'bus' || (sel && studio.busOf(sel)))) where = null;        // it's for several sounds, not for a bus
     else if (selected?.kind === 'bus') where = { bus: selected.id };
     else if (sel && studio.busOf(sel)) where = { bus: studio.busOf(sel) };
     else if (sel) where = { after: isSource(studio.inst.get(sel).type) ? studio.endOf(sel) : sel };
@@ -328,7 +328,7 @@ function addOne(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);

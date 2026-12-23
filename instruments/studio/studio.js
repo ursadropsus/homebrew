@@ -64,6 +64,7 @@ import { DeltaBlues } from '../../devices/delta.js';
 import { IndustrialBand } from '../../devices/industrial.js';
 import { Captive } from '../../devices/captive.js';
 import { Wrecker } from '../../devices/wrecker.js';
+import { Combiner } from '../../devices/combiner.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
@@ -73,7 +74,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
@@ -86,8 +87,10 @@ const SOUNDS_TOO = ['pinball', 'band'];
 export const isPlayer = type => TYPES[type].family === 'player' || SOUNDS_TOO.includes(type);
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 export const isEffect = type => TYPES[type].family === 'effect';
-// a CROSSFADER has two inputs. A cable into the second one says so: [from, to, 'b']
-export const hasTwo = type => type === 'cross';
+// effects with several inputs: the names of their sockets. A cable into any but the first says so: [from, to, 'b']
+export const SOCKETS = { cross: ['in', 'b'], combine: ['in', 'b', 'c', 'd'] };
+export const hasTwo = type => !!SOCKETS[type];
+export const otherSocket = (type, port) => !!port && !!SOCKETS[type] && SOCKETS[type].indexOf(port) > 0;
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
 const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
 const DEFAULT_OPTS = {
@@ -120,7 +123,7 @@ export class Studio extends EventTarget {
     this.running = false;
     this.inst = new Rack();     // id → { id, type, prefix, n, opts, p, dev, x, y }
     this.channels = [];         // mixer rows: [{ id: 'ch1', p, dev }], by number
-    this.wires = [];            // audio cables: [from device id, to effect or row id, and 'b' for a second input]
+    this.wires = [];            // audio cables: [from device id, to effect or row id, and 'b', 'c'.. for another input than the first]
     this.spaceFx = [];          // ids on the space (send) bus
     this.masterFx = [];         // ids in the master insert
     this.counts = {};
@@ -584,10 +587,10 @@ export class Studio extends EventTarget {
     if (from === to || this.upstream(from).includes(to)) return 'that would make a loop';
     return '';
   }
-  // plug one device into another. add: keep its other cables; only: replace just the cable to there; port: 'b' = the second input
+  // plug one device into another. add: keep its other cables; only: replace just the cable to there; port: 'b' and so on = another input than the first
   plug(from, to, { add = false, only = null, port = null } = {}) {
     if (this.whyNot(from, to)) return false;
-    const second = port === 'b' && hasTwo(this.inst.get(to)?.type) ? ['b'] : [];
+    const second = otherSocket(this.inst.get(to)?.type, port) ? [port] : [];
     this.offBus(from);
     const was = this.outsOf(from), row = was.length === 1 && this.channels.find(c => c.id === was[0]);
     // an effect nothing was plugged into takes over the sound's mixer row, with its settings
