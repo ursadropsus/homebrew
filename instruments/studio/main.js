@@ -113,8 +113,9 @@ function placeNear(inst) {
   let near = kin(inst); if (!near.length && ribbons.isTiny(inst)) near = placed.filter(ribbons.isTiny);
   if (!near.length && selected?.kind === 'dev') near = [studio.inst.get(selected.id)].filter(o => o && o !== inst && o.x != null);
   const top = wrap.scrollTop / G, rows = Math.max(h, wrap.clientHeight / G - 1);
-  const mid = near.length ? { x: near.reduce((a, o) => a + o.x + sizeOf(o)[0] / 2, 0) / near.length, y: near.reduce((a, o) => a + o.y + sizeOf(o)[1] / 2, 0) / near.length }
-    : { x: w / 2, y: top + rows / 2 };                                              // nothing to be near: the left of the view, as the rack fills
+  const mid = near.length ? { x: near.reduce((a, o) => a + o.x + sizeOf(o)[0] / 2, 0) / near.length, y: near.reduce((a, o) => a + o.y, 0) / near.length }
+    : { x: w / 2, y: Math.ceil(top) };                                              // nothing to be near: from the top left of the view, as the rack fills
+  // (heights are compared by their tops, so modules side by side line up)
   const apart = (a, b) => Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w) + Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h);
   const bottom = Math.max(0, ...placed.map(o => o.y + sizeOf(o)[1]));
   let best = null;
@@ -123,7 +124,7 @@ function placeNear(inst) {
     if (!fits(box, inst)) continue;
     if (ribbons.isTiny(inst) && placed.some(o => ribbons.isTiny(o) && o.y < y + h && y < o.y + sizeOf(o)[1] && (o.x + sizeOf(o)[0] === x || x + w === o.x))) continue;
     if (ribbons.isTiny(inst) && placed.some(o => ribbons.isTiny(o) && o.x === x && (o.y + sizeOf(o)[1] === y || y + h === o.y))) continue;      // beside another one only by hand: that joins them
-    const c = { x: x + w / 2, y: y + h / 2 };
+    const c = { x: x + w / 2, y };
     let cost = near.length ? Math.min(...near.map(o => apart(box, boxOf(o)))) * 1.5 + Math.hypot(c.x - mid.x, c.y - mid.y) * 0.25
       : Math.hypot((c.x - mid.x) * 0.3, c.y - mid.y);
     cost += Math.max(0, top - y, y + h - top - rows) * 0.6;                         // out of view
@@ -132,6 +133,14 @@ function placeNear(inst) {
     if (!best || cost < best.cost) best = { x, y, cost };
   }
   inst.x = best.x; inst.y = best.y;
+}
+// a drop that only just catches a neighbour means the free spot beside it: the nearest one, at most two cells away each way.
+// Dropped squarely on something it stays where it is, and pushes (resolve)
+function beside(inst, x, y) {
+  const [w, h] = sizeOf(inst); let best = { x, y }, far = 9;
+  if (fits({ x, y, w, h }, inst)) return best;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const d = Math.abs(dx) + Math.abs(dy) * 1.01; if (d < far && fits({ x: x + dx, y: y + dy, w, h }, inst)) { far = d; best = { x: x + dx, y: y + dy }; } }
+  return best;
 }
 // after a drop: anything the moved device now covers gets pushed down, cascading
 function resolve(moved) {
@@ -194,7 +203,7 @@ function layoutAll() {
   ribbons.render();
 }
 
-// stray hardware in the gaps: bolts, cable ties, stickers, blanking plates. All of it hangs on a rail: one runs through the last of every four rows
+// stray hardware in the gaps: bolts, cable ties, stickers; nothing big enough to look like a module that is in the way. All of it hangs on a rail: one runs through the last of every four rows
 const onRail = y => y % 4 === 3;
 const STICKERS = [['WARRANTY VOID', '#ffd23f'], ['♥ 2045', '#ff8fc7'], ['DO NOT OPEN', '#ff4f7b'], ['QC PASSED', '#3fd28b'], ['TOKYO', '#6fe3ff'], ['v0.2', '#fffdf6'], ['ハッピー', '#c48cff']];
 function junk(rows) {
@@ -227,8 +236,7 @@ function junk(rows) {
     const r = seed(`${x},${y}`, 11), el = document.createElement('i');
     const put = (cls, dx, dy) => { el.className = 'junk ' + cls; Object.assign(el.style, { left: x * G + dx + 'px', top: y * G + dy + 'px' }); };
     if (x < 1 || x > COLS - 2) continue;                       // the posts
-    if (r < 0.03 && free(x, y, 3, 3)) { put('blank', -1, -2); used.push({ x, y, w: 3, h: 3 }); }
-    else if (r < 0.10) { put('screw', 3, 7); el.style.setProperty('--r', Math.round(r * 5000) + 'deg'); }
+    if (r < 0.10) { put('screw', 3, 7); el.style.setProperty('--r', Math.round(r * 5000) + 'deg'); }
     else if (r < 0.13 && free(x, y - 1)) put('tie', 3, -11);
     else if (r < 0.16 && free(x, y, 3, 1)) {
       const [txt, c] = STICKERS[Math.floor(seed(`${x}${y}`, 3) * STICKERS.length)];
@@ -260,7 +268,7 @@ function bindDrag(el, inst) {
       el.style.left = start.ix * G + dx + 'px'; el.style.top = start.iy * G + dy + 'px';
       inst.dropX = Math.max(0, Math.min(COLS - w, Math.round(start.ix + dx / G)));
       inst.dropY = Math.max(0, Math.round(start.iy + dy / G));
-      const beside = ribbons.near(inst, inst.dropX, inst.dropY, COLS); if (beside) { inst.dropX = beside.x; inst.dropY = beside.y; } ghost.classList.toggle('joins', !!beside);
+      const joins = ribbons.near(inst, inst.dropX, inst.dropY, COLS), spot = joins ?? beside(inst, inst.dropX, inst.dropY); inst.dropX = spot.x; inst.dropY = spot.y; ghost.classList.toggle('joins', !!joins);
       Object.assign(ghost.style, { left: inst.dropX * G + 'px', top: inst.dropY * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' });
       // room below to drag into
       const need = (inst.dropY + h + 5) * G;

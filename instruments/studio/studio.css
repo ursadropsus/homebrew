@@ -63,10 +63,9 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
 
 /* junk in the gaps */
 .junk { position: absolute; pointer-events: none; z-index: 1; }
-:is(.junk.screw, .junk.tie, .junk.blank) { background: 0 0 / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }      /* modelled with the rack */
+:is(.junk.screw, .junk.tie) { background: 0 0 / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }      /* modelled with the rack */
 .junk.screw { width: 24px; height: 24px; rotate: var(--r); background-image: url(../../devices/bodies/rack/bolt.webp); }
 .junk.tie { width: 40px; height: 60px; background-image: url(../../devices/bodies/rack/tie.webp); }
-.junk.blank { width: 96px; height: 96px; background-image: url(../../devices/bodies/rack/plate.webp); }
 .junk.sticker {
   padding: 3px 6px; border-radius: 4px; font: 800 8px var(--mono); letter-spacing: .12em; white-space: nowrap;
   background: var(--c, #ffd23f); color: #1a1a22; box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
