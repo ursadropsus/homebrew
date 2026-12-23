@@ -18,6 +18,7 @@ import drumsBody from './bodies/drums.js';
 import melodyBody from './bodies/melody.js';
 import arpBody from './bodies/arp.js';
 import chordsBody from './bodies/chords.js';
+import loomBody from './bodies/loom.js';
 import chanceBody from './bodies/chance.js';
 import tremBody from './bodies/trem.js';
 import eqBody from './bodies/eq.js';
@@ -194,6 +195,12 @@ export const FACES = {
     theme: () => 'arp',
     blurb: 'one key, one chord: steers the synths and the bass together',
     ...chordsBody,
+  },
+  loom: {
+    family: 'player', label: 'loom', model: 'LOOM', icon: 'arp', jp: '織機', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'weaves cloth and plays the pattern: as small chords, or as a melody that follows the shapes',
+    ...loomBody,
   },
   chance: {
     family: 'player', label: 'chance', model: 'CHANCE', icon: 'arp', jp: 'チャンス', deco: 'dots',
@@ -481,7 +488,7 @@ export const GROUPS = [
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
-  ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
+  ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
   ['mixing tools', ['cross', 'eq', 'comp']],
   ['gadgets', ['combine', 'split', 'tapper']],

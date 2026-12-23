@@ -95,7 +95,7 @@
     "line": "sings with the wind",
     "idea": "Wagon makers from the high steppe who build for singers. Orange lacquer, painted fretwork, white felt, horsehair and brass. Letters like brush strokes going down: heavy uprights, light crossings.",
     "colors": {"body": "#c04a1c", "deep": "#7a2611", "ink": "#f8e8c2", "accent": "#f0b93c"},
-    "devices": ["band"],
+    "devices": ["band", "loom"],
     "label": {"w": 0.6, "weight": 0.2, "thin": 0.11, "corner": 0.34, "steps": 5, "space": 0.18},
     "display": {"w": 0.8, "weight": 0.29, "thin": 0.12, "corner": 0.36, "steps": 5, "space": 0.12}
   },
