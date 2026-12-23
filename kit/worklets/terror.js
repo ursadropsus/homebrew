@@ -4,10 +4,12 @@
 //   { set: { road, dread, key, crackle, keep } }   0..1 (key: half-tones; keep 1: the fire stays lit)
 //   { tape: name, x, takes }                       a recording: Int16 mono, takes: { how: [soft, loud] } of { hz, a, b, end } in samples
 //   { stoke: 0..1 } · { hold: 1 } everybody breathes in · { open: 1 } it opens on the next beat · { on / off: half-tones above home } keys · { let: 1 } they breathe out again, nothing opens · { nod: 0..1 } the next pulse is leaned on · { wake: 1 } the fire is lit again · 'stop'
-// It reports 30 times a second: { d, heat, charge, phase, size, chord, pulse (0..1, falls after each), lv, hz }.
+//   { loops: [...] } the sigils that go round (salt-loops.js), each time all of them · { room: 0..3 } where the next road is, after a release or a wake (now: 1 = glide there at once)
+// It reports 30 times a second: { d, heat, charge, phase, size, chord, pulse (0..1, falls after each), lv, hz, since: s since the pulse, at: [[loop, leg]] }.
 // 'hb-ceiling' · inputs: 0 dry, 1 from the hall. Holds the hall back while everybody breathes in, and looks 4 ms ahead so nothing clips.
 import { ReedPipe } from './reed-pipe.js';
 import { HOME, BEAT, CHORDS, SECTIONS, SUNG, figure, overtone, hash, st } from './terror-music.js';
+import { LAG, DEAD, ROOMS, pinNote, meet } from './salt-loops.js';
 const FS = sampleRate, TAU = 2 * Math.PI, B = 128, DT = B / FS, shared = globalThis.hbTerror ??= { duck: 1 };
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = x => { x = clamp(x); return x * x * (3 - 2 * x); }, step = (a, b, x) => ease((x - a) / (b - a)), go = tau => 1 - Math.exp(-DT / tau);
 const line = pts => t => { if (t <= pts[0][0]) return pts[0][1]; for (let k = 1; k < pts.length; k++) if (t < pts[k][0]) { const [a, x] = pts[k - 1], [b, y] = pts[k]; return x + (y - x) * ease((t - a) / (b - a)); } return pts[pts.length - 1][1]; };
@@ -61,19 +63,34 @@ class Horn {
   }
 }
 
+// ---------- a sigil that goes round ----------
+// Wind for one poured in one breath, strings for one of many strokes. Low, middle, high.
+const ROUND = [[{ reed: 1, pan: -0.35, oct: 1, g: 0.14 }, { ins: 'cello', n: 2, pan: -0.4, oct: 1, g: 0.62 }], [{ ins: 'horn', n: 2, pan: 0.45, oct: 2, g: 0.5 }, { ins: 'viola', n: 2, pan: 0.45, oct: 2, g: 0.55 }], [{ ins: 'trumpet', n: 1, pan: -0.6, oct: 2, g: 0.42 }, { ins: 'violin', n: 2, pan: -0.6, oct: 4, g: 0.5 }]];
+class Round { constructor(o) { this.o = o; this.i = -1; this.g = 0; this.hz = 0; this.to = 0; this.t0 = -9; this.due = null; this.salt = 1; this.clash = 0; const v = this.v = ROUND[o.reg][o.how]; if (v.reed) { this.horn = new Horn(73, { low: 0.3, bright: 3.4 }); this.out = stereo(); this.keys = stereo(); } else this.sec = new Section({ ...v, spread: 0.3 }, 0); }
+  // the pulse: its ember goes on to the next line
+  step(t, gap) { this.i = (this.i + 1) % this.o.legs.length; this.gap = gap; this.due = t + LAG[this.o.reg] * gap; this.clash = 0; }
+  get leg() { return this.o.legs[this.i % this.o.legs.length]; }
+  run(now, home, d, room, on, tapes, L, R) { if (this.due != null && now >= this.due && this.i >= 0) { const [x, y,,, salt] = this.leg; this.due = null; this.t0 = now; this.salt = salt; this.r = (this.clash || pinNote(room, x, y, d) * this.v.oct); this.rub = !!this.clash; if (this.horn && salt > DEAD) this.horn.note(0, home * this.r, 0.12); }
+    const age = now - this.t0, e = this.r && on && !this.gone && this.salt > DEAD ? Math.sqrt(this.salt) * (1 - Math.exp(-age / 0.14)) * (0.3 + 0.7 * Math.exp(-age / (0.75 * this.gap))) * (this.rub ? 1.5 : 1) : 0; this.g += (e - this.g) * go(on ? 0.09 : 0.2); if (this.g < 1e-4 && e === 0) { this.g = 0; if (!this.horn) for (const p of this.sec.desks) { p.g = 0; p.heads = null; } return; } if (!this.r) return;
+    const want = home * this.r; this.hz = this.hz && this.g > 0.01 ? this.hz * (want / this.hz) ** go(this.rub ? 0.2 : 0.07) : want; const g = this.g * this.v.g * (0.74 + 0.85 * d);
+    if (this.horn) { const T = this.horn.T; T.press = 0.44 + 0.2 * d + 0.06 * this.g; T.lip = 0.46; T.air = 0.12 + 0.2 * (1 - this.salt); T.steep = 5 * d * d; T.loud = 1; T.sing = 0; for (const c of [this.out[0], this.out[1], this.keys[0], this.keys[1]]) c.fill(0); this.horn.run(this.out, this.keys); const g0 = this.gl ?? 0, dg = (g - g0) / B; for (let i = 0; i < B; i++) { const q = g0 + dg * i; L[i] += (this.out[0][i] * 1.2 + this.keys[0][i] * 0.5) * q; R[i] += (this.out[1][i] * 0.75 + this.keys[1][i] * 0.5) * q; } this.gl = g; }
+    else { const tape = tapes[this.v.ins]; if (tape) for (const p of this.sec.desks) p.run(tape, this.hz, g / Math.sqrt(this.v.n), 0.12 + 0.5 * d + (this.rub ? 0.2 : 0), L, R); } } }
+
 const OPEN = line([[-0.03, 0], [0.12, 0.72], [5, 0.8], [8.75, 0.84], [12.3, 0.92], [12.6, 1.05], [18.5, 1.18], [23.7, 1.25]]);
 class Terror extends AudioWorkletProcessor {
   constructor({ processorOptions: o = {} } = {}) {
     super(); this.k = { road: 0.5, dread: 0, key: 0, crackle: 0.4, keep: 0, ...o.set }; this.tapes = { ...o.tapes }; this.script = (o.script ?? []).slice(); this.at = 0; this.tell = 0; this.alive = true; shared.duck = 1;
     this.home = HOME * st(this.k.key); this.road = this.k.road; this.d = this.k.dread; this.back = 0; this.charge = this.d * 0.5; this.creep = 0; this.heat = 0.85; this.phase = 'road'; this.t0 = 0; this.size = 0; this.chord = 3; this.from = 0; this.str = 1; this.keys = [];
     this.sections = SECTIONS.map((s, i) => new Section(s, i)); this.one = new Horn(this.home, { low: 0.3, bright: 4.5 }); this.two = new Horn(this.home / 2, { low: 0.3, bright: 5 }); this.breaths = []; this.pushes = []; this.pops = []; this.nextNote = 0.6; this.n = 0; this.bar = 0; this.nextPulse = 1; this.lastPulse = 0; this.gap = 1.25; this.beatNo = 0; this.sniff = 4; this.pulseSeen = 0;
-    this.bus = { str: stereo(), low: stereo(), brass: stereo(), tune: stereo(), wrong: stereo(), one: stereo(), two: stereo(), keys: stereo(), pulse: stereo(), air: stereo(), fire: stereo() }; this.grain = [new Svf(1900, 0.8), new Svf(1900, 0.8)]; this.cut = [new Svf(1474, 4), new Svf(1474, 4)]; this.roar = [new Svf(120), new Svf(140)]; this.hiss = [new Svf(1800, 0.6), new Svf(2100, 0.6)]; this.lv = 0; this.m = 0.6; this.nod = 0; this.beats_ = 0;
+    this.bus = { str: stereo(), low: stereo(), brass: stereo(), tune: stereo(), wrong: stereo(), one: stereo(), two: stereo(), keys: stereo(), pulse: stereo(), air: stereo(), fire: stereo() }; this.grain = [new Svf(1900, 0.8), new Svf(1900, 0.8)]; this.cut = [new Svf(1474, 4), new Svf(1474, 4)]; this.roar = [new Svf(120), new Svf(140)]; this.hiss = [new Svf(1800, 0.6), new Svf(2100, 0.6)]; this.lv = 0; this.m = 0.6; this.nod = 0; this.beats_ = 0; this.rounds = []; this.room = this.next = 0; this.bus.loop = stereo();
     this.port.onmessage = ({ data }) => this.hear(data);
   }
   hear(m) { if (m === 'stop') { this.alive = false; return; }
     if (m.wake) { this.phase = this.was = 'road'; this.n = 0; this.keys = []; this.wants = false; shared.duck = 1; this.d = 0; this.charge = 0; this.heat = Math.max(this.heat, 0.7); this.nextNote = this.now + 1.2; this.nextPulse = this.now + 0.6; this.gap = 1.25; }      // the fire was out: begin again
     if (m.set) for (const k in m.set) if (Number.isFinite(m.set[k])) this.k[k] = m.set[k];
     if (m.tape) this.tapes[m.tape] = m;
+    if (m.room != null) { this.next = m.room & 3; if (m.wake || !this.beats_) this.enter(); else if (m.now) this.room = this.next; }
+    if (m.loops) { for (const r of this.rounds) { const o = m.loops.find(l => l.id === r.o.id); if (o) r.o = o; else r.gone = true; } for (const o of m.loops) if (o.legs.length && !this.rounds.some(r => r.o.id === o.id)) this.rounds.push(new Round(o)); }
     if (m.stoke) this.heat = clamp(this.heat + m.stoke);
     if (m.on != null && !this.keys.includes(m.on)) { this.keys.push(m.on); if (this.keys.length === 1) { this.nextNote = Math.min(this.nextNote, this.now + 0.01); this.fresh = true; } }
     if (m.off != null) { this.keys = this.keys.filter(k => k !== m.off); if (!this.keys.length) this.nextNote = this.now + 0.5; }
@@ -82,6 +99,7 @@ class Terror extends AudioWorkletProcessor {
     if (m.let && this.phase === 'hold' && !this.wants) { this.phase = this.was = 'road'; this.nextNote = this.now + 0.3; this.nextPulse = this.now + 0.15; }
     if (m.nod) this.nod = clamp(Math.max(this.nod, m.nod));
   }
+  enter() { this.room = this.next; this.home = HOME * st(this.k.key) * ROOMS[this.room].home; }
   get now() { return this.at / FS; }
   release(t) { this.phase = this.was = 'open'; this.t0 = t; this.chord = this.nextChord; this.plan = []; let b = 0; for (let c = this.chord; c < 4; c++) { this.plan.push({ c, t: t + b * BEAT, b }); b += CHORDS[c].beats; } this.end = t + b * BEAT; this.beats = b; this.n = 0; this.nextNote = t; this.nextPulse = t; this.beatNo = 0; for (const s of this.sections) if (s.o.tune) for (const d of s.desks) { d.heads = null; d.g = 0; } }
   // what the reed plays next, and when after that
@@ -96,10 +114,10 @@ class Terror extends AudioWorkletProcessor {
     // slow things: the fire, dread, what has been built up
     this.heat = k.keep ? Math.max(this.heat, 0.6) : this.heat * Math.exp(-DT / 70); const cold = 1 - this.heat, want = clamp(k.dread + 0.3 * cold ** 2 * (1 - k.dread)); this.back = Math.max(0, this.back - DT / 22);
     const roadlike = this.phase === 'road', tail = now - this.end; if (roadlike) this.d += (want - this.d) * go(want > this.d ? 2.6 + 12 * this.back : 2.2); this.road += (k.road - this.road) * go(0.5); if (roadlike) this.charge += (this.d - this.charge) * go(this.d > this.charge ? 4 : 25); this.creep = clamp(this.creep + (roadlike && this.d > 0.7 ? DT / 26 * (this.d - 0.7) / 0.3 : -DT / 9));
-    const home = this.home += (HOME * st(k.key) - this.home) * go(0.4), d = this.d;
+    const home = this.home += (HOME * st(k.key) * ROOMS[this.room].home - this.home) * go(0.4), d = this.d;
     if (this.phase === 'hold') { shared.duck += (0.3 - shared.duck) * go(0.16); if (this.wants) { const q = this.gap / 4, soon = Math.max(now + DT, this.t0 + 0.55), t = this.lastPulse + Math.ceil((soon - this.lastPulse) / q) * q; if (t < till + DT) this.release(t); } } else shared.duck += (1 - shared.duck) * go(0.03);
     if (this.phase === 'open' && now >= this.end) { this.phase = 'tail'; this.was = 'tail'; this.one.note(0, home / 2, 0.9); this.breaths.push(new Breath(5.2, 1.2, 0.03, 0.3)); this.nextNote = 1e9; this.d = 0; this.back = 1; this.charge = 0; this.creep = 0; this.chord = 3; for (const s of this.sections) s.dk = 0; }
-    if (this.phase === 'tail' && tail > 6.4) { this.phase = 'road'; this.was = 'road'; this.n = 0; this.nextNote = now + 1.2; this.nextPulse = now + 0.6; this.gap = 1.25; }
+    if (this.phase === 'tail' && tail > 6.4) { this.enter(); this.phase = 'road'; this.was = 'road'; this.n = 0; this.nextNote = now + 1.2; this.nextPulse = now + 0.6; this.gap = 1.25; }
     this.horns(now, d, home, tail); this.time(now, till, d, home); }
   // breath, reed, throat and voice of the two horns
   horns(now, d, home, tail) { const A = this.one.T, G = this.two.T, reed = Math.cos(this.road * Math.PI / 2), held = this.keys.length, L = home / 2; let hornGain = 0.347;
@@ -119,8 +137,10 @@ class Terror extends AudioWorkletProcessor {
   // notes and pulses that fall into this block
   time(now, till, d, home) { while (this.phase !== 'hold' && this.nextNote < till) { if (this.phase === 'open' && this.nextNote >= this.end - 0.01) break; this.play(this.nextNote, clamp((this.nextNote - now) * FS | 0, 0, B - 1)); }
     while (this.nextPulse < till) { const t = this.nextPulse, i = clamp((t - now) * FS | 0, 0, B - 1); if (this.phase === 'open') { if (t >= this.end - 0.01) { this.nextPulse = 1e9; break; } const p = this.here(t + 0.001), first = Math.abs(t - p.t) < 0.01, u = (t - this.t0) / 24; this.push(i, home * CHORDS[p.c].root, (first ? 0.75 : 0.34) * (0.85 + 0.3 * u) * 0.177 * (0.45 + 0.55 * this.size), 0.6, first ? 0.7 : 0.3); this.nextPulse = this.t0 + BEAT * ++this.beatNo; this.lastPulse = t; }
-      else if (this.phase === 'road') { const goal = 1.3 * (0.72 / 1.3) ** clamp(d * 0.9 + 0.25 * (1 - this.heat)); this.gap = clamp(goal, this.gap * 0.98, this.gap * 1.03); this.push(i, home / 2, (0.3 + 0.45 * d ** 1.2) * 0.383 * (0.4 + 0.6 * Math.sin(this.road * Math.PI / 2)) * (0.55 + 0.45 * this.heat) * (1 + 0.7 * this.nod), 0.7 + 0.3 * d, 0.36); this.nod = 0; this.beats_++; this.short = [i, d]; this.nextPulse = t + this.gap; this.lastPulse = t; }
+      else if (this.phase === 'road') { const goal = 1.3 * (0.72 / 1.3) ** clamp(d * 0.9 + 0.25 * (1 - this.heat)); this.gap = clamp(goal, this.gap * 0.98, this.gap * 1.03); this.push(i, home / 2, (0.3 + 0.45 * d ** 1.2) * 0.383 * (0.4 + 0.6 * Math.sin(this.road * Math.PI / 2)) * (0.55 + 0.45 * this.heat) * (1 + 0.7 * this.nod), 0.7 + 0.3 * d, 0.36); this.nod = 0; this.beats_++; this.walk(t); this.short = [i, d]; this.nextPulse = t + this.gap; this.lastPulse = t; }
       else { this.nextPulse = this.phase === 'hold' ? till : 1e9; break; } } }
+  // the embers go on. Where two meet, the higher one leans on the other: a half-tone, or its octave
+  walk(t) { const all = this.rounds.filter(r => !r.gone); for (const r of all) r.step(t, this.gap); for (const a of all) for (const b of all) { if (a.o.reg > b.o.reg || (a.o.reg === b.o.reg && a.o.id >= b.o.id) || b.clash || a.leg[4] <= DEAD || b.leg[4] <= DEAD || !meet(a.leg, b.leg)) continue; const low = pinNote(this.room, a.leg[0], a.leg[1], this.d) * a.v.oct, mine = pinNote(this.room, b.leg[0], b.leg[1], this.d) * b.v.oct, o = 2 ** Math.round(Math.log2(mine / low)); b.clash = low * o * 16 / 15; this.nod = Math.max(this.nod, 0.8); } }
   // where every section should be, and how loud
   strings(now, home) { const { d, phase, road, size } = this, u = clamp((now - this.lastPulse) / this.gap), lean = u < 0.12 ? 1 - u / 0.12 : ((u - 0.12) / 0.88) ** 2.2, str = Math.sin(road * Math.PI / 2), t = now - this.t0, opening = phase === 'open', tail = phase === 'tail' ? now - this.end : 0;
     const here = opening ? this.here(now) : null, len = here && CHORDS[here.c].beats * BEAT, v = here ? clamp((now - here.t) / len) : 0, swell = here ? 1 - 0.3 * Math.sin(Math.PI * Math.min(1, v * 1.15)) * (1 - v * 0.5) : 1, big = opening ? OPEN(this.beats > 30 ? t : t < 0.12 ? t : 24 - (this.end - now)) * swell : 0, tone = opening ? this.tuneAt(now) : 1;
@@ -142,16 +162,17 @@ class Terror extends AudioWorkletProcessor {
     this.pops = this.pops.filter(p => { for (let i = 0; i < B; i++, p.i++) { if (p.i < 0) continue; const y = (Math.sin(p.w * p.i) + rnd() - 0.5) * p.e * g; p.e *= p.r; L[i] += y * p.l; R[i] += y * (1.3 - p.l); } return p.e > 1e-5; }); }
   process(_, outs) {
     if (!this.alive) return false; const [L, R] = outs[0], S = outs[1], u = this.bus; for (const k in u) { u[k][0].fill(0); u[k][1].fill(0); }
-    this.conduct(); this.strings(this.now, this.home); this.one.run(u.one, u.keys); this.two.run(u.two, u.keys); const wet = S ?? stereo();
+    this.conduct(); this.strings(this.now, this.home); for (const r of this.rounds) r.run(this.now, this.home, this.d, this.room, this.phase === 'road', this.tapes, u.loop[0], u.loop[1]); this.rounds = this.rounds.filter(r => !r.gone || r.g > 0); this.one.run(u.one, u.keys); this.two.run(u.two, u.keys); const wet = S ?? stereo();
     if (this.breaths.length) this.breaths = this.breaths.filter(b => b.run(u.air[0], u.air[1], wet)); this.burn();
     this.pushes = this.pushes.filter(q => { const [a, b] = u.pulse; for (let i = 0; i < B; i++, q.i++) { if (q.i < 0) continue; if (q.i >= q.n) return false; const t = q.i / FS, e = (1 - Math.exp(-t / 0.028)) ** 2 * Math.exp(-t / q.long * 1.6) * Math.min(1, (q.n - q.i) / 2000); q.p += TAU * q.hz * (1 + 0.25 * Math.exp(-t / 0.05)) / FS; const p = q.p, y = (Math.sin(p) + q.over * Math.exp(-t / q.long * 0.8) * (0.6 * Math.sin(2 * p + 0.6) + 0.42 * Math.sin(3 * p + 1.4) + 0.24 * Math.sin(4 * p) + 0.12 * Math.sin(5 * p + 2))) * e * q.g; a[i] += y; b[i] += y; } return true; });
     // bows press harder with dread; brass and tune are rounded; then dry and hall
     const gr = this.phase === 'road' ? 1 + 2 * this.d ** 1.5 : 1, gd = gr ** 0.8, open = this.phase === 'open' || this.phase === 'tail', keys = open ? 1.06 : 1.46, hg = this.hornGain; this.m += ((this.phase === 'open' ? 1.12 : this.phase === 'tail' ? 0.95 : 0.6) - this.m) * go(this.phase === 'open' ? 0.02 : 1.2); const m = this.m, wide = open ? 0.17 : 0.347; let sum = 0;      // the road is held back, so that the release has somewhere to go
-    for (let c = 0; c < 2; c++) { const O = c ? R : L, W = wet[c]; for (let i = 0; i < B; i++) { let s = u.str[c][i]; if (gr > 1.001) { const v = s / 1.6; s = Math.tanh((v + this.grain[c].run(v).bp * (gr - 1) * 0.5) * gr) / gd * 1.6; } const lo = u.low[c][i], br = Math.tanh(u.brass[c][i] / 0.62 * 1.2) / 1.1 * 0.62, tu = u.tune[c][i] - 0.6 * this.cut[c].run(u.tune[c][i]).bp, wr = u.wrong[c][i], o = u.one[c][i] * hg, w = u.two[c][i] * wide, k = u.keys[c][i] * keys, p = u.pulse[c][i], a = u.air[c][i], f = u.fire[c][i];
-        const y = (s + lo + br + tu + wr + o + w + k + p + a) * m + f; O[i] = y; W[i] = (W[i] + s * 0.35 + lo * 0.26 + br * 0.34 + tu * 0.42 + wr * 0.3 + o * 0.38 + w * 0.25 + k * 0.28 + p * 0.09) * m + f * 0.05; sum += y * y; } }
-    if (!Number.isFinite(sum)) { L.fill(0); R.fill(0); wet[0].fill(0); wet[1].fill(0); this.one = new Horn(this.home, this.one); this.two = new Horn(this.home / 2, this.two); for (const k of ['grain', 'cut', 'roar', 'hiss']) for (const f of this[k]) f.a = f.b = 0; for (const s of this.sections) { s.hz = 0; s.g = 0; for (const p of s.desks) { p.g = 0; p.heads = null; } } sum = 0; this.bad = (this.bad ?? 0) + 1; }
+    for (let c = 0; c < 2; c++) { const O = c ? R : L, W = wet[c]; for (let i = 0; i < B; i++) { let s = u.str[c][i]; if (gr > 1.001) { const v = s / 1.6; s = Math.tanh((v + this.grain[c].run(v).bp * (gr - 1) * 0.5) * gr) / gd * 1.6; } const lo = u.low[c][i], br = Math.tanh(u.brass[c][i] / 0.62 * 1.2) / 1.1 * 0.62, tu = u.tune[c][i] - 0.6 * this.cut[c].run(u.tune[c][i]).bp, wr = u.wrong[c][i], o = u.one[c][i] * hg, w = u.two[c][i] * wide, k = u.keys[c][i] * keys, p = u.pulse[c][i], a = u.air[c][i], q = u.loop[c][i], f = u.fire[c][i];
+        const y = (this.k.solo ? q : s + lo + br + tu + wr + o + w + k + p + a + q) * m + f;      // solo: only for the lab
+         O[i] = y; W[i] = this.k.solo ? q * 0.55 * m : (W[i] + s * 0.35 + lo * 0.26 + br * 0.34 + tu * 0.42 + wr * 0.3 + o * 0.38 + w * 0.25 + k * 0.28 + p * 0.09 + q * 0.55) * m + f * 0.05; sum += y * y; } }
+    if (!Number.isFinite(sum)) { L.fill(0); R.fill(0); wet[0].fill(0); wet[1].fill(0); this.one = new Horn(this.home, this.one); this.two = new Horn(this.home / 2, this.two); for (const k of ['grain', 'cut', 'roar', 'hiss']) for (const f of this[k]) f.a = f.b = 0; this.rounds = this.rounds.map(r => Object.assign(new Round(r.o), { i: r.i })); for (const s of this.sections) { s.hz = 0; s.g = 0; for (const p of s.desks) { p.g = 0; p.heads = null; } } sum = 0; this.bad = (this.bad ?? 0) + 1; }
     this.lv += (Math.sqrt(sum / B / 2) - this.lv) * 0.05; this.pulseSeen *= Math.exp(-DT / 0.3); this.at = Math.max(this.at + B, currentFrame + B);
-    if ((this.tell += B) > FS / 30) { this.tell = 0; this.port.postMessage({ d: this.d, heat: this.heat, charge: this.charge, phase: this.phase, size: this.size, chord: this.chord, pulse: this.pulseSeen, lv: this.lv, hz: this.one.hz, gap: this.gap, beats: this.beats_, bad: this.bad ?? 0 }); } return true; }
+    if ((this.tell += B) > FS / 30) { this.tell = 0; this.port.postMessage({ d: this.d, heat: this.heat, charge: this.charge, phase: this.phase, size: this.size, chord: this.chord, pulse: this.pulseSeen, lv: this.lv, hz: this.one.hz, gap: this.gap, beats: this.beats_, since: this.now - this.lastPulse, at: this.rounds.filter(r => !r.gone && r.i >= 0).map(r => [r.o.id, r.i]), bad: this.bad ?? 0 }); } return true; }
 }
 registerProcessor('hb-terror', Terror);
 

@@ -29,6 +29,15 @@ Dread and road are not set but caused: a ritual poured in salt, slowly completed
 - Then a circle round it all: at half way everybody breathes in, closed it opens on the beat. Let go early and they breathe out again.
 - Obscure, but never illegible: the roof shows the mark and the pins, and that is all. No guide on the slate, no help when lost, few words. We tried a dashed line with a
   light walking along it; the user: it makes it trivial, "we're trying to do rituals here". START OVER brings the first ritual back.
+- A finished mark goes round (the user's wish: "many looping sigils", a long dark band in a box). Its ember walks one line per pulse and the pin it leaves is a note: across = a step of
+  the scale, up = three. So the shape is a phrase one can learn to write; nothing says so. Poured in one breath it's wind (reed, horn, trumpet), in three or more strokes strings (cello, viola, violin).
+- What keeps it from repeating: lengths of 7, 9 and 11 lines; two embers that meet (same pin, or lines that cross) lean on each other a half-tone; walking wears the salt, so notes fall
+  silent; pouring over a line renews it. Once all marks lie there, a figure of one's own (four lines or more, inside) goes round too, four loops at most.
+- Marks after the first ritual are worked out, not written: a closed line, the same upside down, with one corner cut. The principle is from kolams (closed lines, symmetry on dots); their figures aren't used:
+  many are sacred or bring luck, and don't belong here.
+- After the third mark dread is a tide. A circle closed at high water opens wide. The release takes all but the loop with the most salt, and what is left goes on in another room (`ROOMS`: key and scale).
+- The house, once it has seen one ritual through and nobody touches the slate for half a minute, goes on by itself: pours worn lines again, every third or so with a corner one pin
+  further (no sound, no word), draws the next marks, and closes the circle. About six minutes per ritual. Before its first ritual it only mends.
 - Nothing fails or ends: the worst is that it looks away. Marks are our own, never borrowed signs. Sliders stay as a second way to play (PLAY BY SLIDERS).
 - Still rough: the slate and salt are drawn, not modelled; drawing needs a mouse (the sliders have keys).
 
@@ -48,7 +57,8 @@ A model house on a workbench, one room lit at first (the parlour). More rooms la
 
 ## Steps
 1. The parlour with fire, roof, ROAD, DREAD and RELEASE, live.
-2. Candles and salt.
+2. Salt: marks that go round (done, rough). Candles.
+   Next if the loops hold: a slate as a rack module that plays any instrument (dread as a knob cable), the reed and the sour strings as modules, the house as a scene. In the rack the tempo is fixed: dread there tightens in steps (half, whole, double).
 3. The spirit board.
 4. More rooms, more sets of chords, the workbench.
 
@@ -59,6 +69,8 @@ A model house on a workbench, one room lit at first (the parlour). More rooms la
 - Strings and brass are ORCHESTRA's CC0 recordings with a reader of their own: these players slide without end.
 - `instruments/terror/`: the page. `make.py` (Blender) renders each light as a picture of its own (far lamp, hearth, the open house) and the roof alone;
   `view.js` adds them up as the sound says. The page never decides what sounds: phase, chord and dread come from the worklet 30 times a second.
+- `kit/worklets/salt-loops.js`: what a pin sounds like, when embers meet, the rooms; shared by page and worklet. The page owns the salt and sends all loops once per pulse (`loops`); the
+  worklet walks them, so every note is on the pulse, and reports where they are (`at`). `lab/terror.js`: `loops()` = balance, `tuning()`, `alone()` = the house by itself.
 - `rite.js`: the ritual's rules, pure sums. `slate.js`: salt, pins, embers, frost. After changing a number run `hands()` in `lab/terror.js`: steady hands must get there, scribbling must not.
 - It is a page of its own, not one of the studio's modes, so it isn't in `MODES`. Its settings are kept in `homebrew.terror`.
 - `lab/terror.js` measures it without a speaker. After a change in the worklet run `levels()` and `torture()`.
