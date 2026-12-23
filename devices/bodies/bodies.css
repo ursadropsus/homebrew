@@ -586,3 +586,10 @@
 .tenger .shuttle { position: absolute; pointer-events: none; background: center / 100% 100% no-repeat; opacity: 0; transition: opacity .3s; filter: drop-shadow(2px 5px 3px #0009); }
 .tenger[data-type="loom"] .woven { position: absolute; font: 14px/1 var(--letters); text-transform: uppercase; letter-spacing: .06em; color: var(--ink); }
 .tenger[data-type="loom"] .plays { position: absolute; font: 11px/14px var(--letters); text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tenger[data-type="loom"] .plays.lost { color: #ffe08a; }
+/* ANT FARM by Casa Lumen */
+.lumen .farmland { border-radius: 5px; box-shadow: inset 0 0 0 1px #0006; } .lumen .farmland:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 5px; }
+.lumen .antkey { border: 0; padding: 0; background: none; cursor: pointer; color: #1c2f2d; font: 11px/1 var(--letters); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.lumen .antkey span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 6px; transform: translate(var(--up)); }
+.lumen .antkey:is([data-do="new"], [data-do="forget"]) { color: #ffeeda; text-shadow: 0 1px 2px #0007; } .lumen .antkey:hover span { background: rgba(255, 255, 255, .18); } .lumen .antkey:active span { background: rgba(0, 0, 0, .18); }
+.lumen .antkey[aria-pressed="true"] span { background: linear-gradient(#ffd27a, #f2a52f); box-shadow: 0 2px 16px #f2a52f99; } .lumen .antkey:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.lumen .antsays { position: absolute; font: 11px/14px var(--letters); text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lumen .antsays.lost { color: #ffc54a; }

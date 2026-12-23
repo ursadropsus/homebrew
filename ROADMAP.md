@@ -92,7 +92,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] Many more modules: another 50 is fine (the user, 2026-12-23). Later: V2 versions of modules (more features, a little dearer), and a new way to browse the list. Bodies become more bespoke over time, so modules don't share 3D models
 - [ ] More bands in a box (see `docs/new-modules.md`)
 - [x] LOOM by Tenger: a sequencer that weaves. Threads are notes, eight pedals lift them, and the cloth grows as it plays; ROWS plays small chords, PATTERN a melody that follows the shapes (the user liked both sketches), in tune with whatever band plays (2026-12-23). To be heard by the user
-- [ ] ANT FARM (a tune that finds itself) and BELL TOWER (change ringing), see `docs/new-modules.md`
+- [x] ANT FARM by Casa Lumen: ants that find a tune, three ways (the user wanted all three sketches): TRAIL settles into one round, CARRY plays runs on the way home, DIG grows a nest of notes. Crumbs and stones to move, trails to wipe away (2026-12-23). To be heard by the user
+- [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound
 - [x] CREATURES, first three: SLIME (sound goes through its goo and sings vowels), FIREFLIES (fall into step with the beat, move four knobs) and POLYP (hums the chords); fed, they make SLIME, LIGHT and WARMTH points, counted in a till on the top bar (2026-12-22)

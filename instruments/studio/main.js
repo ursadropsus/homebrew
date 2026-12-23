@@ -292,8 +292,8 @@ function addOne(type) {
     const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
     const busy = new Set(all.filter(i => i.type === type).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
     const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTargets(q.id).includes(s))) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
-    // CHORDS and LOOM: rather something that plays several notes at once (CHORDS: and the BASS as well)
-    const full = (type === 'chords' || type === 'loom') && (['poly', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean) ?? (!leads.length && unlocked().has('poly') ? studio.add('poly') : null));
+    // CHORDS, LOOM and ANT FARM: rather something that plays several notes at once (CHORDS: and the BASS as well)
+    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean) ?? (!leads.length && unlocked().has('poly') ? studio.add('poly') : null));
     const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id))) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
     if (type === 'marbles' && !all.includes(lead)) { lead.p.thing.set(1, 'ui'); lead.p.where.set(0.95, 'ui'); }      // wooden bars
     opts = { target: part(lead).id };

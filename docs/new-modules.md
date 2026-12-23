@@ -164,12 +164,15 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 Built, by Tenger. The user heard three sketches (a shuttle that plucks thread by thread, whole rows, a melody following the pattern) and liked the last two, so they are a switch: ROWS and PATTERN. Eight weaves to start from and MAKE ONE UP; the cloth turns round every few bars and changes colour.
 By hand: hold a pedal, drag across the hanging threads like a harp, pull a thread out at its weight, click the grid. Measured with four modules that say their chord: 243 notes, none a half-tone from a chord note, about two thirds in the chord. **To be heard by the user.** Ideas for a V2: cloth of its own per colour, a second shuttle for a second instrument.
 
-## Picked next: ANT FARM and BELL TOWER (2026-12-23)
+## ANT FARM (2026-12-23)
 
-New ways to drive notes, after MARBLES and PINBALL. The user likes them ("all amazing"); LOOM, the third, is built.
+Built, by Casa Lumen. The user heard three sketches and wanted all of them, so they are three keys: TRAIL (from crumb to crumb, following each other's scent until all walk one round, a little apart), CARRY (out in silence, a run of notes on the way home) and DIG (seen from the side: tunnels from crumb to crumb, every chamber a note).
+The same crumbs serve all three; higher up is a higher note, stones are in the way, brushing over the ground wipes a trail or lets a tunnel fall in. TRAIL settles after about six bars. Digging has no thump of its own as in the sketch: it plays the lowest note on the instrument. **To be heard by the user.** Ideas for a V2: two nests that compete, a rainy day that washes scent away.
 
-- **ANT FARM: a tune that finds itself.** Behind glass a nest and crumbs you place; a crumb is a note and sounds when an ant walks over it. Ants leave scent and follow it, so scattered plinks settle into a melody. Move a crumb, block a path, wipe a trail,
-  and they have to find a new one. Knobs: how many ants, how strongly they follow, how fast scent fades, how restless they are. Steps land on the beat, notes follow the chord (`studio.chordFor`).
+## Picked next: BELL TOWER (2026-12-23)
+
+New ways to drive notes, after MARBLES and PINBALL. The user likes them ("all amazing"); LOOM and ANT FARM are built.
+
 - **BELL TOWER: tunes by swapping places.** English change ringing: every round each bell rings once, neighbours swap by strict rules, and no order returns before the whole cycle is through. Hypnotic; the least to do by hand.
 
 ## GLITCHER (2026-12-23)
