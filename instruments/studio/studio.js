@@ -64,6 +64,7 @@ import { DeltaBlues } from '../../devices/delta.js';
 import { IndustrialBand } from '../../devices/industrial.js';
 import { Captive } from '../../devices/captive.js';
 import { Wrecker } from '../../devices/wrecker.js';
+import { Glitcher } from '../../devices/glitcher.js';
 import { Combiner } from '../../devices/combiner.js';
 import { Splitter } from '../../devices/splitter.js';
 import { Tapper } from '../../devices/tapper.js';
@@ -76,7 +77,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, tapper: Tapper, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, tapper: Tapper, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
@@ -239,7 +240,7 @@ export class Studio extends EventTarget {
     const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTargets(i.id).map(t => this.behind(t)).filter(Boolean)).filter(l => l.length), own = t => splitId(t.id)[0] === id, led = this.chordsNow();
     if (led) return led.p.scale;
     const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].p.scale) ?? all.find(l => l[0].p.scale);
-    return (l && !own(l[0]) ? l[0] : this.inst.get(id)).p.scale;
+    return (l && !own(l[0]) ? l[0] : this.inst.get(id))?.p.scale ?? [...this.inst.values()].find(i => i.p.scale)?.p.scale ?? FIXED('minor pent');      // an effect has no scale of its own
   }
   // a TEXTURE that gets a cable (or loses it) starts to play with it
   suits(id, want) { const p = this.inst.get(id)?.p.plays; if (p && (want === ALWAYS || p.base === ALWAYS || p.base === WITH_IN)) p.set(want, 'ui'); }
@@ -265,6 +266,11 @@ export class Studio extends EventTarget {
     const inst = [...this.inst.values()].find(i => i.dev === dev);
     if (!inst || (m.end == null && (m.peak * m.gain < 0.003 || this.channelOf(inst.id)?.p.mute.value))) return;
     this.dispatchEvent(new CustomEvent('repeat', { detail: { ...m, id: inst.id } }));
+  }
+  // a GLITCHER glitches: for the place behind the rack. Only what can be heard counts
+  glitched(dev, m) {
+    const inst = [...this.inst.values()].find(i => i.dev === dev);
+    if (inst && !this.channelOf(inst.id)?.p.mute.value) this.dispatchEvent(new CustomEvent('glitch', { detail: m }));
   }
   // what a FREEZE holds and a DELAY echoes right now, for the light: { hold, echo }, only what can be heard
   forLight() {
@@ -668,7 +674,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'slime', 'trem'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'glitch', 'slime', 'trem'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };

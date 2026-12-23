@@ -14,6 +14,7 @@ import { PAINT, createLight } from './light.js';
 import { Replay } from './replay.js';
 import { Ice, Echo, COPIES } from './hold.js';
 import { Brush } from './brush.js';
+import { Glitch } from './glitch.js';
 import { framed } from './project.js';
 
 const FPS = 30, WIDEST = 1920;
@@ -125,7 +126,7 @@ function fill(prog, values) {
 }
 // where a DRAWPAD's square hangs in the picture, unless the scene's look says (look.paint): its middle, width, how far away
 const PAINTS = { x: 0.5, y: 0.36, w: 0.26, depth: 0.6 };
-const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
+const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
@@ -167,6 +168,7 @@ function draw(dt) {
     gl.drawArrays(gl.POINTS, 0, list.length);
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
+  if (!still && glitch.busy) { glitch.step(when); glitch.draw(gl, buf[0], when); }      // a GLITCHER, over all of it
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
   const [lx, ly] = seenAt(lamp.x, lamp.y, lamp.depth);
   if (shine && room?.boxes && amount > 0) lit = shine(dt, t, room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
@@ -207,6 +209,7 @@ onmessage = async ({ data: m }) => {
     if (m.hold !== undefined) ice.tell(m.hold);
     if (m.echo !== undefined) echo.tell(m.echo, clock());
     if (m.paint) brush.tell(m.paint, clock());
+    if (m.glitch) glitch.tell(m.glitch);
     if (m.room) room = { ...room, ...m.room };
     if (m.amount != null) amount = m.amount;
     if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }

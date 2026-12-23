@@ -146,6 +146,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     const shift = heardAt();
     worker.postMessage({ repeat: end != null ? { id: m.id, end: end + shift } : { ...m, slice: from, at: t + shift, from: from + shift } });
   }
+  // a GLITCHER glitches: the place too (glitch.js), at the moment it is heard
+  function glitch({ t, ...m }) { if (worker && !calm.matches && m.much > 0.01) worker.postMessage({ glitch: { ...m, at: t + heardAt() } }); }
   scroller.addEventListener('scroll', scrolled, { passive: true });
   addEventListener('resize', () => worker?.postMessage({ resize: area() }));
   let moved = 0;
@@ -177,7 +179,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
 
   const api = {
     get scene() { return scene; },
-    light, repeat, get ear() { return ear; },
+    light, repeat, glitch, get ear() { return ear; },
     // where every DRAWPAD's spot is, every frame ([] once nobody paints): brush.js turns it into light in the place
     paint: list => { if (worker && !calm.matches && (list.length || painting)) worker.postMessage({ paint: list }); painting = list.length > 0; },
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },

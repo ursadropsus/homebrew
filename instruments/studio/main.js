@@ -706,6 +706,7 @@ function pulse(now) {
   backdrop.light(lamps(), now, studio.forLight());
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
+studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
 // for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
 const screens = new WeakMap();
 function lamps() {

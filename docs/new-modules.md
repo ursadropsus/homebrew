@@ -159,6 +159,12 @@ The third band in a box, picked by the user. By **Fosforo**, a new maker: a prin
 - Measured in `lab/chicha.js`: strings and organ in tune from 110 to 1400 Hz, no NaN with random settings, about as loud as ETHIO JAZZ BAND.
 - Not done: shouts of the singer between the lines (a SINGER or DUB VOICE does that); notes from a SEQUENCER to the guitar.
 
+## GLITCHER (2026-12-23)
+
+The cheerful sibling of WRECKER, by Pokko. The user heard three sketches and wanted all of them, so they are three layers with a knob each: PIXELS (game bleeps and runs), SCRATCH ("candy scratch", the user's name:
+the sound itself, crushed at the speed of one of its own notes) and CRUMBS (bits of what was just heard, hopping up in octaves and fifths). It listens for the three strongest notes and uses only those; drums have none, so it takes the rack's scale.
+The same moments go to the scenery: PIXELS break a patch into chunky pixels and send up a little picture, SCRATCH lets a band slip, CRUMBS make tiles hop. The heart, held, is all of it at once.
+
 ## WRECKER (2026-12-23)
 
 An effect by **Dead Shift** that plays destruction as a rhythm: that sets it apart from DRIVE (only distorts), BEAT REPEAT (only repeats) and MULTI-FX. The user heard three recordings and took **all three**, so they are a switch. **The module itself is to be heard by the user.**

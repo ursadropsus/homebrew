@@ -60,6 +60,7 @@ import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
+import glitchBody from './bodies/glitch.js';
 import combineBody from './bodies/combine.js';
 import splitBody from './bodies/split.js';
 import tapperBody from './bodies/tapper.js';
@@ -229,6 +230,12 @@ export const FACES = {
     theme: () => 'drums',
     blurb: 'destroys any sound on the beat: a press, a shredder or a meltdown, worse from bar to bar and then whole again. A little boombox shows how it feels',
     ...wreckBody,
+  },
+  glitch: {
+    family: 'effect', label: 'glitcher', model: 'GLITCHER', icon: 'wave', jp: 'グリッチ', deco: 'dots',
+    theme: () => 'chords',
+    blurb: 'cheerful glitches in tune with whatever you plug in: game bleeps, candy scratches and hopping crumbs. The place behind the rack glitches along, hearts and all',
+    ...glitchBody,
   },
   ripples: {
     family: 'effect', label: 'ripples', model: 'RIPPLES', icon: 'again', jp: '波紋', deco: 'dots',
@@ -475,7 +482,7 @@ export const GROUPS = [
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
-  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck']],
+  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
   ['mixing tools', ['cross', 'eq', 'comp']],
   ['gadgets', ['combine', 'split', 'tapper']],
   ['creatures', ['slime', 'fireflies', 'polyp']],

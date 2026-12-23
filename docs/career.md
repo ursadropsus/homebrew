@@ -37,7 +37,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 | Scene | Shops | Modules |
 |---|---|---|
 | CAMPFIRE | Rattle & Son's cart, Saaz Ghar traders, Tenger's wagon, Levee & Daughters' porch | TEXTURE, FILTER, CHANCE, PINBALL · TANPURA, BANSURI, TABLA, SITAR · ACCOMPANIST · DELTA BLUES |
-| CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, CHORDS, MARBLES · SAMPLER, SEQUENCER, NOISE, DUB VOICE |
+| CITY BALCONY | Pokko store, Depot 44 surplus | DRUMS, LEAD, ARPEGGIATOR, CHORDS, MARBLES, GLITCHER · SAMPLER, SEQUENCER, NOISE, DUB VOICE |
 | BEACH | Sundvakt, Nightjar Hi-Fi's sound system, Kleinkram's stall | DELAY, REVERB, DRONE, BEAT REPEAT, TREMOLO, RIPPLES · RIDDIM SECTION · COMBINER, SPLITTER, TAPPER |
 | ORBIT | Vantis Orbital commissary, Institut K | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER |
 | FOUNDRY | Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall | DRIVE, COMPRESSOR, EQ, CROSSFADER · ETHIO JAZZ BAND · INDUSTRIAL BAND, CAPTIVE, WRECKER |

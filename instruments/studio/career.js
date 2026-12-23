@@ -26,7 +26,7 @@ export const PRICES = {
   // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
   puff: P(3), sprout: P(6), chance: P(10), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), delta: P(70, 50, 100), pinball: P(300, 200, 150),
   // CITY BALCONY: Pokko, Depot 44
-  air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), chords: P(30, 60), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
+  air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), chords: P(30, 60), glitch: P(60, 80), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
   nebula: P(0, 0, 30), delay: P(0, 40), trem: P(0, 30), repeat: P(0, 90), ripples: P(0, 100, 220), riddim: P(60, 60, 120), ethio: P(40, 80, 160),
   // ORBIT: Vantis, Institut K
@@ -77,6 +77,7 @@ export const TRY = {
   air: 'plug it into a FILTER and sweep it',
   melody: 'play it with the keyboard, then turn GLIDE up',
   drums: 'start the rack, then turn PUNCH and PUMP',
+  glitch: 'put it after a synth or a band, start the rack and hold the heart',
   chords: 'plug it into a POLY SYNTH and a BASS, then press the big keys',
   chance: 'put it between a SEQUENCER and its LEAD, then turn CHANCE down',
   wreck: 'put it after a band or the DRUMS, start the rack and hold WRECK IT',
