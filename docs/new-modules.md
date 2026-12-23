@@ -281,6 +281,7 @@ MICROPHONE is small and makes TAPE LOOP and VOCODER far better, so it could ride
 ## GADGETS
 Small boxes that each do one plain thing, by Kleinkram (die-cast, any colour, the name on embossed tape). COMBINER is the first: A to D in, one OUT, a level and a lamp key each. It exists for whatever takes only one cable (CAPTIVE, STRIKE, creatures...).
 SPLITTER is the other way round: one IN, OUTs A to D with a level and a lamp key each. An OUT with nothing in it is silent; only A has a mixer channel by itself.
+TAPPER sets the rack's tempo from four taps or more, and moves the beat so that the first tap was the one; four small keys correct it. V2 idea: tempo changes that play themselves.
 
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.

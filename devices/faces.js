@@ -62,6 +62,7 @@ import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
 import combineBody from './bodies/combine.js';
 import splitBody from './bodies/split.js';
+import tapperBody from './bodies/tapper.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -216,6 +217,12 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'one sound in, four cables out, each as loud as you like. Send the same sound to several places at once',
     ...splitBody,
+  },
+  tapper: {
+    family: 'tool', label: 'tapper', model: 'TAPPER', icon: 'steps', jp: 'トントン', deco: 'dots',
+    theme: () => 'comp',
+    blurb: 'tap along with anything and the whole rack takes that tempo',
+    ...tapperBody,
   },
   wreck: {
     family: 'effect', label: 'wrecker', model: 'WRECKER', icon: 'wave', jp: 'スクラップ', deco: 'dots',
@@ -470,6 +477,6 @@ export const GROUPS = [
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck']],
   ['mixing tools', ['cross', 'eq', 'comp']],
-  ['gadgets', ['combine', 'split']],
+  ['gadgets', ['combine', 'split', 'tapper']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

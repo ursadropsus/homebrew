@@ -304,6 +304,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   (CROSSFADER, COMBINER): a wire into any but the first is `[from, to, 'b' / 'c' / 'd']`, and `hasTwo` means "several". Dropped on its panel, a cable takes the first free socket. Such effects never go on a bus (`noBus`).
   SPLITTER (type `split`): OUT A is the module's own `out`, B to D are parts (`split1:b`), silent until plugged in; `hasOuts` = an effect like that. `upstream()` follows a part to its module, or a loop through it would go unseen.
   Who listens by mixer channel asks `studio.listen(n, opts)` / `sampleSource(n, opts)`: with a SPLITTER's OUT in its IN it gets just that OUT (`oneOut`). Lamp keys: `devices/bodies/kleinkram.js`.
+  TAPPER (type `tapper`, family `tool`: no sound, no sockets, no settings) uses `tap.js` with `idle`, so taps count while the rack is stopped too. Its button's cap is an extra.
+  In the shop all gadgets lie on one stand: a spot in a scene's `shop([...])` with a fourth number is a stall for that many small things (`[x, y, size, n]`; the cheapest goods get the first spots). One more gadget = n + 1.
 - SEQUENCER's hard and soft steps: the param `feel`, bits as in DRUMS (`feelOf`, `withFeel`). Without any, notes carry no loudness, as before; once a step is hard, the plain ones play at 0.72 so it stands out.
 - SITAR: `devices/sitar.js` + `kit/worklets/sitar.js` (one main string, two chikari strings and eleven tarafs, all delay-line strings with a jawari whose depth follows
   pitch). Mono: a new note replucks, or is pulled (`slide`: the string's length glides, no pluck) or plucked on the fret below and pulled up (`from`). Slides are an ornament:

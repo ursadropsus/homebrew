@@ -1,4 +1,5 @@
 # What all gadgets by Kleinkram share: a small die-cast box in two halves, four screws, a name on embossed tape, keys that are lamps. Run by their parts.py
+if 'button' in COL: M['button'] = material('button', COL['button'], .32, 0, .6)
 M['tape'] = material('tape', COL['tape'], .3, 0, .5); M['white'] = material('white', '#fbf4e2', .5); M['lens'] = material('lens', COL['lens'], .3, 0, .6); M['pit'] = material('pit', '#141210', .9)
 soft = lambda w, h, r, z0, z1, cut, n=6: edge(lambda i: rounded(w, h, r, i, 14), z0, z1, cut, n)
 part('tub', loft('tub', soft(W, H, L['corner'], -D, -13, 3), M['paint'], 60)); part('lid', loft('lid', soft(W, H, L['corner'], -11.6, 0, 4.5, 8), M['paint'], 60)); part('seam', loft('seam', soft(W - 3, H - 3, L['corner'] - 1, -13.6, -11, .4, 2), M['pit'], 60))

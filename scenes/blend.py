@@ -246,7 +246,7 @@ def shop(spots, kind, groups, exposure, skip=(), glow=(1, .4, .8)):
     cam = scene.camera; lens = cam.data.lens; cw, ch, fx, fy = frame16()
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     passing = {o.name for k in skip for o in layers[k]}; cx = cam.location.x; spots_out = []
-    for i, (sx, sy, size) in enumerate(spots):
+    for i, (sx, sy, size, *stall) in enumerate(spots):
         u, v = fx + sx * cw, fy + sy * ch
         d = (cam.matrix_world.to_3x3() @ Vector(((u - .5) * 36 / lens, (.5 - v) * 36 / lens * H / W, -1))).normalized()
         o = cam.location.copy()
@@ -258,8 +258,12 @@ def shop(spots, kind, groups, exposure, skip=(), glow=(1, .4, .8)):
         ahead = (cam.matrix_world.inverted() @ at).z * -1
         m = .105 * size * ch * 36 / lens * H / W * ahead          # how high a module looks right there
         top = stand(kind, i, at, m, math.atan2(cx - at.x, at.y - cam.location.y), glow)
-        t = at + Vector((0, 0, top)); a, b = spot(t), spot(t + Vector((0, 0, m)))
-        spots_out.append({'at': a, 'tall': round(a[1] - b[1], 4)})
+        t = at + Vector((0, 0, top))
+        # [x, y, size, n]: one stand as a stall for n small things, side by side
+        turn = math.atan2(cx - at.x, at.y - cam.location.y); n = stall[0] if stall else 1; m *= .68 if stall else 1
+        for j in range(n):
+            q = t + Vector((math.cos(-turn), math.sin(-turn), 0)) * (j - (n - 1) / 2) * m * 1.02; a, b = spot(q), spot(q + Vector((0, 0, m)))
+            spots_out.append({'at': a, 'tall': round(a[1] - b[1], 4)})
     # the place only catches shadows and hides what's behind it; all its lights on
     for k, group in layers.items():
         for ob in group: ob.visible_camera = True; ob.is_shadow_catcher = k != 'shop'; ob.hide_render = ob.hide_render or ob.name.startswith('haze')

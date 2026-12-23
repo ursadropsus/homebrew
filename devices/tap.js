@@ -18,25 +18,27 @@ function playing(host) {
   const on = [...host.inst?.values() ?? []].filter(i => i.type === 'video' && i.dev?.clip && i.p.play.value && i.p.level.value > 0.02 && Math.abs(i.dev.region().speed) > 0.05);
   return on.find(i => !i.dev.beat) ?? on[0] ?? null;
 }
-// → a function to call with the event of each press. quiet(true) while tapping, so the old beat isn't in the way
-export function tapper(host, quiet) {
-  let taps = [], video = null, timer = 0;
+// → { tap: to call with the event of each press, stop, now: what the taps say so far }. quiet(true) while tapping, so the old
+// beat isn't in the way. idle: taps count while the rack is stopped too (they only set the tempo); then: what to say at the end
+export function tapper(host, quiet, { idle = false, then = 'the drums loop every 4 taps' } = {}) {
+  let taps = [], video = null, timer = 0, still = false;
   const stop = () => { clearTimeout(timer); taps = []; quiet(false); };
   const done = () => {
     const list = taps, v = video && host.inst.get(video.id) === video && video.dev?.clip ? video : null;
     stop();
-    if (!host.running) return;
+    if (still ? host.running : !host.running) return;
     if (list.length < ENOUGH) { host.say('a few more taps', `at least ${ENOUGH}, the first on the one`, 2800); return; }
-    const beat = fitTaps(list.map(x => x.t)), bpm = v ? v.dev.tapped(beat, list.map(x => x.pos)) : host.beatAt(beat);
+    const beat = fitTaps(list.map(x => x.t)), bpm = still ? host.tempoOf(beat.per) : v ? v.dev.tapped(beat, list.map(x => x.pos)) : host.beatAt(beat);
     host.dispatchEvent(new Event('links'));                  // also remembers the clip's beat for undo
-    host.say(`${bpm} bpm`, v ? `the drums loop in time with ${host.nameOf(v)}` : 'the drums loop every 4 taps', 3200);
+    host.say(`${bpm} bpm`, v ? `the drums loop in time with ${host.nameOf(v)}` : then, 3200);
   };
   const tap = e => {
-    if (!host.running) { host.say('press space', 'to start'); return false; }
+    if (!host.running && !idle) { host.say('press space', 'to start'); return false; }
     const late = Math.min(0.2, Math.max(0, (performance.now() - e.timeStamp) / 1000)), ac = host.ac;
-    const t = ac.currentTime - late - (ac.outputLatency || 0);       // when what was heard then left the rack
+    if (still === host.running) { stop(); still = !host.running; }
+    const t = still ? performance.now() / 1000 - late : ac.currentTime - late - (ac.outputLatency || 0);       // when what was heard then left the rack
     if (taps.length && t - taps.at(-1).t < 0.15) return false;      // a finger that bounced
-    if (!taps.length) { video = playing(host); quiet(true); }
+    if (!taps.length) { video = still ? null : playing(host); quiet(true); }
     taps.push({ t, pos: video?.dev ? video.dev.heard() - late * video.dev.region().speed : 0 });
     const beat = taps.length > 1 ? fitTaps(taps.map(x => x.t)) : null;
     host.say(`tap ${taps.length}`, taps.length < ENOUGH ? (video ? `along with ${host.nameOf(video)}` : 'keep going') : `${Math.round(60 / beat.per)} bpm · stop when it fits`, 2500);
@@ -44,5 +46,6 @@ export function tapper(host, quiet) {
     timer = setTimeout(done, Math.max(650, beat ? beat.per * 1700 : 2500));
     return true;
   };
-  return { tap, stop };
+  const now = () => (taps.length ? { count: taps.length, bpm: taps.length > 2 ? Math.min(host.tempo.max, Math.round(60 / fitTaps(taps.map(x => x.t)).per)) : 0 } : null);
+  return { tap, stop, now };
 }
