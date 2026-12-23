@@ -1,0 +1,13 @@
+// Measures THE MODEL HOUSE without a speaker, faster than real time. In the console of any page of the dev server:
+//   const m = await import('/lab/terror.js'); await m.levels(); await m.torture(); const b = await m.render({ sec, set, script }); await m.wav(b)
+import { build, tape } from '../instruments/terror/engine.js';
+import { TAPES } from '../kit/worklets/terror-music.js';
+const SR = 48000, db = x => +(20 * Math.log10(x + 1e-9)).toFixed(1); let kept;
+const all = async () => (kept ??= Object.fromEntries((await Promise.all(Object.entries(TAPES).map(([n, h]) => tape(n, h)))).map(t => [t.tape, t])));
+export async function render({ sec = 20, set = {}, script = [] } = {}) { const ac = new OfflineAudioContext(2, sec * SR, SR), { node, top } = await build(ac, { set, script, tapes: await all() }), says = []; node.port.onmessage = e => says.push(e.data); top.connect(ac.destination); const t = performance.now(), b = await ac.startRendering(); b.speed = +(sec * 1000 / (performance.now() - t)).toFixed(1); b.says = says; return b; }
+export function measure(b, a = 0, z = b.duration) { let e = 0, top = 0, bad = 0, n = 0; for (const c of [0, 1]) { const x = b.getChannelData(c); for (let i = a * SR | 0; i < Math.min(x.length, z * SR); i++) { if (!Number.isFinite(x[i])) bad++; e += x[i] ** 2; n++; top = Math.max(top, Math.abs(x[i])); } } return { rms: db(Math.sqrt(e / n)), top: db(top), bad }; }
+export const course = (b, step = 1) => Array.from({ length: Math.floor(b.duration / step) }, (_, i) => Math.round(measure(b, i * step, (i + 1) * step).rms)).join(' ');
+export async function levels() { const out = {}; for (const road of [0, 0.5, 1]) for (const dread of [0, 0.35, 0.7, 1]) { const b = await render({ sec: 24, set: { road, dread, crackle: 0, keep: 1 } }), m = measure(b, 14, 24); out[`road ${road} dread ${dread}`] = `${m.rms} / ${m.top} bad ${m.bad} ×${b.speed}`; } return out; }
+// random hands on everything: must stay finite and under the ceiling
+export async function torture(rounds = 6, sec = 40) { const r = Math.random, out = []; for (let k = 0; k < rounds; k++) { const script = []; for (let t = 1; t < sec; t += r() * 1.6) script.push([t, [{ set: { road: r(), dread: r() < 0.3 ? 1 : r(), key: Math.round(r() * 12 - 6), keep: +(r() < 0.5) } }, { hold: 1 }, { open: 1 }, { open: 1 }, { stoke: r() }, { on: r() * 30 - 8 | 0 }, { off: r() * 30 - 8 | 0 }][r() * 7 | 0]]); const b = await render({ sec, set: { dread: r(), road: r() }, script }), m = measure(b); out.push(`${m.rms}/${m.top} bad ${m.bad} reset ${b.says.at(-1)?.bad} ×${b.speed}`); } return out; }
+export async function wav(b) { const { encodeWav } = await import('../kit/recorder.js'); return encodeWav([{ l: b.getChannelData(0), r: b.getChannelData(1) }], SR); }

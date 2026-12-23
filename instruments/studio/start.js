@@ -1,6 +1,6 @@
 // The opening screen: TUTORIAL, CAREER or SANDBOX (modes.js), each with its own rack and progress, and a way to start one
 // over. The studio (main.js) is only loaded once a mode is picked, so everything it stores lands in that mode.
-// ?mode=… in the URL skips this screen.
+// ?mode=… in the URL skips this screen. The fourth sheet, TERROR, leads to a page of its own (instruments/terror).
 import { MODES, mode, pick, started, reset, moveOldSaves } from './modes.js';
 
 moveOldSaves();
@@ -17,6 +17,7 @@ const DRAWN = {
   sandbox: [['drums', 1, 54, 47, -3], ['poly', 52, 56, 47, 2.5], ['delay', 10, 3, 26, -2], ['seq', 46, 4, 49, 2]],
 };
 const go = m => {
+  if (m === 'terror') { el.querySelector('[data-mode="terror"]')?.classList.add('chosen'); el.classList.add('leaving'); setTimeout(() => { location.href = '../terror/'; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650); return; }      // a page of its own, not a mode
   // a career that hasn't begun begins with the will (will.js): the opening screen gives way to it, and signing starts the studio
   if (m === 'career' && !started('career')) {
     pick(m);
@@ -59,7 +60,14 @@ else {
         <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img src="${sketch(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}</div>
         <footer>${m === last ? '<span class="stamp">last played</span>' : `<small>${started(m) ? 'in progress' : 'new'}</small>`}
         ${started(m) ? `<button class="over" data-over="${m}" title="clears this mode's rack, finds, points and place">start over</button>` : ''}</footer>
-      </div>`).join('');
+      </div>`).join('') + `
+      <div class="pickmode terror" data-mode="terror">
+        <button class="go" data-go="terror" aria-label="terror: a dark model house to play. Dread, and what comes after it."></button>
+        <h2 data-ink="terror">terror</h2>
+        <p>A dark model house to play. Dread, and what comes after it.</p>
+        <div class="drawn" aria-hidden="true"><img class="model" src="../terror/card.webp" alt="" draggable="false"></div>
+        <footer><small>an instrument of its own</small></footer>
+      </div>`;
   };
   draw();
   list.addEventListener('click', e => {
@@ -80,5 +88,6 @@ else {
   });
   document.addEventListener('keydown', keys);
   el.hidden = false;
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });      // back from the model house
   list.querySelector(`[data-go="${last}"]`)?.focus();
 }

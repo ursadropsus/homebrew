@@ -30,7 +30,7 @@ def finish():
     if not SHOPPING: PLACE.write_text(json.dumps(place, indent=1) + '\n', newline='\n')
     say('done')
 
-def save(name, light, alpha=None, clip=99.8):
+def save(name, light, alpha=None, clip=99.8, quality=88):
     """light: linear, premultiplied, top row first"""
     top = max(float(np.percentile(light.max(-1), clip)), 1e-6)
     out = np.ones((*light.shape[:2], 4), np.float32)
@@ -40,7 +40,7 @@ def save(name, light, alpha=None, clip=99.8):
     h, w = light.shape[:2]
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(out[::-1].astype(np.float32).ravel())
-    f = HERE / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=88); bpy.data.images.remove(img)
+    f = HERE / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=quality); bpy.data.images.remove(img)
     place['gain'][name] = round(top, 5)
     say(f'{f.name} {w}x{h} {f.stat().st_size // 1024} KB, brightest {top:.4f}')
 

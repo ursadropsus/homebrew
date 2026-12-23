@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Homebrew: the model house</title>
+<link rel="stylesheet" href="house.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <div class="hot slider" id="road" role="slider" tabindex="0" aria-label="road: from the breathing reed to the sour strings" aria-valuemin="0" aria-valuemax="100"></div>
+  <div class="hot slider" id="dread" role="slider" tabindex="0" aria-label="dread: how far everybody is from pure notes" aria-valuemin="0" aria-valuemax="100"></div>
+  <button class="hot" id="hearth" aria-label="light the fire, or feed it"></button>
+  <button class="hot" id="roof" aria-label="the roof: hold to lift it, let go to open" hidden></button>
+  <p id="say" aria-live="polite"></p>
+</main>
+<header>
+  <a href="../studio/" title="back to the opening screen">homebrew</a>
+  <button id="how" aria-expanded="false" aria-controls="note">how to play</button>
+</header>
+<aside id="set" aria-label="settings">
+  <div class="step"><span>key</span><button data-key="-1" aria-label="key down">‹</button><output id="key">D</output><button data-key="1" aria-label="key up">›</button></div>
+  <label><span>volume</span><input type="range" id="volume" min="0" max="1" step="0.01"></label>
+  <label><span>crackle</span><input type="range" id="crackle" min="0" max="1" step="0.01"></label>
+  <button id="keep" aria-pressed="false">fire burns down</button>
+  <button id="rec" aria-pressed="false" disabled>record</button>
+  <button id="out" disabled>put out the fire</button>
+</aside>
+<section id="note" hidden>
+  <h1>The model house</h1>
+  <dl>
+    <dt>Road</dt><dd>From one breathing horn to a room of strings.</dd>
+    <dt>Dread</dt><dd>At <i>pure</i> everybody is in tune. Towards <i>sour</i> they let go of their notes, one by one. The thread of light in the slot shows how far it has come.</dd>
+    <dt>The roof</dt><dd>Hold it, or <kbd>space</kbd>: everybody breathes in. Keep holding for silence. Let go and it opens on the next beat. The more dread has built up, the bigger it gets. Lift it again while it's open to go straight to the next chord.</dd>
+    <dt>The fire</dt><dd>Carries the low drone and the pulse. Click it, or press <kbd>x</kbd>, to feed it. When it goes cold, dread creeps up by itself.</dd>
+    <dt>The horn</dt><dd><kbd>a</kbd> to <kbd>l</kbd> play it, black notes on the row above, <kbd>z</kbd> and <kbd>c</kbd> change octave. One key is a long note. Hold several and it turns around them.</dd>
+  </dl>
+</section>
+<script type="module" src="main.js"></script>
+</body>
+</html>

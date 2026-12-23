@@ -1,5 +1,13 @@
 # Roadmap (draft, open for debate)
 
+## The model house: a slice of terror (agreed with the user 2026-12-23)
+A page of its own for awe-inspiring terror, played through objects in a dark model house. Plan and rules: `docs/terror.md`.
+- [x] Three recorded sketches: breathing reed, pulse and sour strings, radiant release. All three approved (2026-12-23)
+- [x] Step 1: the parlour with fire and roof; ROAD, DREAD and RELEASE live (`instruments/terror`)
+- [ ] Step 2: candles and salt
+- [ ] Step 3: the spirit board
+- [ ] Step 4: more rooms, more chords, the workbench
+
 ## Next chapter (planned with the user 2026-12-18)
 Modules become loose gear with their own bodies, from different eras and places, seen straight on with a
 slight side; then a video layer. Decisions, frame budget and what "done" means: `docs/next-chapter.md`.
