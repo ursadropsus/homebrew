@@ -186,7 +186,7 @@ export class Drums extends Hits(Device) {
       if (clip.silent) return 'silent';
       got = this.fromClip(video.dev, dur);
     } else {
-      const src = host.sampleSource(this.p.from.value);
+      const src = host.sampleSource(this.p.from.value, this.opts);
       if (!src) return 'no such row';
       const at = host.nextBar(), take = (this.take = capture(ac, src, at, STEPS * dur + 0.35));
       this.clock = { at, len: STEPS * dur };

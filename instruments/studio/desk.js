@@ -7,7 +7,7 @@ import { trackLevel } from '../../devices/painters.js';
 import { makeBody, print } from '../../devices/bodies/body.js';
 import { place } from '../../devices/bodies/names.js';
 import { meter, swing } from '../../devices/bodies/grundwerk.js';
-import { isSource } from './studio.js';
+import { isSource, hasOuts } from './studio.js';
 
 const strip = await makeBody('channel', null, { box: { size: [64, 353], front: [2, 2] },
   extra: L => `<i class="edge" style="${place(L.meter)}"><b></b></i><div class="name" style="${place(L.tape)}"></div>` });
@@ -88,7 +88,7 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
       const want = before ? before.nextSibling : bank.firstChild;
       if (s.el !== want) { const fresh = !s.el.isConnected; bank.insertBefore(s.el, want); if (fresh) { strip.mount(s.el, ch, studio); ready(s.el, 'channel'); } }
       before = s.el;
-      const feed = studio.upstream(ch.id), src = feed.filter(i => isSource(studio.inst.get(i).type)), all = [...src, ...feed.filter(i => !src.includes(i))];
+      const ups = studio.upstream(ch.id), feed = ups.filter(i => !hasOuts(studio.inst.get(i).type) || i.includes(':') || !ups.some(o => o.startsWith(i + ':')) || studio.outsOf(i).some(o => o === ch.id || ups.includes(o))), src = feed.filter(i => isSource(studio.inst.get(i).type)), all = [...src, ...feed.filter(i => !src.includes(i))];
       const name = s.el.querySelector('.name');
       s.el.classList.toggle('unfed', !src.length);
       name.classList.toggle('more', all.length > 4);

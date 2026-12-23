@@ -28,7 +28,7 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
       const C = SPECIES[inst.type], d = inst.dev;
       if (!C || !d?.belly) continue;
       const dt = Math.min(0.25, now - (last.get(d) ?? now)); last.set(d, now);
-      if (C.listens) d.taste.follow(inst.p.from?.value ? studio.listen(inst.p.from.value) : null);
+      if (C.listens) d.taste.follow(inst.p.from?.value ? studio.listen(inst.p.from.value, inst.opts) : null);
       if (studio.running && inst.p.on.value && studio.fed(inst)) {
         d.taste.hear(now, studio);
         const k = d.tickle, was = k?.phase;

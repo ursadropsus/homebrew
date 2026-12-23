@@ -21,7 +21,7 @@ export class Follower extends Mover {
   }
   allNotesOff() { this.value = 0; }
   advance(now) {
-    const tap = this.host.listen(this.p.from.value), dt = Math.min(0.25, now - (this.last ?? now));
+    const tap = this.host.listen(this.p.from.value, this.opts), dt = Math.min(0.25, now - (this.last ?? now));
     this.last = now;
     let loud = 0;
     if (tap) {

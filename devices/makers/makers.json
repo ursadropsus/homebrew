@@ -140,7 +140,7 @@
     "line": "odds and ends",
     "idea": "A market stall of small boxes that each do one thing. Die-cast, painted in whatever colour was left, and named with a label printer.",
     "colors": {"body": "#e8b22e", "deep": "#2a2620", "ink": "#2a2620", "accent": "#c8372a"},
-    "devices": ["combine"],
+    "devices": ["combine", "split"],
     "label": {"w": 0.6, "weight": 0.18, "corner": 0.26, "steps": 4, "space": 0.19},
     "display": {"w": 0.66, "weight": 0.2, "corner": 0.3, "steps": 5, "round": true, "space": 0.24}
   },

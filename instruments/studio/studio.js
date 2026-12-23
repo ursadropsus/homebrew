@@ -65,6 +65,7 @@ import { IndustrialBand } from '../../devices/industrial.js';
 import { Captive } from '../../devices/captive.js';
 import { Wrecker } from '../../devices/wrecker.js';
 import { Combiner } from '../../devices/combiner.js';
+import { Splitter } from '../../devices/splitter.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
@@ -74,7 +75,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
@@ -90,6 +91,9 @@ export const isEffect = type => TYPES[type].family === 'effect';
 // effects with several inputs: the names of their sockets. A cable into any but the first says so: [from, to, 'b']
 export const SOCKETS = { cross: ['in', 'b'], combine: ['in', 'b', 'c', 'd'] };
 export const hasTwo = type => !!SOCKETS[type];
+// an effect with several OUTs (SPLITTER). Neither kind can sit on a bus: there it's one sound in, one out
+export const hasOuts = type => isEffect(type) && !!TYPES[type].parts;
+export const noBus = type => hasTwo(type) || hasOuts(type);
 export const otherSocket = (type, port) => !!port && !!SOCKETS[type] && SOCKETS[type].indexOf(port) > 0;
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good
 const VOICE_START = [[55, 0.7, 2], [82.5, 0.55, 1], [110.4, 0.45, 0], [164.6, 0.35, 1]];
@@ -377,8 +381,11 @@ export class Studio extends EventTarget {
 
   // is a creature fed: a cable into its IN (an effect), or its IN listening to a mixer channel
   fed(inst) { return SPECIES[inst.type]?.listens ? !!inst.p.from?.value : this.wires.some(w => w[1] === inst.id); }
+  oneOut(opts) { const i = this.inst.get(opts?.hears?.[0]); return i?.part && hasOuts(i.type) ? i : null; }
+  outOf(opts) { return this.oneOut(opts)?.dev ?? null; }
   // a meter to read: 0 = the whole mix, n = the nth mixer row
-  listen(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
+  // opts: the listener's; with one OUT of a SPLITTER in its IN it hears just that one, not the channel
+  listen(n, opts) { const own = this.outOf(opts); return own ? own.tap : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
   rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
@@ -392,7 +399,7 @@ export class Studio extends EventTarget {
     return t;
   }
   // 0 = the whole mix, n = the nth mixer row
-  sampleSource(n) { return n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.outs.out.node : this.master.dev.comp; }
+  sampleSource(n, opts) { const own = this.outOf(opts); return own ? own.outs.out.node : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.outs.out.node : this.master.dev.comp; }
   // the note a recording is based on: its lowest drone, else the key; folded next to the keyboard's octave
   sampleRoot(n) {
     const drones = [...this.inst.values()].filter(i => i.type === 'blip' && i.p.on.value && i.p.level.value > 0.05 && !this.channelOf(i.id)?.p.mute.value && (!n || +this.channelOf(i.id).id.slice(2) === n));
@@ -539,6 +546,11 @@ export class Studio extends EventTarget {
   // out of the signal path: whatever fed it now feeds what it fed
   detach(id) {
     const ins = this.insOf(id), outs = this.wires.filter(w => w[0] === id).map(w => w.slice(1));
+    // a SPLITTER: they go on to every effect it fed, but to one mixer channel only, or they'd be louder than before
+    if (hasOuts(this.inst.get(id)?.type)) {
+      for (const w of this.partWires(id)) if (this.inst.has(w[1]) || !outs.some(o => !this.inst.has(o[0]))) outs.push(w.slice(1));
+      this.wires = this.wires.filter(w => splitId(w[0])[0] !== id);
+    }
     this.wires = [...this.wires.filter(w => !w.includes(id)), ...ins.flatMap(a => outs.map(b => [a, ...b]))];
     for (const bus of ['space', 'master']) { const l = this.busFx(bus), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); }
   }
@@ -560,14 +572,17 @@ export class Studio extends EventTarget {
   busOf(id) { return this.spaceFx.includes(id) ? 'space' : this.masterFx.includes(id) ? 'master' : null; }
   insOf(id) { return this.wires.filter(w => w[1] === id).map(w => w[0]); }
   outsOf(id) { return this.wires.filter(w => w[0] === id).map(w => w[1]); }
+  partWires(id) { return this.wires.filter(w => splitId(w[0])[1] && splitId(w[0])[0] === id); }
   // everything that feeds this effect or row, in signal order
   upstream(id, seen = new Set()) {
+    const [base, part] = splitId(id);
+    if (part && hasOuts(this.inst.get(base)?.type) && !seen.has(base)) { this.upstream(base, seen); seen.add(base); }      // an OUT of a SPLITTER carries all that goes into it
     for (const a of this.insOf(id)) if (!seen.has(a)) { this.upstream(a, seen); seen.add(a); }
     return [...seen];
   }
   // the mixer rows a device ends up in
   // (a part that isn't plugged in anywhere goes the way of its module)
-  rowsOf(id) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const r = this.outsOf(id).flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
+  rowsOf(id) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const outs = this.outsOf(id); if (hasOuts(this.inst.get(id)?.type) && !splitId(id)[1]) outs.push(...this.partWires(id).map(w => w[1])); const r = outs.flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
   channelOf(id) { return this.rowsOf(id)[0]; }
   // where a new effect for this device goes: behind the effects that are only for it
   endOf(id) {
@@ -611,7 +626,7 @@ export class Studio extends EventTarget {
   }
   // put an effect on the reverb bus or the master
   toBus(id, bus) {
-    if (hasTwo(this.inst.get(id).type)) return;
+    if (noBus(this.inst.get(id).type)) return;
     this.detach(id);
     this.busFx(bus).push(id);
     this.wetOnly(id, bus === 'space');

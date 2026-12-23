@@ -61,6 +61,7 @@ import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
 import combineBody from './bodies/combine.js';
+import splitBody from './bodies/split.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -209,6 +210,12 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'four sounds in, one cable out, and nothing done to them. For whatever takes only one cable',
     ...combineBody,
+  },
+  split: {
+    family: 'effect', label: 'splitter', model: 'SPLITTER', icon: 'cross', jp: 'わけわけ', deco: 'dots',
+    theme: () => 'comp',
+    blurb: 'one sound in, four cables out, each as loud as you like. Send the same sound to several places at once',
+    ...splitBody,
   },
   wreck: {
     family: 'effect', label: 'wrecker', model: 'WRECKER', icon: 'wave', jp: 'スクラップ', deco: 'dots',
@@ -450,7 +457,7 @@ export const FACES = {
 export const getReady = types => Promise.all([...new Set(types)].map(t => FACES[t]?.preload?.()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
-export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? ': ' + inst.label : ''}`;
+export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? (inst.type === 'split' ? inst.label : ': ' + inst.label) : ''}`;
 
 // what the list on the left offers, in this order
 export const GROUPS = [
@@ -463,6 +470,6 @@ export const GROUPS = [
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck']],
   ['mixing tools', ['cross', 'eq', 'comp']],
-  ['gadgets', ['combine']],
+  ['gadgets', ['combine', 'split']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

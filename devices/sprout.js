@@ -110,7 +110,7 @@ export class Sprout extends Device {
   }
   // as loud as what is plugged into its IN (nothing plugged in: silent)
   follow(now) {
-    const tap = this.p.from.value ? this.host.listen(this.p.from.value) : null;
+    const tap = this.p.from.value ? this.host.listen(this.p.from.value, this.opts) : null;
     let loud = 0;
     if (tap) {
       tap.getFloatTimeDomainData(this.buf);
