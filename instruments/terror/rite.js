@@ -8,7 +8,7 @@ export const legOf = (a, b) => (a < b ? `${a} ${b}` : `${b} ${a}`);
 
 export class Rite {
   constructor(turn = 0) {      // turn = the how manieth ritual: the marks are mirrored, so it isn't the same twice in a row
-    this.marks = MARKS.map(m => m.split(' ').map(p => { let [x, y] = p.split(',').map(Number); if (turn & 1) x = ACROSS - 1 - x; if (turn & 2) y = DOWN - 1 - y; return `${x},${y}`; })).map(pins => ({ start: pins[0], legs: pins.slice(1).map((p, i) => legOf(pins[i], p)) }));
+    this.marks = MARKS.map(m => m.split(' ').map(p => { let [x, y] = p.split(',').map(Number); if (turn & 1) x = ACROSS - 1 - x; if (turn & 2) y = DOWN - 1 - y; return `${x},${y}`; })).map(pins => ({ start: pins[0], path: pins, legs: pins.slice(1).map((p, i) => legOf(pins[i], p)) }));
     this.at = null; this.tag = 0; this.pouring = false; this.n = 0; this.held = new Map(); this.fresh = []; this.wrong = []; this.scraps = []; this.level = 0; this.seen = 0; this.quiet = 0; this.road = 0.35; this.lifts = 0; this.moved = false; this.turned = 0; this.angle = null; this.stage = 'marks'; this.last = null; this.lost = 0;
   }
   get mark() { return this.marks[this.n]; }
