@@ -97,7 +97,8 @@ function placeNear(inst) {
   for (let y = 0; y <= bottom; y++) for (let x = 0; x + w <= COLS; x++) {
     const box = { x, y, w, h };
     if (!fits(box, inst)) continue;
-    if (ribbons.isTiny(inst) && placed.some(o => ribbons.isTiny(o) && o.y < y + h && y < o.y + sizeOf(o)[1] && (o.x + sizeOf(o)[0] === x || x + w === o.x))) continue;      // beside another one only by hand: that joins them
+    if (ribbons.isTiny(inst) && placed.some(o => ribbons.isTiny(o) && o.y < y + h && y < o.y + sizeOf(o)[1] && (o.x + sizeOf(o)[0] === x || x + w === o.x))) continue;
+    if (ribbons.isTiny(inst) && placed.some(o => ribbons.isTiny(o) && o.x === x && (o.y + sizeOf(o)[1] === y || y + h === o.y))) continue;      // beside another one only by hand: that joins them
     const c = { x: x + w / 2, y: y + h / 2 };
     let cost = near.length ? Math.min(...near.map(o => apart(box, boxOf(o)))) * 1.5 + Math.hypot(c.x - mid.x, c.y - mid.y) * 0.25
       : Math.hypot((c.x - mid.x) * 0.3, c.y - mid.y);

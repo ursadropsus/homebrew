@@ -1,0 +1,25 @@
+// The noises of TINY NOISES: three sets of sixteen, each a line of numbers. Shared by the page (names) and kit/worklets/tiny.js (sound). Sets are added at the END; a noise keeps its place in its set.
+// w wave: 0 pulse, 1 saw, 2 sine, 3 triangle, 4 noise, 5 a game machine's noise · f from, to (Hz; with `k`: times the rack's note) · s how long (s) · c bend of the way there · arp steps, `at` s each · v vibrato [Hz, share] · fm [ratio, depth]
+// rep = the way starts again every so many s · gate [Hz, share open] · n = noise mixed in, band at nf (0: goes along) · a attack (s) · e how it falls (0: stays up) · g loudness, measured (lab/tiny.js)
+const o = (name, r) => ({ name, w: 0, c: 1, e: 1, a: 0.002, n: 0, nf: 0, g: 1, ...r });
+export const SETS = {
+  arcade: [
+    o('laser', { f: [2400, 160], s: 0.24, c: 0.55, g: 0.56 }), o('coin', { k: 1, f: [4, 4], s: 0.42, arp: [0.75, 1, 1, 1, 1, 1, 1], at: 0.07, g: 0.59 }), o('jump', { f: [240, 900], s: 0.2, c: 0.8, e: 0.6, g: 0.6 }), o('boom', { w: 5, f: [9000, 500], s: 0.7, e: 1.6, g: 0.58 }),
+    o('hit', { w: 5, f: [5200, 1400], s: 0.12, g: 0.68 }), o('power', { k: 1, f: [2, 2], s: 0.5, arp: [1, 1.25, 1.5, 2, 2.5, 3, 4, 4], at: 0.06, e: 0.4, g: 0.57 }), o('lose', { k: 1, w: 3, f: [2, 0.7], s: 0.6, arp: [1, 0.94, 0.89, 0.84], at: 0.13, e: 0.5, g: 0.62 }), o('blip', { k: 1, f: [4, 4], s: 0.06, e: 0.5, g: 0.73 }),
+    o('alarm', { f: [700, 1000], s: 0.6, rep: 0.15, e: 0.2, g: 0.56 }), o('warp', { w: 1, f: [90, 2600], s: 0.55, c: 2, fm: [0.5, 1.5], e: 0.3, g: 0.67 }), o('ufo', { w: 3, f: [620, 620], s: 0.7, v: [9, 0.28], e: 0.3, g: 0.61 }), o('bonus', { k: 1, f: [4, 4], s: 0.4, arp: [1, 1.5, 2, 1, 1.5, 2, 3], at: 0.045, e: 0.5, g: 0.58 }),
+    o('step', { w: 5, f: [1800, 900], s: 0.05, g: 0.97 }), o('shield', { f: [130, 420], s: 0.55, gate: [32, 0.5], e: 0.3, g: 0.74 }), o('door', { f: [110, 60], s: 0.4, n: 0.4, nf: 700, gate: [40, 0.7], e: 0.4, g: 1.17 }), o('zap', { w: 1, f: [1900, 90], s: 0.3, rep: 0.05, fm: [3.1, 2], g: 0.83 }),
+  ],
+  robot: [
+    o('beep', { w: 2, f: [1000, 1000], s: 0.14, e: 0.15, g: 0.52 }), o('boop', { w: 2, f: [430, 380], s: 0.17, e: 0.2, g: 0.6 }), o('yes', { w: 3, f: [520, 520], s: 0.24, arp: [1, 1.5], at: 0.1, e: 0.2, g: 0.62 }), o('no', { w: 3, f: [420, 400], s: 0.32, arp: [1, 0.67], at: 0.13, e: 0.2, g: 0.61 }),
+    o('huh', { w: 2, f: [360, 980], s: 0.3, c: 2.4, fm: [1, 0.8], e: 0.3, g: 0.6 }), o('chat', { w: 2, f: [900, 900], s: 0.5, arp: [1, 1.6, 0.7, 2.1, 1.3, 0.9, 1.8, 0.6, 2.4], at: 0.055, fm: [0.5, 0.7], e: 0.2, g: 0.52 }), o('servo', { w: 1, f: [150, 390], s: 0.42, c: 0.7, fm: [2, 0.6], e: 0.2, g: 0.8 }), o('print', { w: 4, f: [1700, 1700], s: 0.45, gate: [38, 0.35], e: 0.1, n: 1, nf: 2300, g: 1.82 }),
+    o('dial', { w: 2, f: [700, 700], s: 0.45, arp: [1, 1.91, 1.1, 1.73, 1.21, 2.11], at: 0.075, gate: [13.33, 0.75], e: 0, g: 0.51 }), o('modem', { w: 0, f: [1200, 2200], s: 0.55, rep: 0.023, fm: [0.33, 1.6], e: 0.2, g: 0.56 }), o('error', { f: [155, 150], s: 0.38, gate: [7, 0.72], fm: [1.5, 0.6], e: 0, g: 0.55 }), o('scan', { w: 2, f: [500, 2600], s: 0.6, rep: 0.2, e: 0.3, g: 0.44 }),
+    o('spark', { w: 4, f: [4200, 4200], s: 0.25, gate: [71, 0.2], n: 1, nf: 5200, g: 1.6 }), o('clank', { w: 2, f: [410, 405], s: 0.5, fm: [2.76, 3], e: 3, g: 0.58 }), o('steam', { w: 4, f: [5000, 3000], s: 0.55, n: 1, nf: 0, a: 0.03, e: 1.3, g: 0.98 }), o('sleep', { w: 3, f: [600, 60], s: 0.8, c: 0.8, e: 0.3, g: 0.61 }),
+  ],
+  jungle: [
+    o('bird', { w: 2, f: [2400, 3600], s: 0.3, rep: 0.075, v: [31, 0.05], e: 0.4, g: 0.4 }), o('owl', { w: 2, f: [390, 350], s: 0.62, gate: [3.2, 0.7], a: 0.04, v: [6, 0.015], e: 0.3, g: 0.6 }), o('frog', { f: [105, 190], s: 0.3, gate: [44, 0.45], c: 1.6, n: 0.2, nf: 900, e: 0.3, g: 1 }), o('cricket', { w: 2, f: [4300, 4300], s: 0.36, gate: [24, 0.5], e: 0.1, g: 0.44 }),
+    o('bug', { w: 1, f: [230, 205], s: 0.5, v: [17, 0.09], a: 0.05, e: 0.5, g: 0.82 }), o('monkey', { w: 3, f: [500, 1150], s: 0.5, rep: 0.125, c: 0.6, fm: [1, 0.9], n: 0.15, nf: 1500, e: 0.2, g: 0.82 }), o('snake', { w: 4, f: [6500, 6500], s: 0.55, n: 1, nf: 6800, gate: [27, 0.7], a: 0.05, e: 0.8, g: 0.8 }), o('drop', { w: 2, f: [420, 1500], s: 0.1, c: 2.2, e: 0.8, g: 0.62 }),
+    o('bubble', { w: 2, f: [240, 820], s: 0.34, rep: 0.085, c: 1.8, e: 0.4, g: 0.52 }), o('parrot', { w: 1, f: [1300, 780], s: 0.34, fm: [0.5, 1.4], v: [38, 0.08], e: 0.3, g: 0.69 }), o('wolf', { w: 2, f: [330, 660], s: 0.85, c: 0.35, v: [5.5, 0.012], fm: [1, 0.35], a: 0.08, e: 0.5, g: 0.62 }), o('gecko', { w: 3, f: [1500, 760], s: 0.36, rep: 0.12, fm: [1.41, 0.8], e: 0.2, g: 0.61 }),
+    o('stick', { w: 2, f: [930, 880], s: 0.09, n: 0.25, nf: 2100, e: 2.5, g: 1.16 }), o('leaves', { w: 4, f: [3000, 4200], s: 0.45, n: 1, nf: 0, gate: [11, 0.8], a: 0.04, g: 1.2 }), o('roar', { w: 1, f: [120, 62], s: 0.75, fm: [0.51, 2.2], n: 0.3, nf: 500, a: 0.04, e: 0.7, g: 1.17 }), o('thunder', { w: 4, f: [260, 90], s: 1.1, n: 1, nf: 0, e: 1.5, g: 3.55 }),
+  ],
+};
+export const SET_NAMES = Object.keys(SETS);

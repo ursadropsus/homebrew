@@ -1,5 +1,6 @@
-// The sound of the TINY boxes (devices/tiny.js): 'hb-tiny-drums', 'hb-tiny-tune' and 'hb-tiny-fx'. Everything with a time (`t`) starts exactly there.
+// The sound of the TINY boxes (devices/tiny.js): 'hb-tiny-drums', 'hb-tiny-tune', 'hb-tiny-bass', 'hb-tiny-noises' and 'hb-tiny-fx'. Everything with a time (`t`) starts exactly there.
 import { Hall, Two, lp } from './space.js';
+import { SETS, SET_NAMES } from './oddments.js';
 const TAU = Math.PI * 2, SR = sampleRate, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), noise = () => Math.random() * 2 - 1;
 class Base extends AudioWorkletProcessor {
   constructor() { super(); this.at = 0; this.todo = []; this.dead = false; this.port.onmessage = ({ data: m }) => { if (m === 'stop') this.dead = true; else if (m.t != null && m.s == null) { this.todo.push(m); this.todo.sort((a, b) => a.t - b.t); } else this.set(m); }; }
@@ -87,6 +88,56 @@ registerProcessor('hb-tiny-tune', class extends Base {
     const n = out[0].length; this.count(n);
     for (let i = 0; i < n; i++) { this.due(i); this.tone += ((this.to ?? 0.5) - this.tone) * 0.002; let x = 0; for (const q of this.notes) x += q.run(this.tone); x = Math.tanh(x * 1.1) * 0.62; out[0][i] = x; out[1][i] = x; }
     if (this.notes.length) this.notes = this.notes.filter(q => q.off > 0.001 && q.age < 6);
+    return !this.dead;
+  }
+});
+
+// ---------- bass: one voice, a clean sine under six sounds ----------
+registerProcessor('hb-tiny-bass', class extends Base {
+  constructor() { super(); this.sound = 1; this.tone = this.to = 0.45; this.hz = this.want = 55; this.a = this.b = 0; this.age = 9; this.len = 0; this.v = 0; this.f = this.f2 = this.l1 = this.l2 = 0; this.loud = this.lw = 0; this.sl = 0; }
+  set(m) { if (m.sound != null) { this.sound = m.sound; this.to = m.tone; } if (m.hush) { this.todo.length = 0; this.len = 0; } }
+  begin(m) { const tied = m.slide && this.age < this.len; this.want = m.hz; this.sl = tied ? 1 / (SR * 0.035) : 1; this.lw = m.loud; if (tied) this.len = this.age + m.len; else { this.age = 0; this.len = m.len; } }
+  process(_, [out]) {
+    const n = out[0].length; this.count(n);
+    for (let i = 0; i < n; i++) {
+      this.due(i); this.tone += (this.to - this.tone) * 0.002; const T = this.tone, s = this.sound, a = this.age; this.age += 1 / SR; this.hz += (this.want - this.hz) * Math.min(1, this.sl); this.loud += (this.lw - this.loud) * 0.01;
+      const d = this.hz / SR, held = a < this.len; this.a += d; if (this.a >= 1) this.a -= 1; this.b += d * 1.003; if (this.b >= 1) this.b -= 1; const p = this.a, q = p >= 0.5 ? p - 0.5 : p + 0.5, sub = Math.sin(TAU * p), saw = 1 - 2 * p + blep(p, d); let x = 0, e = 1;
+      if (this.v < 1e-5 && !held) { out[0][i] = out[1][i] = 0; continue; }
+      switch (s) {
+        case 0: x = Math.tanh(sub * (1 + 2.5 * T)) * 0.72 + Math.sin(TAU * p * 2) * 0.12 * T; e = 0.75 + 0.25 * fall(a, 0.2); break;
+        case 1: { const c = lp(120 + 2 * this.hz + (250 + 2600 * T * T) * (0.35 + fall(a, 0.09))); this.f += c * ((p < 0.5 ? 1 : -1) + blep(p, d) - blep(q, d) - this.f); this.f2 += c * (this.f - this.f2); x = this.f2 * 0.5 + sub * 0.3; e = 0.7 + 0.3 * fall(a, 0.18); break; }
+        // a filter that sings: two stages with feedback, kept safe by a tanh
+        case 2: { const c = Math.min(0.5, TAU * (110 + (300 + 3600 * T * T) * (0.18 + fall(a, 0.13))) / SR), k = saw * 0.7 - this.l1 * 0.32 - this.l2; this.l1 += c * k; this.l1 = Math.tanh(this.l1 * 0.5) * 2; this.l2 += c * this.l1; x = Math.tanh(this.l2 * 1.1) * 0.5 + sub * 0.34; e = 0.75 + 0.25 * fall(a, 0.2); break; }
+        case 3: x = Math.sin(TAU * p + (0.5 + 3 * T) * (0.25 + fall(a, 0.11)) * sub) * 0.55 + sub * 0.25; e = 0.55 + 0.45 * fall(a, 0.22); break;
+        case 4: { const c = lp(90 + 2 * this.hz + (500 + 4500 * T) * fall(a, 0.035)); this.f += c * (saw - this.f); this.f2 += c * (this.f - this.f2); x = this.f2 * 0.85 + sub * 0.35 * fall(a, 0.3); e = fall(a, 0.32); break; }
+        default: { const c = lp(300 + 3 * this.hz + 4200 * T * T); this.f += c * (Math.tanh((saw + 1 - 2 * this.b + blep(this.b, d)) * 2.6) - this.f); x = this.f * 0.42 + sub * 0.3; e = 0.8 + 0.2 * fall(a, 0.15); }
+      }
+      this.v += ((held ? e : 0) - this.v) * (held ? 0.012 : 0.003); x = Math.tanh(x * this.v * this.loud * [0.85, 0.78, 1.1, 1.1, 1.05, 1][s]) * 0.62; out[0][i] = x; out[1][i] = x;
+    }
+    return !this.dead;
+  }
+});
+
+// ---------- noises: each made from its line in oddments.js ----------
+class Odd {
+  constructor(m) { this.r = SETS[SET_NAMES[m.set]][m.k]; this.k = m.k; this.loud = m.loud; this.mul = m.pitch * (this.r.k ? m.home : 1); this.age = 0; this.p = 0; this.q = 0; this.f = new Two('band', 1000, 1.6); this.at = 0; this.g = 0; this.reg = 1; this.tick = 0; this.lf = 1; this.end = 1; }
+  run() {
+    const { r } = this, a = this.age, u = a / r.s; this.age += 1 / SR; if (u >= 1) return 0; const w = r.rep ? (a % r.rep) / r.rep : u; let hz = r.f[0] * (r.f[1] / r.f[0]) ** (w ** r.c) * this.mul; if (r.arp) hz *= r.arp[Math.min(r.arp.length - 1, Math.floor(a / r.at))]; if (r.v) hz *= 1 + r.v[1] * Math.sin(TAU * r.v[0] * a);
+    const d = Math.min(0.45, hz / SR); this.q += r.fm ? d * r.fm[0] : 0; this.p += d; if (this.p >= 1) this.p -= 1; let p = this.p, x = 0; if (r.fm) { p += r.fm[1] * Math.sin(TAU * this.q) / TAU; p -= Math.floor(p); }
+    if (r.w === 0) { let q = p + 0.5; if (q >= 1) q -= 1; x = ((p < 0.5 ? 1 : -1) + (r.fm ? 0 : blep(p, d) - blep(q, d))) * 0.6; } else if (r.w === 1) x = (2 * p - 1 - (r.fm ? 0 : blep(p, d))) * 0.75; else if (r.w === 2) x = Math.sin(TAU * p); else if (r.w === 3) x = Math.asin(Math.sin(TAU * p)) * 0.64;
+    else if (r.w === 5) { this.tick += Math.min(1, hz / SR); if (this.tick >= 1) { this.tick -= 1; const b = (this.reg ^ (this.reg >> 1)) & 1; this.reg = (this.reg >> 1) | (b << 14); this.lf = this.reg & 1 ? 1 : -1; } x = this.lf * 0.6; }
+    if (r.n) { if (this.at-- <= 0) { this.at = 31; this.f.set(Math.min(9000, r.nf ? r.nf * this.mul : hz), 1.6); } x = x * (1 - r.n) + this.f.run(noise()) * r.n * 1.8; }
+    const open = r.gate ? ((a * r.gate[0]) % 1 < r.gate[1] ? 1 : 0) : 1, want = open * Math.min(1, a / r.a) * (1 - u) ** r.e * Math.min(1, (r.s - a) / 0.006); this.g += (want - this.g) * 0.03; return x * this.g * this.loud * r.g;
+  }
+}
+registerProcessor('hb-tiny-noises', class extends Base {
+  constructor() { super(); this.on = []; }
+  set(m) { if (m.hush) { this.todo.length = 0; for (const o of this.on) o.end = 0.998; } }
+  begin(m) { for (const o of this.on) if (o.k === m.k) o.end = 0.99; this.on.push(new Odd(m)); if (this.on.length > 8) this.on.shift(); }
+  process(_, [out]) {
+    const n = out[0].length; this.count(n);
+    for (let i = 0; i < n; i++) { this.due(i); let x = 0; for (const o of this.on) { if (o.end < 1) o.loud *= o.end; x += o.run(); } x = Math.tanh(x) * 0.6; out[0][i] = x; out[1][i] = x; }
+    if (this.on.length) this.on = this.on.filter(o => o.age < o.r.s && o.loud > 0.001);
     return !this.dead;
   }
 });

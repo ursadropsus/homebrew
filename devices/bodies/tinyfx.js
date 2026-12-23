@@ -1,15 +1,14 @@
 // TINY EFFECTS by Platinchen: sixteen effects to hold down. HOLD keeps them on until the next press, REC writes what you do into the pattern.
-import { tiny, box, INK } from './platinchen.js';
+import { tiny, pads, box, INK } from './platinchen.js';
 import { pixelText } from '../../kit/pixel.js';
 import { EFFECTS, cutAt } from '../tiny.js';
 
 export default await tiny('tinyfx', 'TINY EFFECTS', {
   tips: { hold: 'lit: an effect stays on until you press it again, so several can be on at once', rec: 'lit: what you hold is written into this pattern and plays again next time round', wipe: 'takes all effects out of this pattern', step: n => `${EFFECTS[n - 1][0]}: ${EFFECTS[n - 1][1]} · hold it` },
   face: k => (/^k\d/.test(k) ? EFFECTS[+k.slice(1) - 1][0].replace(' ', '<br>') : k === 'wipe' ? 'clear' : k), fresh: 'new cuts in this pattern',
-  setup({ inst, p, keys, now, awake, host, heard }) {
-    const mine = new Set(), end = () => { for (const k of mine) inst.dev?.press(k, false); mine.clear(); }, start = (k, e) => { if (!awake()) return; if (!inst.dev.p.on.value) { host.say('it is off', 'the switch at the top turns it on', 2000); return; } if (p.hold.value) { inst.dev.press(k, !inst.dev.down.has(k)); return; } mine.add(k); inst.dev.press(k, true); };
-    for (let k = 0; k < 16; k++) { const b = keys['k' + (k + 1)]; b.addEventListener('pointerdown', e => { if (!e.button) start(k); }); b.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); start(k); } }); b.addEventListener('keyup', e => { if (e.key === 'Enter') end(); }); b.addEventListener('blur', end); }
-    addEventListener('pointerup', end); addEventListener('pointercancel', end); inst.unsubs.push(() => { removeEventListener('pointerup', end); removeEventListener('pointercancel', end); });
+  setup(ctx) {
+    const { inst, p, keys, now, awake, host, heard } = ctx;
+    pads(ctx, (d, k) => { if (!p.hold.value) { d.press(k, true); return true; } d.press(k, !d.down.has(k)); });
     inst.unsubs.push(p.hold.on(() => { if (!p.hold.value) for (const k of [...inst.dev?.down ?? []]) inst.dev.press(k, false); })); keys.hold.addEventListener('click', () => p.hold.set(p.hold.value ? 0 : 1, 'ui'));
     keys.rec.addEventListener('click', () => { if (!awake()) return; inst.dev.rec = !inst.dev.rec; if (inst.dev.rec) host.say('recording', 'hold some effects: they go into the pattern', 2600); }); keys.wipe.addEventListener('click', () => { inst.dev ? inst.dev.wipe(now()) : host.say('press space', 'to start'); });
     const active = () => { const d = inst.on() ? inst.dev : null; if (!d || !p.on.value) return []; if (d.down.size) return [...d.down]; const { i, n } = heard(), c = i < 0 ? 0 : cutAt(p, n + 1, i); return c ? [c - 1] : []; };

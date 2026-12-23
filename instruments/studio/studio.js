@@ -73,7 +73,7 @@ import { Glitcher } from '../../devices/glitcher.js';
 import { Combiner } from '../../devices/combiner.js';
 import { Splitter } from '../../devices/splitter.js';
 import { Tapper } from '../../devices/tapper.js';
-import { TinyDrums, TinyTune, TinyEffects } from '../../devices/tiny.js';
+import { TinyDrums, TinyTune, TinyEffects, TinyBass, TinyNoises } from '../../devices/tiny.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
@@ -83,7 +83,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, loom: Loom, ants: Ants, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, tapper: Tapper, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, tapper: Tapper, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
@@ -418,7 +418,7 @@ export class Studio extends EventTarget {
   listen(n, opts) { const own = this.outOf(opts); return own ? own.tap : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'loom', 'ants', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'tinydrums', 'tinytune'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'loom', 'ants', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'tinydrums', 'tinytune', 'tinybass', 'tinynoise'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;

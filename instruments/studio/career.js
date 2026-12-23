@@ -32,7 +32,7 @@ export const PRICES = {
   // ORBIT: Vantis, Institut K
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), cassette: P(0, 90), chatter: P(0, 110), space: P(50, 150, 80), singer: P(0, 130), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
-  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), combine: P(15), split: P(15), tapper: P(15), tinydrums: P(15, 10), tinytune: P(15, 10), tinyfx: P(15, 10),
+  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), combine: P(15), split: P(15), tapper: P(15), tinydrums: P(15, 10), tinytune: P(15, 10), tinyfx: P(15, 10), tinybass: P(15, 10), tinynoise: P(15, 10),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
   ants: P(60, 60, 160), ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
@@ -86,6 +86,8 @@ export const TRY = {
   tinydrums: 'start the rack, pick a sound and press some of the sixteen keys',
   tinytune: 'start the rack and drag up or down on a key; then stand it beside TINY DRUMS',
   tinyfx: 'stand it to the right of another TINY box, start the rack and hold the pads',
+  tinybass: 'stand it beside TINY TUNE and start the rack: it goes along with the chords',
+  tinynoise: 'start the rack and press the pads; REC writes them into the pattern',
   tapper: 'tap along with a song you like, and your rack takes its tempo',
   split: 'put it behind a sound, then drag B, C and D to a few different effects',
   combine: 'plug a few DRONES into A, B, C and D, then its OUT into anything',

@@ -96,7 +96,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] TAPE PLAYER by Institut K: ten old voices from the Moon back to 1860, each with a card that says who, when and thanks to whom; a reel to turn by hand, phrases to mark, and keys that hand the mark to DUB VOICE, VOICE RECORDER or SAMPLER (2026-12-23). To be heard by the user
 - [x] RADIO CHATTER by Perigee, a new maker: a ground station and a ship talk across space (Apollo voices, the same backwards, or a made-up language), with six machines around them, each on a knob and a key (2026-12-23). To be heard by the user
 - [x] SPACE BAND by Perigee: ORBIT, VOYAGE and MOON LOUNGE, six tunes, a window you play the melody on, LIFT-OFF and WEIGHTLESS (2026-12-23). To be heard by the user
-- [x] TINY DRUMS, TINY TUNE and TINY EFFECTS by Platinchen: pocket boxes that click together into one when they stand side by side (2026-12-23). To be heard by the user; next, if it's fun: TINY BASS and TINY NOISES
+- [x] TINY DRUMS, TINY TUNE and TINY EFFECTS by Platinchen: pocket boxes that click together into one when they stand side by side (2026-12-23). The user likes them
+- [x] TINY BASS (goes along with the tune's chords) and TINY NOISES (three sets of sixteen); a row of TINY boxes can fold above and below (2026-12-23). To be heard by the user
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

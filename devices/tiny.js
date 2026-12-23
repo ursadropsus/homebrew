@@ -3,8 +3,9 @@
 // What a row shares: which of the four patterns plays (or SONG, one after another, a bar each), the kick that ducks the tune, the tune's chords, and the one who walks through the screens.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
+import { SETS, SET_NAMES } from '../kit/worklets/oddments.js';
 
-export const TINY = ['tinydrums', 'tinytune', 'tinyfx'];
+export const TINY = ['tinydrums', 'tinytune', 'tinyfx', 'tinybass', 'tinynoise'];
 const bits = (id, label, max, value) => ({ id, label, min: 0, max, step: 1, default: value, mod: false, fmt: () => 'changed' });
 const shared = () => [{ id: 'on', label: 'on', options: ['off', 'on'], default: 1 }, { id: 'pat', label: 'pattern', options: ['1', '2', '3', '4'], default: 0, mod: false }, { id: 'song', label: 'song', options: ['off', 'on'], default: 1, mod: false }];
 const steps = (...at) => at.reduce((a, k) => a | (1 << k), 0), EVEN = steps(0, 2, 4, 6, 8, 10, 12, 14);
@@ -27,6 +28,7 @@ class Tiny extends Device {
   row() { return rowOf(this.host, this.id); }
   // the pattern that plays on step s: a new one starts with the bar
   turn(s) { if (this.now == null || s % 16 === 0) this.now = this.p.song.value ? Math.floor(s / 16) % 4 : this.p.pat.value; return this.now; }
+  duck(t, dur) { const g = this.dip?.gain; if (!g) return; g.setTargetAtTime(0.4, t, 0.005); g.setTargetAtTime(1, t + 0.05, dur * 0.7); }      // the row's kick
   heard(m) { this.log.push(m); if (this.log.length > 48) this.log.shift(); }
   allNotesOff() { this.say({ hush: 1 }); this.log.length = 0; this.now = null; }
 }
@@ -65,6 +67,7 @@ export class TinyDrums extends Tiny {
 // ---------- TINY TUNE ----------
 export const SOUNDS = ['pulse', 'soft', 'organ', 'bell', 'pluck', 'buzz'], WAYS = ['tune', 'arp', 'chords'];      // both grow at the END
 const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] }, TOP = 15;
+const semisOf = (p, d) => SCALE[p.major.value ? 'major' : 'minor'][d % 7] + 12 * Math.floor(d / 7);
 const TUNES = [[1, 0, 0, 5, 0, 0, 8, 0, 8, 0, 7, 0, 5, 0, 3, 0], [6, 0, 0, 8, 0, 0, 10, 0, 6, 0, 8, 0, 10, 0, 8, 0], [3, 0, 0, 5, 0, 0, 10, 0, 10, 0, 9, 0, 7, 0, 5, 0], [7, 0, 0, 9, 0, 0, 11, 0, 14, 0, 11, 0, 9, 11, 9, 7]];
 // four steps share a setting, as digits: sixteen steps a pattern would be a lot of settings
 const pack = (list, base) => list.reduceRight((a, v) => a * base + v, 0), digit = (v, k, base) => Math.floor(v / base ** k) % base;
@@ -85,12 +88,11 @@ export class TinyTune extends Tiny {
     this.watch([p.on, p.sound, p.tone, p.level]);
   }
   apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
-  semis(d) { const s = SCALE[this.p.major.value ? 'major' : 'minor']; return s[d % 7] + 12 * Math.floor(d / 7); }
+  semis(d) { return semisOf(this.p, d); }
   hz(d) { return this.host.home() * 2 ** (1 + this.semis(d) / 12); }
   // the first note of each half bar says its chord (a step of the scale); an empty half goes on with the one before
   root(n, half) { for (const h of half ? [1, 0] : [0, 1]) for (let i = h * 8; i < h * 8 + 8; i++) { const v = noteAt(this.p, n, i); if (v) return (v - 1) % 7; } return 0; }
   says(s) { if (!this.p.on.value || s < 0) return null; const n = (this.p.song.value ? Math.floor(s / 16) % 4 : this.now ?? this.p.pat.value) + 1, r = this.root(n, s % 16 >> 3), low = this.semis(r); return [0, 2, 4].map(k => (k ? this.semis(r + k) : low)); }
-  duck(t, dur) { const g = this.dip.gain; g.setTargetAtTime(0.4, t, 0.005); g.setTargetAtTime(1, t + 0.05, dur * 0.7); }
   step(s, t, dur) {
     const { p } = this, n = this.turn(s) + 1, i = s % 16; if (!p.on.value) return;
     const v = noteAt(p, n, i), r = this.root(n, i >> 3), any = v || [...Array(16).keys()].some(k => noteAt(p, n, k)); let long = 1; while (long < 4 && i + long < 16 && !noteAt(p, n, i + long)) long++;
@@ -136,4 +138,71 @@ export class TinyEffects extends Tiny {
     for (let i = from; i < 16; i++) setCut(this.p, n, i, i < (from + 16) / 2 ? a : b); if (r() < 0.45) { const c = one([1, 5, 10, 11, 13, 14]); for (const i of [6, 7]) setCut(this.p, n, i, c); }
   }
   allNotesOff() { super.allNotesOff(); this.down.clear(); this.auto = 0; this.rec = false; }
+}
+
+// ---------- TINY BASS ----------
+// Its notes count from the chord: 1 is the chord's own note. FOLLOW takes that from the TINY TUNE in its row, else from whoever says chords in the rack
+export const BASSES = ['sub', 'round', 'growl', 'rubber', 'pluck', 'fuzz'];      // grows at the END
+const LINES = [[1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1, 0, 0, 0, 5, 0], [1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1, 0, 5, 0, 8, 0], [1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1, 0, 0, 0, 5, 0], [1, 0, 0, 1, 0, 1, 8, 0, 1, 0, 1, 0, 5, 5, 8, 7]];
+export class TinyBass extends Tiny {
+  static type = 'tinybass';
+  static family = 'instrument';
+  static passes = true;
+  static params() {
+    return [...shared(), { id: 'sound', label: 'sound', options: BASSES, default: 1 }, { id: 'tone', label: 'bright', min: 0, max: 1, default: 0.45, fmt: fmt.pct }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
+      { id: 'follow', label: 'follow', options: ['off', 'on'], default: 1 }, { id: 'slide', label: 'slide', options: ['off', 'on'], default: 0 }, { id: 'jump', label: 'jump', options: ['off', 'on'], default: 0 }, { id: 'major', label: 'major', options: ['off', 'on'], default: 0 }, ...cells('n', 16, LINES)];
+  }
+  constructor(host, p, opts) {
+    super(host, p, opts, 'hb-tiny-bass'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.outs.out = { kind: 'audio', node: this.sum };
+    this.watch([p.on, p.sound, p.tone, p.level]);
+  }
+  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
+  // half-tones above the key of note d (0 = the chord's own) on step s
+  pitch(d, s, n = this.now + 1) {
+    const { p } = this; if (!p.follow.value) return semisOf(p, d);
+    const tune = this.row().find(i => i.type === 'tinytune' && i.p.on.value && i.dev); if (tune) { const r = tune.dev.root(n, s % 16 >> 3); return semisOf(p, r + d) - (semisOf(p, r) > 7 ? 12 : 0); }
+    const c = this.host.chordFor?.(this.id, s)?.chord; if (!c) return semisOf(p, d);
+    const r = ((c[0] % 12) + 12) % 12, third = (((c[1] ?? c[0] + 3) - c[0]) % 12 + 12) % 12, fifth = (((c[2] ?? c[0] + 7) - c[0]) % 12 + 12) % 12; return (r > 7 ? r - 12 : r) + [0, 2, third, 5, fifth, 9, 10][d % 7] + 12 * Math.floor(d / 7);
+  }
+  hz(semi) { let f = this.host.home() / 4 * 2 ** (semi / 12); while (f < 38) f *= 2; return f; }
+  step(s, t, dur) {
+    const { p } = this, n = this.turn(s) + 1, i = s % 16, v = p.on.value ? noteAt(p, n, i) : 0; if (!v) return; let long = 1; while (long < 8 && i + long < 16 && !noteAt(p, n, i + long)) long++;
+    this.note(v - 1, s, t, p.slide.value ? dur * (long + 0.3) : dur * Math.min(2.6, long * 0.8), i % 4 ? 0.85 : 1, i, n);
+  }
+  note(d, s, t, len, loud, i, n) { this.say({ hz: this.hz(this.pitch(d, s, n) + (this.p.jump.value && i % 4 > 1 ? 12 : 0)), t, len, loud, slide: this.p.slide.value }); this.heard({ d, t, len, i }); }
+  fresh(n) {      // a new line: the chord's own note on the one, then mostly that, its octave and its fifth
+    const { p } = this, r = Math.random, one = a => a[Math.floor(r() * a.length)], busy = 0.25 + r() * 0.35;
+    for (let i = 0; i < 16; i++) setNote(p, n, i, i === 0 ? 1 : i === 8 ? (r() < 0.75 ? 1 : 0) : r() < busy * (i % 2 ? 0.55 : 1.2) ? (i > 12 ? one([5, 7, 8, 4, 3]) : one([1, 1, 1, 8, 5, 3])) : 0);
+  }
+}
+
+// ---------- TINY NOISES ----------
+export const NOISE_SETS = SET_NAMES, noiseName = (set, k) => SETS[SET_NAMES[set]][k].name;
+const at = o => NONE.map((_, i) => o[i] ?? 0), SPOTS = [at({ 14: 2 }), at({ 6: 8, 14: 3 }), at({ 14: 2 }), at({ 10: 1, 12: 6 })];
+export class TinyNoises extends Tiny {
+  static type = 'tinynoise';
+  static family = 'instrument';
+  static passes = true;
+  static params() {
+    return [...shared(), { id: 'set', label: 'set', options: NOISE_SETS, default: 0 }, { id: 'pitch', label: 'pitch', min: -12, max: 12, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v + ' st' }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.6, fmt: fmt.pct }, { id: 'roll', label: 'roll', options: ['off', 'on'], default: 0 }, ...cells('c', 17, SPOTS)];
+  }
+  constructor(host, p, opts) {
+    super(host, p, opts, 'hb-tiny-noises'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.outs.out = { kind: 'audio', node: this.sum }; this.down = new Set(); this.rec = false; this.mine = null;
+    this.watch([p.on, p.level]);
+  }
+  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); }
+  hit(k, t, loud = 1) { this.say({ k, set: this.p.set.value, t, loud, home: this.host.home(), pitch: 2 ** (this.p.pitch.value / 12) }); this.heard({ k, t }); }
+  // by hand: at once, and with REC also on the nearest step of the pattern
+  press(k, on) {
+    if (!on) { this.down.delete(k); return; } this.down.add(k); this.last = k; const t = this.ac.currentTime + 0.004; this.hit(k, t); if (!this.rec) return;
+    const s = Math.max(0, Math.round(this.host.position(this.ac.currentTime))), n = this.p.song.value ? Math.floor(s / 16) % 4 : this.now ?? this.p.pat.value; setCut(this.p, n + 1, s % 16, k + 1); this.mine = s;      // `mine`: already heard
+  }
+  step(s, t) {
+    const n = this.turn(s) + 1, i = s % 16; if (!this.p.on.value) return;
+    if (this.p.roll.value && this.down.size) { this.hit(this.last, t, 0.8); if (this.rec) setCut(this.p, n, i, this.last + 1); return; }
+    const c = cutAt(this.p, n, i); if (c && s !== this.mine) this.hit(c - 1, t, 0.9);
+  }
+  wipe(n) { for (let i = 0; i < 16; i++) setCut(this.p, n, i, 0); }
+  fresh(n) { const r = Math.random, k = () => 1 + Math.floor(r() * 16), a = k(), b = k(); this.wipe(n); for (const i of [3, 6, 7, 10, 11, 14, 15]) if (r() < 0.3) setCut(this.p, n, i, r() < 0.6 ? a : b); setCut(this.p, n, r() < 0.5 ? 14 : 12, b); }
+  allNotesOff() { super.allNotesOff(); this.down.clear(); this.rec = false; }
 }

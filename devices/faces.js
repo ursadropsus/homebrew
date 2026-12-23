@@ -71,6 +71,8 @@ import splitBody from './bodies/split.js';
 import tinydrumsBody from './bodies/tinydrums.js';
 import tinytuneBody from './bodies/tinytune.js';
 import tinyfxBody from './bodies/tinyfx.js';
+import tinybassBody from './bodies/tinybass.js';
+import tinynoiseBody from './bodies/tinynoise.js';
 import tapperBody from './bodies/tapper.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
@@ -250,6 +252,18 @@ export const FACES = {
     theme: () => 'melody',
     blurb: 'a pocket melody: sixteen notes, an arpeggio or chords. Clicks together with other TINY boxes',
     ...tinytuneBody,
+  },
+  tinybass: {
+    family: 'instrument', label: 'tiny bass', model: 'TINY BASS', icon: 'note', jp: 'ちび低音', deco: 'dots',
+    theme: () => 'melody',
+    blurb: 'a pocket bass that goes along with the chords of TINY TUNE. Clicks together with other TINY boxes',
+    ...tinybassBody,
+  },
+  tinynoise: {
+    family: 'instrument', label: 'tiny noises', model: 'TINY NOISES', icon: 'zap', jp: 'ちび雑音', deco: 'dots',
+    theme: () => 'zap',
+    blurb: 'sixteen odd noises under sixteen keys, in three sets: arcade, robot and jungle',
+    ...tinynoiseBody,
   },
   tinyfx: {
     family: 'effect', label: 'tiny effects', model: 'TINY EFFECTS', icon: 'zap', jp: 'ちび魔法', deco: 'dots',
@@ -540,7 +554,7 @@ export const GROUPS = [
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
   ['mixing tools', ['cross', 'eq', 'comp']],
-  ['tiny boxes', ['tinydrums', 'tinytune', 'tinyfx']],
+  ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx']],
   ['gadgets', ['combine', 'split', 'tapper']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

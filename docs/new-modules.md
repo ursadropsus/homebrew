@@ -321,8 +321,8 @@ SPLITTER is the other way round: one IN, OUTs A to D with a level and a lamp key
 TAPPER sets the rack's tempo from four taps or more, and moves the beat so that the first tap was the one; four small keys correct it. V2 idea: tempo changes that play themselves.
 
 ## TINY BOXES
-Pocket-sized boxes that are complete by themselves and one instrument together, by Platinchen (bare circuit boards). TINY DRUMS, TINY TUNE and TINY EFFECTS are built: sixteen keys, a little screen and four patterns each; stand them side by side and a ribbon clicks in between.
-Order matters: TINY EFFECTS works on what is to its left. Ideas for more, if clicking together is fun: TINY BASS, TINY NOISES (odd one-shots), a tiny one that records.
+Pocket-sized boxes that are complete by themselves and one instrument together, by Platinchen (bare circuit boards). TINY DRUMS, TINY TUNE, TINY BASS, TINY NOISES and TINY EFFECTS are built: sixteen keys, a little screen and four patterns each; stand them side by side and a ribbon clicks in between.
+Order matters: TINY EFFECTS works on what is to its left. Four fit side by side; the fifth clicks in above or below an end of the row. Idea for more: a tiny one that records.
 
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.

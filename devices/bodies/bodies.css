@@ -639,7 +639,8 @@
 .platinchen .tkey.step.hot { background: radial-gradient(#fff6d0, #ffb52e 90%); box-shadow: 0 0 11px #ffb52e77; } .platinchen .tkey.step.at { box-shadow: inset 0 0 0 2px #ff4b2e; } .platinchen .tkey.step.hot.at { background: radial-gradient(#fff, #ff7a3c 90%); box-shadow: 0 0 16px #ff7a3c; }
 .platinchen .tkey.next { animation: tiny-next .5s steps(2, jump-none) infinite; } @keyframes tiny-next { from { background: #ffc83d99; } to { background: none; } }
 .platinchen .high { position: absolute; left: 7px; right: 7px; height: 3px; border-radius: 2px; background: #5a2a00; bottom: calc(2px + var(--v, 0) * 1.25px); opacity: 0; } .platinchen .hot .high { opacity: .85; }
-/* the ribbon between two that stand side by side */
+/* the ribbon between two that stand side by side; above one another it is turned, and shorter */
+.tinyribbon.down { rotate: 90deg; scale: .62; } .tinyribbon.up { rotate: -90deg; scale: .62; }
 .tinyribbon { position: absolute; width: 70px; height: 80px; pointer-events: none; z-index: 3; background: url(tinydrums/ribbon.webp) center / 100% 100% no-repeat; } .tinyribbon.snap { animation: ribbon-snap .28s cubic-bezier(.3, 1.8, .5, 1); } @keyframes ribbon-snap { from { transform: translateY(-14px) scale(1.12); opacity: 0; } }
 .tinyribbon i { position: absolute; left: 15px; top: 20px; width: 6px; height: 6px; border-radius: 50%; background: #fff4c4; box-shadow: 0 0 9px 3px #ffc83d; opacity: 0; }
 .case .ghost.joins { border-color: #ffc83d; box-shadow: 0 0 18px #ffc83d66; }
