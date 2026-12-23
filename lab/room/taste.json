@@ -1,0 +1,18 @@
+{
+  "about": "What the author said about sounds. The racks are the modules as they are built now, near the settings that were heard; w = measured by taste.js, measure().",
+  "rules": [
+    "Made-up voices: whispers convince, shouts sound bad (2026-12-23, three voices, the same each time).",
+    "A band whose chords and bass belong together and switch as one works from the first second (2026-12-22).",
+    "Quiet menace over loud. Awe, never corny (2026-12-23).",
+    "Imperfect speech is part of the charm: tune it by ear, don't clean it up."
+  ],
+  "sounds": [
+    {"what": "RIDDIM SECTION", "verdict": "loved", "said": "one of the favourites: chords and bass that belong together, clearly different vibes", "date": "2026-12-22", "text": "tempo 76\nriddim1 = RIDDIM", "w": {"lufs": -15.5, "bright": 3257, "punch": 10.8, "hits": 5.6, "rub": 0.48, "width": 0.12, "contrast": 1, "low": -1, "air": -23}},
+    {"what": "DELTA BLUES, steel guitar", "verdict": "liked", "said": "picked out of three, wanted to switch between steel and wood", "date": "2026-12-23", "text": "tempo 72\ndelta1 = DELTA guitar=0", "bars": 12, "w": {"lufs": -15.2, "bright": 1174, "punch": 13.5, "hits": 3.2, "rub": 0.45, "width": 0.14, "contrast": 8, "low": -9, "air": -43}},
+    {"what": "DELTA BLUES, wooden guitar", "verdict": "liked", "said": "picked out of three, wanted to switch between steel and wood", "date": "2026-12-23", "text": "tempo 72\ndelta1 = DELTA guitar=1", "bars": 12, "w": {"lufs": -15.5, "bright": 1071, "punch": 13.7, "hits": 3.3, "rub": 0.41, "width": 0.14, "contrast": 8, "low": -8, "air": -44}},
+    {"what": "SPACE BAND", "verdict": "liked", "said": "all the sketches were kept", "date": "2026-12-23", "text": "tempo 66\nspace1 = SPACE", "w": {"lufs": -14.7, "bright": 690, "punch": 11, "hits": 10.4, "rub": 0.45, "width": 0.45, "contrast": 1, "low": -6, "air": -37}},
+    {"what": "INDUSTRIAL BAND", "verdict": "liked", "said": "balance and brightness approved", "date": "2026-12-23", "text": "tempo 100\nindustrial1 = INDUSTRIAL", "w": {"lufs": -11.7, "bright": 8588, "punch": 11.7, "hits": 5.9, "rub": 0.84, "width": 0.31, "contrast": 1, "low": -5, "air": -6}},
+    {"what": "CAPTIVE, whispering", "verdict": "loved", "said": "the whisper is the better sound, in every voice", "date": "2026-12-23", "text": "tempo 84\ncaptive1 = CAPTIVE", "w": {"lufs": -15.7, "bright": 2211, "punch": 15.2, "hits": 5.2, "rub": 2.06, "width": 0.12, "contrast": 49, "low": -34, "air": -27}},
+    {"what": "CAPTIVE's voices, shouting", "verdict": "rejected", "said": "the shout sounds bad", "date": "2026-12-23"}
+  ]
+}

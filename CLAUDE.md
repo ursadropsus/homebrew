@@ -396,6 +396,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   is a stroke; excited, it wants them faster; full = an EARGASM (twice the points 30 s, then a rest). `felt` = how the last stroke was, `mood` = faster (it rocks at the pace it wants) or slower (it flinches); words, drops and the rattling glass are `instruments/studio/thrills.js` (pictures only). A parked LFO must never get there: after changing a number, run `feel()` over many speeds and depths.
 - `lab/` test benches for kit components. `ears.html` + `ears.js` measure how a recording feels (tempo, swing, density, bands, contrast between parts), never its
   notes: capture a running studio with `capture()` and call `analyse()` to check a mix or an arrangement that you can't hear.
+- LISTENING ROOM (`lab/room.html`, `docs/listening-room.md`): how Claude listens. A rack as text → rendered without a speaker (`room/offline.js`: the real studio on an offline context, with the page's timers, clock and
+  chance replaced, so the same seed gives the same sound; matches the live studio within 0.3 dB) → `await room.hear(text)` says what it sounds like and draws it (look at a screenshot). `room.compare(a, b)`, `room.modules()`, `room.about('BASS')`, `room.code(text)` = a save code.
+  Use it before showing the user any new sound; it's quicker than a page of its own in `lab/`. A new module works in it by itself; one that has a new kind of `opts` cable needs a line in `room/text.js`. One that waits for a download says so with `loading` (true, or 'on its way' on a part).
+  `room/taste.json` = what the user said about sounds, measured. Add to it when they like or reject one (`room.measured()` measures all again). It's an aid, not a target.
 - `prototypes/` frozen sketches.
 
 ## Workflow
