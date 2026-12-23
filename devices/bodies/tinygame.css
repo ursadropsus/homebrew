@@ -6,6 +6,6 @@
 .gamegem.hot { background: radial-gradient(circle at 40% 35%, #fff, var(--c) 62%); box-shadow: 0 0 9px 3px var(--c), 0 0 26px 8px color-mix(in srgb, var(--c) 55%, transparent); }
 .gamegem.due { animation: gem-due .28s steps(2, jump-none) infinite; } @keyframes gem-due { from { background: var(--c); } to { background: rgba(6, 6, 14, .62); } }
 @media (prefers-reduced-motion: reduce) { .gamegem.due { animation: none; background: var(--c); } }
-/* it arrives in one piece for now; its parts flying together come once the look is settled */
-.dev.arriving[data-type="tinygame"] .front, .dev.arriving[data-type="tinygame"] .shell { animation: game-arrives .55s cubic-bezier(.2, 1.4, .4, 1) backwards; } @keyframes game-arrives { from { opacity: 0; transform: translateY(26px) scale(.94); } }
-@media (prefers-reduced-motion: reduce) { .dev.arriving[data-type="tinygame"] * { animation: none !important; } }
+/* while it puts itself together (tinygame.build.js) the module is there but not seen; then it comes up under the last picture of its pieces */
+.dev.building[data-type="tinygame"] { opacity: 0; } .dev.building.shown[data-type="tinygame"] { opacity: 1; transition: opacity .18s; }
+.gamebuild { position: absolute; z-index: 18; pointer-events: none; }

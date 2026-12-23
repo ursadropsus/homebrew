@@ -24,6 +24,7 @@ let till = null;      // the points (till.js), set once the page is built
 const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
 import { createRibbons } from './ribbons.js';
 import { fullRow } from '../../devices/tinygame.js';
+import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
@@ -68,18 +69,19 @@ const ribbons = createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits, se
 // TINY GAME isn't in the list: it puts itself together beside the five TINY boxes when the last one clicks in, and comes apart when their row does.
 // How far the player is (levels, tunes, their own patterns) is kept for the next time.
 const GAME = modeKey('homebrew.studio.game'), theGame = () => [...studio.inst.values()].find(i => i.type === 'tinygame');
+const build = createBuild({ studio, caseEl, els, G, clicks: () => clicks });
 function gameComes() {
-  const row = fullRow(studio); if (!row || theGame()) return false;
+  const row = fullRow(studio); if (!row && ribbons.pairs().length > 1) build.ready(); if (!row || theGame()) return false;
   const [w, h] = FACES.tinygame.size, xs = row.map(i => i.x), ys = row.map(i => i.y), L = Math.min(...xs), T = Math.min(...ys), R = Math.max(...row.map(i => i.x + sizeOf(i)[0])), B = Math.max(...row.map(i => i.y + sizeOf(i)[1])), low = Math.max(...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1])); let best = null;
   // the gap the row leaves, else the nearest free place; nothing moves for it
   for (let y = Math.max(0, T - h); y <= low; y++) for (let x = 0; x + w <= COLS; x++) if (fits({ x, y, w, h })) { const out = Math.max(0, L - x) + Math.max(0, x + w - R) + Math.max(0, T - y) + Math.max(0, y + h - B), cost = out * 3 + Math.min(...row.map(i => Math.abs(i.x + sizeOf(i)[0] - x) + Math.abs(i.y - y))); if (!best || cost < best.cost) best = { x, y, cost }; }
   let opts = {}; try { opts = JSON.parse(localStorage.getItem(GAME)) ?? {}; } catch {}
   const inst = studio.add('tinygame', { id: 'tinygame1', n: 1, opts, x: best.x, y: best.y }), el = els.get(inst.id);
-  el.classList.add('arriving'); setTimeout(() => el.classList.remove('arriving'), 900); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  build.come(inst, () => say('TINY GAME', 'sort the sand: each colour you finish gives its box a new part', 4200)); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   say('all five together', 'something is putting itself together', 4000); return true;
 }
 // after any change: without the whole row there is no game
-function gameGoes() { const g = theGame(); if (!g || loading || demo || fullRow(studio)) return; studio.remove(g.id); say('TINY GAME came apart', 'join all five again: it goes on where you were', 3200); }
+function gameGoes() { const g = theGame(); if (g) build.ready(); if (!g || loading || demo || fullRow(studio)) return; const { x, y } = g; studio.remove(g.id); build.go(x * G, y * G); say('TINY GAME came apart', 'join all five again: it goes on where you were', 3200); }
 function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine })); } catch {} }
 // a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
@@ -1272,4 +1274,4 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
-window.studio = { studio, backdrop, pull, clicks, select, load, discover };
+window.studio = { studio, backdrop, pull, clicks, select, load, discover, build };

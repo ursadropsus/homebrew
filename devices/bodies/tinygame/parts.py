@@ -1,4 +1,4 @@
-# TINY GAME: a handheld put together from pieces of all five TINY boxes. Every piece is a part of its own (one day they fly together): tray, shell, four grips, shoulders, bezel, window, gems, cartridge. Runs inside ../make.py
+# TINY GAME: a handheld put together from pieces of all five TINY boxes. Every piece is a part of its own (the page puts them together, bodies/tinygame.build.js): tray, shell, four grips, shoulders, bezel, window, gems, cartridge. Runs inside ../make.py
 import random
 R = random.Random(5)
 for name, colour, *how in (('tray', '#24242c', .5, 0, .2), ('pit', '#08080c', .6), ('bezel', '#1d1d27', .22, 0, .8), ('gold', '#e2b04a', .24, 1), ('tin', '#c9ccca', .28, 1), ('plastic', '#17181d', .4, 0, .3), ('pcb', '#175a3c', .45, 0, .4), ('lead', '#c9a050', .3, 1), ('tan', '#b98a4e', .5), ('label', '#f3ecd8', .55), ('inkdark', '#2f2b45', .5)): M[name] = material(name, colour, *how)
@@ -20,6 +20,8 @@ def pixels(name, rows, cell, z0, z1, mat):  # a little picture as raised blocks,
 
 part('tray', loft('tray', edge(lambda i: rounded(W - 4, H - 4, 34, i, 14), -D, -13, 8, 6), M['tray'], 50))
 part('shell', loft('shell', soft(W - 114, H, 8, -20, 0, 4), M['paint'], 50))
+BOLTS = {}
+part('bolt', loft('bolt', edge(lambda i: circle(7.2 - i, 48), 8, 11.6, 1.6, 4), M['tin'], 50), loft('hex', [(hexagon(3.8), 11.62), (hexagon(3.7), 11.7)], M['pit']))
 for g in L['grips']:                        # rubber over plastic: a high soft block, ribs under the thumbs, a bolt at its outer end
     w, h = g['w'], g['h']; up = g['y'] < 100; side = -1 if g['x'] < 100 else 1; cy = g['y'] + h / 2; bolt = (side * 9, (1 if up else -1) * (h / 2 - 24))
     shapes = [loft('grip', edge(lambda i: corners(w, h, g['r'], i), -26, 9, 8, 9), M[g['color']], 60)]
@@ -27,7 +29,7 @@ for g in L['grips']:                        # rubber over plastic: a high soft b
     for k in range(n):
         y = cy - (lo + (hi - lo) * k / (n - 1)); wide = 36 - abs(k - 3) * 2.4
         shapes += [moved(loft(f'pit{k}', [(rounded(wide + 3, 7.6, 3.8, 0, 8), 9.02), (rounded(wide + 3, 7.6, 3.8, .2, 8), 9.1)], M['pit']), side * 1, y), moved(loft(f'rib{k}', edge(lambda i: rounded(wide, 5, 2.5, i, 8), 8, 12.4, 2, 5), M[g['color']], 60), side * 1, y)]
-    shapes += [moved(loft('boltpit', [(circle(8.6, 48), 9.02), (circle(8.5, 48), 9.1)], M['pit']), *bolt), moved(loft('bolt', edge(lambda i: circle(7.2 - i, 48), 8, 11.6, 1.6, 4), M['tin'], 50), *bolt), moved(loft('hex', [(hexagon(3.8), 11.62), (hexagon(3.7), 11.7)], M['pit']), *bolt)]
+    shapes += [moved(loft('boltpit', [(circle(8.6, 48), 9.02), (circle(8.5, 48), 9.1)], M['pit']), *bolt)]; BOLTS[g['id']] = (g['x'] + w / 2 + bolt[0], g['y'] + h / 2 - bolt[1])
     part('grip_' + g['id'], *shapes)
 for name, c, s in (('l', 'purple', -1), ('r', 'red', 1)):      # shoulder keys look out over the top edge
     part('shoulder_' + name, loft('shoulder', edge(lambda i: corners(104, 26, (9, 9, 3, 3), i), -26, -9, 5, 6), M['plastic'], 60), *[moved(loft(f'ridge{k}', edge(lambda i: rounded(3, 9, 1.5, i, 5), -10, -7.6, 1, 3), M['plastic'], 60), (k - 3) * 9, 7) for k in range(7)])
@@ -65,11 +67,10 @@ part('stripes', *[loft(f'stripe{k}', [([(x, y) for x, y in ((-w / 2 + k * 3.2, 6
 MARKS = [['.###.', '#...#', '#####', '#...#', '.###.'], ['..##.', '..#.#', '..#..', '###..', '###..'], ['#...#', '##.##', '#.#.#', '#...#', '#...#'], ['..#..', '.##..', '#####', '..##.', '..#..'], ['#.#.#', '.###.', '##.##', '.###.', '#.#.#']]
 for c, rows in zip(FIVE, MARKS): part('mark_' + c, *pixels('mark_' + c, rows, 2.6, 0, 2.6, M[c]))
 # the name: every letter in the colour of another box
-T = L['title']; x = 0; name = []
+T = L['title']; x = 0; LETTERS = []
 for k, ch in enumerate(T['text']):
-    if ch != ' ': name += word(f'title{k}', ch, 'display', T['cap'], x, 0, 0, 3.4, M[['purple', 'teal', 'green', 'red', 'orange'][k % 5]])
+    if ch != ' ': LETTERS.append(f'title{k}'); part(f'title{k}', *word(f'title{k}', ch, 'display', T['cap'], x, 0, 0, 3.4, M[['purple', 'teal', 'green', 'red', 'orange'][k % 5]]))
     polys = letters(ch + 'I', 'display', T['cap'])[0]; x += (min(px for q in polys[-1:] for px, _ in q) if ch != ' ' else 11)
-part('title', *name)
 part('hole', loft('hole', [(circle(2.5, 28), .02), (circle(2.4, 28), .1)], M['pit']), loft('holerim', [(circle(q, 28), z) for q, z in ((3.4, 0), (3.2, .7), (2.5, .5), (2.4, 0))], M['paint'], 60, cap=False))
 part('stud', loft('stud', edge(lambda i: circle(4.4 - i, 40), 0, 1.8, 1.2, 4), M['tin']), box('studslot', -3.2, 3.2, -.6, .6, 1.5, 2, M['pit']))
 def assemble():
@@ -78,7 +79,8 @@ def assemble():
     for g in L['grips']: put('grip_' + g['id'], 'grip_' + g['id'], *at(g))
     put('bezel', 'bezel', *at(S)); put('window', 'window', *at(Q)); put('strip', 'strip', G[0]['x'], (G[0]['y'] + G[-1]['y']) / 2)
     for g in G: put('gem_' + g['id'], 'gem_' + g['id'], g['x'], g['y'])
-    put('title', 'title', *T['at'])
+    for id, q in BOLTS.items(): put('bolt_' + id, 'bolt', *q)
+    for k in LETTERS: put(k, k, *T['at'])
     put('stripes', 'stripes', L['stripes']['x'] + L['stripes']['w'] / 2, 14.5)
     for k, c in enumerate(FIVE): put('mark_' + c, 'mark_' + c, 299 + k * 24, 378.5)
     for j in range(2):                      # the loudspeaker: two rows of holes

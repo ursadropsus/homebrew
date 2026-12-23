@@ -149,7 +149,10 @@
   "w": 132,
   "h": 42
  },
- "stripes": {"x": 196, "w": 432},
+ "stripes": {
+  "x": 196,
+  "w": 432
+ },
  "title": {
   "text": "TINY GAME",
   "at": [
@@ -197,5 +200,135 @@
   "gem_bass": "#7fd63a",
   "gem_fx": "#ff3d62",
   "gem_noise": "#ffb224"
+ },
+ "pieces": {
+  "tray": [
+   "tray"
+  ],
+  "shoulder_l": [
+   "shoulder_l"
+  ],
+  "shoulder_r": [
+   "shoulder_r"
+  ],
+  "cart": [
+   "cart"
+  ],
+  "shell": [
+   "shell",
+   "stud0",
+   "hole00",
+   "hole01",
+   "hole02",
+   "hole03",
+   "hole04",
+   "hole05",
+   "hole06",
+   "hole07",
+   "hole08",
+   "hole09",
+   "hole010",
+   "hole10",
+   "hole11",
+   "hole12",
+   "hole13",
+   "hole14",
+   "hole15",
+   "hole16",
+   "hole17",
+   "hole18",
+   "hole19",
+   "hole110"
+  ],
+  "grip_drums": [
+   "grip_drums"
+  ],
+  "grip_tune": [
+   "grip_tune"
+  ],
+  "grip_fx": [
+   "grip_fx"
+  ],
+  "grip_noise": [
+   "grip_noise"
+  ],
+  "bezel": [
+   "bezel"
+  ],
+  "window": [
+   "window"
+  ],
+  "strip": [
+   "strip"
+  ],
+  "gem_drums": [
+   "gem_drums"
+  ],
+  "gem_tune": [
+   "gem_tune"
+  ],
+  "gem_bass": [
+   "gem_bass"
+  ],
+  "gem_fx": [
+   "gem_fx"
+  ],
+  "gem_noise": [
+   "gem_noise"
+  ],
+  "stripes": [
+   "stripes"
+  ],
+  "mark_purple": [
+   "mark_purple"
+  ],
+  "mark_teal": [
+   "mark_teal"
+  ],
+  "mark_green": [
+   "mark_green"
+  ],
+  "mark_red": [
+   "mark_red"
+  ],
+  "mark_orange": [
+   "mark_orange"
+  ],
+  "title0": [
+   "title0"
+  ],
+  "title1": [
+   "title1"
+  ],
+  "title2": [
+   "title2"
+  ],
+  "title3": [
+   "title3"
+  ],
+  "title5": [
+   "title5"
+  ],
+  "title6": [
+   "title6"
+  ],
+  "title7": [
+   "title7"
+  ],
+  "title8": [
+   "title8"
+  ],
+  "bolt_drums": [
+   "bolt_drums"
+  ],
+  "bolt_tune": [
+   "bolt_tune"
+  ],
+  "bolt_fx": [
+   "bolt_fx"
+  ],
+  "bolt_noise": [
+   "bolt_noise"
+  ]
  }
 }

@@ -9,6 +9,7 @@ Writes into that folder:
       --scale 2        picture pixels per CSS pixel
       --only thumb     the whole module, knobs and all, as the small picture in the module list (thumb.webp)
       --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
+      --only pieces    the layout's "pieces": the body taken apart, every piece alone, all on one sheet (pieces.webp + pieces.json), for a page that puts it together
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
       --only sketch    the whole module as an ink drawing (sketch.webp: only the ink, see-through elsewhere), for the book and manual
 
@@ -407,7 +408,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith(('body', 'thumb', 'sketch', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb', 'sketch', 'pieces', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -441,6 +442,26 @@ if 'extras' in ONLY:
         a = shoot(*e['rect'])
         save(e['file'], clear(a) if e.get('clear') else looped(a, e['loop']) if 'loop' in e else a)
         for o in rest: o.hide_render = False
+    out()
+if 'pieces' in ONLY:                   # { name: [what it shows] }; its rectangle on the front is measured from its shapes
+    shots = {}
+    for name, keys in L['pieces'].items():
+        for k, group in objs.items():
+            for o in group: o.hide_render = k not in keys; o.visible_camera = True
+        bpy.context.view_layer.update()
+        p = np.array([o.matrix_world @ v.co for k in keys for o in objs[k] for v in o.data.vertices]) / U
+        x, y = W / 2 + p[:, 0] - L['view']['side'] * p[:, 2], H / 2 - p[:, 1] + L['view']['top'] * p[:, 2]
+        r = [math.floor(x.min()) - 2, math.floor(y.min()) - 2, math.ceil(x.max()) + 2, math.ceil(y.max()) + 2]; shots[name] = (r, shoot(*r))
+    wide, x, y, low, spots = max(a.shape[1] for _, a in shots.values()), 0, 0, 0, {}
+    for name, (r, a) in sorted(shots.items(), key=lambda q: -q[1][1].shape[0]):      # rows of falling height
+        if x + a.shape[1] > wide: x, y, low = 0, y + low + 4, 0
+        spots[name] = (x, y); low = max(low, a.shape[0]); x += a.shape[1] + 4
+    sheet = np.zeros((y + low, wide, 4), np.float32)
+    for name, (x, y) in spots.items(): a = shots[name][1]; sheet[y:y + a.shape[0], x:x + a.shape[1]] = a
+    save('pieces', sheet)
+    (HERE / 'pieces.json').write_text(json.dumps({n: {'at': shots[n][0], 'sheet': [*spots[n], shots[n][1].shape[1], shots[n][1].shape[0]]} for n in L['pieces']}), encoding='utf-8', newline='\n')
+    for k, group in objs.items():
+        for o in group: o.hide_render = False
     out()
 if 'switch' in ONLY:
     see('button'); shots = []

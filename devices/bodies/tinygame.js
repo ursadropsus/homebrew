@@ -66,7 +66,7 @@ export default await makeBody('tinygame', [24, 14], {
     ${L.gems.map((g, c) => `<i class="gamegem" style="left:${g.x}px;top:${g.y}px;--c:${SANDS[c][0]};${raised(L, 4)}"></i>`).join('')}`,
   mount(el, inst, host) {
     const m = inst.match = new Match(host, inst), still = matchMedia('(prefers-reduced-motion: reduce)'), screen = el.querySelector('.sandscreen'), gems = [...el.querySelectorAll('.gamegem')], gemWas = [];
-    let glasses = [], lifts = [], shown = '', at = 0, over = -1, onWord = null, keys = false, held = null, list = false, line = 0, tip = null, pourings = [], intro = 0, idle = 0, last = 0, spare = 0, no = null, party = 0, wait = 0, told = 0, level = 0, pic = null, px = null, bg = null, back = null, bgWorld = -1, bits = [], rings = [], marks = [], corks = [], shake = 0, just = { i: -1, ms: 0 }, hands = false, auto = 0, dog = { x: 20, dir: 1, goal: null, t: 0, hop: 0 };
+    let glasses = [], lifts = [], shown = '', at = 0, over = -1, onWord = null, keys = false, held = null, list = false, line = 0, tip = null, pourings = [], intro = 0, boot = null, name = null, idle = 0, last = 0, spare = 0, no = null, party = 0, wait = 0, told = 0, level = 0, pic = null, px = null, bg = null, back = null, bgWorld = -1, bits = [], rings = [], marks = [], corks = [], shake = 0, just = { i: -1, ms: 0 }, hands = false, auto = 0, dog = { x: 20, dir: 1, goal: null, t: 0, hop: 0 };
     const N = () => m.sand.length, x0 = i => Math.round(W / 2 - N() * PITCH / 2 + i * PITCH + (PITCH - IN) / 2), slot = c => W - 6 - (5 - c) * 13;
     const flowing = i => pourings.some(q => q.a === i || q.b === i), book = () => JSON.stringify(m.sand);
     const rebuild = () => { pourings = []; marks = []; glasses = m.sand.map(b => { const g = new Glass(); g.fill(b); return g; }); lifts = m.sand.map((_, i) => lifts[i] ?? { y: 0, v: 0 }); corks = m.sand.map(b => (done(b) ? 1 : 0)); shown = book(); };
@@ -100,10 +100,13 @@ export default await makeBody('tinygame', [24, 14], {
       else if (k === 'again') { held = null; tip = null; m.again(); intro = 0.35; }
       else if (k === 'hint') { const h = m.hint(); held = null; if (h) tip = { h, t: 3 }; else host.say('no way on from here', 'BACK takes a pour back', 2600); }
     }
+    // two bright notes as the name stands on the screen
+    const cheer = () => { const b = m.boxes('tinytune')[0]; if (!inst.on() || !b?.dev) return; const at = m.soon(0.02); for (const [k, d] of [[0, 14], [1, 18]]) { const { t, dur, i } = at(k); b.dev.note(b.dev.root((b.dev.now ?? 0) + 1, i >> 3) % 7 + d, t, dur * 1.6, 0.4, i); } };
     const cell = e => { const r = screen.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
     const wordAt = ([x, y]) => (y < 15 ? BUTTONS.find(b => x >= b.x - 2 && x < b.x + b.w + 2) : null), bottleAt = ([x, y]) => { const i = Math.floor((x - (W / 2 - N() * PITCH / 2)) / PITCH); return y < 16 || y > FLOOR + 8 || i < 0 || i >= N() ? -1 : i; };
     const first = () => Math.max(0, Math.min(lines().length - 10, line - 5)), lineAt = y => (y < 24 ? -1 : first() + Math.floor((y - 24) / 12));
     screen.addEventListener('pointerdown', e => {
+      if (boot != null) { boot = null; intro = 0; return; }
       const c = cell(e), w = wordAt(c); if (e.button === 2) { go('b'); return; } if (e.button) return; keys = false;
       if (w) { go(w.k); return; } if (list) { choose(lineAt(c[1])); return; } press(bottleAt(c));
     });
@@ -175,7 +178,16 @@ export default await makeBody('tinygame', [24, 14], {
       for (const b of BUTTONS) { const on = onWord === b || (b.k === 'tunes' && list), dim = b.k === 'b' && !m.past.length; cx.fillStyle = on ? '#ffd46b' : '#2c3060'; cx.fillRect(b.x, 3, b.w, 9); cx.fillStyle = on ? '#c98f2e' : '#1a1d42'; cx.fillRect(b.x, 11, b.w, 1); pixelText(cx, b.name, b.x + 4, 5, 1, on ? '#1a1430' : dim ? '#6b74ac' : '#dbe2ff'); }
       COLORS.forEach((_, c) => { const x = slot(c), away = marks.some(k => k.c === c) || pourings.some(q => q.full && q.c === c), full = m.full >> c & 1 && !away, off = !full || (m.waiting >> c & 1 && !calm && ms % 240 < 120); cx.fillStyle = SANDS[c][0]; cx.fillRect(x, 3, 11, 9); if (off) { cx.fillStyle = '#12142c'; cx.fillRect(x + 1, 4, 9, 7); } art(cx, MARKS[c], x + 3, 5, off ? SANDS[c][0] : DARK[c]); });
     }
+    // the screen starts: a line opens, the name falls together out of sand, the dog runs by, and the sand drops away
+    inst.boot = () => { if (!still.matches) boot = 0; };
+    function booting(cx, k) {
+      cx.fillStyle = '#04040c'; cx.fillRect(0, 0, W, H); const wide = ease(k / 0.12), open = ease((k - 0.12) / 0.14), tall = Math.max(2, Math.round(H * open)); cx.fillStyle = open < 0.9 ? '#aebcf0' : '#12142c'; if (open < 0.9) cx.globalAlpha = 1 - open * 0.8; cx.fillRect(W / 2 * (1 - wide), (H - tall) / 2, W * wide, tall); cx.globalAlpha = 1; if (open < 0.9) return;
+      if (!name) { const c = Object.assign(document.createElement('canvas'), { width: W, height: 40 }).getContext('2d', { willReadFrequently: true }), s = 5, word = 'TINY GAME', x = Math.round((W - textWidth(word, s)) / 2); pixelText(c, word, x, 4, s, '#fff'); const d = c.getImageData(0, 0, W, 40).data; name = []; for (let y = 0; y < 40; y += 2) for (let i = 0; i < W; i += 2) if (d[(y * W + i) * 4 + 3] > 128) { const n = Math.max(0, Math.floor((i - x) / (4 * s))); name.push({ x: i, y: y + 52, c: SANDS[n % 5][rnd(4)], wait: n * 0.035 + (40 - y) * 0.004 + Math.random() * 0.1, out: Math.random() * 0.16 }); } }
+      for (const g of name) { const a = k - 0.24 - g.wait; if (a <= 0) continue; const b = k - 1.35 - g.out, q = Math.min(1, a / 0.24), fall = q < 1 ? (q * q - 1) * (g.y + 6) : -Math.abs(Math.sin((a - 0.24) * 15)) * 6 * Math.exp(-(a - 0.24) * 9), drop = b > 0 ? b * b * 900 : 0; if (g.y + fall + drop < H) { cx.fillStyle = g.c; cx.fillRect(g.x, Math.round(g.y + fall + drop), 2, 2); } }
+      if (k > 0.75 && k < 1.5) pixelText(cx, 'by platinchen', W / 2, 100, 1, '#aab4e0', 'center'); const x = (k - 0.6) * 340 - 10; if (x > -10 && x < W) { art(cx, DOG[Math.floor(k * 16) & 1], x, 122, '#eef1ff'); if (x > 120 && x < 200) pixelText(cx, '!', x + 12, 118, 1, '#ffd46b'); }
+    }
     screen.paint = (cx, w, h, u, ms) => {
+      if (boot != null) { if (!boot) { boot = ms; setTimeout(() => cheer(), 620); } const k = (ms - boot) / 1000; if (k < 1.65) { last = ms; booting(cx, k); return; } boot = null; name = null; intro = 0; }
       const dt = Math.min(0.1, Math.max(0, (ms - last) / 1000)), calm = still.matches; last = ms; advance(dt, calm);
       const pos = inst.on() ? host.position(host.ac.currentTime) : 0, beat = inst.on() ? Math.max(0, 1 - (((pos % 4) + 4) % 4) / 2.2) : 0, world = worldOf(m.level);
       if (!pic) { pic = cx.createImageData(W, H); px = new Uint32Array(pic.data.buffer); const sheet = () => Object.assign(document.createElement('canvas'), { width: W, height: H }); bg = sheet(); back = sheet().getContext('2d', { willReadFrequently: true }); }      // read back every frame, so it isn't kept on the graphics card

@@ -324,9 +324,9 @@ TAPPER sets the rack's tempo from four taps or more, and moves the beat so that 
 Pocket-sized boxes that are complete by themselves and one instrument together, by Platinchen (bare circuit boards). TINY DRUMS, TINY TUNE, TINY BASS, TINY NOISES and TINY EFFECTS are built: sixteen keys, a little screen and four patterns each; stand them side by side and a ribbon clicks in between.
 Order matters: TINY EFFECTS works on what is to its left. Four fit side by side; the fifth clicks in above or below an end of the row. Idea for more: a tiny one that records.
 
-**TINY GAME** (the game and its modelled body are built, 2026-12-23; the assembly isn't). When all five are joined, a landscape handheld puts itself together in the gap a 4 + 1 row leaves. Five colours of sand, one per box, to sort into bottles (the user's idea, after a game their partner loves).
+**TINY GAME** (built 2026-12-23). When all five are joined, a landscape handheld puts itself together in the gap a 4 + 1 row leaves. Five colours of sand, one per box, to sort into bottles (the user's idea, after a game their partner loves).
 A sorted colour gives its box a new part on the next half bar, so a new tune arrives piece by piece; every tune won stays in a list, next to the player's own. No timer, no losing, taking back is free. Levels get more mixed, then some have only one empty bottle and some have covered layers.
-No buttons on the body: it is played by mouse or keyboard. Next, once the user approves the look: the assembly: each box sends a part along the ribbon, parts snap on in time with the beat, screws spin in, the screen starts. For now it arrives in one piece. Idea: with four joined, the free connector flickers as a hint.
+No buttons on the body: it is played by mouse or keyboard. The assembly: a spark collects a colour from each box and draws the outline, then each box sends its own parts, which land on the beat with the box's own sound; screws spin in, the cartridge starts the screen. When the row breaks they fly home. Idea: with four joined, the free connector flickers as a hint.
 
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
