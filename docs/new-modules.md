@@ -175,9 +175,12 @@ Built, by Institut K. The user's idea: a public domain library of voices, famous
 Ten tapes. Left out: the Edison doll (its recording is no longer online; Völuspá took its place), Tennyson and Nightingale (first publication unclear), Night of the Living Dead, the Conet Project (not free), Artemis II (living astronauts).
 **To be heard by the user**: the three Apollo cuts and the start of Roosevelt's speech were found by measuring, not by ear. Ideas for a V2: more shelves, own tapes, a SEQUENCER that calls phrases.
 
-## After the TAPE PLAYER: RADIO CHATTER and SPACE BAND
+## RADIO CHATTER and SPACE BAND (2026-12-23)
 
-Also the user's idea: Kerbal's Chatterer as a settable module, and a kit in a box with lots of space to go with it. First two or three short sound sketches to pick from.
+The user's idea: Kerbal's Chatterer as a settable module, and a kit in a box with lots of space to go with it. The user heard six sketches, three each, and liked **all of them**, so they are all in. By a new maker, **Perigee** (left over from the moon programme). **Both modules themselves are still to be heard by the user.**
+
+- RADIO CHATTER: ground and ship talk to each other. VOICES = Apollo, the same backwards, or a made-up language; six machines around them (beeps, sonar, breath, picture, whistlers, dial), each with a knob and a key for "now". DISTANCE makes the answer come later and the radio worse. Pips and pings take their notes from whatever band plays.
+- SPACE BAND: ORBIT, VOYAGE and MOON LOUNGE, and six tunes that go with each of them (the first three are the sketches'). The window is played by hand, like a theremin. LIFT-OFF and WEIGHTLESS are its two big gestures.
 
 ## Picked next: BELL TOWER (2026-12-23)
 

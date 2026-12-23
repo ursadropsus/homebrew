@@ -47,6 +47,7 @@ import jarBody from './bodies/jar.js';
 import discBody from './bodies/disc.js';
 import cassetteBody from './bodies/cassette.js';
 import chatterBody from './bodies/chatter.js';
+import spaceBody from './bodies/space.js';
 import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
@@ -370,6 +371,12 @@ export const FACES = {
     blurb: 'a ground station and a ship talk across space, with beeps, sonar, breathing and whistling lightning around them: each with a knob and a key',
     ...chatterBody,
   },
+  space: {
+    family: 'instrument', label: 'space band', model: 'SPACE BAND', icon: 'note', jp: 'スペース', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'a band for floating over a planet, for the long way out, or for a bar on the Moon: strings, choir, glass bells and a melody you can play on the window',
+    ...spaceBody,
+  },
   ethio: {
     family: 'instrument', label: 'ethio jazz band', model: 'ETHIO JAZZ BAND', icon: 'note', jp: 'エチオ', deco: 'dots',
     theme: () => 'drums',
@@ -505,7 +512,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
   ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive']],
-  ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'band']],
+  ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc']],
