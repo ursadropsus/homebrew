@@ -1,0 +1,4 @@
+.hollow { position: absolute; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: none; }
+.hollow i { position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle at 46% 54%, rgb(255 214 140 / .95) 0, rgb(255 160 60 / .6) 38%, rgb(255 120 30 / 0) 72%); }
+.hollow:hover, .hollow.sung { box-shadow: 0 0 0 1.5px rgb(255 214 140 / .75); }
+.hollow:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

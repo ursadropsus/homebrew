@@ -8,6 +8,9 @@ import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
 import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, getReady } from '../../devices/faces.js';
+import { unwrapped, madeToo } from '../../devices/gifts.js';
+import { allOpen } from '../../devices/wrapped.js';
+import { createTree } from './tree.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { celebrate } from '../../devices/painters.js';
@@ -39,7 +42,8 @@ import { createTill } from './till.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
-const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), rack: $('case'), covers: [...document.querySelectorAll('.bar, .scenebar, #mixer')], key: modeKey('homebrew.studio.scene') });      // before mountKit: it has a knob
+const hides = s => !!s.apart && MODE !== 'career' && !allOpen();      // the snowy clearing: a career's, until everything there is unwrapped
+const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), rack: $('case'), covers: [...document.querySelectorAll('.bar, .scenebar, #mixer')], key: modeKey('homebrew.studio.scene'), hides: s => hides(s) });      // before mountKit: it has a knob
 mountDials(document, studio);
 mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
@@ -398,7 +402,7 @@ studio.addEventListener('links', () => { keepGame(); edited(); });
 
 // ---------- browser ----------
 // in a career: what has been bought (and given); elsewhere what the tutorial has opened, or everything
-const unlocked = () => (MODE === 'career' ? new Set([...(progress.owned ?? OWNED_FIRST), ...ALWAYS]) : unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)));
+const unlocked = () => (MODE === 'career' ? new Set([...(progress.owned ?? OWNED_FIRST), ...ALWAYS, ...unwrapped()]) : new Set([...unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)), ...unwrapped()]));
 let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
@@ -604,10 +608,11 @@ const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded:
 try { Object.assign(listing, JSON.parse(localStorage.getItem(SHELF))); } catch {}
 const keepShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(listing)); } catch {} };
 let MAKERS = null;      // [name, line, accent, types], in the order of makers.json
-fetch(new URL('../../devices/makers/makers.json', import.meta.url)).then(r => r.json()).then(m => {
+const readMakers = () => fetch(new URL('../../devices/makers/makers.json', import.meta.url)).then(r => r.json()).then(madeToo).then(m => {
   MAKERS = Object.values(m).filter(v => v?.devices).map(v => [v.name, v.line, v.colors.accent, v.devices]);
   if (listing.by === 'maker') renderBrowser();
 }).catch(() => {});
+readMakers();
 function shelfGroups() {
   if (listing.by !== 'maker' || !MAKERS) return GROUPS.map(([title, types]) => ({ title, types }));
   const listed = new Set(GROUPS.flatMap(g => g[1]));      // a JAR is made, not ordered
@@ -1172,10 +1177,21 @@ const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: 
     document.body.classList.toggle('shopping', !on);
   } });
 $('shopkey').addEventListener('click', () => shop.show());
+// the snowy clearing: up to the tree, and what is under it (tree.js). What was unwrapped joins the studio while it runs
+const tree = createTree({ el: $('tree'), backdrop, clicks: { play: (...a) => clicks.play(...a) },
+  welcome: async type => { await studio.learn(type); await readMakers(); shelf = unlocked(); freshTypes.add(type); renderBrowser(); showScene(); },
+  land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
+  shown: on => {
+    const wrap = $('rackwrap'); backdrop.dolly(on ? 1 : 0);
+    if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
+    document.body.classList.toggle('shopping', !on);
+  } });
+$('treekey').addEventListener('click', () => tree.show());
 function showScene() {
   $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder);
   $('shopkey').hidden = MODE !== 'career' || !shop.has(backdrop.scene.id);
   if (shop.open && !shop.has(backdrop.scene.id)) shop.close();
+  $('treekey').hidden = !backdrop.scene.apart; $('scene').classList.toggle('snowed', MODE === 'career' && !allOpen() && !backdrop.scene.apart); $('treekey').classList.toggle('waits', !allOpen());
   pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
@@ -1194,8 +1210,8 @@ addEventListener('pageshow', e => { if (e.persisted) document.querySelector('.ni
 // until DARKNESS was made: then there is a list, with a place on it that isn't a scene
 const travel = createTravel({ paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
   key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
-  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, go: id => { backdrop.set(id); showScene(); }, free: () => !!knackOf(progress.origin)?.free });
-if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
+  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, hides, wayKey: modeKey('homebrew.studio.wayback'), go: id => { backdrop.set(id); showScene(); if (backdrop.scene.apart) setTimeout(() => { if (backdrop.scene.apart) tree.show(); }, 2600); }, free: () => !!knackOf(progress.origin)?.free });
+if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; if (!allOpen() && !backdrop.scene.apart) setTimeout(() => say('it is snowing', 'press the scene key', 6000), 2500); }
 $('scene').addEventListener('click', () => { if (travel.lists) { travel.open(); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
 

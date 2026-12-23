@@ -1,0 +1,11 @@
+{
+  "m3": {
+    "name": "LONTAR",
+    "line": "two of everything, a little apart",
+    "idea": "A family of bronze casters who carve their own cases. Red lacquer, gold leaf, bronze worn bright where the mallets fall. Letters scratched like the ones on dried palm leaves: round, thin, all of one breath.",
+    "colors": {"body": "#5c1512", "deep": "#2a0a09", "ink": "#f0d9a0", "accent": "#e2b04a"},
+    "devices": ["giftc"],
+    "label": {"w": 0.7, "weight": 0.15, "corner": 0.5, "steps": 8, "round": true, "space": 0.19},
+    "display": {"w": 0.92, "weight": 0.21, "thin": 0.1, "corner": 0.5, "steps": 10, "round": true, "space": 0.18}
+  }
+}

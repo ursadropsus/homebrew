@@ -10,6 +10,7 @@ import { beach } from './beach/sound.js';
 import { orbit } from './orbit/sound.js';
 import { foundry } from './foundry/sound.js';
 import { coast } from './coast/sound.js';
+import { pines } from './pines/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 // stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
@@ -28,6 +29,8 @@ const STANDS = {
     look: { dark: .36, sepia: .18, edge: '1.6px -.4px .9px rgba(255, 138, 48, .85)', foot: 'transparent', shadow: 'transparent', fall: 'none', long: '0px' } },
   coast: { at: [.388, .694], wide: .25, room: [.06, .94], depth: .45, pull: .7,
     look: { dark: .24, sepia: 0, edge: '1px -1.4px .9px rgba(255, 112, 206, .90)', foot: 'transparent', shadow: 'rgba(22, 4, 34, .55)', fall: 'none', long: '60px' } },
+  pines: { at: [.315, .850], wide: .25, room: [.03, .50], depth: .62, pull: .6, step: .012,
+    look: { dark: .26, sepia: .04, edge: '1.4px -1px .9px rgba(255, 196, 128, .80)', foot: '#c3cde6', shadow: 'rgba(10, 16, 40, .50)', fall: 'perspective(700px) rotateX(48deg) skewX(-34deg)', long: '230px' } },
 };
 export const SCENES = [
   { id: 'none', name: 'none' },
@@ -37,12 +40,14 @@ export const SCENES = [
   { id: 'orbit', name: 'orbit', folder: 'orbit/', sound: orbit, gear: 'radial-gradient(ellipse 60% 80% at 100% 15%, rgba(255, 236, 210, .11), rgba(150, 170, 255, .03) 60%, transparent)' },
   { id: 'foundry', name: 'foundry', folder: 'foundry/', sound: foundry, gear: 'radial-gradient(ellipse 70% 60% at 35% 100%, rgba(255, 110, 30, .12), rgba(255, 80, 20, .03) 60%, transparent)' },
   { id: 'coast', name: 'neon coast', folder: 'coast/', sound: coast, gear: 'radial-gradient(ellipse 70% 60% at 60% 40%, rgba(255, 80, 160, .11), rgba(120, 60, 255, .04) 60%, transparent)' },
+  // apart: not on any list until it may be (`hides` in createBackdrop), and never where a career begins
+  { id: 'pines', name: 'snowy clearing', folder: 'pines/', sound: pines, apart: true, gear: 'radial-gradient(ellipse 70% 60% at 75% 45%, rgba(255, 180, 90, .10), rgba(120, 160, 255, .05) 60%, transparent)' },
 ].map(s => ({ ...s, stand: STANDS[s.id] }));
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
 // { host: the studio, scroller: what scrolls, rack: what the light falls on, covers: elements a lamp can't be seen through,
-//   key: where to remember the choice }. The light in front (light.js) also needs to know the modules: light(boxes), about 20 times a second
-export function createBackdrop({ host, scroller, rack, covers = [], key }) {
+//   key: where to remember the choice, hides(scene): this place isn't on offer here }. The light in front (light.js) also needs to know the modules: light(boxes), about 20 times a second
+export function createBackdrop({ host, scroller, rack, covers = [], key, hides = () => false }) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) ?? {}; } catch {}
   const level = define({ id: LEVEL, label: 'scene sound', mod: false, min: 0, max: 1, default: 0.55, fmt: fmt.pct });
@@ -50,6 +55,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
   if (saved.light != null) bright.set(saved.light, 'restore');
   if (saved.level != null) level.set(saved.level, 'restore');
   let scene = SCENES.find(s => s.id === saved.scene) ?? SCENES[1], worker = null, canvas = null, glow = null, cast = null, flare = null, ear = null, out = null, sound = null;
+  let news = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const remember = () => { try { localStorage.setItem(key, JSON.stringify({ scene: scene.id, level: level.base, light: bright.base })); } catch {} };
 
@@ -99,7 +105,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
       };
       const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
       worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
-      told = ''; holds = 'null'; scrolled(); lit();
+      told = ''; holds = 'null'; scrolled(); lit(); if (news) worker.postMessage({ tell: news });
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
   const area = () => [innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio));
@@ -185,12 +191,14 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },
     next(by = 1, places = false) {                                                      // places: only scenes that are a place (not 'none')
       let i = SCENES.indexOf(scene);
-      do i = (i + by + SCENES.length) % SCENES.length; while (places && !SCENES[i].folder);
+      do i = (i + by + SCENES.length) % SCENES.length; while ((places && !SCENES[i].folder) || hides(SCENES[i]));
       api.set(SCENES[i].id); return scene;
     },
     // how close the camera is to the rack, 1 to 0; now = exactly this, else it glides there. Only places with a stand move
     dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v * scene.stand.pull, now }); },
     rest(on) { worker?.postMessage({ rest: on }); },                                    // nobody can see it (RIDE)
+    // something only this place understands (its look's tell). `boxes` is remembered for when the place is shown again
+    tell(m) { if (m.boxes) news = { boxes: { ...news?.boxes, ...m.boxes } }; worker?.postMessage({ tell: m }); },
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so

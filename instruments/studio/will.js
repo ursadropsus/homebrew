@@ -7,7 +7,7 @@ import { keyIn } from './modes.js';
 
 const thumb = t => new URL(`../../devices/bodies/${t}/thumb.webp`, import.meta.url).href;
 const card = id => new URL(`../../scenes/${id}/card.webp`, import.meta.url).href;
-const PLACES = SCENES.filter(s => s.folder);
+const PLACES = SCENES.filter(s => s.folder && !s.apart);
 // how the letter says where the place is ("the key to my place …")
 const AT = { campfire: 'by the campfire', balcony: 'on the city balcony', beach: 'on the beach', orbit: 'in orbit', foundry: 'at the foundry', coast: 'on the neon coast' };
 // a mind without a body: an inked whorl, for the infomorph

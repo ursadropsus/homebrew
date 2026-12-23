@@ -239,7 +239,7 @@ def font(name, s):
     return bytes(final)
 
 HOME = Path(__file__).resolve().parents[1] / 'devices' / 'makers'
-def makers(): return json.loads((HOME / 'makers.json').read_text(encoding='utf-8'))
+def makers(): return {**json.loads((HOME / 'makers.json').read_text(encoding='utf-8')), **json.loads((HOME.parent / 'gifts' / 'makers.json').read_text(encoding='utf-8'))}      # and those that came with a present (docs/sealed.md)
 if __name__ == '__main__':
     for key, m in makers().items():
         if key == 'about': continue

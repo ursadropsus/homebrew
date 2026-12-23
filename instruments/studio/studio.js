@@ -89,13 +89,14 @@ export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puf
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
-export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || type === 'chance';
+export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || type === 'chance' || !!TYPES[type]?.playable;
 // the ones that get notes without being asked: a TEXTURE or TANPURA only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
 // devices that send notes. PINBALL and ACCOMPANIST also sound by themselves, so they play another one only when they're plugged in
 const SOUNDS_TOO = ['pinball', 'band'];
-export const isPlayer = type => TYPES[type].family === 'player' || SOUNDS_TOO.includes(type);
+const alsoSends = type => SOUNDS_TOO.includes(type) || !!TYPES[type].sends;
+export const isPlayer = type => TYPES[type].family === 'player' || alsoSends(type);
 export const isSource = type => SOURCE_FAMILIES.includes(TYPES[type].family);
 // sound can go in and comes out again. TINY DRUMS and TINY TUNE do that too, besides sounding themselves (`passes`)
 export const isEffect = type => TYPES[type].family === 'effect' || !!TYPES[type].passes;
@@ -226,7 +227,7 @@ export class Studio extends EventTarget {
     const i = this.inst.get(id);
     if (!i || i.opts.target === 'none') return [];      // unplugged by hand
     const list = [...new Set([i.opts.target, ...(i.opts.also ?? [])])].map(t => this.inst.get(t)).filter(x => x && isPlayable(x.type));
-    const any = !list.length && !SOUNDS_TOO.includes(i.type) && [...this.inst.values()].find(x => isSynth(x.type));
+    const any = !list.length && !alsoSends(i.type) && [...this.inst.values()].find(x => isSynth(x.type));
     return any ? [any] : list;
   }
   // the first of them: its scale is the one the notes are from
@@ -421,7 +422,7 @@ export class Studio extends EventTarget {
   listen(n, opts) { const own = this.outOf(opts); return own ? own.tap : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (['drums', 'seq', 'marbles', 'loom', 'ants', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'tinydrums', 'tinytune', 'tinybass', 'tinynoise'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (TYPES[i.type].beats?.(i) || ['drums', 'seq', 'marbles', 'loom', 'ants', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'tinydrums', 'tinytune', 'tinybass', 'tinynoise'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;
@@ -695,7 +696,7 @@ export class Studio extends EventTarget {
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'glitch', 'slime', 'trem', 'reel', 'chatter', 'space-band', 'tiny'].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'glitch', 'slime', 'trem', 'reel', 'chatter', 'space-band', 'tiny', ...Object.values(TYPES).flatMap(t => t.worklets ?? [])].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
@@ -712,6 +713,8 @@ export class Studio extends EventTarget {
       for (const i of this.inst.values()) i.dev?.tick?.(now, now + 0.15);
     }, 50);
   }
+  // a module that came along while the page runs (devices/gifts.js)
+  async learn(type) { if (!this._init) return; await this._init; for (const w of TYPES[type].worklets ?? []) await this.ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url)); }
   async start() {
     this._init ??= this.init();
     await this._init;
@@ -796,6 +799,7 @@ export class Studio extends EventTarget {
   // become this rack, touching only what differs (so undo doesn't interrupt the sound)
   apply(doc) {
     doc = modern(doc);
+    if (doc.devices.some(d => !TYPES[d.type])) { const known = doc.devices.filter(d => TYPES[d.type]), ids = new Set([...known, ...doc.channels].map(d => d.id)); doc = { ...doc, devices: known, wires: doc.wires.filter(([a, b]) => ids.has(splitId(a)[0]) && ids.has(b)) }; }      // a module this page doesn't have
     this.batch(() => {
       const want = new Set(doc.devices.map(d => d.id)), rows = new Map(doc.channels.map(c => [c.id, c]));
       for (const i of [...this.inst.values()]) if (!want.has(i.id)) { this.inst.delete(i.id); this.retire(i); }

@@ -4,13 +4,14 @@
 // One place more is paid in DARKNESS (HOUSE) and isn't on the list before some was made: no name, only its price, until one has been there.
 // It is a page of its own (instruments/terror). With it the list opens in the other modes too, where journeys cost nothing.
 import { SCENES } from '../../scenes/scenes.js';
+import { allOpen } from '../../devices/wrapped.js';
 import { SHOPS, TRAVEL, HOUSE, missing, say } from './career.js';
 import { KINDS } from '../../devices/creature.js';
 
 // key: the scene key; till: { wallet, spend }; tillEl: the till on the top bar; go(id): change the place; makers(): makers.json
 // free(): journeys cost nothing (the INFOMORPH knack, career.js KNACKS) · paid: this is a career
 // dark: { found(), enter() }: whether the way into the house is open, and going in
-export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, dark, paid = true, free = () => false }) {
+export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, dark, paid = true, free = () => false, hides = () => false, wayKey }) {
   const box = Object.assign(document.createElement('div'), { className: 'journey', hidden: true });
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'journeys');
   document.body.append(box);
@@ -19,6 +20,8 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
   const who = id => (SHOPS[id] ?? []).map(m => makers()[m]?.name).filter(Boolean).join(' · ');
   const fare = () => (free() || !paid ? {} : TRAVEL), chips = price => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}">${v} ${KINDS[k].label}</i>`).join('');
   const cost = () => (!paid ? '' : free() ? '<i style="--c:#a98cff">free</i>' : chips(TRAVEL));
+  // the clearing (`apart`) is always free to go to, and so is the way back from it to where one came from
+  const back = () => { try { return localStorage.getItem(wayKey); } catch { return null; } }, given = id => paid && (SCENES.find(s => s.id === id)?.apart || (backdrop.scene.apart && (back() ?? 'campfire') === id));
   const heard = () => dark.found() || till.wallet.darkness != null, toll = () => (dark.found() ? {} : HOUSE), can = () => !Object.keys(missing(till.wallet, toll())).length;
   // on the way to the first visit the place grows darker with every DARKNESS made, from the edges in (`.gloom`, over the scene and
   // behind the rack); once there is enough the key flashes violet. Both are over when one has been there
@@ -33,8 +36,8 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
   function render() {
     const here = backdrop.scene.id, short = missing(till.wallet, fare());
     box.innerHTML = `<header><b>where to?</b><small>${!paid ? 'pick a place' : free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`}</small></header>`
-      + SCENES.filter(s => s.folder || !paid).map(s => `<button class="place${s.id === here ? ' here' : ''}" data-id="${s.id}">
-          <b>${s.name}</b><small>${who(s.id)}</small><span>${s.id === here ? 'you are here' : cost()}</span></button>`).join('')
+      + SCENES.filter(s => (s.folder || !paid) && !hides(s)).sort((a, b) => !!b.apart - !!a.apart).map(s => `<button class="place${s.id === here ? ' here' : ''}${s.apart && !allOpen() ? ' snowed' : ''}" data-id="${s.id}">
+          <b>${s.name}</b><small>${s.apart ? (allOpen() ? 'the tree is still lit' : 'somebody left something under a tree') : who(s.id)}</small><span>${s.id === here ? 'you are here' : given(s.id) ? `<i style="--c:#ffd58a">${s.apart ? 'free' : 'the way back'}</i>` : cost()}</span></button>`).join('')
       + (heard() ? `<button class="place dark${can() ? ' can' : ''}" data-id="house" aria-label="${dark.found() ? 'the dollhouse' : `a place without a name: ${say(HOUSE)}`}"><b>${dark.found() ? 'the dollhouse' : '<s></s><s></s><s></s>'}</b><small></small><span>${chips(toll())}</span></button>` : '')
       + (Object.keys(short).length ? `<p class="short">${say(short)} more to travel${till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}</p>` : '');
     for (const b of box.querySelectorAll('.place')) b.addEventListener('click', () => travel(b.dataset.id, b));
@@ -54,7 +57,7 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
   async function travel(id, row) {
     if (busy) return;
     if (id === backdrop.scene.id) { close(); return; }
-    const was = { ...till.wallet }, price = id === 'house' ? toll() : fare();
+    const was = { ...till.wallet }, price = id === 'house' ? toll() : given(id) ? {} : fare(), from = backdrop.scene.id;
     if (!till.spend(price)) { row.classList.remove('nope'); void row.offsetWidth; row.classList.add('nope'); return; }
     busy = true; close();
     let fast = calm.matches; const moving = new Set(), hurry = () => { fast = true; for (const a of moving) a.playbackRate = 5; };
@@ -87,6 +90,7 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
     removeEventListener('pointerdown', hurry, true);
     clicks?.play('whoosh', b.x);
     if (id === 'house') { key.classList.remove('calls'); dark.enter(); busy = false; return; }
+    if (SCENES.find(s => s.id === id)?.apart) try { localStorage.setItem(wayKey, from); } catch {}
     go(id);
     arrive(id);
     busy = false;

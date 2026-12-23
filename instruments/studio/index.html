@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="start.css">
 <link rel="stylesheet" href="will.css">
 <link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="tree.css">
 </head>
 <body class="studio hw">
 <header class="bar section" data-theme="brain">
@@ -89,6 +90,7 @@
   <div data-knob="scene.level"></div>
   <div data-knob="scene.light"></div>
   <button class="key" id="shopkey" hidden title="what this place sells: the modules stand in the scene"><span class="led on"></span>shop</button>
+  <button class="key" id="treekey" hidden title="go up to the tree"><span class="led on"></span>the tree</button>
   <button class="key" id="viewkey" title="hide everything but the scene · a small panel brings it back (or esc)">hide all</button>
   <button class="key" id="clicks" title="small sounds when you press keys, turn stepped knobs and plug cables · only for you, never in recordings"><span class="led"></span>clicks</button>
 </div>
@@ -96,6 +98,8 @@
 
 <!-- a career: the place turned into a shop (shop.js) -->
 <div class="shop" id="shop" hidden role="dialog" aria-label="shop"></div>
+<!-- the snowy clearing: the tree and what is under it (tree.js) -->
+<div class="tree" id="tree" hidden role="dialog" aria-label="the tree"></div>
 
 <!-- hide all: everything fades but this little glass remote -->
 <div class="remote" id="remote" hidden role="group" aria-label="scene view">

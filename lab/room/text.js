@@ -10,6 +10,7 @@
 //   mix bass1: level=80% send=20% pan=0         its mixer channel        master: volume=75%        bus reverb: nebula1
 //   opts singer1 {"words":"hello"}              anything a module keeps that isn't a knob
 import { Studio, TYPES, SOCKETS, splitId, isPlayer, isMover, isPlayable, isSource, isEffect, isCreature } from '../../instruments/studio/studio.js';
+import '../../devices/gifts.js';      // first: what was unwrapped joins TYPES
 import { FACES } from '../../devices/faces.js';
 import { HELP } from '../../devices/help.js';
 import { feelOf, withFeel } from '../../devices/drums.js';

@@ -174,6 +174,7 @@ function draw(dt) {
   if (shine && room?.boxes && amount > 0) lit = shine(dt, t, room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
+const waiting = [];      // told before the place was there
 let resting = false;      // something covers the whole page (RIDE)
 function loop(now) {
   if (still) return;
@@ -193,7 +194,7 @@ onmessage = async ({ data: m }) => {
       canvas = m.canvas; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; fit();
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
-      const pics = await load(m.base); build(pics);
+      const pics = await load(m.base); build(pics); for (const w of waiting) scene.tell?.(w);
       try { shine = createLight(m.cast, m.flare); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
       canvas.addEventListener('webglcontextrestored', () => { build(pics); ready = true; });
@@ -216,6 +217,8 @@ onmessage = async ({ data: m }) => {
     if (m.amount != null) amount = m.amount;
     if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }
     if (m.pop && scene && !still && !ice.frozen) scene.pop?.(m.pop);       // something was heard
+    if (m.tell && !scene) waiting.push(m.tell);
+    if (m.tell && scene) { scene.tell?.(m.tell); if (still && ready) draw(0); }      // the page has something to say that only this place understands
     if (m.time && ready) {                                // for measuring: the cost of n frames, waiting for the graphics chip
       const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); lit?.wait(); }
       const d = gl.getExtension('WEBGL_debug_renderer_info');
