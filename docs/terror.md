@@ -8,7 +8,7 @@ game-like thing second: no fail, no score, nothing to grind. Never corny: no sku
 film. Wrongness is never pointed out. The music is original; the approach (one player who never stops for air, overtones that split
 off, awe instead of shock) is borrowed, notes and recordings are not.
 
-It stands alone: its own page (`instruments/terror/`), a sheet on the opening screen. The reed and the strings can become rack modules later.
+It stands alone: its own page (`instruments/terror/`). The way there is a journey from the studio, paid in DARKNESS (`docs/creatures.md`, 6c). The reed and the strings can become rack modules later.
 
 ## Two roads, one release
 - **ROAD**: from the breathing reed to the sour strings; both in between.

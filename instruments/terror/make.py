@@ -5,7 +5,7 @@
 
 Pictures of light, added up by view.js:   main.webp (the lamp far off), main-fire (only the hearth), main-open (the light that is let out
 when the roof is off) · roof.webp: the roof alone, see-through elsewhere, so it can be lifted · cap.webp: the
-slider's brass cap, cut out · card.webp for the opening screen. place.json says how bright each one is and where hearth, roof, sliders and rooms are in the picture.
+slider's brass cap, cut out. place.json says how bright each one is and where hearth, roof, sliders and rooms are in the picture.
 """
 import sys
 from pathlib import Path
@@ -179,8 +179,7 @@ roofs = layers['roof']
 def lift(z):
     for o in roofs: o.location.z += z
     bpy.context.view_layer.update()
-kept = {}
-def keep(name, light, alpha=None, clip=99.8): kept[name] = (light.copy(), None if alpha is None else alpha.copy()); save(name, light, alpha, clip, 95)
+def keep(name, light, alpha=None, clip=99.8): save(name, light, alpha, clip, 95)
 blend.save = keep
 def cap(there):
     for o in layers['cap']: o.hide_render = not there
@@ -195,9 +194,4 @@ if only('cap', EVERY):
             else: q.hide_render = group != 'dim'
     a = shoot(); al = a[..., 3]; ys, xs = np.where(al > .01); y0, y1, x0, x1 = ys.min() - 2, ys.max() + 3, xs.min() - 2, xs.max() + 3
     c = spot(on(CX, SV, .008)); place['cap'] = {'at': [round(x0 / blend.W - c[0], 5), round(y0 / blend.H - c[1], 5)], 'size': [round((x1 - x0) / blend.W, 5), round((y1 - y0) / blend.H, 5)]}; save('cap', a[y0:y1, x0:x1, :3], al[y0:y1, x0:x1])
-if 'main' in kept and 'roof' in kept:                         # the card for the opening screen: the house by its own fire, fading out into nothing
-    c = kept['main'][0] * 1.0 + kept['main-fire'][0] * 3.2; ra = kept['roof'][1][..., None]; c = c * (1 - ra) + kept['roof'][0] * 1.0
-    x0, x1, y0, y1 = (round(v) for v in (.13 * blend.W, .87 * blend.W, .2 * blend.H, .885 * blend.H)); c = c[y0:y1, x0:x1] * 9; c = np.clip(c * (1 + c * .12) / (1 + c), 0, 1) ** (1 / 2.1)
-    h_, w_ = c.shape[:2]; yy, xx = np.mgrid[0:h_, 0:w_]; al = smooth(0, .16, np.minimum(xx, w_ - xx) / w_) * smooth(0, .22, yy / h_) * smooth(0, .1, (h_ - yy) / h_)
-    img = bpy.data.images.new('card', w_, h_, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'STRAIGHT'; img.pixels.foreach_set(np.dstack([c, al]).astype(np.float32)[::-1].ravel()); img.scale(900, round(900 * h_ / w_)); img.filepath_raw = str(HERE / 'card.webp'); img.file_format = 'WEBP'; img.save(quality=86)
 finish()

@@ -1171,11 +1171,24 @@ function showScene() {
   pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
-// in a career the place is somewhere to go to, and going costs LIGHT (travel.js); elsewhere the key just shows the next scene
-const travel = MODE === 'career' && createTravel({ key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
+// The way into the dollhouse (../terror, a page of its own): the rack falls silent, everything goes black, and the house is there.
+// Paid once, it's open in every mode. Coming back starts the studio in the mode one left, with the rack as it was
+const HOUSE_OPEN = storeKey('homebrew.dollhouse');
+function enterHouse() {
+  try { localStorage.setItem(HOUSE_OPEN, '1'); } catch {}
+  const night = Object.assign(document.createElement('div'), { className: 'nightfall' });
+  document.body.append(night); void night.offsetWidth; night.classList.add('on');
+  endDemo(false); setPower(false); save();
+  setTimeout(() => { location.href = `../terror/?from=${MODE}${storeKey('') ? '&bench' : ''}`; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2200);
+}
+addEventListener('pageshow', e => { if (e.persisted) document.querySelector('.nightfall')?.remove(); });      // back with the browser's own key
+// in a career the place is somewhere to go to, and going costs LIGHT (travel.js); elsewhere the key just shows the next scene,
+// until DARKNESS was made: then there is a list, with a place on it that isn't a scene
+const travel = createTravel({ paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
+  key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
   till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, go: id => { backdrop.set(id); showScene(); }, free: () => !!knackOf(progress.origin)?.free });
-if (travel) { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
-$('scene').addEventListener('click', () => { if (travel) { travel.open(); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
+if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
+$('scene').addEventListener('click', () => { if (travel.lists) { travel.open(); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
 
 // ---------- discoveries ----------

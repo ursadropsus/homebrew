@@ -119,7 +119,9 @@ Some combinations turn a thing into its opposite; most do nothing. This is the f
 1. **Built.** FIREFLIES that eat anything by Dead Shift (INDUSTRIAL BAND, CAPTIVE, WRECKER; `turned` in `devices/creature.js`) go black one after the other, in about 14 seconds of sound, and turn back when it's unplugged or switched off.
    Black, they eat any sound at all, make DARKNESS instead of LIGHT (CAPTIVE alone about 5 a minute, measured), and GLOW is upside down: high between the flashes, dipping on them.
    DARKNESS is `hidden`: no vial on the till, no mention in the shop, before the first was made. With a Dead Shift module in the rack that they don't hear, one fly now and then drifts to its side of the glass and is black for a moment. Never a word about why.
-2. **Next.** DARKNESS pays for one journey, to a place that isn't on the list until there is enough: the Dollhouse (`instruments/terror`), as it is, the rack silent while one is there. About three minutes of feeding, so a price of about 15. Then it leaves the opening screen.
+2. **Built.** DARKNESS pays for one journey: the Dollhouse (`instruments/terror`, a page of its own, unchanged). Price `HOUSE` in `career.js`: 15, about three minutes of CAPTIVE. From the first DARKNESS on, the list of places (`travel.js`)
+   has a row without a name, only its price; the scene key breathes violet once there is enough. Outside a career the scene key opens that list too from then on, instead of stepping through the scenes. Going there: the rack stops and is saved, night falls,
+   and the page changes (`enterHouse` in main.js). Paid once, it stays open in every mode (`homebrew.dollhouse`, not cleared by starting a mode over). `?from=…` tells the house which mode to go back to. It is no longer on the opening screen or the front page.
 3. **After that.** SALT SLATE, a module brought home from there: the sigil that survives a release plays any instrument. What DARKNESS does to other creatures is open.
 
 ## 7. Still open
