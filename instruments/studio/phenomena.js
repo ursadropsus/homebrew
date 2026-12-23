@@ -148,6 +148,7 @@ export function snapshotRack(studio) {
     i.type === 'bass' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'singer' ? (i.dev?.held.length > 0 || !!i.p.loop.value || i.dev?.until > i.dev?.ac.currentTime || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'tape' ? !!i.dev?.slot.mix && (!!i.p.play.value || i.dev.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
+    i.type === 'chatter' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'cassette' ? !!i.dev?.tape && !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'riddim' ? !!i.p.on.value && ['drums', 'bass', 'skank', 'bubble'].some(k => i.p[k].value) && i.p.level.value > 0.05 :
     i.type === 'ethio' ? !!i.p.on.value && ['drums', 'bass', 'chords', 'vibes', 'horns'].some(k => i.p[k].value) && i.p.level.value > 0.05 :

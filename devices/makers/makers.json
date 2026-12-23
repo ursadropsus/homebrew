@@ -152,5 +152,14 @@
     "devices": ["industrial", "captive", "wreck"],
     "label": {"w": 0.6, "weight": 0.18, "corner": 0.06, "steps": 1, "space": 0.18},
     "display": {"w": 0.68, "weight": 0.2, "thin": 0.17, "corner": 0.1, "steps": 1, "space": 0.14}
+  },
+  "perigee": {
+    "name": "PERIGEE",
+    "line": "left over from the moon programme",
+    "idea": "Two console engineers bought what the moon programme left behind and never stopped building. Grey-blue panels, gold foil, hexagon bolts, cream keys, one orange one. Letters like the ones engraved on a cockpit panel: plain, even, rounded by the cutter.",
+    "colors": {"body": "#5f7478", "deep": "#26343a", "ink": "#f5efdc", "accent": "#f08a2c"},
+    "devices": ["chatter", "space"],
+    "label": {"w": 0.62, "weight": 0.15, "corner": 0.3, "steps": 4, "round": true, "space": 0.2},
+    "display": {"w": 0.74, "weight": 0.19, "corner": 0.34, "steps": 5, "round": true, "space": 0.2}
   }
 }

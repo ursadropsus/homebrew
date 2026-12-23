@@ -1,0 +1,22 @@
+{
+  "about": "RADIO CHATTER: a window on the way between ground and ship, an aerial, seven kinds of sound with a key and a knob each. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [754, 394],
+  "depth": 58,
+  "corner": 12,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 74, "bottom": 74},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "perigee",
+  "screen": {"x": 32, "y": 66, "w": 576, "h": 100},
+  "dish": {"x": 686, "y": 116, "r": 46},
+  "keys": [{"id": "talk", "x": 34, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "orange"}, {"id": "beeps", "x": 133, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "cream"}, {"id": "sonar", "x": 232, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "cream"}, {"id": "breath", "x": 331, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "cream"}, {"id": "picture", "x": 430, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "cream"}, {"id": "whistle", "x": 529, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "cream"}, {"id": "dial", "x": 628, "y": 186, "w": 88, "h": 30, "lift": 8, "color": "cream"}, {"id": "grid", "x": 560, "y": 19, "w": 74, "h": 28, "lift": 7, "color": "pale"}],
+  "knobs": [{"id": "talkVol", "x": 78, "y": 252, "kind": "mid", "color": "slate"}, {"id": "beepsVol", "x": 177, "y": 252, "kind": "mid", "color": "slate"}, {"id": "sonarVol", "x": 276, "y": 252, "kind": "mid", "color": "slate"}, {"id": "breathVol", "x": 375, "y": 252, "kind": "mid", "color": "slate"}, {"id": "pictureVol", "x": 474, "y": 252, "kind": "mid", "color": "slate"}, {"id": "whistleVol", "x": 573, "y": 252, "kind": "mid", "color": "slate"}, {"id": "dialVol", "x": 672, "y": 252, "kind": "mid", "color": "slate"}, {"id": "voices", "x": 96, "y": 334, "kind": "sel", "color": "orange"}, {"id": "busy", "x": 196, "y": 334, "kind": "small", "color": "cream"}, {"id": "often", "x": 262, "y": 334, "kind": "small", "color": "cream"}, {"id": "far", "x": 340, "y": 334, "kind": "big", "color": "orange"}, {"id": "noise", "x": 418, "y": 334, "kind": "small", "color": "cream"}, {"id": "echo", "x": 482, "y": 334, "kind": "small", "color": "cream"}, {"id": "hall", "x": 546, "y": 334, "kind": "small", "color": "cream"}, {"id": "level", "x": 616, "y": 334, "kind": "mid", "color": "gold"}],
+  "kinds": {"big": {"r": 22, "h": 21, "style": "dial"}, "mid": {"r": 16, "h": 17}, "small": {"r": 14, "h": 15}, "sel": {"r": 18, "h": 17, "style": "pointer"}},
+  "switch": {"x": 698, "y": 334, "r": 18, "up": 17, "down": 10},
+  "jacks": [{"id": "out", "x": 704, "y": 34, "label": [676, 34]}],
+  "bolts": [[12, 12], [742, 12], [12, 382], [742, 382]],
+  "print": [{"ink": "ink", "text": "RADIO CHATTER", "cut": "display", "at": [32, 46], "cap": 21}, {"ink": "ink", "text": "PERIGEE", "cut": "label", "at": [330, 36], "cap": 8.5}, {"ink": "accent", "rects": [[330, 42, 54, 2]]}, {"ink": "ink", "rects": [[32, 286, 690, 1.5]]}, {"ink": "deep", "rects": [[127.5, 184, 1.2, 92]]}, {"ink": "deep", "rects": [[226.5, 184, 1.2, 92]]}, {"ink": "deep", "rects": [[325.5, 184, 1.2, 92]]}, {"ink": "deep", "rects": [[424.5, 184, 1.2, 92]]}, {"ink": "deep", "rects": [[523.5, 184, 1.2, 92]]}, {"ink": "deep", "rects": [[622.5, 184, 1.2, 92]]}],
+  "colors": {"paint": "#5f7478", "under": "#b9bdb8", "metal": "#c9ccc6", "cream": "#efe7d0", "orange": "#e8701c", "slate": "#2a363b", "gold": "#d8a53c", "pale": "#b8c4c2"},
+  "finish": {"gold": [0.26, 1, 0], "slate": [0.4, 0, 0.4]}
+}

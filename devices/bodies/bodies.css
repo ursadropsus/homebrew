@@ -7,6 +7,7 @@
 @font-face { font-family: "pokko label"; src: url(../makers/pokko-label.ttf); font-display: block; }
 @font-face { font-family: "rattle label"; src: url(../makers/rattle-label.ttf); font-display: block; }
 @font-face { font-family: "entoto label"; src: url(../makers/entoto-label.ttf); font-display: block; }
+@font-face { font-family: "perigee label"; src: url(../makers/perigee-label.ttf); font-display: block; }
 @font-face { font-family: "deadshift label"; src: url(../makers/deadshift-label.ttf); font-display: block; }
 @font-face { font-family: "levee label"; src: url(../makers/levee-label.ttf); font-display: block; }
 @font-face { font-family: "fosforo label"; src: url(../makers/fosforo-label.ttf); font-display: block; }
@@ -613,3 +614,14 @@
 .institut .tkey[data-give] { color: #23302f; font-size: 9px; line-height: 11px; letter-spacing: 0; } .institut .tkey[data-give]:not(.has) span { opacity: .45; }
 .institut .tkey:hover span { background: rgba(255, 255, 255, .13); } .institut .tkey:active span { background: rgba(0, 0, 0, .22); } .institut .tkey[data-give]:hover span { background: rgba(194, 42, 56, .14); }
 .institut .tkey[aria-pressed="true"] span { background: radial-gradient(circle, #ffd9d2aa, #ff5a5a66 75%); box-shadow: 0 0 20px 2px #ff404866; }
+/* PERIGEE: console panels left over from the moon programme (RADIO CHATTER, SPACE BAND) */
+.dev.perigee { border-radius: 13px; --ink: #f5efdc; --muted: #d3dad3; --letters: "perigee label", var(--sans); }
+.dev.perigee hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.perigee hb-knob .track { stroke: rgba(10, 22, 28, .45); } .dev.perigee hb-knob .fill { stroke: #ffb14e; } .dev.perigee hb-knob .glow { display: none; } .dev.perigee hb-knob .val { background: #14202a; color: #ffe3b8; }
+.perigee .number { color: var(--ink); opacity: .75; }
+.perigee .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .perigee .option.picked { opacity: 1; color: #ffc27a; }
+.powered .dev.perigee hb-screen, .dev.perigee hb-screen { border-radius: 5px; background: #060b12; animation: none; box-shadow: none; } .perigee hb-screen::after { display: none; }
+.perigee .ckey { position: absolute; display: grid; place-items: center; border: 0; padding: 0; border-radius: 5px; background: none; color: #26343a; font: 10.5px/1 var(--letters); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
+.perigee .ckey:hover { background: rgba(255, 255, 255, .2); } .perigee .ckey:active, .perigee .ckey.busy { background: rgba(255, 236, 190, .6); box-shadow: 0 0 18px #ffc27a88; } .perigee .ckey:focus-visible, .perigee hb-screen:focus-visible { outline: 2px dashed #ffc27a; outline-offset: 2px; }
+.perigee .ckey[aria-pressed="false"] { background: rgba(12, 24, 30, .62); color: #c4cfca; } .perigee .k-talk, .perigee .k-lift { color: #2b1204; }
+.perigee[data-type="chatter"] hb-knob[param$="Vol"] .lbl, .perigee[data-type="space"] hb-knob[param$="Vol"] .lbl { display: none; }
+.perigee .horn { position: absolute; width: 60px; height: 60px; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(var(--up)); mix-blend-mode: screen; background: radial-gradient(closest-side, #fff3cf, #ffb14ecc 22%, #ff8a3c44 55%, transparent); }

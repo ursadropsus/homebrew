@@ -46,6 +46,7 @@ import zapBody from './bodies/zap.js';
 import jarBody from './bodies/jar.js';
 import discBody from './bodies/disc.js';
 import cassetteBody from './bodies/cassette.js';
+import chatterBody from './bodies/chatter.js';
 import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
@@ -363,6 +364,12 @@ export const FACES = {
     blurb: 'type a line and it sings it, a syllable for every note, or says it by itself: from almost human to cold machine',
     ...singerBody,
   },
+  chatter: {
+    family: 'instrument', label: 'radio chatter', model: 'RADIO CHATTER', icon: 'note', jp: 'ラジオ', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a ground station and a ship talk across space, with beeps, sonar, breathing and whistling lightning around them: each with a knob and a key',
+    ...chatterBody,
+  },
   ethio: {
     family: 'instrument', label: 'ethio jazz band', model: 'ETHIO JAZZ BAND', icon: 'note', jp: 'エチオ', deco: 'dots',
     theme: () => 'drums',
@@ -501,7 +508,7 @@ export const GROUPS = [
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'band']],
   ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
-  ['samples and film', ['tape', 'cassette', 'dub', 'sampler', 'video', 'disc']],
+  ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc']],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
   ['mixing tools', ['cross', 'eq', 'comp']],
