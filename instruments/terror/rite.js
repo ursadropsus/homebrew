@@ -8,8 +8,8 @@ export const legOf = (a, b) => (a < b ? `${a} ${b}` : `${b} ${a}`);
 
 export class Rite {
   constructor(turn = 0) {      // turn = the how manieth ritual: the marks are mirrored, so it isn't the same twice in a row
-    this.marks = MARKS.map(m => m.split(' ').map(p => { let [x, y] = p.split(',').map(Number); if (turn & 1) x = ACROSS - 1 - x; if (turn & 2) y = DOWN - 1 - y; return `${x},${y}`; })).map(pins => ({ start: pins[0], path: pins, legs: pins.slice(1).map((p, i) => legOf(pins[i], p)) }));
-    this.at = null; this.tag = 0; this.pouring = false; this.n = 0; this.held = new Map(); this.fresh = []; this.wrong = []; this.scraps = []; this.level = 0; this.seen = 0; this.quiet = 0; this.road = 0.35; this.lifts = 0; this.moved = false; this.turned = 0; this.angle = null; this.stage = 'marks'; this.last = null; this.lost = 0;
+    this.marks = MARKS.map(m => m.split(' ').map(p => { let [x, y] = p.split(',').map(Number); if (turn & 1) x = ACROSS - 1 - x; if (turn & 2) y = DOWN - 1 - y; return `${x},${y}`; })).map(pins => ({ start: pins[0], legs: pins.slice(1).map((p, i) => legOf(pins[i], p)) }));
+    this.at = null; this.tag = 0; this.pouring = false; this.n = 0; this.held = new Map(); this.fresh = []; this.wrong = []; this.scraps = []; this.level = 0; this.seen = 0; this.quiet = 0; this.road = 0.35; this.lifts = 0; this.moved = false; this.turned = 0; this.angle = null; this.stage = 'marks'; this.last = null;
   }
   get mark() { return this.marks[this.n]; }
   get left() { return this.mark ? this.mark.legs.filter(l => !this.held.has(l) && !this.fresh.some(f => f.leg === l)) : []; }
@@ -36,9 +36,9 @@ export class Rite {
     if (this.lifts > 1 || (this.lifts && !this.pouring)) this.road += 0.13 * Math.min(2, this.lifts); else if (this.pouring && this.moved) this.road -= 0.055; this.road = clamp(this.road); this.lifts = 0; const moved = this.moved; this.moved = false;
     if (this.stage !== 'marks') { this.seen = Math.max(0.5, this.seen - 0.03); this.level = this.floor; return { took, fell, kind }; }
     const many = this.fresh.length, bad = this.wrong.length; for (const f of this.fresh.splice(0)) if (took.length < (many > 2 ? 1 : 2)) { took.push(f); this.held.set(f.leg, f.tag); } else fell.push(f.tag); for (const w of this.wrong.splice(0)) fell.push(w.tag);
-    if (bad) { this.seen *= 0.45; this.level -= 0.05 * Math.min(2, bad); kind = 'away'; this.lost = clamp(this.lost + 0.5); }
-    if (took.length) { this.quiet = 0; this.lost = Math.max(0, this.lost - 0.35); if (!bad) { this.seen = clamp(this.seen + (many > 2 ? -0.1 : 0.17)); kind = many > 2 ? 'hasty' : 'closer'; } }
-    else if (!bad) { this.quiet += moved ? 0.5 : 1; this.seen = clamp(this.seen - (this.quiet > 1 ? 0.12 : 0)); if (this.quiet > 2) { this.lost = clamp(this.lost + 0.2); this.level -= 0.012; kind = 'waits'; }
+    if (bad) { this.seen *= 0.45; this.level -= 0.05 * Math.min(2, bad); kind = 'away'; }
+    if (took.length) { this.quiet = 0; if (!bad) { this.seen = clamp(this.seen + (many > 2 ? -0.1 : 0.17)); kind = many > 2 ? 'hasty' : 'closer'; } }
+    else if (!bad) { this.quiet += moved ? 0.5 : 1; this.seen = clamp(this.seen - (this.quiet > 1 ? 0.12 : 0)); if (this.quiet > 2) { this.level -= 0.012; kind = 'waits'; }
       if (this.quiet > 5) { this.quiet -= 2; const l = this.mark.legs.filter(l => this.held.has(l)).pop(); if (l) { fell.push(this.held.get(l)); this.held.delete(l); kind = 'slips'; } } }
     if (this.part === 1) { this.n++; this.seen = clamp(this.seen + 0.2); this.quiet = 0; kind = 'locked'; if (!this.mark) this.stage = 'ring'; }
     // it only comes all the way while it is looking
