@@ -78,8 +78,8 @@ function kin(inst) {
   if (Array.isArray(inst.opts?.hears)) near.push(inst.opts.hears[0]);
   return [...new Set(near.map(n => studio.inst.get(splitId(String(n))[0])).filter(o => o && o !== inst && o.x != null))];
 }
-// one device added by the player: the spot that keeps its cables short and stays where the player is looking. A gap that's far
-// away loses to a spot right beside its partner that pushes a few modules down.
+// one device added by the player: the gap that keeps its cables short and stays where the player is looking.
+// What is on the rack already never moves for it; with no gap left, it goes below.
 function placeNear(inst) {
   const [w, h] = sizeOf(inst), wrap = $('rackwrap');
   const placed = [...studio.inst.values()].filter(o => o !== inst && o.x != null);
@@ -93,17 +93,16 @@ function placeNear(inst) {
   const bottom = Math.max(0, ...placed.map(o => o.y + sizeOf(o)[1]));
   let best = null;
   for (let y = 0; y <= bottom; y++) for (let x = 0; x + w <= COLS; x++) {
-    const box = { x, y, w, h }, hit = placed.filter(o => overlaps(box, boxOf(o)));
+    const box = { x, y, w, h };
+    if (!fits(box, inst)) continue;
     const c = { x: x + w / 2, y: y + h / 2 };
     let cost = near.length ? Math.min(...near.map(o => apart(box, boxOf(o)))) * 1.5 + Math.hypot(c.x - mid.x, c.y - mid.y) * 0.25
       : Math.hypot((c.x - mid.x) * 0.3, c.y - mid.y);
     cost += Math.max(0, top - y, y + h - top - rows) * 0.6;                         // out of view
-    if (hit.length) cost += 5 + (y + h - Math.min(...hit.map(o => o.y))) * 1.5 + hit.length * 3;  // pushing modules down
-    else if (x + w < COLS && !fits({ x, y, w: w + 1, h }, inst)) cost += 0.3;      // a little air beside it, when there's room
+    if (x + w < COLS && !fits({ x, y, w: w + 1, h }, inst)) cost += 0.3;      // a little air beside it, when there's room
     if (!best || cost < best.cost) best = { x, y, cost };
   }
   inst.x = best.x; inst.y = best.y;
-  resolve(inst);
 }
 // after a drop: anything the moved device now covers gets pushed down, cascading
 function resolve(moved) {
@@ -288,16 +287,15 @@ function addDevice(type) {
 function addOne(type) {
   let where, opts, between = null;
   if (FACES[type].family === 'player') {
-    // plays the selected lead or sampler, else one without a sequencer yet, else a new lead
+    // plays the selected lead or sampler, else one that nothing like it plays yet, else nothing: adding a module never adds another
     const all = [...studio.inst.values()], leads = all.filter(i => isSynth(i.type) || (i.type === 'sprout' && i.id === selected?.id));
     const busy = new Set(all.filter(i => i.type === type).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
     const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTargets(q.id).includes(s))) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
     // CHORDS, LOOM and ANT FARM: rather something that plays several notes at once (CHORDS: and the BASS as well)
-    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean) ?? (!leads.length && unlocked().has('poly') ? studio.add('poly') : null));
-    const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id))) ?? (type === 'marbles' ? studio.add('strike') : studio.add('melody'));
-    if (type === 'marbles' && !all.includes(lead)) { lead.p.thing.set(1, 'ui'); lead.p.where.set(0.95, 'ui'); }      // wooden bars
-    opts = { target: part(lead).id };
-    const low = type === 'chords' && leads.find(l => l.type === 'bass' && l !== lead && !busy.has(l.id));
+    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
+    const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id)));
+    opts = { target: lead ? part(lead).id : 'none' };
+    const low = lead && type === 'chords' && leads.find(l => l.type === 'bass' && l !== lead && !busy.has(l.id));
     if (low) opts.also = [low.id];
     // CHANCE goes between a player and all it plays: the selected one, the one that plays what is selected, or the newest
     const plays = i => studio.seqTargets(i.id), from = type === 'chance' && all.filter(i => isPlayer(i.type) && i.type !== 'chance' && plays(i).length && !plays(i).some(t => t.type === 'chance'));
@@ -316,7 +314,7 @@ function addOne(type) {
   }
   const inst = studio.add(type, { where, opts });
   if (between) studio.aim(between, [inst.id]);
-  if (opts?.target) for (const t of [opts.target, ...(opts.also ?? [])]) studio.suits(t, NOTES);
+  if (opts?.target && opts.target !== 'none') for (const t of [opts.target, ...(opts.also ?? [])]) studio.suits(t, NOTES);
   // a second SEQUENCER comes with a part that goes with the first
   if (type === 'seq' && studio.hookFor(inst.id)) inst.join?.();
   // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
@@ -328,7 +326,7 @@ function addOne(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
