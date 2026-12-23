@@ -326,7 +326,7 @@ Order matters: TINY EFFECTS works on what is to its left. Four fit side by side;
 
 **TINY GAME** (built 2026-12-23). When all five are joined, a landscape handheld puts itself together in the gap a 4 + 1 row leaves. Five colours of sand, one per box, to sort into bottles (the user's idea, after a game their partner loves).
 A sorted colour gives its box a new part on the next half bar, so a new tune arrives piece by piece; every tune won stays in a list, next to the player's own. No timer, no losing, taking back is free. Levels get more mixed, then some have only one empty bottle and some have covered layers.
-No buttons on the body: it is played by mouse or keyboard. The assembly: a spark collects a colour from each box and draws the outline, then each box sends its own parts, which land on the beat with the box's own sound; screws spin in, the cartridge starts the screen. When the row breaks they fly home. Idea: with four joined, the free connector flickers as a hint.
+No buttons on the body: it is played by mouse or keyboard. The assembly: a spark collects a colour from each box and draws the outline, then each box sends its own parts, which land on the beat with the box's own sound; screws spin in, the cartridge starts the screen. When the row breaks they fly home. Idea: with four joined, the free connector flickers as a hint. A second cartridge, RIDE, was added on 2026-12-23: a race through the tune that plays (see CLAUDE.md).
 
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.

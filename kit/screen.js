@@ -7,8 +7,11 @@
 
 const screens = new Set();
 let running = false;
+let resting = false;
+// nothing is drawn while something else covers the whole page (RIDE)
+export const restScreens = on => { resting = on; };
 function loop(now) {
-  for (const s of screens) s.frame(now);
+  if (!resting) for (const s of screens) s.frame(now);
   requestAnimationFrame(loop);
 }
 

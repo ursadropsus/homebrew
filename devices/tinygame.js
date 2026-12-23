@@ -1,7 +1,7 @@
 // TINY GAME: a little console that comes when all five TINY boxes are joined in one row (instruments/studio/main.js). Five colours of sand, one per box, are to be sorted into bottles;
 // a full bottle gives its box a new part from the next half bar on, so a new tune arrives piece by piece. The rules are in sand.js, the tunes in tinytunes.js, the picture in bodies/tinygame.js.
 // It makes no sound of its own: pouring plays softly on the TINY TUNE, a full bottle on the TINY NOISES, and the last one sets off a fill on the TINY DRUMS.
-// opts: level, sand (the bottles), veil (covered layers at the bottom of each), got (a bit per box that has its new part), best (tunes won), mine (the player's own parts, kept before they are replaced).
+// opts: level, sand (the bottles), veil (covered layers at the bottom of each), got (a bit per box that has its new part), best (tunes won), game (the cartridge: 0 = SAND, 1 = RIDE), ride (the best ride, in % of the lights), mine (the player's own parts, kept before they are replaced).
 import { Device } from '../kit/device.js';
 import { rowOf } from './tiny.js';
 import { COUNT, deal, done, pour, pours, solve, won } from './sand.js';
@@ -55,6 +55,9 @@ export class Match {
   get stuck() { return !this.won && !this.sand.some((_, a) => this.places(a).length); }
 
   // ---------- the boxes ----------
+  // the number of the tune the TINY TUNE has now, 0 = the player's own
+  get playing() { const t = this.boxes('tinytune')[0]; if (t) for (let n = 1; n <= Math.max(this.level, this.o.best); n++) if (Object.entries(partsOfTune(n).tinytune).every(([k, v]) => t.p[k].base === v)) return n; return 0; }
+  get whole() { return fullRow(this.host) ?? []; }
   boxes(type) { return (fullRow(this.host) ?? []).filter(i => i.type === type); }
   // the player's own part is kept: anything that isn't from one of the tunes
   keep(type, box) {
@@ -96,5 +99,5 @@ export class TinyGame extends Device {
   static params() { return []; }
   get match() { return this.host.inst.get(this.id)?.match; }
   before(s) { if (s % 8 === 0) this.match?.bar(); }      // before any box plays this step
-  step(s, t, dur) { this.match?.fill(s, t, dur); }
+  step(s, t, dur) { this.match?.fill(s, t, dur); this.match?.ride?.step(s, t, dur); }      // ride: while the second cartridge is being played (ride.js)
 }

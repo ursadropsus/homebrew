@@ -174,10 +174,11 @@ function draw(dt) {
   if (shine && room?.boxes && amount > 0) lit = shine(dt, t, room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
+let resting = false;      // something covers the whole page (RIDE)
 function loop(now) {
   if (still) return;
   requestAnimationFrame(loop);
-  if (!ready || now - last < 1000 / FPS - 4) return;
+  if (!ready || resting || now - last < 1000 / FPS - 4) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
   near += (nearGoal - near) * (1 - Math.exp(-dt * 4));
@@ -203,6 +204,7 @@ onmessage = async ({ data: m }) => {
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && still) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.near != null) { nearGoal = m.near; if (m.now || still) near = m.near; if (still && ready) draw(0); }
+    if (m.rest != null) resting = m.rest;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
     if (m.heard) heard = m.heard;
     if (m.repeat) replay.tell(m.repeat);

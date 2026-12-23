@@ -59,8 +59,11 @@ def word(name, text, cut, cap, x, y, z0, z, mat):
     out = raised(name, [[(px + x, py + y) for px, py in q] for q in letters(text, cut, cap)[0]], z, .3, mat)
     for me in out: me.transform(Matrix.Translation((0, 0, z0 * U)))
     return out
-part('cart', loft('cart', edge(lambda i: corners(w, h, (8, 8, 1, 1), i), -22, -7, 3, 5), M['green'], 50), *[box(f'line{k}', s * (w / 2 - 6 - k * 4) - .9, s * (w / 2 - 6 - k * 4) + .9, -h / 2, h / 2 - 7, -7.2, -5.4, M['green']) for k in range(3) for s in (-1, 1)],
-     loft('paper', edge(lambda i: moved_ring(w - 40, 17, 2.5, i), -7.2, -6.4, .3, 2), M['label']), *[moved(q, -30, 8.5) for q in pixels('dog', DOG, 1.9, -6.6, -5.6, M['red'])], *word('five', 'SAND', 'display', 9, -15, 4, -6.5, 1, M['inkdark']))
+# one per game: green with the dog for SAND, black with a road for RIDE. The page changes them (extras)
+ROAD = ['....##....', '...#..#...', '...#..#...', '..#.##.#..', '..#....#..', '.#..##..#.', '#...##...#']
+for key, paint, icon, ink, k, dy, text in (('cart', 'green', DOG, 'red', 1.9, 8.5, 'SAND'), ('cart_ride', 'bezel', ROAD, 'teal', 1.6, 8.5, 'RIDE')):
+    part(key, loft(key, edge(lambda i: corners(w, h, (8, 8, 1, 1), i), -22, -7, 3, 5), M[paint], 50), *[box(f'line{k_}', s * (w / 2 - 6 - k_ * 4) - .9, s * (w / 2 - 6 - k_ * 4) + .9, -h / 2, h / 2 - 7, -7.2, -5.4, M[paint]) for k_ in range(3) for s in (-1, 1)],
+         loft('paper', edge(lambda i: moved_ring(w - 40, 17, 2.5, i), -7.2, -6.4, .3, 2), M['label']), *[moved(q, -30, dy) for q in pixels('icon', icon, k, -6.6, -5.6, M[ink])], *word('five', text, 'display', 9, -15, 4, -6.5, 1, M['inkdark']))
 # five stripes run from the name to the other end, and below the screen the five marks of the sands, both in the boxes' colours
 FIVE = ['purple', 'teal', 'green', 'red', 'orange']
 part('stripes', *[loft(f'stripe{k}', [([(x, y) for x, y in ((-w / 2 + k * 3.2, 6.6 - k * 3.2 - 1.15), (w / 2, 6.6 - k * 3.2 - 1.15), (w / 2, 6.6 - k * 3.2 + 1.15), (-w / 2 + k * 3.2 - 2.3, 6.6 - k * 3.2 + 1.15))], z) for z in (0, .9)], M[c], 20) for w in (L['stripes']['w'],) for k, c in enumerate(FIVE)])
@@ -75,7 +78,7 @@ part('hole', loft('hole', [(circle(2.5, 28), .02), (circle(2.4, 28), .1)], M['pi
 part('stud', loft('stud', edge(lambda i: circle(4.4 - i, 40), 0, 1.8, 1.2, 4), M['tin']), box('studslot', -3.2, 3.2, -.6, .6, 1.5, 2, M['pit']))
 def assemble():
     wear(M['paint'], COL['paint'], printed(), .03, 0, (W - 114, H, 0), ('#cbbd98', 0))
-    put('tray', 'tray'); put('shoulder_l', 'shoulder_l', 136, 4); put('shoulder_r', 'shoulder_r', 558, 4); put('cart', 'cart', *at(C)); put('shell', 'shell')
+    put('tray', 'tray'); put('shoulder_l', 'shoulder_l', 136, 4); put('shoulder_r', 'shoulder_r', 558, 4); put('cart', 'cart', *at(C)); put('cart_ride', 'cart_ride', *at(C)); put('shell', 'shell')
     for g in L['grips']: put('grip_' + g['id'], 'grip_' + g['id'], *at(g))
     put('bezel', 'bezel', *at(S)); put('window', 'window', *at(Q)); put('strip', 'strip', G[0]['x'], (G[0]['y'] + G[-1]['y']) / 2)
     for g in G: put('gem_' + g['id'], 'gem_' + g['id'], g['x'], g['y'])

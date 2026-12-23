@@ -392,6 +392,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   let last = performance.now();
   function frame(now = performance.now()) {
     requestAnimationFrame(frame);
+    if (document.body.classList.contains('riding')) return;
     const seen = new Set(), used = new Set(), hand = drag && { x: drag.x, y: drag.y }, at = x => { if (!(x instanceof Element)) return x; if (x.dataset.plug) used.add(x); return centre(x); };
     const draw = (key, from, to, col, kind, src, mover, slot) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind, src); if (mover) Object.assign(drawn.get(key), { mover, slot }); } };
     for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {

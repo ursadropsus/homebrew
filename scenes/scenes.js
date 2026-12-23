@@ -190,6 +190,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key }) {
     },
     // how close the camera is to the rack, 1 to 0; now = exactly this, else it glides there. Only places with a stand move
     dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v * scene.stand.pull, now }); },
+    rest(on) { worker?.postMessage({ rest: on }); },                                    // nobody can see it (RIDE)
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so

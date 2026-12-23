@@ -99,6 +99,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] TINY DRUMS, TINY TUNE and TINY EFFECTS by Platinchen: pocket boxes that click together into one when they stand side by side (2026-12-23). The user likes them
 - [x] TINY BASS (goes along with the tune's chords) and TINY NOISES (three sets of sixteen); a row of TINY boxes can fold above and below (2026-12-23). To be heard by the user
 - [x] TINY GAME: sort coloured sand on a console that comes when all five TINY boxes are joined; each sorted colour gives its box a new part (built 2026-12-23, with its modelled body and the assembly: the boxes throw out its pieces, which slam together on the beat)
+- [x] RIDE: TINY GAME's second cartridge, a wireframe race over the whole window along a road made of the TINY boxes' patterns; how you ride is an effect on the music (first version 2026-12-23, the user is to try it). Later perhaps: riding other racks with plain beat gates
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

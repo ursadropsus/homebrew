@@ -25,6 +25,8 @@ class Tiny extends Device {
     this.box = this.track(new AudioWorkletNode(this.ac, worklet, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] })); this.say = m => this.box.port.postMessage(m);
     this.ins.in = { kind: 'audio', node: this.gain(1) };
   }
+  // the way out. RIDE (ride.js) puts its effects between `last` and `tail` of a row's last box, and turns `thru` down meanwhile
+  leave(node) { this.last = node; this.thru = this.gain(1); this.tail = this.gain(1); node.connect(this.thru).connect(this.tail); this.outs.out = { kind: 'audio', node: this.tail }; }
   row() { return rowOf(this.host, this.id); }
   // the pattern that plays on step s: a new one starts with the bar
   turn(s) { if (this.now == null || s % 16 === 0) this.now = this.p.song.value ? Math.floor(s / 16) % 4 : this.p.pat.value; return this.now; }
@@ -45,7 +47,7 @@ export class TinyDrums extends Tiny {
       ...DRUMS.flatMap(d => [1, 2, 3, 4].map(n => bits(d + n, `${d}, pattern ${n}`, 65535, BEATS[d][n - 1])))];
   }
   constructor(host, p, opts) {
-    super(host, p, opts, 'hb-tiny-drums'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.outs.out = { kind: 'audio', node: this.sum };
+    super(host, p, opts, 'hb-tiny-drums'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.leave(this.sum);
     this.watch([p.on, p.kit, p.tone, p.level]);
   }
   apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ kit: p.kit.value, tone: p.tone.value }); }
@@ -84,7 +86,7 @@ export class TinyTune extends Tiny {
       { id: 'way', label: 'plays', options: WAYS, default: 0 }, { id: 'major', label: 'major', options: ['off', 'on'], default: 0 }, ...cells('n', 16, TUNES)];
   }
   constructor(host, p, opts) {
-    super(host, p, opts, 'hb-tiny-tune'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.outs.out = { kind: 'audio', node: this.sum };
+    super(host, p, opts, 'hb-tiny-tune'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.leave(this.sum);
     this.watch([p.on, p.sound, p.tone, p.level]);
   }
   apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
@@ -121,7 +123,7 @@ export class TinyEffects extends Tiny {
     return [...shared(), { id: 'amount', label: 'amount', min: 0, max: 1, default: 1, fmt: fmt.pct }, { id: 'rate', label: 'speed', options: ['slow', 'normal', 'fast'], default: 1 }, { id: 'hold', label: 'hold', options: ['off', 'on'], default: 0 }, ...cells('c', 17, CUTS)];
   }
   constructor(host, p, opts) {
-    super(host, p, opts, 'hb-tiny-fx'); this.ins.in.node.connect(this.box); this.outs.out = { kind: 'audio', node: this.box }; this.down = new Set(); this.auto = 0; this.rec = false;
+    super(host, p, opts, 'hb-tiny-fx'); this.ins.in.node.connect(this.box); this.leave(this.box); this.down = new Set(); this.auto = 0; this.rec = false;
     this.watch([p.on, p.amount, p.rate]);
   }
   apply() { const { p } = this; this.say({ on: p.on.value, amount: p.amount.value, rate: [2, 1, 0.5][p.rate.value] }); }
@@ -153,7 +155,7 @@ export class TinyBass extends Tiny {
       { id: 'follow', label: 'follow', options: ['off', 'on'], default: 1 }, { id: 'slide', label: 'slide', options: ['off', 'on'], default: 0 }, { id: 'jump', label: 'jump', options: ['off', 'on'], default: 0 }, { id: 'major', label: 'major', options: ['off', 'on'], default: 0 }, ...cells('n', 16, LINES)];
   }
   constructor(host, p, opts) {
-    super(host, p, opts, 'hb-tiny-bass'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.outs.out = { kind: 'audio', node: this.sum };
+    super(host, p, opts, 'hb-tiny-bass'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.leave(this.sum);
     this.watch([p.on, p.sound, p.tone, p.level]);
   }
   apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
@@ -187,7 +189,7 @@ export class TinyNoises extends Tiny {
     return [...shared(), { id: 'set', label: 'set', options: NOISE_SETS, default: 0 }, { id: 'pitch', label: 'pitch', min: -12, max: 12, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v + ' st' }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.6, fmt: fmt.pct }, { id: 'roll', label: 'roll', options: ['off', 'on'], default: 0 }, ...cells('c', 17, SPOTS)];
   }
   constructor(host, p, opts) {
-    super(host, p, opts, 'hb-tiny-noises'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.outs.out = { kind: 'audio', node: this.sum }; this.down = new Set(); this.rec = false; this.mine = null;
+    super(host, p, opts, 'hb-tiny-noises'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.leave(this.sum); this.down = new Set(); this.rec = false; this.mine = null;
     this.watch([p.on, p.level]);
   }
   apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); }

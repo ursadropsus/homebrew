@@ -16,7 +16,7 @@
   "right": 56,
   "bottom": 56
  },
- "sweep": [
+ "extras": [{"file": "cart-sand", "show": ["cart"], "rect": [276, -36, 426, 24], "alone": 1}, {"file": "cart-ride", "show": ["cart_ride"], "rect": [276, -36, 426, 24], "alone": 1}], "thumb": ["cart"], "sketch": ["cart"], "sweep": [
   -135,
   270
  ],
@@ -213,7 +213,7 @@
   ],
   "cart": [
    "cart"
-  ],
+  ], "cart_ride": ["cart_ride"],
   "shell": [
    "shell",
    "stud0",

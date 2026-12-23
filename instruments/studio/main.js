@@ -24,6 +24,7 @@ let till = null;      // the points (till.js), set once the page is built
 const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
 import { createRibbons } from './ribbons.js';
 import { fullRow } from '../../devices/tinygame.js';
+import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
@@ -82,7 +83,10 @@ function gameComes() {
 }
 // after any change: without the whole row there is no game
 function gameGoes() { const g = theGame(); if (g) build.ready(); if (!g || loading || demo || fullRow(studio)) return; const { x, y } = g; studio.remove(g.id); build.go(x * G, y * G); say('TINY GAME came apart', 'join all five again: it goes on where you were', 3200); }
-function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine })); } catch {} }
+// RIDE, its second cartridge: over the whole window, loaded when its start is first held. While it runs the page behind rests
+let ride = null, riding = false; const rideLoads = () => (ride ??= import('../../devices/bodies/tinygame.ride.js').then(({ createRide }) => createRide({ studio, say, power: setPower, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
+caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } = e.detail, r = await rideLoads().catch(() => { ride = null; say('RIDE did not load', 'try again in a moment', 2500); }); if (!r) return; if (off) r.forget(); else if (go) { if (!demo && !viewing) { r.open(inst, screen); if (window.studio) window.studio.ride = r; } } else r.ready(); });
+function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine, game, ride } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine, game, ride })); } catch {} }
 // a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
   const [w, h] = sizeOf(inst), shy = seed(inst.id, 7) < 0.4 ? 1 : 0;
@@ -716,6 +720,7 @@ let outLvl = 0, lastPulse = 0;
 const outBuf = new Float32Array(256), lastQ = new Map();
 function pulse(now) {
   requestAnimationFrame(pulse);
+  if (riding) return;
   backdrop.paint?.(studio.forPaint());
   if (now - lastPulse < 50) return;
   lastPulse = now;
