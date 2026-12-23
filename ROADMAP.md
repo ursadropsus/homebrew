@@ -98,7 +98,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] SPACE BAND by Perigee: ORBIT, VOYAGE and MOON LOUNGE, six tunes, a window you play the melody on, LIFT-OFF and WEIGHTLESS (2026-12-23). To be heard by the user
 - [x] TINY DRUMS, TINY TUNE and TINY EFFECTS by Platinchen: pocket boxes that click together into one when they stand side by side (2026-12-23). The user likes them
 - [x] TINY BASS (goes along with the tune's chords) and TINY NOISES (three sets of sixteen); a row of TINY boxes can fold above and below (2026-12-23). To be heard by the user
-- [ ] TINY GAME: sort coloured sand on a console that comes when all five TINY boxes are joined; each sorted colour gives its box a new part (game built 2026-12-23, to be played by the user). Next: Blender body, assembly from modelled parts
+- [ ] TINY GAME: sort coloured sand on a console that comes when all five TINY boxes are joined; each sorted colour gives its box a new part (game, modelled body, faster play and a place per tune built 2026-12-23; the user is to approve the look). Next: assembly from modelled parts
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

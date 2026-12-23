@@ -1,5 +1,5 @@
 // TINY GAME: a little console that comes when all five TINY boxes are joined in one row (instruments/studio/main.js). Five colours of sand, one per box, are to be sorted into bottles;
-// a full bottle gives its box a new part from the next bar on, so a new tune arrives piece by piece. The rules are in sand.js, the tunes in tinytunes.js, the picture in bodies/tinygame.js.
+// a full bottle gives its box a new part from the next half bar on, so a new tune arrives piece by piece. The rules are in sand.js, the tunes in tinytunes.js, the picture in bodies/tinygame.js.
 // It makes no sound of its own: pouring plays softly on the TINY TUNE, a full bottle on the TINY NOISES, and the last one sets off a fill on the TINY DRUMS.
 // opts: level, sand (the bottles), veil (covered layers at the bottom of each), got (a bit per box that has its new part), best (tunes won), mine (the player's own parts, kept before they are replaced).
 import { Device } from '../kit/device.js';
@@ -32,6 +32,17 @@ export class Match {
   get complete() { return this.given === ALL; }
   start(level) { Object.assign(this.o, { level, ...deal(level), got: 0 }); this.past = []; this.had = null; }
   changed() { this.host.dispatchEvent(new Event('links')); }      // so undo and saving see it
+  // where the top of bottle a could usefully go; of several empty bottles only the nearest
+  places(a) {
+    const s = this.sand, free = s.map((_, b) => b).filter(b => !s[b].length && this.can(a, b)).sort((p, q) => Math.abs(p - a) - Math.abs(q - a));
+    return [...s.map((_, b) => b).filter(b => s[b].length && this.can(a, b)), ...(new Set(s[a]).size > 1 ? free.slice(0, 1) : [])];
+  }
+  // nothing left but to pour like onto like: that needs no player. → [from, to] or null
+  get rest() {
+    if (this.won || this.sand.some((b, i) => this.veil[i] || new Set(b).size > 1)) return null;
+    for (const [a, x] of this.sand.entries()) for (const [b, y] of this.sand.entries()) if (x.length && y.length && x.length <= y.length && this.can(a, b)) return [a, b];
+    return null;
+  }
   can(a, b) { return pours(this.sand, a, b, this.veil); }
   pour(a, b) {
     const n = this.can(a, b); if (!n) return 0; this.past.push([this.sand, this.veil]); if (this.past.length > 200) this.past.shift();
@@ -41,7 +52,7 @@ export class Match {
   again() { const { sand, veil } = deal(this.level); this.past.push([this.sand, this.veil]); Object.assign(this.o, { sand, veil }); this.changed(); }
   hint() { return solve(this.sand)?.[0] ?? null; }
   // is there anything left to do?
-  get stuck() { return !this.won && !this.sand.some((_, a) => this.sand.some((to, b) => this.can(a, b) && (to.length || new Set(this.sand[a]).size > 1))); }
+  get stuck() { return !this.won && !this.sand.some((_, a) => this.places(a).length); }
 
   // ---------- the boxes ----------
   boxes(type) { return (fullRow(this.host) ?? []).filter(i => i.type === type); }
@@ -56,26 +67,27 @@ export class Match {
     for (const i of list) for (const k of Object.keys(partsOfTune(1)[type])) if (Number.isFinite(part[k])) i.p[k].set(part[k], 'ui');
     if (type === 'tinytune' && Number.isFinite(part.major)) for (const i of row) i.p.major?.set(part.major, 'ui');      // one scale for the whole row
   }
-  // what is due at the start of a bar: a tune picked from the list, parts for the bottles that are full, and one bar after the last of them the next level. → did anything happen
+  next() { this.start(this.level + 1); this.changed(); }
+  // what is due at the start of a half bar: a tune picked from the list, parts for the bottles that are full, and a moment after the last of them the next level. → did anything happen
   bar() {
     if (this.queue != null) { const n = this.queue, parts = n ? partsOfTune(n) : { ...this.o.mine }; this.queue = null; for (const t of COLORS) this.give(t, parts[t]); this.changed(); this.host.say(n ? tuneName(n) : 'your own tune', 'is playing', 1800); return true; }
-    if (this.complete) { this.start(this.level + 1); this.changed(); return true; }
+    if (this.complete) { if (performance.now() - (this.wonAt ?? 0) < 1100) return false; this.next(); return true; }
     const w = this.waiting; if (!w) return false; const parts = partsOfTune(this.level), names = [];
     for (let c = 0; c < COUNT; c++) if (w >> c & 1) { this.give(COLORS[c], parts[COLORS[c]]); names.push(kindName(c)); }
-    this.o.got = this.given | w; this.had.bits |= w; const all = this.complete; if (all) this.o.best = Math.max(this.o.best, this.level); this.changed();
+    this.o.got = this.given | w; this.had.bits |= w; const all = this.complete; if (all) { this.o.best = Math.max(this.o.best, this.level); this.wonAt = performance.now(); } this.changed();
     this.host.say(all ? `new tune: ${tuneName(this.level)}` : `new ${names.join(' + ')}`, all ? `level ${this.level} is done` : 'sorted, so it plays something new', 2600); return true;
   }
   pick(n) { this.queue = n; if (!this.inst.on()) this.bar(); }
 
   // ---------- sound: only while the rack runs, on its 16ths ----------
   // the time of the k-th 16th from about `wait` seconds on
-  soon(wait = 0) { const { host } = this, now = host.ac.currentTime, dur = 15 / host.tempo.value, pos = host.position(now), s = Math.ceil(pos + wait / dur); return k => ({ t: now + (s + k - pos) * dur, dur, i: (((s + k) % 16) + 16) % 16 }); }
+  soon(wait = 0) { const { host } = this, now = host.ac.currentTime, dur = 15 / host.tempo.value, pos = host.position(now), s = Math.ceil(pos + wait / dur); return k => ({ t: now + (s + k - pos) * dur, dur, i: ((Math.floor(s + k) % 16) + 16) % 16 }); }
   sing(n, low) {
-    const box = this.boxes('tinytune')[0]; if (!this.inst.on() || !box?.dev) return; const at = this.soon(0.3), dev = box.dev;
-    for (let k = 0; k < n * 2 + 1; k++) { const { t, dur, i } = at(k), r = dev.root((dev.now ?? 0) + 1, i >> 3); dev.note(r % 7 + [0, 2, 4, 7, 9, 11, 14, 16, 18][Math.min(8, low + k)], t, dur * 0.7, 0.3, i); }      // it rises as the bottle fills
+    const box = this.boxes('tinytune')[0]; if (!this.inst.on() || !box?.dev) return; const at = this.soon(0.12), dev = box.dev;
+    for (let k = 0; k < n * 2 + 1; k++) { const { t, dur, i } = at(k / 2), r = dev.root((dev.now ?? 0) + 1, i >> 3); dev.note(r % 7 + [0, 2, 4, 7, 9, 11, 14, 16, 18][Math.min(8, low + k)], t, dur * 0.42, 0.3, i); }      // it rises as the bottle fills
   }
-  cheer() { const box = this.boxes('tinynoise')[0]; if (this.inst.on() && box?.dev && box.p.on.value) box.dev.hit(5, this.soon(0.8)(0).t, 0.7); }
-  fill(s, t, dur) { const i = s % 16, box = this.boxes('tinydrums')[0]; if (i >= 12 && this.won && this.waiting && box?.dev && box.p.on.value) { box.dev.hit(1, t, 0.45 + (i - 12) * 0.15, dur); if (i % 2 === 0) box.dev.hit(3, t + dur / 2, 0.6, dur); } }
+  cheer() { const box = this.boxes('tinynoise')[0]; if (this.inst.on() && box?.dev && box.p.on.value) box.dev.hit(5, this.soon(0.35)(0).t, 0.7); }
+  fill(s, t, dur) { const i = s % 8, box = this.boxes('tinydrums')[0]; if (i >= 4 && this.won && this.waiting && box?.dev && box.p.on.value) { box.dev.hit(1, t, 0.45 + (i - 4) * 0.15, dur); if (i % 2 === 0) box.dev.hit(3, t + dur / 2, 0.6, dur); } }
 }
 
 export class TinyGame extends Device {
@@ -83,6 +95,6 @@ export class TinyGame extends Device {
   static family = 'tool';
   static params() { return []; }
   get match() { return this.host.inst.get(this.id)?.match; }
-  before(s) { if (s % 16 === 0) this.match?.bar(); }      // before any box plays this step
+  before(s) { if (s % 8 === 0) this.match?.bar(); }      // before any box plays this step
   step(s, t, dur) { this.match?.fill(s, t, dur); }
 }

@@ -46,6 +46,8 @@ const luck = (n, k) => { let h = Math.imul(n * 31 + k, 2654435761) ^ 0x9e3779b9;
 // whose part a box plays in tune n (from 1)
 const from = (n, k) => WORLDS[n <= WRITTEN ? n - 1 : luck(n, k) % WRITTEN];
 export const tuneName = n => (n <= WRITTEN ? WORLDS[n - 1].name : `${from(n, 1).name} ${n}`);
+// the written tune its melody is from: the picture behind the bottles goes with it
+export const worldOf = n => WORLDS.indexOf(from(n, 1));
 const kept = new Map();
 // → { type of box: { setting: value } }
 export function partsOfTune(n) {

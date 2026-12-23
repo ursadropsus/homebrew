@@ -75,8 +75,7 @@ function gameComes() {
   for (let y = Math.max(0, T - h); y <= low; y++) for (let x = 0; x + w <= COLS; x++) if (fits({ x, y, w, h })) { const out = Math.max(0, L - x) + Math.max(0, x + w - R) + Math.max(0, T - y) + Math.max(0, y + h - B), cost = out * 3 + Math.min(...row.map(i => Math.abs(i.x + sizeOf(i)[0] - x) + Math.abs(i.y - y))); if (!best || cost < best.cost) best = { x, y, cost }; }
   let opts = {}; try { opts = JSON.parse(localStorage.getItem(GAME)) ?? {}; } catch {}
   const inst = studio.add('tinygame', { id: 'tinygame1', n: 1, opts, x: best.x, y: best.y }), el = els.get(inst.id);
-  el.querySelectorAll('.piece').forEach((p, k) => { const a = k * 2.4; p.style.setProperty('--k', k); p.style.setProperty('--fx', Math.round(Math.cos(a) * 420) + 'px'); p.style.setProperty('--fy', Math.round(Math.sin(a) * 300) + 'px'); p.style.setProperty('--fr', (k % 2 ? 1 : -1) * 140 + 'deg'); });
-  el.classList.add('building'); setTimeout(() => el.classList.remove('building'), 2600); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  el.classList.add('arriving'); setTimeout(() => el.classList.remove('arriving'), 900); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   say('all five together', 'something is putting itself together', 4000); return true;
 }
 // after any change: without the whole row there is no game

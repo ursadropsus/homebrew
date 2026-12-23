@@ -1,19 +1,11 @@
-/* TINY GAME's plain shell, until its modelled body is there. Every .piece flies in when the console puts itself together (.building) */
-.dev.tinygame { --letters: "platinchen label", var(--sans); --ink: #2a2a30; border-radius: 34px; }
-.tinygame .front { position: absolute; font-family: var(--letters); }
-.tinygame .front > * { position: absolute; } .tinygame .front > i { font-style: normal; }
-.tinygame :is(.case-l, .case-r) { top: 0; width: 50.1%; height: 100%; background: linear-gradient(#dcd8cc, #c2beb1); box-shadow: inset 0 2px 0 #fffc, inset 0 -5px 0 #96917f, 0 10px 18px rgba(0, 0, 0, .45); }
-.tinygame .case-l { left: 0; border-radius: 34px 0 0 60px; } .tinygame .case-r { right: 0; border-radius: 0 34px 60px 0; }
-.tinygame .gamename { left: 146px; top: 14px; font-size: 17px; line-height: 1; letter-spacing: .04em; color: #3b3a55; } .tinygame .gamemaker { right: 146px; top: 19px; font-size: 9px; line-height: 1; text-transform: uppercase; color: #6c6a78; }
-.tinygame .gamescreen { left: 137px; top: 38px; width: 420px; height: 316px; border-radius: 12px 12px 34px 12px; background: #26263a; box-shadow: inset 0 3px 8px #000a, 0 1px 0 #fff8; }
-.powered .dev.tinygame hb-screen, .dev.tinygame hb-screen { position: absolute; left: 10px; top: 8px; width: 400px; height: 300px; min-height: 0; border: 0; border-radius: 3px; --led-back: #12142c; --led-gap: #05060f; animation: none; box-shadow: none; touch-action: none; } .tinygame hb-screen::after { display: none; } .tinygame hb-screen:focus-visible { outline: 2px dashed #ffd46b; outline-offset: 2px; }
-.tinygame button { border: 0; padding: 0; cursor: pointer; font-family: var(--letters); } .tinygame .front button:focus-visible { outline: 2px dashed #3b3a55; outline-offset: 3px; }
-.tinygame .cross { left: 15px; top: 108px; width: 108px; height: 108px; } .tinygame .cross button { position: absolute; width: 36px; height: 36px; color: #d6f3fb; font-size: 11px; background: #17708a; box-shadow: 0 4px 0 #0c4252; }
-.tinygame .cross [data-go="up"] { left: 36px; top: 0; border-radius: 7px 7px 0 0; } .tinygame .cross [data-go="left"] { left: 0; top: 36px; border-radius: 7px 0 0 7px; } .tinygame .cross [data-go="right"] { left: 72px; top: 36px; border-radius: 0 7px 7px 0; } .tinygame .cross [data-go="down"] { left: 36px; top: 72px; border-radius: 0 0 7px 7px; } .tinygame .cross::after { content: ""; position: absolute; left: 36px; top: 36px; width: 36px; height: 40px; background: #17708a; }
-.tinygame .round { width: 52px; height: 52px; border-radius: 50%; color: #fff; font-size: 18px; box-shadow: 0 5px 0 #0005, inset 0 2px 3px #fff6; } .tinygame .round.a { left: 626px; top: 112px; background: #c0392b; } .tinygame .round.b { left: 574px; top: 172px; background: #3f8a3c; }
-.tinygame .under { width: 52px; text-align: center; font: 9px/1 var(--letters); font-style: normal; text-transform: uppercase; color: #4d4b5c; } .tinygame .under.a { left: 626px; top: 174px; } .tinygame .under.b { left: 574px; top: 234px; }
-.tinygame .slim3 { left: 217px; top: 363px; width: 260px; display: flex; gap: 12px; } .tinygame .slim3 button { flex: 1; height: 19px; border-radius: 10px; background: #5a3a8f; color: #efe6ff; font-size: 10px; line-height: 19px; text-transform: uppercase; box-shadow: 0 3px 0 #33205a; }
-.tinygame .front button:hover { filter: brightness(1.12); } .tinygame .front button:active { transform: translateY(3px); box-shadow: none; }
-.tinygame .slots { left: 596px; top: 292px; display: flex; gap: 7px; transform: rotate(-24deg); } .tinygame .slots i { position: static; flex: none; width: 6px; height: 54px; border-radius: 3px; background: #e67e22; box-shadow: inset 0 3px 3px #0008; }
-.dev.tinygame.building { animation: none; } .tinygame.building .piece { animation: game-piece .55s cubic-bezier(.3, 1.5, .5, 1) calc(var(--k) * .13s) both; } @keyframes game-piece { from { translate: var(--fx) var(--fy); rotate: var(--fr); opacity: 0; } 40% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .tinygame.building .piece { animation: none; } }
+/* TINY GAME: the console's picture is modelled (tinygame/parts.py); here only the screen, and the light in its five gems */
+.dev.platinchen[data-type="tinygame"] { border-radius: 34px; }
+.powered .dev.platinchen[data-type="tinygame"] hb-screen, .dev.platinchen[data-type="tinygame"] hb-screen { position: absolute; min-height: 0; border: 0; border-radius: 7px; --led-back: #12142c; --led-gap: #05060f; animation: none; box-shadow: inset 0 0 14px #000a; touch-action: none; }
+.dev.platinchen[data-type="tinygame"] hb-screen:focus-visible { outline: 2px dashed #ffd46b; outline-offset: 3px; }
+.gamegem { position: absolute; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; pointer-events: none; transform: translate(var(--up)); background: rgba(6, 6, 14, .62); transition: background .12s; }
+.gamegem.hot { background: radial-gradient(circle at 40% 35%, #fff, var(--c) 62%); box-shadow: 0 0 9px 3px var(--c), 0 0 26px 8px color-mix(in srgb, var(--c) 55%, transparent); }
+.gamegem.due { animation: gem-due .28s steps(2, jump-none) infinite; } @keyframes gem-due { from { background: var(--c); } to { background: rgba(6, 6, 14, .62); } }
+@media (prefers-reduced-motion: reduce) { .gamegem.due { animation: none; background: var(--c); } }
+/* it arrives in one piece for now; its parts flying together come once the look is settled */
+.dev.arriving[data-type="tinygame"] .front, .dev.arriving[data-type="tinygame"] .shell { animation: game-arrives .55s cubic-bezier(.2, 1.4, .4, 1) backwards; } @keyframes game-arrives { from { opacity: 0; transform: translateY(26px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .dev.arriving[data-type="tinygame"] * { animation: none !important; } }

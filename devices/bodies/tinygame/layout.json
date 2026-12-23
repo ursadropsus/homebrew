@@ -1,0 +1,201 @@
+{
+ "about": "TINY GAME: a landscape handheld put together from pieces of all five TINY boxes. Four coloured grips round a cream shell, a big screen, an open window on the board (left), five gems that light up when a colour is sorted (right), a cartridge in the top. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py, parts.py and the module's script.",
+ "size": [
+  694,
+  394
+ ],
+ "depth": 34,
+ "corner": 26,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 44,
+  "right": 56,
+  "bottom": 56
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "platinchen",
+ "inks": {
+  "deep": "#c9b98f",
+  "ink": "#4a4660",
+  "accent": "#c9853a"
+ },
+ "screen": {
+  "x": 67,
+  "y": 34,
+  "w": 560,
+  "h": 324
+ },
+ "grips": [
+  {
+   "id": "drums",
+   "color": "purple",
+   "x": 0,
+   "y": 0,
+   "w": 58,
+   "h": 142,
+   "r": [
+    6,
+    34,
+    12,
+    6
+   ],
+   "ribs": [
+    46,
+    122
+   ]
+  },
+  {
+   "id": "tune",
+   "color": "teal",
+   "x": 0,
+   "y": 252,
+   "w": 58,
+   "h": 142,
+   "r": [
+    6,
+    12,
+    34,
+    6
+   ],
+   "ribs": [
+    272,
+    348
+   ]
+  },
+  {
+   "id": "fx",
+   "color": "red",
+   "x": 636,
+   "y": 0,
+   "w": 58,
+   "h": 142,
+   "r": [
+    34,
+    6,
+    6,
+    12
+   ],
+   "ribs": [
+    46,
+    122
+   ]
+  },
+  {
+   "id": "noise",
+   "color": "orange",
+   "x": 636,
+   "y": 252,
+   "w": 58,
+   "h": 142,
+   "r": [
+    12,
+    6,
+    6,
+    34
+   ],
+   "ribs": [
+    272,
+    348
+   ]
+  }
+ ],
+ "window": {
+  "x": 8,
+  "y": 150,
+  "w": 43,
+  "h": 94
+ },
+ "gems": [
+  {
+   "id": "drums",
+   "x": 665,
+   "y": 160.0
+  },
+  {
+   "id": "tune",
+   "x": 665,
+   "y": 178.5
+  },
+  {
+   "id": "bass",
+   "x": 665,
+   "y": 197.0
+  },
+  {
+   "id": "fx",
+   "x": 665,
+   "y": 215.5
+  },
+  {
+   "id": "noise",
+   "x": 665,
+   "y": 234.0
+  }
+ ],
+ "gem": {
+  "r": 6.4
+ },
+ "cart": {
+  "x": 281,
+  "y": -24,
+  "w": 132,
+  "h": 42
+ },
+ "stripes": {"x": 196, "w": 432},
+ "title": {
+  "text": "TINY GAME",
+  "at": [
+   74,
+   23
+  ],
+  "cap": 13
+ },
+ "knobs": [],
+ "kinds": {},
+ "jacks": [],
+ "screws": [],
+ "print": [
+  {
+   "ink": "ink",
+   "text": "PLATINCHEN",
+   "cut": "label",
+   "at": [
+    74,
+    380
+   ],
+   "cap": 6
+  },
+  {
+   "ink": "ink",
+   "text": "FIVE BOXES, ONE GAME",
+   "cut": "label",
+   "at": [
+    496,
+    380
+   ],
+   "cap": 6
+  }
+ ],
+ "colors": {
+  "paint": "#e9e0c8",
+  "metal": "#cfd1d0",
+  "purple": "#6237b0",
+  "teal": "#12748c",
+  "green": "#3f9b3f",
+  "red": "#c8331f",
+  "orange": "#e9791a",
+  "gem_drums": "#a06bff",
+  "gem_tune": "#2fc4ee",
+  "gem_bass": "#7fd63a",
+  "gem_fx": "#ff3d62",
+  "gem_noise": "#ffb224"
+ }
+}
