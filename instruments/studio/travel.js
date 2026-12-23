@@ -20,8 +20,14 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
   const fare = () => (free() || !paid ? {} : TRAVEL), chips = price => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}">${v} ${KINDS[k].label}</i>`).join('');
   const cost = () => (!paid ? '' : free() ? '<i style="--c:#a98cff">free</i>' : chips(TRAVEL));
   const heard = () => dark.found() || till.wallet.darkness != null, toll = () => (dark.found() ? {} : HOUSE), can = () => !Object.keys(missing(till.wallet, toll())).length;
-  // the key breathes violet once there is enough to go where one hasn't been
-  const call = () => key.classList.toggle('calls', heard() && !dark.found() && can());
+  // on the way to the first visit the place grows darker with every DARKNESS made, from the edges in (`.gloom`, over the scene and
+  // behind the rack); once there is enough the key flashes violet. Both are over when one has been there
+  const gloom = Object.assign(document.createElement('div'), { className: 'gloom' }); document.body.append(gloom);
+  const call = () => {
+    const on = heard() && !dark.found();
+    key.classList.toggle('calls', on && can());
+    gloom.style.setProperty('--gloom', on ? Math.min(1, (till.wallet.darkness ?? 0) / HOUSE.darkness).toFixed(3) : 0);
+  };
   setInterval(call, 1000); call();
 
   function render() {

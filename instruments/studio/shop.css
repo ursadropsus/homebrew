@@ -135,8 +135,13 @@
 .journey .place.dark b { min-height: 18px; display: flex; align-items: center; gap: 6px; color: #cbbcff; } .journey .place.dark small { display: none; }
 .journey .place.dark s { width: 6px; height: 6px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px rgba(143, 107, 255, .55); }
 .journey .place.dark.can s { box-shadow: 0 0 0 1px #8f6bff, 0 0 9px 2px rgba(143, 107, 255, .7); }
-#scene.calls { animation: hb-calls 3.4s ease-in-out infinite; }
-@keyframes hb-calls { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 9px #8f6bff) brightness(.82); } }
+#scene.calls { border-radius: 8px; animation: hb-calls 2.8s ease-out infinite; } #scene.calls::before { animation: hb-calls-in 2.8s ease-out infinite; }
+@keyframes hb-calls { 0%, 100% { box-shadow: 0 0 0 0 rgba(143, 107, 255, 0), 0 0 0 0 rgba(143, 107, 255, 0); } 14% { box-shadow: 0 0 0 2px #a98cff, 0 0 26px 8px rgba(143, 107, 255, .85); } }
+@keyframes hb-calls-in { 0%, 100% { filter: none; } 14% { filter: sepia(1) hue-rotate(205deg) saturate(3.2) brightness(.8); } }
+@property --gloom { syntax: '<number>'; inherits: false; initial-value: 0; }
+.gloom { position: fixed; inset: 0; z-index: -1; pointer-events: none; transition: --gloom 4s linear; opacity: min(1, calc(var(--gloom) * 5));
+  background: radial-gradient(ellipse 75% 80% at 50% 55%, rgba(9, 3, 20, calc(var(--gloom) * .62)) calc(70% - var(--gloom) * 62%), rgba(6, 2, 14, calc(.45 + var(--gloom) * .5)) calc(135% - var(--gloom) * 55%)); }
+body.demo .gloom { opacity: 0; }
 .nightfall { position: fixed; inset: 0; z-index: 200; background: #000; opacity: 0; transition: opacity 1.9s ease-in; } .nightfall.on { opacity: 1; }
 #scene.fed::before { animation: hb-fed .3s ease-out; }
 @keyframes hb-fed { 40% { filter: brightness(1.6) drop-shadow(0 0 10px #ffe27a); } }
@@ -146,7 +151,7 @@
 .arrival small { font: 13px/1 ZF2334, monospace; letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 245, 225, .85); }
 .arrival b { display: block; margin: 10px 0 8px; font: 700 clamp(44px, 7vw, 92px)/1 Bainsley, serif; letter-spacing: .04em; text-transform: uppercase; }
 .arrival p { margin: 0; font: italic 20px/1.2 Bainsley, serif; color: rgba(255, 245, 225, .85); }
-@media (prefers-reduced-motion: reduce) { .journey, .arrival { transition: opacity .2s; transform: none; } #scene.fed::before { animation: none; } #scene.calls { animation: none; filter: drop-shadow(0 0 6px #8f6bff); } .nightfall { transition-duration: .2s; } }
+@media (prefers-reduced-motion: reduce) { .journey, .arrival { transition: opacity .2s; transform: none; } #scene.fed::before { animation: none; } #scene.calls { animation: none; box-shadow: 0 0 0 2px #a98cff, 0 0 18px 4px rgba(143, 107, 255, .7); } #scene.calls::before { animation: none; } .nightfall { transition-duration: .2s; } }
 
 /* the first visit's present (career.js WELCOME): the modules it can be say FREE in gold */
 .shop .good .tag .price i.onhouse { padding: 2px 8px 0; border-radius: 3px; background: #ffd65a; color: #2a1d08; font-size: 22px; letter-spacing: .06em; text-transform: uppercase; text-shadow: none; box-shadow: 0 0 14px rgba(255, 214, 90, .7); }
