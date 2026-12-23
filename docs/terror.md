@@ -27,6 +27,8 @@ Dread and road are not set but caused: a ritual poured in salt, slowly completed
   a while finished lines slide off again. The pulse gets faster with dread, so the needle gets finer. A finished mark holds for good (a window lights up).
 - How it is drawn is the road: one unbroken line = one breath = the reed; every new stroke = one more player = the strings.
 - Then a circle round it all: at half way everybody breathes in, closed it opens on the beat. Let go early and they breathe out again.
+- A mark must be readable: the roof shows the pins too, and the slate shows the mark faintly in the first ritual, later only when the hand is lost (`rite.lost`).
+  START OVER brings that first ritual back.
 - Nothing fails or ends: the worst is that it looks away. Marks are our own, never borrowed signs. Sliders stay as a second way to play (PLAY BY SLIDERS).
 - Still rough: the slate and salt are drawn, not modelled; drawing needs a mouse (the sliders have keys).
 
