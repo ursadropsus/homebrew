@@ -73,6 +73,7 @@ import tinytuneBody from './bodies/tinytune.js';
 import tinyfxBody from './bodies/tinyfx.js';
 import tinybassBody from './bodies/tinybass.js';
 import tinynoiseBody from './bodies/tinynoise.js';
+import tinygameBody from './bodies/tinygame.js';
 import tapperBody from './bodies/tapper.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
@@ -270,6 +271,13 @@ export const FACES = {
     theme: () => 'zap',
     blurb: 'sixteen effects to hold down, on every TINY box to its left or on any sound you plug in',
     ...tinyfxBody,
+  },
+  // not in the list: it comes by itself when all five are joined (main.js)
+  tinygame: {
+    family: 'tool', label: 'tiny game', model: 'TINY GAME', icon: 'steps', jp: 'ちび遊戯', deco: 'dots',
+    theme: () => 'zap',
+    blurb: 'sort the coloured sand, and each full bottle gives its TINY box something new to play',
+    ...tinygameBody,
   },
   tapper: {
     family: 'tool', label: 'tapper', model: 'TAPPER', icon: 'steps', jp: 'トントン', deco: 'dots',

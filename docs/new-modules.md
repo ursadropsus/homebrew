@@ -324,6 +324,10 @@ TAPPER sets the rack's tempo from four taps or more, and moves the beat so that 
 Pocket-sized boxes that are complete by themselves and one instrument together, by Platinchen (bare circuit boards). TINY DRUMS, TINY TUNE, TINY BASS, TINY NOISES and TINY EFFECTS are built: sixteen keys, a little screen and four patterns each; stand them side by side and a ribbon clicks in between.
 Order matters: TINY EFFECTS works on what is to its left. Four fit side by side; the fifth clicks in above or below an end of the row. Idea for more: a tiny one that records.
 
+**TINY GAME** (the game is built, 2026-12-23; its body isn't). When all five are joined, a landscape handheld puts itself together in the gap a 4 + 1 row leaves. Five colours of sand, one per box, to sort into bottles (the user's idea, after a game their partner loves).
+A sorted colour gives its box a new part on the next bar, so a new tune arrives piece by piece; every tune won stays in a list, next to the player's own. No timer, no losing, taking back is free. Levels get more mixed, then some have only one empty bottle and some have covered layers.
+Next, once the user likes how it plays: the Blender body in the five boxes' colours, and the assembly: each box sends a part along the ribbon, parts snap on in time with the beat, screws spin in, the screen starts. The plain shell already flies together from CSS pieces. Idea: with four joined, the free connector flickers as a hint.
+
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
 - Feedback loops (TAPE LOOP, SPRING, the model in STRINGS & BARS): a soft clipper and flat filters, then 20 s at maximum.

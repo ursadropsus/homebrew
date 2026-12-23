@@ -74,6 +74,7 @@ import { Combiner } from '../../devices/combiner.js';
 import { Splitter } from '../../devices/splitter.js';
 import { Tapper } from '../../devices/tapper.js';
 import { TinyDrums, TinyTune, TinyEffects, TinyBass, TinyNoises } from '../../devices/tiny.js';
+import { TinyGame } from '../../devices/tinygame.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
@@ -83,7 +84,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, loom: Loom, ants: Ants, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, tapper: Tapper, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, combine: Combiner, split: Splitter, tapper: Tapper, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'bass', 'tape', 'singer', 'dub'];
@@ -171,6 +172,7 @@ export class Studio extends EventTarget {
     while (b.next < until) {
       const dur = 15 / this.tempo.value, t = b.next + (b.step % 2 ? this.swing.value * dur * 0.66 : 0), s = b.step;
       this.conductor?.step(s, t, dur);
+      for (const i of this.inst.values()) i.dev?.before?.(s, t, dur);      // whoever changes what others are about to play (TINY GAME)
       for (const i of this.inst.values()) i.dev?.step?.(s, t, dur);
       b.heard.push({ s, t });
       if (b.heard.length > 32) b.heard.shift();

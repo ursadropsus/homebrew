@@ -70,7 +70,7 @@ const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] }, 
 const semisOf = (p, d) => SCALE[p.major.value ? 'major' : 'minor'][d % 7] + 12 * Math.floor(d / 7);
 const TUNES = [[1, 0, 0, 5, 0, 0, 8, 0, 8, 0, 7, 0, 5, 0, 3, 0], [6, 0, 0, 8, 0, 0, 10, 0, 6, 0, 8, 0, 10, 0, 8, 0], [3, 0, 0, 5, 0, 0, 10, 0, 10, 0, 9, 0, 7, 0, 5, 0], [7, 0, 0, 9, 0, 0, 11, 0, 14, 0, 11, 0, 9, 11, 9, 7]];
 // four steps share a setting, as digits: sixteen steps a pattern would be a lot of settings
-const pack = (list, base) => list.reduceRight((a, v) => a * base + v, 0), digit = (v, k, base) => Math.floor(v / base ** k) % base;
+export const pack = (list, base) => list.reduceRight((a, v) => a * base + v, 0), digit = (v, k, base) => Math.floor(v / base ** k) % base;
 const cells = (what, base, value) => [1, 2, 3, 4].flatMap(n => [1, 2, 3, 4].map(q => bits(`${what}${n}${q}`, `pattern ${n}, beat ${q}`, base ** 4 - 1, pack(value[n - 1].slice(q * 4 - 4, q * 4), base))));
 const read = (p, what, base, n, i) => digit(p[`${what}${n}${(i >> 2) + 1}`].base, i & 3, base);
 const write = (p, what, base, n, i, v) => { const q = p[`${what}${n}${(i >> 2) + 1}`]; q.set(q.base + (v - digit(q.base, i & 3, base)) * base ** (i & 3), 'ui'); };

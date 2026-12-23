@@ -4,7 +4,7 @@
 import { TINY, rowOf } from '../../devices/tiny.js';
 
 const isTiny = i => TINY.includes(i.type);
-export function createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits }) {
+export function createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits, settled = () => {} }) {
   const drawn = new Map(), hidden = new Set(), still = matchMedia('(prefers-reduced-motion: reduce)');
   const all = () => [...studio.inst.values()].filter(i => isTiny(i) && i.x != null), tiny = id => { const i = studio.inst.get(id); return !!i && isTiny(i); };
   // who touches whom: [left, right] first, then [upper, lower, 'v']
@@ -40,6 +40,7 @@ export function createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits }) 
       const way = rowOf(studio, a).some(i => i.id === b) ? null : fold(a, b); if (way && join(...way)) done++; else if (!way && !done) say('not joined', idle(a) || idle(b) ? 'effects go at the end of a row: beside, above or below its last box' : 'above and below, only the ends of a row join', 3000);
     } });
     const c = caseEl.getBoundingClientRect(), i = studio.inst.get(id); document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: !!done, x: c.x + i.x * G } }));
+    if (done && settled()) return;
     if (done) say('clicked together', on.map(([a, b]) => `${nameOf(studio.inst.get(a))} + ${nameOf(studio.inst.get(b))}`).join(', '), 2400); else if (off.length) say('pulled apart', `${nameOf(i)} is on its own again`, 2000);
   }
   function render() {
