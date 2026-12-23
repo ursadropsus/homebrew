@@ -30,6 +30,7 @@ export function randomFarm() {
 
 export class Ants extends Player {
   static type = 'ants';
+  static fresh = Object.fromEntries(Array.from({ length: PIECES }, (_, i) => [`k${i + 1}`, NONE]));      // a newly added one is bare sand: the player lays out the crumbs (START is only the params' defaults, which never change)
   static params() {
     return [
       { id: 'on', label: 'ant farm', options: ['off', 'on'], default: 1 },
@@ -149,7 +150,7 @@ export class Ants extends Player {
   strays() { return this.rnd() < this.p.stray.value ** 2 * 0.6; }
   // ---------- TRAIL ----------
   trail(a) {
-    const { u, loop } = this.now, { spots, scent, p } = this, N = PIECES + 1;
+    const { u, loop, bar } = this.now, { spots, scent, p } = this, N = PIECES + 1;
     if (a.at === 0 && a.out) {                          // home again: the way it took smells better, all others a little less
       const keep = 1 - p.fade.value * 0.93; for (let i = 0; i < scent.length; i++) scent[i] = LEAST + (scent[i] - LEAST) * keep;
       a.been.forEach((n, i) => { scent[n * N + (a.been[i + 1] ?? 0)] += a.been.length / 5; });
@@ -158,7 +159,8 @@ export class Ants extends Player {
     if (!a.out) { a.out = true; a.start = u; a.been = [0]; } else if (spots.has(a.at)) this.hit(a, this.high(a.at), 1, ...spots.get(a.at));
     const from = spots.has(a.at) ? a.at : 0, used = u - a.start, open = [];
     for (const n of spots.keys()) if (n && !a.been.includes(n) && this.way(from, n).clear && used + this.paces(from, n) + this.paces(n, 0) <= loop) open.push(n);
-    if (!open.length) { if (from === 0) { a.out = false; a.at = 0; a.next = u + mod(a.start - u - 1, loop) + 1; return; } this.go(a, from, 0, this.paces(from, 0)); a.at = 0; return; }
+    // nowhere to go: it looks again every bar
+    if (!open.length) { if (from === 0) { a.out = false; a.at = 0; a.next = u + mod(a.start - u - 1, bar) + 1; return; } this.go(a, from, 0, this.paces(from, 0)); a.at = 0; return; }
     const own = this.strays(), n = this.pick(open, open.map(n => (own ? 1 : scent[from * N + n] ** (p.scent.value * 4)) / (this.way(from, n).long / FARM.h + 0.02) ** (own ? 1 : 2)));
     this.go(a, from, n, this.paces(from, n)); a.at = n; a.been.push(n);
   }

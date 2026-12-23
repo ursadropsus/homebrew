@@ -79,7 +79,7 @@ export const TRY = {
   drums: 'start the rack, then turn PUNCH and PUMP',
   glitch: 'put it after a synth or a band, start the rack and hold the heart',
   chords: 'plug it into a POLY SYNTH and a BASS, then press the big keys',
-  ants: 'plug it into a POLY SYNTH or FELT PIANO, let them find their round, then move a crumb',
+  ants: 'plug it into a POLY SYNTH or FELT PIANO, click a few crumbs onto the sand and let them find their round',
   loom: 'plug it into a POLY SYNTH or FELT PIANO, then press NEXT WEAVE',
   chance: 'put it between a SEQUENCER and its LEAD, then turn CHANCE down',
   wreck: 'put it after a band or the DRUMS, start the rack and hold WRECK IT',

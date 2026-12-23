@@ -8,7 +8,7 @@ import { Ants, FARM, PIECES, along, randomFarm } from '../ants.js';
 
 const CRUMB = 1, STONE = 2, SHEET = new URL('ants/pieces.webp', import.meta.url).href, sheet = new Image(), ANT = ['#7c1f12', '#232c46', '#2c170d', '#4c2348', '#1c4632', '#5e3a0c'], PALE = ['#e2583a', '#7f9be0', '#c98f5c', '#c67cc4', '#67b98a', '#e0a83c'];      // PALE: in a dark tunnel
 sheet.src = SHEET;
-const TIPS = { trail: 'they hop from crumb to crumb and follow each other\'s scent, until all walk the same round', carry: 'they fetch crumbs and play a run of notes all the way home', dig: 'seen from the side: they dig from crumb to crumb, and every chamber is a note', new: 'crumbs and stones in other places, and other ants (ctrl+z to undo)', forget: 'every trail is wiped away and every tunnel filled: they start from nothing' };
+const TIPS = { trail: 'they hop from crumb to crumb and follow each other\'s scent, until all walk the same round', carry: 'they fetch crumbs and play a run of notes all the way home', dig: 'seen from the side: they dig from crumb to crumb, and every chamber is a note', new: 'an empty farm with other ants: lay out your own crumbs (ctrl+z to undo)', scatter: 'crumbs and stones anywhere, and other ants (ctrl+z to undo)', forget: 'every trail is wiped away and every tunnel filled: they start from nothing' };
 const area = L => { const [x, y, x1, y1] = L.extras[0].rect; return { x, y, w: x1 - x, h: y1 - y }; };
 const grounds = [];                                        // sand from above, earth from the side: painted once
 function ground(side) {
@@ -53,7 +53,8 @@ export default await makeBody('ants', [24, 18], {
     });
     for (const ev of ['pointerup', 'pointercancel']) board.addEventListener(ev, e => { if (brush && e.pointerId === brush.id) { if (ev === 'pointerup' && !brush.moved) crumb(brush.x, brush.y); brush = null; } });
     for (let n = 1; n <= PIECES; n++) for (const k of 'kxy') inst.unsubs.push(p[k + n].on(() => { plan.stale = true; }));
-    const acts = { trail: () => p.mode.set(0, 'ui'), carry: () => p.mode.set(1, 'ui'), dig: () => p.mode.set(2, 'ui'), new: () => { set.lay(randomFarm()); p.seed.set(1 + Math.floor(Math.random() * 9999), 'ui'); }, forget: () => { farm().fresh(); look(); } };
+    const others = list => { set.lay(list); p.seed.set(1 + Math.floor(Math.random() * 9999), 'ui'); };
+    const acts = { trail: () => p.mode.set(0, 'ui'), carry: () => p.mode.set(1, 'ui'), dig: () => p.mode.set(2, 'ui'), new: () => others([]), scatter: () => others(randomFarm()), forget: () => { farm().fresh(); look(); } };
     for (const b of el.querySelectorAll('.antkey')) b.addEventListener('click', acts[b.dataset.do]);
 
     // ---------- the picture ----------
@@ -96,6 +97,7 @@ export default await makeBody('ants', [24, 18], {
         else { if (digs && !f.dug.has(n)) c.globalAlpha *= 0.55; else shade(x, y, 7.5, 0.3); c.translate(x, y); stamp('crumb', n % 3, 24, 24); }
         c.restore(); if (set.marked(n)) { c.strokeStyle = '#fff8e2'; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath(); c.arc(x, y, stone ? 25 : 14, 0, 7); c.stroke(); c.setLineDash([]); }
       }
+      if (!list.some(n => p['k' + n].base === CRUMB)) { c.font = '13px "lumen label"'; c.textAlign = 'center'; c.fillStyle = digs ? 'rgba(255, 232, 196, .8)' : 'rgba(84, 46, 18, .8)'; c.fillText('CLICK TO DROP CRUMBS', W / 2, H * 0.44); c.fillText('HIGHER UP IS A HIGHER NOTE', W / 2, H * 0.44 + 20); }
       for (const q of glows) {
         q.age = (q.age ?? 0) + dt; const dust = q.kind === 'dig' || q.kind === 'cave', k = Math.max(0, 1 - q.age / (dust ? 0.9 : 0.6)), r = calm.matches ? 24 : 14 + q.age * 40;
         if (dust) for (let i = 0; i < 9; i++) { const a = i * 0.7 + q.x, d = q.age * (26 + i * 5); c.fillStyle = `rgba(214, 164, 108, ${k * 0.7})`; c.beginPath(); c.arc(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d + q.age * q.age * 40, 2.6, 0, 7); c.fill(); }

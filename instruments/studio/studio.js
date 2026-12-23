@@ -111,7 +111,7 @@ for (const type of Object.keys(SPECIES)) DEFAULT_OPTS[type] = n => ({ seed: n ==
 export const isCreature = type => !!SPECIES[type];
 
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
-const FRESH = { orchestra: Orchestra.fresh, drums: { kit: 3, punch: 0.35 } };
+const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 } };
 
 // The parts of a module (the sections of an ORCHESTRA) are little instruments of their own, with sockets and an address: `orchestra1:high`.
 // Cables, targets and saves use the address; get() finds a part by it, but values() only gives whole modules.
