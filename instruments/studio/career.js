@@ -41,7 +41,8 @@ export const PRICES = {
 // what a career starts with, and what it is given on the way (creatures are never sold)
 export const FIRST = ['blip', 'slime'];
 // yours in every career, also one started before it existed: never sold, never in the owned list
-export const ALWAYS = ['disc'];
+// (food is for testing, while the studio is being built: take it out here and in faces.js GROUPS before a real release)
+export const ALWAYS = ['disc', 'food'];
 export const GIFTS = [
   { type: 'fireflies', after: 2, why: 'it makes LIGHT, which pays for journeys' },
   { type: 'polyp', after: 4, why: 'it makes WARMTH' },

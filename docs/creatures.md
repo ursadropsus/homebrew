@@ -127,3 +127,10 @@ Some combinations turn a thing into its opposite; most do nothing. This is the f
 ## 7. Still open
 - The names of the kinds of point (now SLIME, LIGHT, WARMTH; SPORES comes with the plants).
 - What the shop sells first, and its prices.
+
+## FOOD (for testing)
+
+A pink box by Kleinkram (`devices/food.js`), under CREATURES in the list, always owned in a career and never for sale: while it is in what
+a creature hears, that creature makes AMOUNT points a second on top (1 to 100, 20 at first) and never gets full. The rule is `treat()` in
+`instruments/studio/till.js`. FOOD → WRECKER or another Dead Shift module → FIREFLIES makes DARKNESS. Before a real release take it out of
+`ALWAYS` (`career.js`) and `GROUPS` (`faces.js`); leave the class, or racks that hold one can't load.

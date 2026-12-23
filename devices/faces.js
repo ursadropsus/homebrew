@@ -75,6 +75,7 @@ import tinybassBody from './bodies/tinybass.js';
 import tinynoiseBody from './bodies/tinynoise.js';
 import tinygameBody from './bodies/tinygame.js';
 import tapperBody from './bodies/tapper.js';
+import foodBody from './bodies/food.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import slimeBody from './bodies/slime.js';
@@ -278,6 +279,12 @@ export const FACES = {
     theme: () => 'zap',
     blurb: 'sort the coloured sand, and each full bottle gives its TINY box something new to play',
     ...tinygameBody,
+  },
+  food: {
+    family: 'instrument', label: 'food', model: 'FOOD', icon: 'cloud', jp: 'ごはん', deco: 'dots',
+    theme: () => 'comp',
+    blurb: 'for testing: plug it into any creature and it makes a heap of points, AMOUNT a second. With a Dead Shift module in between, FIREFLIES make DARKNESS',
+    ...foodBody,
   },
   tapper: {
     family: 'tool', label: 'tapper', model: 'TAPPER', icon: 'steps', jp: 'トントン', deco: 'dots',
@@ -564,5 +571,5 @@ export const GROUPS = [
   ['mixing tools', ['cross', 'eq', 'comp']],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx']],
   ['gadgets', ['combine', 'split', 'tapper']],
-  ['creatures', ['slime', 'fireflies', 'polyp']],
+  ['creatures', ['slime', 'fireflies', 'polyp', 'food']],
 ];

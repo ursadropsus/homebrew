@@ -27,11 +27,16 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
   known(wallet).forEach(show);
   till.title = 'points your creatures have made from what they hear · they only eat while something is plugged into them and the rack runs';
 
-  // is anything by this maker, switched on, in what this creature hears?
-  function hears(inst, maker) {
+  // everything in what this creature hears: through its IN, or on the channel it listens to
+  function eaten(inst) {
+    if (!SPECIES[inst.type].listens) return studio.upstream(inst.id).map(id => studio.inst.get(splitId(id)[0])).filter(Boolean);
     const own = studio.oneOut(inst.opts), row = own ? own.id : studio.channels.find(c => +c.id.slice(2) === inst.p.from?.value)?.id;
-    return !!row && studio.upstream(row).some(id => { const i = studio.inst.get(splitId(id)[0]); return i && makes[maker]?.has(i.type) && i.p.on?.value; });
+    return row ? studio.upstream(row).map(id => studio.inst.get(splitId(id)[0])).filter(Boolean) : [];
   }
+  // is anything by this maker, switched on, among it?
+  const hears = (inst, maker) => eaten(inst).some(i => makes[maker]?.has(i.type) && i.p.on?.value);
+  // FOOD (for testing): this many points a second on top, and it never gets full
+  const treat = inst => eaten(inst).reduce((a, i) => Math.max(a, i.type === 'food' && i.p.on.value ? i.p.amount.value : 0), 0);
   // on which side of it one stands that it doesn't hear: -1, 0 (none) or 1
   function scent(inst, maker) {
     const it = [...studio.inst.values()].find(i => makes[maker]?.has(i.type));
@@ -50,13 +55,15 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
         d.turned = !hush && !!studio.fed(inst) && hears(inst, C.turned.maker);
         d.scent = hush || d.turned ? 0 : scent(inst, C.turned.maker);
       }
+      if (look) d.treat = studio.fed(inst) ? treat(inst) : 0;
       if (studio.running && inst.p.on.value && studio.fed(inst)) {
         d.taste.hear(now, studio);
         const k = d.tickle, was = k?.phase;
         d.feel?.(dt);
         if (k && k.phase !== was && k.phase === 'bliss') d.belly.full = 0;      // its appetite is back, too
         if (k && !hush) thrills.feel(inst, k, KINDS[C.kind].color);
-        const got = d.belly.eat(d.taste, dt, d.turned ? C.turned.diet : undefined), kind = d.turned ? C.turned.kind : C.kind;
+        const got = d.belly.eat(d.taste, dt, d.turned ? C.turned.diet : undefined) + (d.treat || 0) * dt, kind = d.turned ? C.turned.kind : C.kind;
+        if (d.treat) { d.belly.full = 0; d.belly.appetite = 1; d.belly.fed = Math.min(1, d.belly.fed + dt); }      // wide awake
         // halfway turned it makes half as much, whichever way it is going
         const part = C.turned ? (d.turned ? d.share : 1 - d.share) : 1;
         if (!hush && got * part > 0) earn(kind, got * part * boost(kind) * (k?.times ?? 1), inst);
@@ -69,17 +76,22 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
     if (wallet[kind] == null) { wallet[kind] = 0; till.insertAdjacentHTML('beforeend', pot(kind)); till.lastElementChild.classList.add('new'); }      // never made before
     const was = Math.floor(wallet[kind]);
     wallet[kind] += got; dirty = true;
-    if (Math.floor(wallet[kind]) > was) { show(kind); mote(kind, inst); }
+    const more = Math.floor(wallet[kind]) - was;
+    if (more > 0) { show(kind); mote(kind, inst, more); }
   }
+  const flown = {};       // when they come thick and fast, several share one: { kind: { at, more } }
   // a point flies from the creature to the till
-  function mote(kind, inst) {
+  function mote(kind, inst, more) {
+    const f = (flown[kind] ??= { at: -1e9, more: 0 }); f.more += more;
+    if (performance.now() - f.at < 160) return;
+    more = f.more; f.at = performance.now(); f.more = 0;
     const from = els.get(inst.id)?.querySelector('.critter'), pot = till.querySelector(`[data-kind="${kind}"]`);
     pot.classList.remove('got'); void pot.offsetWidth; pot.classList.add('got');
     if (!from || calm.matches || document.hidden) return;
     const a = from.getBoundingClientRect(), b = pot.querySelector('i').getBoundingClientRect();
     if (!a.width || a.bottom < 0 || a.top > innerHeight) return;
     const m = document.createElement('span');
-    m.className = 'mote'; m.style.setProperty('--c', KINDS[kind].color); m.textContent = '+1';
+    m.className = 'mote'; m.style.setProperty('--c', KINDS[kind].color); m.textContent = `+${more}`;
     const x = a.x + a.width * (0.35 + Math.random() * 0.3), y = a.y + a.height * 0.45;
     m.style.left = x + 'px'; m.style.top = y + 'px';
     document.body.append(m);
