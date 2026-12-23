@@ -68,6 +68,9 @@ import wreckBody from './bodies/wreck.js';
 import glitchBody from './bodies/glitch.js';
 import combineBody from './bodies/combine.js';
 import splitBody from './bodies/split.js';
+import tinydrumsBody from './bodies/tinydrums.js';
+import tinytuneBody from './bodies/tinytune.js';
+import tinyfxBody from './bodies/tinyfx.js';
 import tapperBody from './bodies/tapper.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
@@ -235,6 +238,24 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'one sound in, four cables out, each as loud as you like. Send the same sound to several places at once',
     ...splitBody,
+  },
+  tinydrums: {
+    family: 'instrument', label: 'tiny drums', model: 'TINY DRUMS', icon: 'steps', jp: 'ちび太鼓', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'four small sounds and sixteen keys. Stand it beside another TINY box and they click together',
+    ...tinydrumsBody,
+  },
+  tinytune: {
+    family: 'instrument', label: 'tiny tune', model: 'TINY TUNE', icon: 'note', jp: 'ちび歌', deco: 'dots',
+    theme: () => 'melody',
+    blurb: 'a pocket melody: sixteen notes, an arpeggio or chords. Clicks together with other TINY boxes',
+    ...tinytuneBody,
+  },
+  tinyfx: {
+    family: 'effect', label: 'tiny effects', model: 'TINY EFFECTS', icon: 'zap', jp: 'ちび魔法', deco: 'dots',
+    theme: () => 'zap',
+    blurb: 'sixteen effects to hold down, on every TINY box to its left or on any sound you plug in',
+    ...tinyfxBody,
   },
   tapper: {
     family: 'tool', label: 'tapper', model: 'TAPPER', icon: 'steps', jp: 'トントン', deco: 'dots',
@@ -519,6 +540,7 @@ export const GROUPS = [
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad']],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
   ['mixing tools', ['cross', 'eq', 'comp']],
+  ['tiny boxes', ['tinydrums', 'tinytune', 'tinyfx']],
   ['gadgets', ['combine', 'split', 'tapper']],
   ['creatures', ['slime', 'fireflies', 'polyp']],
 ];

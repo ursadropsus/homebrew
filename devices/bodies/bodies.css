@@ -625,3 +625,22 @@
 .perigee .ckey[aria-pressed="false"] { background: rgba(12, 24, 30, .62); color: #c4cfca; } .perigee .k-talk, .perigee .k-lift { color: #2b1204; }
 .perigee[data-type="chatter"] hb-knob[param$="Vol"] .lbl, .perigee[data-type="space"] hb-knob[param$="Vol"] .lbl { display: none; }
 .perigee .horn { position: absolute; width: 60px; height: 60px; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(var(--up)); mix-blend-mode: screen; background: radial-gradient(closest-side, #fff3cf, #ffb14ecc 22%, #ff8a3c44 55%, transparent); }
+
+/* ---------- PLATINCHEN: bare circuit boards (the TINY boxes) ---------- */
+@font-face { font-family: "platinchen label"; src: url(../makers/platinchen-label.ttf); font-display: block; }
+.dev.platinchen { border-radius: 10px; --ink: #f6f3ea; --muted: #e3dfd2; --letters: "platinchen label", var(--sans); }
+.dev.platinchen hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.platinchen hb-knob .track { stroke: rgba(0, 0, 0, .35); } .dev.platinchen hb-knob .fill { stroke: #ffd46b; } .dev.platinchen hb-knob .glow { display: none; } .dev.platinchen hb-knob .val { background: #16171b; color: #ffe9b0; }
+.platinchen .number { color: var(--ink); opacity: .75; } .platinchen .lever i { display: none; }
+.powered .dev.platinchen hb-screen, .dev.platinchen hb-screen { border-radius: 2px; --led-back: #b9c79f; --led-gap: #96a67d; animation: none; box-shadow: inset 0 2px 5px rgba(20, 30, 15, .5); } .platinchen hb-screen::after { display: none; }
+.platinchen .tkey { position: absolute; display: grid; place-items: center; border: 0; padding: 0; border-radius: 4px; background: none; cursor: pointer; transform: translate(var(--up)); font: 8px/1.05 var(--letters); text-transform: uppercase; letter-spacing: .02em; text-align: center; touch-action: none; user-select: none; }
+.platinchen .tkey.small { color: #d9d6cb; } .platinchen .tkey.step { color: #2a2a30; border-radius: 6px; } .platinchen .tkey[data-k="new"] { color: #2c1f06; }
+.platinchen .tkey:hover { background: rgba(255, 255, 255, .16); } .platinchen .tkey:active { filter: brightness(.86); background: rgba(0, 0, 0, .16); } .platinchen .tkey:focus-visible { outline: 2px dashed #ffd46b; outline-offset: 2px; }
+.platinchen .tkey.small.hot { color: #241a02; background: radial-gradient(#fff3c4, #ffc83d 85%); box-shadow: 0 0 10px #ffc83d88; } .platinchen .tkey[data-k="rec"].hot { background: radial-gradient(#ffd9cf, #ff4b2e 85%); box-shadow: 0 0 12px #ff4b2eaa; }
+.platinchen .tkey.step.hot { background: radial-gradient(#fff6d0, #ffb52e 90%); box-shadow: 0 0 11px #ffb52e77; } .platinchen .tkey.step.at { box-shadow: inset 0 0 0 2px #ff4b2e; } .platinchen .tkey.step.hot.at { background: radial-gradient(#fff, #ff7a3c 90%); box-shadow: 0 0 16px #ff7a3c; }
+.platinchen .tkey.next { animation: tiny-next .5s steps(2, jump-none) infinite; } @keyframes tiny-next { from { background: #ffc83d99; } to { background: none; } }
+.platinchen .high { position: absolute; left: 7px; right: 7px; height: 3px; border-radius: 2px; background: #5a2a00; bottom: calc(2px + var(--v, 0) * 1.25px); opacity: 0; } .platinchen .hot .high { opacity: .85; }
+/* the ribbon between two that stand side by side */
+.tinyribbon { position: absolute; width: 70px; height: 80px; pointer-events: none; z-index: 3; background: url(tinydrums/ribbon.webp) center / 100% 100% no-repeat; } .tinyribbon.snap { animation: ribbon-snap .28s cubic-bezier(.3, 1.8, .5, 1); } @keyframes ribbon-snap { from { transform: translateY(-14px) scale(1.12); opacity: 0; } }
+.tinyribbon i { position: absolute; left: 15px; top: 20px; width: 6px; height: 6px; border-radius: 50%; background: #fff4c4; box-shadow: 0 0 9px 3px #ffc83d; opacity: 0; }
+.case .ghost.joins { border-color: #ffc83d; box-shadow: 0 0 18px #ffc83d66; }
+@media (prefers-reduced-motion: reduce) { .tinyribbon.snap, .platinchen .tkey.next { animation: none; } .platinchen .tkey.next { background: #ffc83d88; } }

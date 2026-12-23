@@ -104,6 +104,8 @@ export function ledMask(cx, k, shape = 'square', gapColor = '#08080a') {
     g.beginPath(); g.arc(k / 2, k / 2, k * 0.42, 0, Math.PI * 2); g.fill();
   } else if (shape === 'crt') {
     g.globalAlpha = 0.75; g.fillRect(0, k - gap, k, gap);              // scanline gap only
+  } else if (shape === 'lcd') {
+    g.globalAlpha = 0.3; g.fillRect(0, k - 1, k, 1); g.fillRect(k - 1, 0, 1, k);    // dark on pale, as on an old handheld game
   } else if (shape === 'vfd') {
     g.globalAlpha = 0.55; g.fillRect(0, k - 1, k, 1); g.fillRect(k - 1, 0, 1, k);   // thin grid wire
   } else {
@@ -112,7 +114,7 @@ export function ledMask(cx, k, shape = 'square', gapColor = '#08080a') {
   }
   return cx.createPattern(t, 'repeat');
 }
-const LOOKS = { square: 0.6, round: 0.7, vfd: 0.95, crt: 0.85 };
+const LOOKS = { lcd: 0.1, square: 0.6, round: 0.7, vfd: 0.95, crt: 0.85 };
 
 export const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 export const defineScreen = () => customElements.get('hb-screen') || customElements.define('hb-screen', Screen);

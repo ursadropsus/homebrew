@@ -42,7 +42,7 @@ export function portsFor(type) {
 }
 
 // cam() = { x, y, k } while the rack is drawn smaller somewhere else (pullback.js): the drawing is too, so it needs places as they'd be without
-export function createCables({ studio, els, say, describe, nameOf, cam = () => null }) {
+export function createCables({ studio, els, say, describe, nameOf, cam = () => null, ribboned = () => false }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.classList.add('cables');
   svg.setAttribute('aria-hidden', 'true');
@@ -128,7 +128,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     const row = strip, bus = el.closest('[data-bus]');
     if (bus) {
       const name = bus.dataset.bus;
-      return { el: bus, why: hasOuts(inst.type) ? 'it sends a sound to several places: put it behind one' : inst.type === 'combine' ? 'it brings sounds together: plug them into it' : hasTwo(inst.type) ? 'it fades between two sounds: plug them into it' : isEffect(inst.type) ? '' : 'only effects go here', go: () => studio.toBus(inst.id, name), done: `${nameOf(inst)} → ${name === 'space' ? 'reverb bus' : 'master'}` };
+      return { el: bus, why: hasOuts(inst.type) ? 'it sends a sound to several places: put it behind one' : inst.type === 'combine' ? 'it brings sounds together: plug them into it' : hasTwo(inst.type) ? 'it fades between two sounds: plug them into it' : isEffect(inst.type) && !isSource(inst.type) ? '' : 'only effects go here', go: () => studio.toBus(inst.id, name), done: `${nameOf(inst)} → ${name === 'space' ? 'reverb bus' : 'master'}` };
     }
     const id = other?.id ?? row?.dataset.row;
     if (!id) return null;
@@ -406,6 +406,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       const row = !studio.inst.has(b);
       if (row && (cam() || ![splitId(a)[0], b].some(x => x === hot || x === picked))) continue;
       if (drag?.kind === 'audio' && drag.inst.id === a && drag.only === b) continue;       // in hand
+      if (!row && ribboned(a, b)) continue;                                               // two TINY boxes side by side: ribbons.js
       draw(`${a}>${b}`, portOf(a, 'out'), row ? rowOf(b) : portOf(b, port ?? 'in'), colorOf(a), row ? 'audio row' : 'audio', a);
     }
     // what a VOLUME FOLLOWER listens to: everything plugged into that mixer channel (of a SPLITTER: the one OUT in its IN)

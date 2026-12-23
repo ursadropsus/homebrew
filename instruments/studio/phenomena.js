@@ -131,7 +131,7 @@ export function snapshotRack(studio) {
   const audible = id => studio.rowsOf(id).some(c => !c.p.mute.value);
   const fedFx = id => !!studio.busOf(id) || fed(id);
   // how many effects in a row lead up to (and include) this one
-  const depth = id => (isEffect(studio.inst.get(id).type) ? 1 + Math.max(0, ...studio.insOf(id).map(depth)) : 0);
+  const depth = id => (isEffect(studio.inst.get(id).type) ? (isSource(studio.inst.get(id).type) ? 0 : 1) + Math.max(0, ...studio.insOf(id).map(depth)) : 0);
   const voices = insts.filter(i => i.type === 'blip' && i.p.on.value && audible(i.id) && i.p.level.value > 0.05)
     .map(i => ({ hz: i.p.pitch.value, level: i.p.level.value }));
   const sequenced = new Set(insts.filter(i => i.p.on?.value && (i.type === 'seq' || i.type === 'marbles' || i.type === 'loom' || i.type === 'ants' || i.type === 'pinball' || (i.type === 'chords' && i.dev?.now >= 0) || (i.type === 'band' && i.dev?.seen?.mel > 0) || (i.type === 'arp' && i.dev?.keys.size))).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
@@ -148,6 +148,7 @@ export function snapshotRack(studio) {
     i.type === 'bass' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'singer' ? (i.dev?.held.length > 0 || !!i.p.loop.value || i.dev?.until > i.dev?.ac.currentTime || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'tape' ? !!i.dev?.slot.mix && (!!i.p.play.value || i.dev.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
+    i.type === 'tinydrums' || i.type === 'tinytune' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'space' ? !!i.p.on.value && ['drums', 'bass', 'chords', 'choir', 'bells', 'lead'].some(k => i.p[k].value) && i.p.level.value > 0.05 :
     i.type === 'chatter' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'cassette' ? !!i.dev?.tape && !!i.p.on.value && i.p.level.value > 0.05 :
@@ -181,7 +182,7 @@ export function snapshotRack(studio) {
     sprouts: insts.filter(i => i.type === 'sprout').map(i => ({ on: !!i.p.on.value && audible(i.id) })),
     puffs: insts.filter(i => i.type === 'puff').map(i => ({ res: i.p.res.value, depth: i.p.depth.value, fed: fedFx(i.id) })),
     nebulas: insts.filter(i => i.type === 'nebula').map(i => ({ shimmer: i.p.shimmer.value, decay: i.p.decay.value, wet: i.p.reverb.value, fed: fedFx(i.id) })),
-    chains: [...insts.filter(i => isEffect(i.type) && !studio.busOf(i.id) && fed(i.id)).map(i => ({ length: depth(i.id) })), studio.spaceFx, studio.masterFx],
+    chains: [...insts.filter(i => isEffect(i.type) && !isSource(i.type) && !studio.busOf(i.id) && fed(i.id)).map(i => ({ length: depth(i.id) })), studio.spaceFx, studio.masterFx],
     split: insts.some(i => isSource(i.type) && sourceOn(i) && studio.outsOf(i.id).length > 1),
     frozen: insts.some(i => i.type === 'freeze' && i.p.hold.value && fedFx(i.id)),
     channels: studio.channels.map(c => ({ mute: !!c.p.mute.value })),

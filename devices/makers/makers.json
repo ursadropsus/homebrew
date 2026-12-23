@@ -161,5 +161,14 @@
     "devices": ["chatter", "space"],
     "label": {"w": 0.62, "weight": 0.15, "corner": 0.3, "steps": 4, "round": true, "space": 0.2},
     "display": {"w": 0.74, "weight": 0.19, "corner": 0.34, "steps": 5, "round": true, "space": 0.2}
+  },
+  "platinchen": {
+    "name": "PLATINCHEN",
+    "line": "nothing to hide",
+    "idea": "A kitchen-table workshop that never got round to making cases. Bare circuit boards on a battery box: coloured lacquer, gold tracks, everything soldered by hand and labelled in white. Letters like the ones printed on a circuit board: thin, round, a little too neat.",
+    "colors": {"body": "#4b2a86", "deep": "#6a45ab", "ink": "#f6f3ea", "accent": "#e2b04a"},
+    "devices": ["tinydrums", "tinytune", "tinyfx"],
+    "label": {"w": 0.58, "weight": 0.15, "corner": 0.34, "steps": 5, "round": true, "space": 0.2},
+    "display": {"w": 0.68, "weight": 0.2, "corner": 0.36, "steps": 6, "round": true, "space": 0.22}
   }
 }

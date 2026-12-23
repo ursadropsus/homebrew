@@ -320,6 +320,10 @@ Small boxes that each do one plain thing, by Kleinkram (die-cast, any colour, th
 SPLITTER is the other way round: one IN, OUTs A to D with a level and a lamp key each. An OUT with nothing in it is silent; only A has a mixer channel by itself.
 TAPPER sets the rack's tempo from four taps or more, and moves the beat so that the first tap was the one; four small keys correct it. V2 idea: tempo changes that play themselves.
 
+## TINY BOXES
+Pocket-sized boxes that are complete by themselves and one instrument together, by Platinchen (bare circuit boards). TINY DRUMS, TINY TUNE and TINY EFFECTS are built: sixteen keys, a little screen and four patterns each; stand them side by side and a ribbon clicks in between.
+Order matters: TINY EFFECTS works on what is to its left. Ideas for more, if clicking together is fun: TINY BASS, TINY NOISES (odd one-shots), a tiny one that records.
+
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
 - Feedback loops (TAPE LOOP, SPRING, the model in STRINGS & BARS): a soft clipper and flat filters, then 20 s at maximum.

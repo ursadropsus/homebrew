@@ -22,6 +22,7 @@ import { KINDS } from '../../devices/creature.js';
 const MODE = mode();
 let till = null;      // the points (till.js), set once the page is built
 const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
+import { createRibbons } from './ribbons.js';
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
@@ -62,6 +63,7 @@ function fits(box, skip) {
   for (const o of studio.inst.values()) if (o !== skip && o.x != null && overlaps(box, boxOf(o))) return false;
   return true;
 }
+const ribbons = createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits });
 // a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
   const [w, h] = sizeOf(inst), shy = seed(inst.id, 7) < 0.4 ? 1 : 0;
@@ -84,7 +86,7 @@ function placeNear(inst) {
   const [w, h] = sizeOf(inst), wrap = $('rackwrap');
   const placed = [...studio.inst.values()].filter(o => o !== inst && o.x != null);
   if (!placed.length) return autoPlace(inst);
-  let near = kin(inst);
+  let near = kin(inst); if (!near.length && ribbons.isTiny(inst)) near = placed.filter(ribbons.isTiny);
   if (!near.length && selected?.kind === 'dev') near = [studio.inst.get(selected.id)].filter(o => o && o !== inst && o.x != null);
   const top = wrap.scrollTop / G, rows = Math.max(h, wrap.clientHeight / G - 1);
   const mid = near.length ? { x: near.reduce((a, o) => a + o.x + sizeOf(o)[0] / 2, 0) / near.length, y: near.reduce((a, o) => a + o.y + sizeOf(o)[1] / 2, 0) / near.length }
@@ -95,11 +97,13 @@ function placeNear(inst) {
   for (let y = 0; y <= bottom; y++) for (let x = 0; x + w <= COLS; x++) {
     const box = { x, y, w, h };
     if (!fits(box, inst)) continue;
+    if (ribbons.isTiny(inst) && placed.some(o => ribbons.isTiny(o) && o.y < y + h && y < o.y + sizeOf(o)[1] && (o.x + sizeOf(o)[0] === x || x + w === o.x))) continue;      // beside another one only by hand: that joins them
     const c = { x: x + w / 2, y: y + h / 2 };
     let cost = near.length ? Math.min(...near.map(o => apart(box, boxOf(o)))) * 1.5 + Math.hypot(c.x - mid.x, c.y - mid.y) * 0.25
       : Math.hypot((c.x - mid.x) * 0.3, c.y - mid.y);
     cost += Math.max(0, top - y, y + h - top - rows) * 0.6;                         // out of view
     if (x + w < COLS && !fits({ x, y, w: w + 1, h }, inst)) cost += 0.3;      // a little air beside it, when there's room
+    if (ribbons.isTiny(inst) && near.length && !near.some(o => ribbons.isTiny(o) && o.y === y)) cost += 5;       // in one row with the others, a cell apart
     if (!best || cost < best.cost) best = { x, y, cost };
   }
   inst.x = best.x; inst.y = best.y;
@@ -162,6 +166,7 @@ function layoutAll() {
   const bottom = Math.max(0, ...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1]));
   caseEl.style.height = Math.max((bottom + 5) * G, caseEl.parentElement.clientHeight - 46) + 'px';
   junk(bottom + 2);
+  ribbons.render();
 }
 
 // stray hardware in the gaps: bolts, cable ties, stickers, blanking plates. All of it hangs on a rail: one runs through the last of every four rows
@@ -230,6 +235,7 @@ function bindDrag(el, inst) {
       el.style.left = start.ix * G + dx + 'px'; el.style.top = start.iy * G + dy + 'px';
       inst.dropX = Math.max(0, Math.min(COLS - w, Math.round(start.ix + dx / G)));
       inst.dropY = Math.max(0, Math.round(start.iy + dy / G));
+      const beside = ribbons.near(inst, inst.dropX, inst.dropY, COLS); if (beside) { inst.dropX = beside.x; inst.dropY = beside.y; } ghost.classList.toggle('joins', !!beside);
       Object.assign(ghost.style, { left: inst.dropX * G + 'px', top: inst.dropY * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' });
       // room below to drag into
       const need = (inst.dropY + h + 5) * G;
@@ -253,9 +259,10 @@ function bindDrag(el, inst) {
       if (!moved) { select({ kind: 'dev', id: inst.id }); return; }
       el.classList.remove('dragging');
       ghost.remove();
-      inst.x = inst.dropX; inst.y = inst.dropY;
+      const were = ribbons.pairs(); inst.x = inst.dropX; inst.y = inst.dropY;
       resolve(inst);
       layoutAll();
+      ribbons.moved(were, inst.id);
       edited();
     };
     el.addEventListener('pointermove', move);
@@ -301,6 +308,8 @@ function addOne(type) {
     const plays = i => studio.seqTargets(i.id), from = type === 'chance' && all.filter(i => isPlayer(i.type) && i.type !== 'chance' && plays(i).length && !plays(i).some(t => t.type === 'chance'));
     const player = from && (from.find(i => i.id === selected?.id) ?? from.find(i => plays(i).some(t => splitId(t.id)[0] === selected?.id)) ?? from.at(-1));
     if (player) { const [first, ...also] = plays(player).map(t => t.id); opts = { target: first, ...(also.length && { also }) }; between = player.id; }
+  } else if (ribbons.isTiny({ type }) && !(type === 'tinyfx' && selected)) {
+    // a TINY box comes by itself; TINY EFFECTS goes behind something only if that is selected
   } else if (isEffect(type)) {
     // behind the selected device, else behind the newest sound
     const sel = selected?.kind === 'dev' && studio.isAudio(selected.id) ? selected.id : null;
@@ -326,7 +335,7 @@ function addOne(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -1068,7 +1077,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
-createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam });
+createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, ribboned: ribbons.joined });
 till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
