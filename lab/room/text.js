@@ -9,7 +9,7 @@
 //   beat drums1.kick: x... X... o... x...       x plain, X hard, o soft
 //   mix bass1: level=80% send=20% pan=0         its mixer channel        master: volume=75%        bus reverb: nebula1
 //   opts singer1 {"words":"hello"}              anything a module keeps that isn't a knob
-import { Studio, TYPES, SOCKETS, splitId, isPlayer, isMover, isPlayable, isSource, isEffect, isCreature } from '../../instruments/studio/studio.js';
+import { Studio, TYPES, SOCKETS, splitId, isPlayer, isMover, isPlayable, handsOn, isSource, isEffect, isCreature } from '../../instruments/studio/studio.js';
 import '../../devices/gifts.js';      // first: what was unwrapped joins TYPES
 import { FACES } from '../../devices/faces.js';
 import { HELP } from '../../devices/help.js';
@@ -62,7 +62,7 @@ export function toDoc(text) {
       else if (/^[\w:.]+(\s*>\s*[\w:.]+)+$/.test(line)) wait(() => { const chain = line.split('>').map(s => s.trim()); chain.slice(1).forEach((to, i) => { if (to === 'mix') return; const from = get(chain[i]).id, [id, port] = to.split('.'), b = get(id).id, no = S.whyNot(from, b); if (no) throw new Error(`${from} into ${b}: ${no}`); if (port && !(SOCKETS[S.inst.get(b).type] ?? []).includes(port)) throw new Error(`${b} has no input "${port}"`); S.plug(from, b, { add: S.outsOf(from).some(o => S.inst.has(o)), port }); }); });
       else if ((m = /^([\w:]+)\s*<\s*([\w:]+)$/.exec(line))) { const [, a, b] = m; wait(() => { const i = get(a); if (!i.p.from) throw new Error(`${a} doesn't listen to anything`); S.hear(i.id, get(b).id); }); }
       else if ((m = /^(\w+)\.(\d)\s*~\s*(\w+)\.(\w+)(?:\s+(\S+))?$/.exec(line))) { const [, a, slot, b, knob, far] = m; wait(() => { const i = get(a), q = get(b).p[knob]; if (!isMover(i.type)) throw new Error(`${a} doesn't move knobs`); if (!q) throw new Error(`${b} has no knob "${knob}"`); if (!q.canMod) throw new Error(`${b}.${knob} can't be moved by a cable`); S.link(i.id, slot - 1, q.id); if (far) i.p[`amt${slot}`].set(parseFloat(far) / 100, 'restore'); }); }
-      else if ((m = /^(\w+)\s*~\s*(.+)$/.exec(line))) { const [, a, b] = m; wait(() => { const i = get(a); if (!isPlayer(i.type) && i.type !== 'chance') throw new Error(`${a} doesn't play others`); S.aim(i.id, b.trim() === 'none' ? [] : b.split(',').map(x => { const t = get(x); if (!isPlayable(t.type)) throw new Error(`${x.trim()} takes no notes`); return t.id; })); }); }
+      else if ((m = /^(\w+)\s*~\s*(.+)$/.exec(line))) { const [, a, b] = m; wait(() => { const i = get(a); if (!isPlayer(i.type) && !handsOn(i.type)) throw new Error(`${a} doesn't play others`); S.aim(i.id, b.trim() === 'none' ? [] : b.split(',').map(x => { const t = get(x); if (!isPlayable(t.type)) throw new Error(`${x.trim()} takes no notes`); return t.id; })); }); }
       else at(() => { throw new Error('this is not a line of rack text'); });
     });
     // cables after all modules are there, channels after all cables
@@ -94,7 +94,7 @@ export function toText(doc) {
     for (const [a, b, port] of S.wires) if (S.inst.has(b)) out.push(`${a} > ${b}${port ? '.' + port : ''}`);
     for (const [name, list] of [['reverb', S.spaceFx], ['master', S.masterFx]]) if (list.length) out.push(`bus ${name}: ${list.join(', ')}`);
     for (const i of S.inst.values()) {
-      if (isPlayer(i.type) || i.type === 'chance') out.push(`${i.id} ~ ${S.seqTargets(i.id).map(t => t.id).join(', ') || 'none'}`);
+      if (isPlayer(i.type) || handsOn(i.type)) out.push(`${i.id} ~ ${S.seqTargets(i.id).map(t => t.id).join(', ') || 'none'}`);
       i.opts.links?.forEach((l, k) => { if (l) out.push(`${i.id}.${k + 1} ~ ${l}`); });
       if (i.opts.hears && i.p.from?.base) out.push(`${i.id} < ${i.opts.hears[0]}`);
     }

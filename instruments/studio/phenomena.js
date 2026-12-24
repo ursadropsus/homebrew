@@ -1,5 +1,5 @@
 import { modeKey } from './modes.js';
-import { isSource, isEffect, isMover } from './studio.js';
+import { isSource, isEffect, isMover, handsOn } from './studio.js';
 import { ALL_STEPS } from '../../devices/drums.js';
 // Phenomena: things the machine can notice you doing. Each is a pure check over the rack
 // (params + routing), never a judgement of taste. A phenomenon is discovered when its check
@@ -135,7 +135,7 @@ export function snapshotRack(studio) {
   const voices = insts.filter(i => i.type === 'blip' && i.p.on.value && audible(i.id) && i.p.level.value > 0.05)
     .map(i => ({ hz: i.p.pitch.value, level: i.p.level.value }));
   const sequenced = new Set(insts.filter(i => i.p.on?.value && (i.type === 'seq' || i.type === 'marbles' || i.type === 'loom' || i.type === 'ants' || i.type === 'pinball' || (i.type === 'chords' && i.dev?.now >= 0) || (i.type === 'band' && i.dev?.seen?.mel > 0) || (i.type === 'arp' && i.dev?.keys.size))).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
-  for (const i of insts) if (i.type === 'chance' && sequenced.has(i.id)) for (const to of studio.seqTargets(i.id)) sequenced.add(to.id);
+  for (const i of insts) if (handsOn(i.type) && sequenced.has(i.id)) for (const to of studio.seqTargets(i.id)) sequenced.add(to.id);
   // is a source actually making sound? (a lead only while a note plays, air only when turned up)
   const sourceOn = i => audible(i.id) && (
     i.type === 'blip' ? !!i.p.on.value && i.p.level.value > 0.05 :

@@ -10,6 +10,13 @@ const LATE = 0.06, mod = (a, n) => ((a % n) + n) % n;
 // a throw between 0 and 1 that is always the same for the same numbers
 export const throwOf = (...n) => { let h = 2166136261; for (const x of n) { h = Math.imul(h ^ (x + 1), 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32; };
 
+// how far the next note of the scale an instrument plays in is from this one (a factor)
+export function neighbourOf(host, to, hz, way) {
+  const K = keyOf(host.home(), host.tuning(to)); let best = 0, miss = Infinity;
+  for (let d = -28; d < 42; d++) { const e = Math.abs(Math.log2(K.degreeHz(d) / hz)); if (e < miss) { miss = e; best = d; } }
+  return K.degreeHz(best + way) / K.degreeHz(best);
+}
+
 export class Chance extends Player {
   static type = 'chance';
   static params() {
@@ -52,7 +59,7 @@ export class Chance extends Player {
       const die = this.dice(t), r = die(0), plays = r < p.odds.value;
       this.casts.push(this.thrown = { n: ++this.throws, at: t, plays, a: 1 + Math.floor((1 - r) * 5.999), b: 1 + Math.floor(die(8) * 5.999) }); if (this.casts.length > 64) this.casts.shift();
       if (!plays) { this.noteOff(id, t); return false; }
-      if (die(1) < p.aside.value) hz *= this.neighbour(first, hz, die(2) < 0.5 ? -1 : 1);
+      if (die(1) < p.aside.value) hz *= neighbourOf(host, first, hz, die(2) < 0.5 ? -1 : 1);
       if (die(3) < p.jump.value) hz *= die(4) < 0.6 ? 2 : 0.5;
       if (p.soft.value > 0) loud = (loud ?? 1) * (1 - 0.8 * p.soft.value * die(5));
       late = p.late.value * LATE * die(6);
@@ -73,12 +80,6 @@ export class Chance extends Player {
       });
     } finally { this.busy = false; }
     return true;
-  }
-  // how far the next note of the scale is from this one (a factor)
-  neighbour(to, hz, way) {
-    const K = keyOf(this.host.home(), this.host.tuning(to)); let best = 0, miss = Infinity;
-    for (let d = -28; d < 42; d++) { const e = Math.abs(Math.log2(K.degreeHz(d) / hz)); if (e < miss) { miss = e; best = d; } }
-    return K.degreeHz(best + way) / K.degreeHz(best);
   }
   noteOff(id, at = 0) {
     this.held = this.held.filter(h => h.id !== id);

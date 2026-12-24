@@ -1,0 +1,172 @@
+{
+ "about": "PHRASING by Casa Lumen, 394 x 304: a window where the tune goes by under its arcs (drawn live), two rows of knobs, a footswitch. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+ "size": [
+  394,
+  304
+ ],
+ "depth": 50,
+ "corner": 14,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 36,
+  "right": 70,
+  "bottom": 70
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "lumen",
+ "screen": {
+  "x": 30,
+  "y": 30,
+  "w": 280,
+  "h": 88
+ },
+ "knobs": [
+  {
+   "id": "join",
+   "x": 52,
+   "y": 156,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "breath",
+   "x": 126,
+   "y": 156,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "shape",
+   "x": 200,
+   "y": 156,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "push",
+   "x": 274,
+   "y": 156,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "leave",
+   "x": 52,
+   "y": 217,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "orn",
+   "x": 126,
+   "y": 217,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "group",
+   "x": 200,
+   "y": 217,
+   "kind": "small",
+   "color": "dark"
+  }
+ ],
+ "kinds": {
+  "small": {
+   "r": 16,
+   "h": 15,
+   "style": "dial"
+  }
+ },
+ "switch": {
+  "x": 346,
+  "y": 186,
+  "r": 19,
+  "up": 17,
+  "down": 10
+ },
+ "jacks": [
+  {
+   "id": "notes",
+   "x": 350,
+   "y": 42,
+   "label": [
+    350,
+    68
+   ]
+  },
+  {
+   "id": "play",
+   "x": 350,
+   "y": 100,
+   "label": [
+    350,
+    126
+   ]
+  }
+ ],
+ "title": {
+  "text": "PHRASING",
+  "cap": 16,
+  "at": [
+   28,
+   284
+  ]
+ },
+ "inks": {
+  "deep": "#101834",
+  "accent": "#d9a441",
+  "ink": "#f4e2bd"
+ },
+ "print": [
+  {
+   "ink": "accent",
+   "rects": [
+    [
+     28,
+     262,
+     338,
+     1
+    ]
+   ]
+  },
+  {
+   "ink": "ink",
+   "text": "CASA LUMEN",
+   "cut": "label",
+   "at": [
+    262,
+    220
+   ],
+   "cap": 7
+  }
+ ],
+ "colors": {
+  "paint": "#26355f",
+  "metal": "#d8b36a",
+  "white": "#efe4c8",
+  "dark": "#131a30"
+ },
+ "finish": {
+  "white": [
+   0.3,
+   0,
+   0.5
+  ],
+  "dark": [
+   0.25,
+   0,
+   0.7
+  ]
+ },
+ "thumb": [],
+ "sketch": []
+}

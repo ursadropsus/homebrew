@@ -21,6 +21,7 @@ import chordsBody from './bodies/chords.js';
 import antsBody from './bodies/ants.js';
 import loomBody from './bodies/loom.js';
 import chanceBody from './bodies/chance.js';
+import phraseBody from './bodies/phrase.js';
 import tremBody from './bodies/trem.js';
 import eqBody from './bodies/eq.js';
 import compBody from './bodies/comp.js';
@@ -225,6 +226,12 @@ export const FACES = {
     theme: () => 'arp',
     blurb: 'throws dice for every note between a sequencer and a synth',
     ...chanceBody,
+  },
+  phrase: {
+    family: 'player', label: 'phrasing', model: 'PHRASING', icon: 'arp', jp: 'フレーズ', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'goes between a sequencer and an instrument and plays the tune like a person: joins notes into phrases, shapes them, and breathes in between',
+    ...phraseBody,
   },
   trem: {
     family: 'effect', label: 'tremolo', model: 'TREMOLO', icon: 'wave', jp: 'トレモロ', deco: 'dots',
@@ -574,7 +581,7 @@ export const GROUPS = [
   ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
-  ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
+  ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],

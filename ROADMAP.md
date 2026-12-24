@@ -116,6 +116,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] RIDE: TINY GAME's second cartridge, a wireframe race over the whole window along a road made of the TINY boxes' patterns; how you ride is an effect on the music (first version 2026-12-23, the user is to try it). Later perhaps: riding other racks with plain beat gates
 - [x] RIDE's tracks: city, canyon and tunnel, each through three tunes with the boxes changing over at big gates; dive (S), boost (W), points, a free ride (2026-12-23, after the user found one looping tune wore thin)
 - [x] ACOUSTIC GUITAR by Levee & Daughters: a nylon and a steel guitar from CC0 recordings, for sequencing rather than riffs; holds chords the way a guitarist does, strums and picks, or is strummed by hand (2026-12-24, the user picked both guitars from sketches)
+- [x] PHRASING by Casa Lumen: stands between a player and an instrument and plays the tune in phrases (joined, shaped, with breaths, a note left out, a turn), so a SEQUENCER doesn't sound like boxes (2026-12-24; the user picked it by ear from sketches on BANSURI, SITAR and guitar, after a strumming hand had made no difference)
 - [ ] RIDE next: a barrel roll (double A or D) that smashes a wall, forks (drum route or melody route), more tracks (open sky, storm)
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`

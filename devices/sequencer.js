@@ -134,7 +134,7 @@ export class Sequencer extends Player {
   // step k since the start: which column, and does it play?
   turn(k) {
     const n = this.p.length.value; let x = this.turns.get(k);
-    if (!x || x.n !== n) { this.turns.set(k, (x = { n, i: this.position(k, n), luck: Math.random() })); if (this.turns.size > 40) this.turns.delete(this.turns.keys().next().value); }
+    if (!x || x.n !== n) { this.turns.set(k, (x = { n, i: this.position(k, n), luck: Math.random() })); if (this.turns.size > 160) this.turns.delete(this.turns.keys().next().value); }
     return x;
   }
   // how loud step i is (left out = as ever: a pattern without hard or soft steps plays as it always did)
@@ -147,6 +147,8 @@ export class Sequencer extends Player {
     const { i, luck } = this.turn(s / div), d = p[`s${i + 1}`].value;
     return d < 0 || luck > p.chance.value ? null : semi(this.scale(), d);
   }
+  // the same for a PHRASING, which asks well ahead (undefined: can't say, because it follows somebody)
+  ahead(s) { const { p } = this; if (p.fit.value && (this.host.hookFor?.(this.id) || this.host.chordsNow?.())) return undefined; return p.on.value && s >= 0 ? this.starts(s) : null; }
   // the one that sounds then
   sounds(s) { const { p } = this, div = RATES[p.rate.option], into = s % div; return into < div * p.gate.value ? this.starts(s - into) : null; }
   // the chords that go with it, worked out again when something in it changed

@@ -1,7 +1,7 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
 import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText, textWidth } from '../../kit/kit.js';
-import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo, noBus } from './studio.js';
+import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo, noBus, handsOn } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createPullback } from './pullback.js';
 import { createDesk, preloadDesk } from './desk.js';
@@ -342,8 +342,8 @@ function addOne(type) {
     opts = { target: lead ? part(lead).id : 'none' };
     const low = lead && type === 'chords' && leads.find(l => l.type === 'bass' && l !== lead && !busy.has(l.id));
     if (low) opts.also = [low.id];
-    // CHANCE goes between a player and all it plays: the selected one, the one that plays what is selected, or the newest
-    const plays = i => studio.seqTargets(i.id), from = type === 'chance' && all.filter(i => isPlayer(i.type) && i.type !== 'chance' && plays(i).length && !plays(i).some(t => t.type === 'chance'));
+    // CHANCE and PHRASING go between a player and all it plays: the selected one, the one that plays what is selected, or the newest
+    const plays = i => studio.seqTargets(i.id), from = handsOn(type) && all.filter(i => isPlayer(i.type) && !handsOn(i.type) && plays(i).length && !plays(i).some(t => t.type === type));
     const player = from && (from.find(i => i.id === selected?.id) ?? from.find(i => plays(i).some(t => splitId(t.id)[0] === selected?.id)) ?? from.at(-1));
     if (player) { const [first, ...also] = plays(player).map(t => t.id); opts = { target: first, ...(also.length && { also }) }; between = player.id; }
   } else if (ribbons.isTiny({ type }) && !(type === 'tinyfx' && selected)) {
