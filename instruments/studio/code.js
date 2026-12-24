@@ -8,7 +8,7 @@ import { Channel } from '../../devices/mixer.js';
 import { recordingsOf } from '../../devices/jar.js';
 
 const VERSION = 1, LONGEST = 200_000, BIGGEST = 2_000_000;
-const round = v => (typeof v === 'number' ? +v.toPrecision(7) : v);
+const round = v => (typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(7) : v);      // whole numbers in full: some are patterns, a bit a step
 const changed = (vals, p) => Object.fromEntries(Object.entries(vals).filter(([k, v]) => v !== p[k].default).map(([k, v]) => [k, round(v)]));
 const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36).slice(-4).padStart(4, '0'); };
 const pipe = (bytes, how) => new Blob([bytes]).stream().pipeThrough(how);

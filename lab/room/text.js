@@ -71,7 +71,7 @@ export function toDoc(text) {
   } finally { S.clear(); }
 }
 
-const say = (p, v) => (p.options ? (/^[\w-]+$/.test(p.options[v]) ? p.options[v] : `"${p.options[v]}"`) : String(+v.toPrecision(5)));
+const say = (p, v) => (p.options ? (/^[\w-]+$/.test(p.options[v]) ? p.options[v] : `"${p.options[v]}"`) : String(Number.isInteger(v) ? v : +v.toPrecision(5)));
 const dots = (bits, feel = 0) => Array.from({ length: 16 }, (_, i) => ((bits >>> i) & 1 ? ['x', 'X', 'o'][feelOf(feel, i)] : '.') + (i % 4 === 3 && i < 15 ? ' ' : '')).join('');
 const CABLES = ['target', 'also', 'links', 'hears', 'n', 'index'];
 
