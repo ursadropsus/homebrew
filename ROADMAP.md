@@ -117,6 +117,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] RIDE's tracks: city, canyon and tunnel, each through three tunes with the boxes changing over at big gates; dive (S), boost (W), points, a free ride (2026-12-23, after the user found one looping tune wore thin)
 - [x] ACOUSTIC GUITAR by Levee & Daughters: a nylon and a steel guitar from CC0 recordings, for sequencing rather than riffs; holds chords the way a guitarist does, strums and picks, or is strummed by hand (2026-12-24, the user picked both guitars from sketches)
 - [x] PHRASING by Casa Lumen: stands between a player and an instrument and plays the tune in phrases (joined, shaped, with breaths, a note left out, a turn), so a SEQUENCER doesn't sound like boxes (2026-12-24; the user picked it by ear from sketches on BANSURI, SITAR and guitar, after a strumming hand had made no difference)
+- [x] Demo FAR SIDE (`demos/farside.js`): the author's rack with two ANT FARMs on guitars, a LOOM on a choir and RADIO CHATTER, as a flight round the Moon (2026-12-24)
 - [ ] RIDE next: a barrel roll (double A or D) that smashes a wall, forks (drum route or melody route), more tracks (open sky, storm)
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
