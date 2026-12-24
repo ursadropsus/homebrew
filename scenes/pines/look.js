@@ -1,7 +1,9 @@
 // PINES: a clearing in deep snow at the blue hour. The lamps on the tree take turns, snow falls near and far, smoke goes up from the cabin.
 // Three boxes stand under the tree, each a cut-out of its own: the page tells how they are ({ boxes: { a: 'full' or 'open' } }) and moves them ({ nudge: 'a', by }).
+// Which three is told too ({ set: 1 } = the second set, stage-worker.js changes the pictures): a, b and c are the places, left to right.
 export const steady = ['lights'];
 export const pictures = { sky: 'sky', far: 'far', trees: 'trees', ground: 'ground', groundA: 'ground-a', groundB: 'ground-b', near: 'near', fullA: 'full-a', openA: 'open-a', fullB: 'full-b', openB: 'open-b', fullC: 'full-c', openC: 'open-c' };
+export const sets = [{ fullA: 'full-a', openA: 'open-a', fullB: 'full-b', openB: 'open-b', fullC: 'full-c', openC: 'open-c' }, { fullA: 'full-d', openA: 'open-d', fullB: 'full-e', openB: 'open-e', fullC: 'full-f', openC: 'open-f' }];
 export const paint = { x: .40, y: .36, w: .26, depth: .6 };
 
 export const frag = `
@@ -44,10 +46,11 @@ void main() {
 // where the pictures of open boxes are differs from the closed ones: each has its own rectangle
 export function create(place) {
   const { tree, boxes, branches } = place, KEYS = ['a', 'b', 'c'], how = Object.fromEntries(KEYS.map(k => [k, { state: 'full', a: 0, v: 0, y: 0, w: 0, warm: 0, over: false }]));
-  let powder = [], turn = 0;
+  let powder = [], turn = 0, ids = ['a', 'b', 'c'];
   const fall = (x, y, n, depth, wide) => { for (let i = 0; i < n && powder.length < 140; i++) powder.push({ x: x + (Math.random() - .5) * wide, y: y + Math.random() * .01, vx: (Math.random() - .5) * .02, vy: Math.random() * .03, age: 0, life: 1.4 + Math.random() * 1.6, s: .5 + Math.random(), depth }); };
   return {
     tell(m) {
+      if (m.set != null) ids = m.set ? ['d', 'e', 'f'] : ['a', 'b', 'c'];
       for (const k in m.boxes ?? {}) if (how[k]) how[k].state = m.boxes[k];
       if ('over' in m) for (const k of KEYS) how[k].over = m.over === k;
       if (how[m.nudge]) { const b = how[m.nudge]; b.v += (Math.random() < .5 ? -1 : 1) * 1.5 * (m.by ?? 1); b.w -= .10 * (m.by ?? 1); }
@@ -62,7 +65,7 @@ export function create(place) {
         pose[k] = [0, b.y, b.a * (b.state === 'open' ? .2 : 1), b.state === 'open' ? -1 : b.warm];
       }
       const dots = powder.map(p => { p.age += dt; p.vy += dt * .16; p.vy *= Math.exp(-dt * 1.2); p.vx += Math.sin(p.s * 40 + t * 3) * dt * .02; p.x += p.vx * dt; p.y += p.vy * dt; const k = Math.min(1, p.age * 6) * Math.max(0, 1 - p.age / p.life) * .16; return { x: p.x, y: p.y, depth: p.depth, size: .0022 + p.s * .0030, c: [k, k * 1.08, k * 1.3] }; }); powder = powder.filter(p => p.age < p.life);
-      const rect = k => boxes[`${how[k].state === 'open' ? 'open' : 'full'}-${k}`], all = lights[0] + lights[1];
+      const rect = k => boxes[`${how[k].state === 'open' ? 'open' : 'full'}-${ids[KEYS.indexOf(k)]}`], all = lights[0] + lights[1];
       return { values: { lights, star: tree.top, mid: tree.mid, lantern: place.lantern, chimney: place.chimney, panes: [...place.windows[0], ...place.windows[1]], rectA: rect('a'), rectB: rect('b'), rectC: rect('c'), poseA: pose.a, poseB: pose.b, poseC: pose.c }, dots, glow: .75 * all,
         lamp: { x: tree.mid[0], y: tree.mid[1], depth: .62, c: [1, .60, .28], power: .36 * all, reach: .34, flare: .5, shade: [.26, .32, .62] } };
     },

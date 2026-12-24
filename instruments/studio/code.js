@@ -86,6 +86,7 @@ const OPTS = {
   veil: v => Array.isArray(v) && v.length < 9 && v.every(n => Number.isInteger(n) && n >= 0 && n < 4),
   mine: v => v && typeof v === 'object' && Object.entries(v).every(([t, p]) => /^tiny[a-z]{2,8}$/.test(t) && p && typeof p === 'object' && Object.entries(p).every(([k, x]) => /^\w{1,24}$/.test(k) && num(x))),
   words: v => typeof v === 'string' && v.length <= 400,        // what a SINGER sings: only ever shown as text
+  paper: v => Array.isArray(v) && v.length <= 2560 && v.every(x => Number.isInteger(x) && x >= 0 && x < 2560),        // holes punched by the player
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };

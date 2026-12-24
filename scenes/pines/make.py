@@ -14,6 +14,7 @@ from blend import *
 
 EVERY = 'sky,far,trees,ground,near,boxes'
 CLOSE = 'close' in opt('only', '').split(',')
+SECOND = opt('set', '1') == '2'                             # the second set of presents (d, e, f): goes with --only boxes or --only close, and leaves the first one's pictures alone
 TREE = Vector((2.15, 7.0, 0)); UP = Vector((0, 0, 1))
 V = lambda *a: Vector(a)
 
@@ -72,7 +73,11 @@ paper('paper-a', (.50, .022, .030), (.92, .80, .62), 'dots', .13); paper('paper-
 material('ribbon-a', (.90, .55, .16), .25, metal=.6); material('ribbon-b', (.60, .02, .03), .3); material('ribbon-c', (.80, .83, .90), .22, metal=.7)
 
 # ---------- the boxes ----------
-BOXES = {'a': (.56, .54, .80), 'b': (.92, .66, .46), 'c': (.66, .62, .62)}
+if SECOND:
+    paper('paper-d', (.74, .72, .67), (.50, .025, .035), 'flakes', .19); paper('paper-e', (.30, .165, .075) if CLOSE else (.62, .36, .17), (.80, .74, .62) if CLOSE else (.95, .90, .78), 'dots', .15); paper('paper-f', (.60, .33, .06) if CLOSE else (.95, .60, .13), (.36, .016, .024) if CLOSE else (.60, .02, .03), 'stripes', .085)      # in the snow they would look too dark
+    material('ribbon-d', (.58, .02, .03), .3); material('ribbon-e', (.03, .24, .10), .3); material('ribbon-f', (.42, .016, .03), .3)
+BOXES = {'d': (.70, .68, .74), 'e': (.96, .60, .50), 'f': (.36, .30, .20)} if SECOND else {'a': (.56, .54, .80), 'b': (.92, .66, .46), 'c': (.66, .62, .62)}
+NEAR = {'f': 1.75}                                         # held close, the little one is closer still
 def slab(name, w, d, z0, z1, mat, r=.012, x=0, y=0):       # a box with soft edges
     import bmesh
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); [setattr(q, 'co', V(q.co.x * w + x, q.co.y * d + y, (q.co.z + .5) * (z1 - z0) + z0)) for q in bm.verts]; bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(r, (z1 - z0) * .45), segments=3, affect='EDGES', profile=.6)
@@ -104,15 +109,15 @@ def papered(k):
         x = s * (w / 2 + g); out.append(mesh('fold', [(x, -d / 2 + .01, .01), (x, d / 2 - .01, .01), (x, d * .10, h * .60), (x, -d * .10, h * .60)], [(0, 1, 2, 3)], P))
     y = -d / 2 - g; out.append(mesh('seam', [(-w * .5 + .01, y, h * .02), (w * .5 - .01, y, h * .02), (w * .5 - .01, y - .001, h * .055), (-w * .5 + .01, y - .001, h * .055)], [(0, 1, 2, 3)], P)); return out
 def tied(k):
-    w, d, h = BOXES[k]; e = .006; rw = .085; out = []
+    w, d, h = BOXES[k]; e = .006; rw = .042 if k == 'f' else .085; out = []
     out.append(band('r1', [V(0, -d / 2 - e, 0), V(0, -d / 2 - e, h * .5), V(0, -d / 2 - e, h - .004), V(0, -d / 2 + .006, h + e), V(0, 0, h + e), V(0, d / 2, h + e), V(0, d / 2 + e, h), V(0, d / 2 + e, 0)], rw, V(1, 0, 0), 'ribbon-' + k))
     out.append(band('r2', [V(-w / 2 - e, 0, 0), V(-w / 2 - e, 0, h * .5), V(-w / 2 - e, 0, h - .004), V(-w / 2 + .006, 0, h + e * 1.5), V(0, 0, h + e * 1.5), V(w / 2 - .006, 0, h + e * 1.5), V(w / 2 + e, 0, h - .004), V(w / 2 + e, 0, 0)], rw, V(0, 1, 0), 'ribbon-' + k))
-    return out + bow(k, h, .26)
+    return out + bow(k, h, .15 if k == 'f' else .26)
 def bare(k):
     w, d, h = BOXES[k]; w, d, h = w - .02, d - .02, h - .02; t = .016
     return [slab('b', w, d, 0, .02, 'inside', .004), slab('b', w, t, 0, h, 'card', .003, 0, -d / 2 + t / 2), slab('b', w, t, 0, h, 'card', .003, 0, d / 2 - t / 2), slab('b', t, d - .004, 0, h, 'card', .003, -w / 2 + t / 2), slab('b', t, d - .004, 0, h, 'card', .003, w / 2 - t / 2)]
 def lid(k):
-    w, d, h = BOXES[k]; t = .014; q = .11
+    w, d, h = BOXES[k]; t = .014; q = .06 if k == 'f' else .11
     return [slab('l', w, d, h - .016, h, 'card', .005), slab('l', w, t, h - q, h - .008, 'card', .003, 0, -d / 2 + t / 2), slab('l', w, t, h - q, h - .008, 'card', .003, 0, d / 2 - t / 2), slab('l', t, d - .004, h - q, h - .008, 'card', .003, -w / 2 + t / 2), slab('l', t, d - .004, h - q, h - .008, 'card', .003, w / 2 - t / 2)]
 def scraps(k, n=9):                                        # torn paper lying about
     w, d, _ = BOXES[k]; out = []
@@ -126,13 +131,14 @@ if CLOSE:                                                  # near by, one at a t
     W = H = round(1000 * SCALE); import blend; blend.W = blend.H = W
     for k in BOXES:
         for name, parts in (('paper', papered(k)), ('ribbon', tied(k)), ('bare', bare(k)), ('lid', lid(k))):
-            for me in parts: put(f'{name}-{k}', me, (0, 0, 0), (0, 0, .42))
+            for me in parts: put(f'{name}-{k}', me, (0, 0, 0), (0, 0, .42), NEAR.get(k, 1))
     def area(group, at, power, color, size):
         d = bpy.data.lights.new('area', 'AREA'); d.energy = power; d.color = color; d.size = size; o = bpy.data.objects.new('area', d); o.location = at; o.rotation_euler = (V(0, 0, .35) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); scene.collection.objects.link(o); lit[group].append(o)
     area('near', (-1.6, -1.8, 2.2), 62, (1, .74, .48), .8); area('near', (2.2, -.6, 1.5), 26, (.55, .70, 1), 1.2); area('near', (.4, 2.2, 2.4), 34, (1, .70, .45), 1.0); air('near', (.5, .6, .9), .22)
     keep = dict(place); camera(1.0, 0, 74, 3, 32); cam = scene.camera; cam.data.dof.use_dof = False; cam.location = (0, -3.15, 1.72); cam.rotation_euler = (V(0, 0, .40) - cam.location).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
-    place.clear(); place.update(keep); tops = {}
-    for k, (w, d, h) in BOXES.items():
+    place.clear(); place.update(keep); tops = dict(place.get('near', {}))
+    for k, size in BOXES.items():
+        w, d, h = (q * NEAR.get(k, 1) for q in size)
         for name in ('paper', 'ribbon', 'bare', 'lid'):
             for kk, group in layers.items():
                 for o in group: o.is_holdout = name == 'ribbon' and kk == f'paper-{k}'; o.hide_render = kk != f'{name}-{k}' and not o.is_holdout
@@ -256,7 +262,7 @@ for i in range(12):                                        # what the little lam
 lamp('a', TB + V(-.5, -1.5, .7), 16, (1, .55, .2), .3); lamp('b', TB + V(.6, -1.5, .7), 16, (1, .5, .17), .3)
 
 # ---------- the boxes under it ----------
-AT = {'a': (1.00, 5.75, .30), 'b': (2.12, 5.35, -.12), 'c': (3.22, 5.85, -.42)}
+AT = {'d': (1.02, 5.75, .24), 'e': (2.22, 5.45, -.16), 'f': (3.10, 5.25, -.50)} if SECOND else {'a': (1.00, 5.75, .30), 'b': (2.12, 5.35, -.12), 'c': (3.22, 5.85, -.42)}
 for k, (x, y, turn) in AT.items():
     at = (x, y, snow_z(x, y) - .02)
     for me in wrapped(k): put('full-' + k, me, at, (0, 0, turn))
@@ -264,6 +270,7 @@ for k, (x, y, turn) in AT.items():
     w, d, h = BOXES[k]
     for me in lid(k):                                      # the lid leans against its side
         o = put('open-' + k, me, at, (0, 0, 0)); o.matrix_world = __import__('mathutils').Matrix.Translation(Vector(at)) @ __import__('mathutils').Matrix.Rotation(turn, 4, 'Z') @ __import__('mathutils').Matrix.Translation(V(w / 2 + .20, -.05, h * .02)) @ __import__('mathutils').Matrix.Rotation(math.radians(-72), 4, 'Y') @ __import__('mathutils').Matrix.Translation(V(w / 2, 0, -h))
+        if k == 'e': MX = __import__('mathutils').Matrix; o.matrix_world = MX.Translation(Vector(at)) @ MX.Rotation(turn, 4, 'Z') @ MX.Translation(V(.10, d / 2 + .20, .02)) @ MX.Rotation(math.radians(108), 4, 'X') @ MX.Translation(V(0, d / 2, -h))      # behind it: at its side it would hide the little one
 def show(*what):
     for k in AT:
         for s in ('full', 'open'):
@@ -293,7 +300,7 @@ place['branches'] = [spot(on_tree(t, -math.pi / 2 + s * 1.2, 1)) for t, s in ((.
 for layer, shots in (('trees', {'': ['sky']}), ('ground', {'': ['sky'], 'a': ['a'], 'b': ['b']}), ('near', {'': ['sky', 'a', 'b']})):
     if only(layer, EVERY): render(layer, shots, 98.2 if layer == 'ground' else 99.6)
 if only('boxes', EVERY):
-    place['boxes'] = {}
+    place['boxes'] = {**place.get('boxes', {})}
     for k in AT:
         for s in ('full', 'open'):
             show(f'{s}-{k}', *[q for q in ALL if q[-1] != k])

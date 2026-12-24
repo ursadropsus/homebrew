@@ -100,6 +100,14 @@ async function load(base) {
   scene = look.create(place);
   return pics;
 }
+// a look with `sets` can show other pictures in some places of its shader ({ set: n } in what the page tells): they are fetched and laid over the ones before
+let folder = '', worn = 0, order = Promise.resolve(), laid = null, wears = {};
+async function wear(n, pics) {
+  const files = look.sets?.[n]; if (!files || n === worn) return;
+  const names = Object.keys(look.pictures), got = await Promise.all(Object.entries(files).map(async ([k, f]) => { const r = await fetch(`${folder}${f}.webp`); if (!r.ok) throw new Error(`${f}: ${r.status}`); return [names.indexOf(k), f, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })]; }));
+  for (const [i, , pic] of got) pics[i] = pic; worn = n; wears = files; if (gl.isContextLost()) return;
+  gl.useProgram(main.p); for (const [i, f, pic] of got) { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); gl.generateMipmap(gl.TEXTURE_2D); set(main, { ['g_' + names[i]]: place.gain[f] }); }
+}
 function build(pics) {
   const names = Object.keys(look.pictures), heads = COMMON + names.map(n => `uniform sampler2D ${n}; uniform float g_${n};\n`).join('');
   main = program(VERT, heads + look.frag, ['p']); top = look.top && program(VERT, heads + look.top, ['p']); dots = program(DOT_V, DOT_F, ['d', 'c']);
@@ -110,7 +118,7 @@ function build(pics) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
-    fixed[k] = i; fixed['g_' + k] = place.gain[look.pictures[k]];
+    fixed[k] = i; fixed['g_' + k] = place.gain[wears[k] ?? look.pictures[k]];
   });
   for (const p of [main, top]) if (p) { gl.useProgram(p.p); set(p, fixed); }
   buf = [gl.createBuffer(), gl.createBuffer()];
@@ -204,7 +212,7 @@ onmessage = async ({ data: m }) => {
       canvas = m.canvas; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; screen = m.screen ?? null; fit();
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
-      const pics = await load(m.base); build(pics); for (const w of waiting) scene.tell?.(w);
+      const pics = laid = await load(folder = m.base); build(pics); for (const w of waiting) { if (w.set != null) await wear(w.set, pics).catch(err => console.warn('the scene:', err.message)); scene.tell?.(w); }
       try { shine = createLight(m.cast, m.flare, m.gleam, () => { if (still && ready) draw(0); }); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
       canvas.addEventListener('webglcontextrestored', () => { build(pics); ready = true; });
@@ -230,7 +238,7 @@ onmessage = async ({ data: m }) => {
     if (still && ready && (m.room || m.amount != null || m.scroll != null)) { if (m.scroll != null) at[0] = m.scroll; draw(0); }
     if (m.pop && scene && !still && !ice.frozen) scene.pop?.(m.pop);       // something was heard
     if (m.tell && !scene) waiting.push(m.tell);
-    if (m.tell && scene) { scene.tell?.(m.tell); if (still && ready) draw(0); }      // the page has something to say that only this place understands
+    if (m.tell && scene) { const say = () => { scene.tell?.(m.tell); if (still && ready) draw(0); }; if (m.tell.set != null && m.tell.set !== worn && ready) order = order.then(() => wear(m.tell.set, laid)).then(say, err => console.warn('the scene:', err.message)); else order = order.then(say); }      // the page has something to say that only this place understands
     if (m.time && ready) {                                // for measuring: the cost of n frames, waiting for the graphics chip
       const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < m.time; i++) { draw(1 / FPS); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); lit?.wait(); }
       const d = gl.getExtension('WEBGL_debug_renderer_info');

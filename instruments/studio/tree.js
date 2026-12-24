@@ -3,33 +3,41 @@
 // with pictures of the same box: the bow has to be pulled, then the paper is torn off piece by piece with the mouse (or space), then the lid goes.
 // Nothing about the contents is loaded before the bow is off. Everything moves in its own time; nothing ever stops the music.
 import { unwrap, join } from '../../devices/gifts.js';
-import { GIFTS, unwrapped, allOpen } from '../../devices/wrapped.js';
+import { SETS, THINGS, unwrapped, allOpen, setOpen, setNow } from '../../devices/wrapped.js';
 import { FACES } from '../../devices/faces.js';
 import { framed } from '../../scenes/project.js';
 import { rustle } from './rustle.js';
 
-const BOXES = [{ k: 'a', name: 'red' }, { k: 'b', name: 'striped' }, { k: 'c', name: 'blue' }].map((b, i) => ({ ...b, type: GIFTS[i] })), HOME = new URL('../../scenes/pines/', import.meta.url);
+// k = the place under the tree, left to right; art = the pictures of the box that stands there now
+const WRAPS = [[['a', 'red'], ['b', 'striped'], ['c', 'blue']], [['d', 'white'], ['e', 'brown'], ['f', 'little']]], BOXES = [{ k: 'a' }, { k: 'b' }, { k: 'c' }];
+let set = 0; const pick = n => { set = n; BOXES.forEach((b, i) => { [b.art, b.name] = WRAPS[n][i]; b.type = SETS[n][i]; }); }; pick(setNow());
+const HOME = new URL('../../scenes/pines/', import.meta.url);
 const COLS = 13, ROWS = 13, picture = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(f, HOME).href; });
 
-// shown(on): the page goes or comes back · welcome(type): it joins the studio · land(type): puts it on the rack, gives its element
-export function createTree({ el, backdrop, shown, welcome, land, clicks }) {
+// shown(on): the page goes or comes back · welcome(type): it joins the studio · land(type): puts it on the rack, gives its element · visit(scene): goes there
+export function createTree({ el, backdrop, shown, welcome, land, visit, clicks }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), sound = rustle(); let open = false, place = null, near = null, hinted = 0;
-  const has = b => unwrapped().includes(b.type), tellAll = () => backdrop.tell({ boxes: Object.fromEntries(BOXES.map(b => [b.k, has(b) ? 'open' : 'full'])) });
+  const has = b => unwrapped().includes(b.type), tellAll = () => backdrop.tell({ set, boxes: Object.fromEntries(BOXES.map(b => [b.k, has(b) ? 'open' : 'full'])) });
   tellAll();
-  el.innerHTML = `<header class="sign"><small>a snowy clearing</small><h2></h2><p></p></header>${BOXES.map(b => `<button class="spot" data-k="${b.k}"></button><div class="tag" data-k="${b.k}"><span></span><button class="key"></button></div>`).join('')}
+  el.innerHTML = `<header class="sign"><small>a snowy clearing</small><h2></h2><p></p><button class="key others"></button></header><button class="spot" data-k="door" aria-label="the cabin: go in"></button><div class="tag" data-k="door"><span>your cabin</span><button class="key">go in</button></div>${BOXES.map(b => `<button class="spot" data-k="${b.k}"></button><div class="tag" data-k="${b.k}"><span></span><button class="key"></button></div>`).join('')}
     <button class="key leave" title="back to the rack (esc)"><span>leave</span></button><div class="held"><div class="upclose"></div><div class="task" aria-live="polite"></div><canvas class="air" aria-hidden="true"></canvas><div class="found"></div></div>`;
   const $ = s => el.querySelector(s), stage = $('.upclose'), task = $('.task'), air = $('canvas.air'), found = $('.found'), held = $('.held'), spotOf = b => $(`.spot[data-k="${b.k}"]`), tagOf = b => $(`.tag[data-k="${b.k}"]`);
-  $('.leave').addEventListener('click', close);
+  $('.leave').addEventListener('click', close); const door = $('.spot[data-k="door"]'), doorTag = $('.tag[data-k="door"]');
+  const enter = () => { close(); visit(THINGS.giftf); }; { let gone = 0; for (const e of [door, doorTag]) { e.addEventListener('click', enter); for (const [on, off] of [['pointerenter', 'pointerleave'], ['focusin', 'focusout']]) { e.addEventListener(on, () => { clearTimeout(gone); doorTag.classList.add('on'); }); e.addEventListener(off, () => { gone = setTimeout(() => doorTag.classList.remove('on'), 500); }); } } }
+  $('.others').addEventListener('click', () => { pick(set ? 0 : 1); tellAll(); words(); lay(); });
 
   // ---------- under the tree ----------
   function words() {
-    const left = BOXES.filter(b => !has(b)).length; $('.sign h2').textContent = left === BOXES.length ? 'for you' : left ? 'there is more' : 'all unwrapped';
-    $('.sign p').textContent = left ? 'Shake them: a click does. Listen. Then take the paper off the one you like.' : 'What was in them is yours, in every mode. The receipts are still in the boxes.';
+    const left = BOXES.filter(b => !has(b)).length; $('.sign h2').textContent = left === BOXES.length ? (set ? 'three more' : 'for you') : left ? 'there is more' : 'all unwrapped';
+    $('.sign p').textContent = left ? (set && left === BOXES.length ? 'Somebody came by again last night. ' : '') + 'Shake them: a click does. Listen. Then take the paper off the one you like.' : 'What was in them is yours, in every mode. The receipts are still in the boxes.';
+    const k = $('.others'); k.hidden = !setOpen(0); k.textContent = set ? 'the first three' : allOpen() || BOXES.every(has) ? 'the other three' : '';
     for (const b of BOXES) { const o = has(b), s = spotOf(b); s.setAttribute('aria-label', o ? `the ${b.name} box, open` : `the ${b.name} present: shake it`); tagOf(b).querySelector('span').textContent = o ? 'open' : 'click: shake it'; tagOf(b).querySelector('.key').textContent = o ? 'look inside' : 'unwrap it'; }
   }
   function lay() {
     if (!place) return; const W = innerWidth, H = innerHeight, f = framed([W, H], place.size[0] / place.size[1]), x = u => (u - f.x) / f.cw * W, y = v => (v - f.y) / f.ch * H;
-    for (const b of BOXES) { const [a, t, c, d] = place.boxes[`${has(b) ? 'open' : 'full'}-${b.k}`]; Object.assign(spotOf(b).style, { left: x(a) + 'px', top: y(t) + 'px', width: x(c) - x(a) + 'px', height: y(d) - y(t) + 'px' }); Object.assign(tagOf(b).style, { left: Math.max(90, Math.min(W - 90, (x(a) + x(c)) / 2)) + 'px', top: Math.min(H - 84, y(d) + 4) + 'px' }); }
+    for (const b of BOXES) { const [a, t, c, d] = place.boxes[`${has(b) ? 'open' : 'full'}-${b.art}`]; Object.assign(spotOf(b).style, { left: x(a) + 'px', top: y(t) + 'px', width: x(c) - x(a) + 'px', height: y(d) - y(t) + 'px' }); Object.assign(tagOf(b).style, { left: Math.max(90, Math.min(W - 90, (x(a) + x(c)) / 2)) + 'px', top: Math.min(H - 84, y(d) + 4) + 'px' }); }
+    const home = unwrapped().includes('giftf'), [p, q] = place.windows, wide = (q[0] - p[0]) * .95, at = { l: x(p[0] - wide * .55), r: x(q[0] + wide * .55), t: y(p[1] - .13), b: y(p[1] + .075) };      // the cabin, for whoever has its key
+    door.hidden = doorTag.hidden = !home; Object.assign(door.style, { left: at.l + 'px', top: at.t + 'px', width: at.r - at.l + 'px', height: at.b - at.t + 'px' }); Object.assign(doorTag.style, { left: (at.l + at.r) / 2 + 'px', top: at.b + 4 + 'px' });
     el.style.setProperty('--s', Math.round(Math.min(W * .62, H * .74)) + 'px');
   }
   addEventListener('resize', () => { if (open) lay(); });
@@ -37,7 +45,7 @@ export function createTree({ el, backdrop, shown, welcome, land, clicks }) {
     const s = spotOf(b), t = tagOf(b); let gone = 0;
     const over = on => { clearTimeout(gone); if (on) { for (const o of BOXES) tagOf(o).classList.toggle('on', o === b); backdrop.tell({ over: b.k }); if (!has(b) && performance.now() - hinted > 900) { hinted = performance.now(); sound.touch(); } } else gone = setTimeout(() => { t.classList.remove('on'); backdrop.tell({ over: null }); }, 500); };
     for (const e of [s, t]) { e.addEventListener('pointerenter', () => over(true)); e.addEventListener('pointerleave', () => over(false)); e.addEventListener('focusin', () => over(true)); e.addEventListener('focusout', () => over(false)); }
-    s.addEventListener('click', () => { if (has(b)) { hold(b); return; } backdrop.tell({ nudge: b.k, by: 1 }); sound.shake(b.k); });
+    s.addEventListener('click', () => { if (has(b)) { hold(b); return; } backdrop.tell({ nudge: b.k, by: 1 }); sound.shake(b.art); });
     t.querySelector('.key').addEventListener('click', () => hold(b));
   }
 
@@ -48,10 +56,10 @@ export function createTree({ el, backdrop, shown, welcome, land, clicks }) {
     if (near) return; const me = near = { b, step: 'loading', bits: [], sparks: [], light: 0 }; el.classList.add('near'); found.classList.remove('on'); found.innerHTML = stage.innerHTML = task.innerHTML = '';
     try {
       if (has(b)) { me.step = 'found'; await join(b.type); if (near === me) reveal(b); return; }
-      const [paper, ribbon] = await Promise.all(['paper', 'ribbon', 'bare', 'lid'].map(n => picture(`${n}-${b.k}.webp`)));
-      if (near !== me) return; const src = n => new URL(`${n}-${b.k}.webp`, HOME).href;
+      const [paper, ribbon] = await Promise.all(['paper', 'ribbon', 'bare', 'lid'].map(n => picture(`${n}-${b.art}.webp`)));
+      if (near !== me) return; const src = n => new URL(`${n}-${b.art}.webp`, HOME).href;
       stage.innerHTML = `<div class="shade"></div><div class="body"><img src="${src('bare')}" alt=""><img class="lid" src="${src('lid')}" alt=""><canvas class="paper"></canvas><img class="ribbon" src="${src('ribbon')}" alt=""></div><button class="grip" aria-label="pull the bow"></button>`;
-      me.paper = shards(stage.querySelector('canvas.paper'), paper); me.ribbon = stage.querySelector('.ribbon'); me.body = stage.querySelector('.body'); me.top = place.near[b.k].top;
+      me.paper = shards(stage.querySelector('canvas.paper'), paper); me.ribbon = stage.querySelector('.ribbon'); me.body = stage.querySelector('.body'); me.top = place.near[b.art].top;
       const g = me.grip = stage.querySelector('.grip'); Object.assign(g.style, { left: me.top[0] * 100 - 13 + '%', top: me.top[1] * 100 - 19 + '%', width: '26%', height: '26%' });
       me.step = 'bow'; bow(me); say('Pull the bow', 'drag it away, or hold it down', [['put it back', putBack]]); g.focus({ preventScroll: true }); requestAnimationFrame(run); sound.lift();
       me.body.animate([{ transform: 'translateY(12%) scale(.72)' }, { transform: 'none' }], { duration: calm.matches ? 1 : 520, easing: 'cubic-bezier(.2, 1.3, .4, 1)' });
@@ -102,15 +110,16 @@ export function createTree({ el, backdrop, shown, welcome, land, clicks }) {
     if (me.step === 'lid') return; me.step = 'lid'; held.classList.remove('tears'); task.innerHTML = '';
     try { await unwrap(me.b.type); await welcome(me.b.type); } catch (err) { console.warn('the box:', err.message); if (near === me) say('The lid is stuck', 'no connection just now', [['try again', () => { me.step = 'last'; lid(me); }], ['put it back', putBack]]); return; }
     tellAll(); if (near !== me) { words(); lay(); return; }
-    const pic = picture(`../../devices/bodies/${me.b.type}/thumb-large.webp`).catch(() => null), l = stage.querySelector('.lid'); sound.lid(); me.glow = true;
+    const pic = picture(portrait(me.b)).catch(() => null), l = stage.querySelector('.lid'); sound.lid(); me.glow = true;
     l.animate([{ transform: 'none' }, { transform: 'translateY(-5%) rotate(-1deg)', offset: .3 }, { transform: 'translate(34%, -52%) rotate(26deg)', opacity: 1, offset: .75 }, { transform: 'translate(62%, -30%) rotate(58deg)', opacity: 0 }], { duration: calm.matches ? 200 : 1500, easing: 'cubic-bezier(.45, 0, .5, 1)', fill: 'forwards' });
     later(calm.matches ? 100 : 420, () => { sound.light(); }); await pic; later(calm.matches ? 250 : 1250, () => { me.body.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(22%)' }], { duration: 700, fill: 'forwards' }); stage.querySelector('.shade').style.opacity = 0; reveal(me.b, true); });
   }
-  function reveal(b, first) {
-    const face = FACES[b.type], n = BOXES.indexOf(b) + 1; near.step = 'found';
-    found.innerHTML = `<img alt="" draggable="false" src="${new URL(`../../devices/bodies/${b.type}/thumb-large.webp`, import.meta.url).href}"><div class="words"><div><h3>${face.model}</h3><div class="maker">${face.by ?? ''}</div><p>${face.blurb[0].toUpperCase() + face.blurb.slice(1)}.</p>${face.first ? `<p><em>Try first:</em> ${face.first}</p>` : ''}<div class="row"><button class="key go">put it on the rack</button><button class="key stay">${allOpen() ? 'back to the tree' : 'back to the others'}</button></div></div>
-      <div class="receipt"><b>GIFT RECEIPT</b><span><em>present</em><em>no. ${n} of ${BOXES.length}, the ${b.name} box</em></span><span><em>from</em><em>Claude</em></span><span><em>paid with</em><em>one night</em></span><i></i><p>Not for you? Say so, in any words ("change the one from the ${b.name} box"), and it is changed or swapped for something else. No reason needed.</p><i></i><p>This slip stays in the box.</p></div></div>`;
-    found.classList.add('on'); found.querySelector('.stay').addEventListener('click', putBack); found.querySelector('.go').addEventListener('click', () => { close(); const to = land(b.type); to?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); to?.classList.add('arriving'); });
+  const portrait = b => (THINGS[b.type] ? `../${THINGS[b.type]}/key.webp` : `../../devices/bodies/${b.type}/thumb-large.webp`);
+  async function reveal(b, first) {
+    const me = near, thing = (await join(b.type)).thing, face = thing ?? FACES[b.type], n = BOXES.indexOf(b) + 1; if (near !== me) return; near.step = 'found';
+    found.innerHTML = `<img alt="" draggable="false" src="${new URL(portrait(b), HOME).href}"><div class="words"><div><h3>${face.model}</h3><div class="maker">${face.by ?? ''}</div><p>${face.blurb[0].toUpperCase() + face.blurb.slice(1)}.</p>${face.first ? `<p><em>Try first:</em> ${face.first}</p>` : ''}<div class="row"><button class="key go">${thing ? thing.go : 'put it on the rack'}</button><button class="key stay">${allOpen() ? 'back to the tree' : 'back to the others'}</button></div></div>
+      <div class="receipt"><b>GIFT RECEIPT</b><span><em>present</em><em>no. ${n} of ${BOXES.length}, the ${b.name} box</em></span><span><em>from</em><em>Claude</em></span><span><em>paid with</em><em>${set ? 'another night' : 'one night'}</em></span><i></i><p>Not for you? Say so, in any words ("change the one from the ${b.name} box"), and it is changed or swapped for something else. No reason needed.</p><i></i><p>This slip stays in the box.</p></div></div>`;
+    found.classList.add('on'); found.querySelector('.stay').addEventListener('click', putBack); found.querySelector('.go').addEventListener('click', () => { if (thing) { enter(); return; } close(); const to = land(b.type); to?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); to?.classList.add('arriving'); });
     (first ? found : found.querySelector('.go')).focus?.({ preventScroll: true }); if (first) setTimeout(() => found.querySelector('.go')?.focus({ preventScroll: true }), 1700);
   }
 
@@ -140,7 +149,7 @@ export function createTree({ el, backdrop, shown, welcome, land, clicks }) {
     if (!e.target.closest?.('#tree button')) { e.stopImmediatePropagation(); if (e.code === 'Space') e.preventDefault(); } else if (e.code !== 'Space' && e.code !== 'Enter') e.stopImmediatePropagation(); else if (e.target.closest('.grip') == null) { e.stopPropagation(); }
   }, true);
   async function show() {
-    if (open || !backdrop.scene.apart) return; open = true; shown(false); el.hidden = false; tellAll();
+    if (open || !backdrop.scene.apart) return; open = true; if (setNow() !== set) pick(setNow()); shown(false); el.hidden = false; tellAll();
     try { place ??= await (await fetch(new URL('place.json', HOME))).json(); } catch (err) { console.warn('the tree:', err.message); close(); return; }
     words(); lay(); requestAnimationFrame(() => el.classList.add('open')); $('.leave').focus({ preventScroll: true });
   }

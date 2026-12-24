@@ -11,6 +11,7 @@ import { orbit } from './orbit/sound.js';
 import { foundry } from './foundry/sound.js';
 import { coast } from './coast/sound.js';
 import { pines } from './pines/sound.js';
+import { cabin } from './cabin/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 // stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
@@ -32,6 +33,8 @@ const STANDS = {
     look: { dark: .24, sepia: 0, edge: '1px -1.4px .9px rgba(255, 112, 206, .90)', foot: 'transparent', shadow: 'rgba(22, 4, 34, .55)', fall: 'none', long: '60px' } },
   pines: { at: [.315, .850], wide: .25, room: [.03, .50], depth: .62, pull: .6, step: .012,
     look: { dark: .26, sepia: .04, edge: '1.4px -1px .9px rgba(255, 196, 128, .80)', foot: '#c3cde6', shadow: 'rgba(10, 16, 40, .50)', fall: 'perspective(700px) rotateX(48deg) skewX(-34deg)', long: '230px' } },
+  cabin: { at: [.262, .800], wide: .25, room: [.03, .60], depth: .3, pull: .6, step: .012,
+    look: { dark: .30, sepia: .16, edge: '1.6px -.6px .9px rgba(255, 150, 66, .80)', foot: 'transparent', shadow: 'rgba(10, 5, 2, .55)', fall: 'perspective(700px) rotateX(48deg) skewX(-40deg)', long: '220px' } },
 };
 export const SCENES = [
   { id: 'none', name: 'none' },
@@ -43,6 +46,8 @@ export const SCENES = [
   { id: 'coast', name: 'neon coast', folder: 'coast/', sound: coast, gear: 'radial-gradient(ellipse 70% 60% at 60% 40%, rgba(255, 80, 160, .11), rgba(120, 60, 255, .04) 60%, transparent)' },
   // apart: not on any list until it may be (`hides` in createBackdrop), and never where a career begins
   { id: 'pines', name: 'snowy clearing', folder: 'pines/', sound: pines, apart: true, gear: 'radial-gradient(ellipse 70% 60% at 75% 45%, rgba(255, 180, 90, .10), rgba(120, 160, 255, .05) 60%, transparent)' },
+  // gift: nobody hears of it before that present is unwrapped (devices/wrapped.js)
+  { id: 'cabin', name: 'cabin', folder: 'cabin/', sound: cabin, gift: 'giftf', gear: 'radial-gradient(ellipse 70% 60% at 80% 60%, rgba(255, 150, 60, .14), rgba(255, 110, 40, .04) 60%, transparent)' },
 ].map(s => ({ ...s, stand: STANDS[s.id] }));
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
@@ -210,8 +215,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     lens(v, cut = false) { worker?.postMessage({ lens: v, cut }); },
     film(m, give = []) { worker?.postMessage({ film: m }, give); },
     rest(on) { worker?.postMessage({ rest: on }); },                                    // nobody can see it (RIDE)
-    // something only this place understands (its look's tell). `boxes` is remembered for when the place is shown again
-    tell(m) { if (m.boxes) news = { boxes: { ...news?.boxes, ...m.boxes } }; worker?.postMessage({ tell: m }); },
+    // something only this place understands (its look's tell). `set` and `boxes` are remembered for when the place is shown again
+    tell(m) { if (m.boxes) news = { set: m.set ?? news?.set ?? 0, boxes: { ...news?.boxes, ...m.boxes } }; worker?.postMessage({ tell: m }); },
     power: listen,                                                                     // after the rack is started or stopped
     skip: s => worker.postMessage({ test: { skip: s } }),                               // to look at a later moment
     pop: (v = 1) => worker?.postMessage({ pop: v }),                                     // what the scene does when its sound says so

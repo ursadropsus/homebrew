@@ -10,7 +10,7 @@ import { createClicks } from './clicks.js';
 import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, getReady } from '../../devices/faces.js';
 import { unwrapped, madeToo } from '../../devices/gifts.js';
-import { allOpen } from '../../devices/wrapped.js';
+import { allOpen, setOpen, unwrapped as openedGifts } from '../../devices/wrapped.js';
 import { createTree } from './tree.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
@@ -47,7 +47,8 @@ import { createArrival } from './arrive.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
-const hides = s => !!s.apart && MODE !== 'career' && !allOpen();      // the snowy clearing: a career's, until everything there is unwrapped
+const hides = s => (!!s.apart && MODE !== 'career' && !setOpen(0)) || (!!s.gift && !openedGifts().includes(s.gift));      // the snowy clearing: a career's, until the first three presents there are unwrapped; and a place that is a present
+const snows = () => !allOpen() && !backdrop.scene.apart && (MODE === 'career' || setOpen(0));      // something under the tree waits, and one isn't there
 const backdrop = createBackdrop({ host: studio, scroller: $('rackwrap'), rack: $('case'), covers: [...document.querySelectorAll('.bar, .scenebar, #mixer')], key: modeKey('homebrew.studio.scene'), hides: s => hides(s) });      // before mountKit: it has a knob
 mountDials(document, studio);
 mountKit();
@@ -1228,6 +1229,7 @@ $('shopkey').addEventListener('click', () => shop.show());
 const tree = createTree({ el: $('tree'), backdrop, clicks: { play: (...a) => clicks.play(...a) },
   welcome: async type => { await studio.learn(type); await readMakers(); shelf = unlocked(); freshTypes.add(type); renderBrowser(); showScene(); },
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
+  visit: id => { backdrop.set(id); showScene(); say('scene', backdrop.scene.name); },
   shown: on => {
     const wrap = $('rackwrap'); backdrop.dolly(on ? 1 : 0);
     if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
@@ -1238,7 +1240,7 @@ function showScene() {
   $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder);
   $('shopkey').hidden = MODE !== 'career' || !shop.has(backdrop.scene.id);
   if (shop.open && !shop.has(backdrop.scene.id)) shop.close();
-  $('treekey').hidden = !backdrop.scene.apart; $('scene').classList.toggle('snowed', MODE === 'career' && !allOpen() && !backdrop.scene.apart); $('treekey').classList.toggle('waits', !allOpen());
+  $('treekey').hidden = !backdrop.scene.apart; $('scene').classList.toggle('snowed', snows()); $('treekey').classList.toggle('waits', !allOpen());
   pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
@@ -1259,8 +1261,10 @@ addEventListener('pageshow', e => { if (e.persisted) document.querySelector('.ni
 const travel = createTravel({ paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
   key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
   till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, hides, wayKey: modeKey('homebrew.studio.wayback'), go: id => { backdrop.set(id); showScene(); if (backdrop.scene.apart) setTimeout(() => { if (backdrop.scene.apart) tree.show(); }, 2600); }, free: () => !!knackOf(progress.origin)?.free });
-if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; if (!allOpen() && !backdrop.scene.apart) setTimeout(() => say('it is snowing', 'press the scene key', 6000), 2500); }
-$('scene').addEventListener('click', () => { if (travel.lists) { travel.open(); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
+if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
+if (snows()) setTimeout(() => say('it is snowing', 'press the scene key', 6000), 2500);
+let called = false;      // where the key shows the next place, its first press goes where something waits
+$('scene').addEventListener('click', () => { if (travel.lists) { travel.open(); return; } if (snows() && !called) { called = true; backdrop.set('pines'); showScene(); say('scene', backdrop.scene.name); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
 showScene();
 
 // ---------- discoveries ----------

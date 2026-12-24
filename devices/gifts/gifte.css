@@ -1,0 +1,10 @@
+@font-face { font-family: "m4 label"; src: url(../makers/m4-label.ttf); font-display: block; }
+.dev.m4 { border-radius: 15px; --ink: #2f2419; --muted: #57432c; --letters: "m4 label", var(--sans); }
+.dev.m4 hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.m4 hb-knob .track { stroke: rgb(70 42 12 / .35); } .dev.m4 hb-knob .fill { stroke: #a3301f; } .dev.m4 hb-knob .glow { display: none; } .dev.m4 hb-knob .val { background: #2f2419; color: #f6e6c4; }
+.m4 .number { color: var(--ink); opacity: .75; }
+.powered .dev.m4 hb-screen.mb-live, .dev.m4 hb-screen.mb-live { background: none; box-shadow: none; animation: none; filter: none; border-radius: 0; pointer-events: none; } .m4 hb-screen.mb-live::after { display: none; }
+.m4 :is(.mb-paper, .mb-crank) { position: absolute; border: 0; padding: 0; background: none; touch-action: none; } .m4 .mb-paper { cursor: crosshair; } .m4 .mb-crank { border-radius: 50%; cursor: grab; } .m4 .mb-crank.held { cursor: grabbing; }
+.m4 :is(.mb-paper, .mb-crank, .mb-key):focus-visible { outline: 2px dashed #a3301f; outline-offset: 2px; }
+.m4 .mb-note { position: absolute; display: flex; align-items: center; gap: 9px; padding: 0 8px; box-sizing: border-box; overflow: hidden; white-space: nowrap; color: #3b2c1a; font: 12px/1 Bainsley, serif; pointer-events: none; transform: translate(-1px, .5px); }
+.m4 .mb-note b { flex: none; font: 9.5px/1 var(--letters); text-transform: uppercase; color: #8f2f24; } .m4 .mb-note span { overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.m4 .mb-key { position: absolute; border: 0; padding: 0; border-radius: 7px; background: none; color: #3b2c1a; font: 10.5px/1 var(--letters); text-transform: uppercase; cursor: pointer; transform: translate(var(--up)); } .m4 .mb-key:hover { background: rgb(255 255 255 / .3); } .m4 .mb-key:active { background: rgb(120 80 30 / .22); }

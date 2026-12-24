@@ -28,3 +28,5 @@
 #scene.snowed:not(.calls), #treekey.waits { border-radius: 8px; animation: hb-snowed 2.6s ease-in-out infinite; } @keyframes hb-snowed { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 220 160 / 0); } 45% { box-shadow: 0 0 0 2px rgb(255 224 170 / .9), 0 0 22px 6px rgb(190 215 255 / .55); } }
 @media (max-width: 900px) { .tree .found .words { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { #scene.snowed, #treekey.waits { animation: none; box-shadow: 0 0 0 2px rgb(255 224 170 / .8); } .tree .grip::after, .tree .found.on :is(img, .words) { animation: none; } }
+/* two sets of presents: the one that isn't there now can be looked at again. And the cabin, once one has its key */
+.tree .others { margin-top: 14px; height: 32px; padding: 0 16px; text-shadow: none; } .tree .others:empty { display: none; } .tree .spot[data-k="door"] { cursor: pointer; }

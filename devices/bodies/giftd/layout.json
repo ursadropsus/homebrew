@@ -1,0 +1,228 @@
+{
+ "about": "SNOW GLOBE by Casa Lumen: a glass globe in a brass ring on a walnut stand, a cabin and a tree in it. 1 unit = 1 CSS pixel; x right, y down from the top left of the front (z = 0, the stand's face); the globe stands behind it. The flakes are drawn live between two extras: what is in the globe, and its glass. Read by ../make.py and ../giftd.js.",
+ "size": [
+  364,
+  392
+ ],
+ "depth": 264,
+ "corner": 10,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 46,
+  "right": 160,
+  "bottom": 130
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "lumen",
+ "base": {
+  "y": 268,
+  "h": 124
+ },
+ "globe": {
+  "x": 182,
+  "z": -132,
+  "r": 122,
+  "ring": 84,
+  "h": 14,
+  "ground": -46,
+  "rect": [
+   58,
+   -8,
+   366,
+   276
+  ]
+ },
+ "knobs": [
+  {
+   "id": "mix",
+   "x": 72,
+   "y": 298,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "always",
+   "x": 116,
+   "y": 298,
+   "kind": "small",
+   "color": "ice"
+  },
+  {
+   "id": "settle",
+   "x": 160,
+   "y": 298,
+   "kind": "small",
+   "color": "ice"
+  },
+  {
+   "id": "flake",
+   "x": 204,
+   "y": 298,
+   "kind": "small",
+   "color": "ice"
+  },
+  {
+   "id": "up",
+   "x": 248,
+   "y": 298,
+   "kind": "small",
+   "color": "ice"
+  },
+  {
+   "id": "ice",
+   "x": 292,
+   "y": 298,
+   "kind": "small",
+   "color": "red"
+  },
+  {
+   "id": "far",
+   "x": 204,
+   "y": 350,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "every",
+   "x": 248,
+   "y": 350,
+   "kind": "small",
+   "color": "dark"
+  }
+ ],
+ "kinds": {
+  "small": {
+   "r": 15,
+   "h": 14,
+   "style": "dial"
+  }
+ },
+ "toggles": [
+  {
+   "id": "time",
+   "label": "beat",
+   "x": 296,
+   "y": 348,
+   "tip": "up: what lands, lands on the beat · down: whenever it likes"
+  },
+  {
+   "id": "on",
+   "label": "on",
+   "x": 336,
+   "y": 348,
+   "tip": "off: the sound passes by untouched"
+  }
+ ],
+ "jacks": [
+  {
+   "id": "in",
+   "x": 28,
+   "y": 298,
+   "label": [
+    28,
+    324
+   ]
+  },
+  {
+   "id": "out",
+   "x": 336,
+   "y": 298,
+   "label": [
+    336,
+    324
+   ]
+  }
+ ],
+ "extras": [
+  {
+   "file": "inside",
+   "show": [
+    "snow",
+    "cabin",
+    "tree",
+    "post"
+   ],
+   "rect": [
+    58,
+    -8,
+    366,
+    276
+   ]
+  },
+  {
+   "file": "glass",
+   "clear": true,
+   "show": [
+    "globe"
+   ],
+   "rect": [
+    58,
+    -8,
+    366,
+    276
+   ]
+  }
+ ],
+ "thumb": [
+  "snow",
+  "cabin",
+  "tree",
+  "post",
+  "globe"
+ ],
+ "sketch": [
+  "snow",
+  "cabin",
+  "tree",
+  "post",
+  "globe"
+ ],
+ "print": [],
+ "title": {
+  "text": "SNOW GLOBE",
+  "cap": 13,
+  "at": [
+   20,
+   366
+  ]
+ },
+ "colors": {
+  "paint": "#1d3350",
+  "metal": "#d8b36a",
+  "white": "#efe4c8",
+  "ice": "#a9cbe0",
+  "red": "#a83232",
+  "dark": "#15161b",
+  "glass": "#5a2a12"
+ },
+ "finish": {
+  "white": [
+   0.3,
+   0,
+   0.5
+  ],
+  "ice": [
+   0.25,
+   0,
+   0.7
+  ],
+  "red": [
+   0.28,
+   0,
+   0.6
+  ],
+  "dark": [
+   0.3,
+   0,
+   0.5
+  ]
+ }
+}
