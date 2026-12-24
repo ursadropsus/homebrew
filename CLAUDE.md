@@ -104,6 +104,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Top bar, scene plate and module list: `bar.css` (all their looks) + `bar.js` (knobs: an element with `data-knob="param"`). Bodies `bar`, `key` (five
   paints, `glass` is for Vantis' `.slim` keys), `well`, `dial`; key and well are stretched with border-image, so a key fits any text. A new module needs its picture for the list:
   `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants), and its ink drawing for the manual: `--only sketch`.
+  ICONS (`devices/bodies/icons.py`, `make.py -- <name> --only icon` → `icon.webp`): a close-up of the one thing you know a module by, for a list of pictures without names (tried in `lab/list.html`, not in the studio yet).
+  One function per module: light its screen with what the page really draws there, but bolder (`glow`, `pixels`, `haze`), then `icon(at, span, side, top, roll)`. It has to read at 60 px next to its neighbours, in grey too; some of the ground should show round the body, for the group's tint. A new module needs one.
   The list groups by what modules do (`GROUPS` in faces.js) or by who makes them (`makers.json`, in its order); it folds to a tab; in a career ALL / YOURS shows the modules for sale or only your own (`listing.show`); all of it is kept in
   `homebrew.studio.shelf`. HIDE ALL (scene plate) fades the whole page but the scene and a small Vantis remote (`view()` in main.js; esc comes back).
   THE PULL-BACK (`pullback.js`): in a scene with a `stand` (`STANDS` in scenes.js: spot, room, light; a new scene needs one, else the page just fades) HIDE ALL moves the camera away instead, until the real rack stands in the place, still playing.

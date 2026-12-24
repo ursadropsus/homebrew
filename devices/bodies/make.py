@@ -8,6 +8,7 @@ Writes into that folder:
       --samples 128    render quality      --only body,glb    which ones; for DELAY in lab/pedal.html also knobs,switch,glow
       --scale 2        picture pixels per CSS pixel
       --only thumb     the whole module, knobs and all, as the small picture in the module list (thumb.webp)
+      --only icon      the close-up in the module list (icon.webp), as icons.py says; on its own, not together with others
       --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
       --only pieces    the layout's "pieces": the body taken apart, every piece alone, all on one sheet (pieces.webp + pieces.json), for a page that puts it together
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
@@ -31,6 +32,7 @@ L = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
 opt = lambda name, d: args[args.index('--' + name) + 1] if '--' + name in args else d
 SAMPLES, SCALE = int(opt('samples', 128)), float(opt('scale', 2))
 ONLY = set(opt('only', 'body,glb,extras').split(','))
+if 'icon' in ONLY: ONLY = {'icon', 'thumb'}      # everything stands where it does in the whole picture
 LAB = HERE.parents[2] / 'lab' / 'pedal' / 'img'
 TMP = Path(tempfile.mkdtemp(prefix='body-'))
 W, H = L['size']; D = L['depth']; U = 0.01
@@ -408,7 +410,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith(('body', 'thumb', 'sketch', 'pieces', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb', 'icon', 'sketch', 'pieces', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -423,6 +425,10 @@ out()
 fixed = [k for k in objs if not k.startswith('knob_') and k != 'button' and k not in loose]
 g = L['margin']; FULL = (-g['left'], -g['top'], W + g['right'], H + g['bottom'])
 
+if 'icon' in ONLY:
+    for k in L['knobs']:
+        for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
+    exec(compile((HERE.parent / 'icons.py').read_text(encoding='utf-8'), 'icons.py', 'exec')); sys.exit(0)
 if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pixel
     THUMB = (100, 76)
     for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)

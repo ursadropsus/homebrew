@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Module list: icons side by side</title>
+<!-- The module list as it could be (pictures only, a tint per group, words in a card beside it) next to the one with names. A module without an icon.webp shows its old picture, faded. -->
+<link rel="stylesheet" href="../kit/kit.css"><link rel="stylesheet" href="../devices/devices.css"><link rel="stylesheet" href="../devices/makers/fonts.css">
+<style>
+  body { margin: 0; padding: 18px 24px; min-height: 100vh; background: #17161c; color: #e9e6f2; font: 13px/1.35 sans-serif; display: block; }
+  .bench { display: flex; gap: 40px; align-items: flex-start; } h2 { font-size: 13px; margin: 0 0 8px; }
+  .lp { width: 218px; height: 860px; overflow: hidden auto; scrollbar-width: thin; background: #232228; border-radius: 6px; }
+  .lp h4 { margin: 10px 0 5px; white-space: nowrap; font: 9.5px/1 "grundwerk label", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #d9d4c6; }
+  .old { padding: 0 10px; box-sizing: border-box; } .old .g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 9px; }
+  .old .t { background: #4b5056; border-radius: 4px; padding: 5px; text-align: center; font: 11px/1.1 "grundwerk label", sans-serif; text-transform: uppercase; }
+  .old .t div { height: 80px; display: grid; place-items: center; background: #6d7078; border-radius: 3px; margin-bottom: 5px; } .old img { max-width: 88px; max-height: 72px; }
+  .lp.new { display: flex; width: 244px; overflow: hidden; } .strip { width: 32px; flex: none; padding-top: 38px; background: #1b1a20; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+  .strip button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 4px; background: var(--tint); cursor: pointer; overflow: hidden; } .strip img { width: 24px; height: 24px; object-fit: contain; }
+  .list { position: relative; flex: 1; overflow: hidden auto; scrollbar-width: thin; padding: 0 6px 20px; }
+  .find { position: sticky; top: 0; z-index: 2; padding: 7px 0; background: #232228; } .find input { width: 100%; box-sizing: border-box; padding: 4px 7px; border: 1px solid #4a4854; border-radius: 4px; background: #131217; color: #fff; font: 12px sans-serif; }
+  .new .g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .new .t { aspect-ratio: 1; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: radial-gradient(circle at 40% 30%, color-mix(in oklab, var(--tint), #fff 22%), var(--tint) 75%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 1px 3px #000; display: grid; place-items: center; }
+  .new .t { position: relative; } .new .t::after { content: ''; position: absolute; inset: 0; border-radius: 5px; box-shadow: inset 0 0 0 2.5px color-mix(in oklab, var(--tint), #fff 18%); }
+  .new .t img { width: 100%; height: 100%; object-fit: contain; display: block; } .new .t.none img { opacity: .5; width: 90%; } .new .t:is(:hover, :focus-visible) { outline: 2px solid #ffd23f; outline-offset: 0; } .new .t.dim { opacity: .13; }
+  .card { position: fixed; z-index: 9; width: 250px; padding: 10px 12px 12px; border-radius: 6px; background: #f1ece0; color: #22201c; box-shadow: 0 8px 26px #000a; pointer-events: none; } .card[hidden] { display: none; }
+  .card .p { height: 120px; display: grid; place-items: center; border-radius: 4px; background: var(--tint); margin-bottom: 8px; } .card img { max-width: 210px; max-height: 108px; } .card b { display: block; font: 15px/1.1 "grundwerk label", sans-serif; text-transform: uppercase; } .card small { color: #6b6558; }
+  .pairs { display: grid; grid-template-columns: repeat(2, auto); gap: 14px 22px; } .pair { display: flex; gap: 6px; align-items: end; } .pair span { display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 6px; overflow: hidden; background: var(--tint); } .pair img { max-width: 100%; max-height: 100%; }
+  .grey .pairs, .grey .new { filter: grayscale(1); }
+</style></head><body>
+<div class="bench"><div><h2>now</h2><div class="lp old"></div></div><div><h2>trial (hover, or type to find)</h2><div class="lp new"><div class="strip"></div><div class="list"><div class="find"><input placeholder="find" aria-label="find a module"></div></div></div></div>
+<div><h2>old and new <label><input type="checkbox" id="grey"> in grey</label></h2><div class="pairs"></div></div></div><div class="card" hidden></div>
+<script type="module">
+import { GROUPS, FACES } from '../devices/faces.js';
+// one quiet tint per group, in the order of GROUPS
+const TINTS = ['#6f5a4c', '#4d5b80', '#7a4d50', '#7b6a3f', '#7d5540', '#4c6d72', '#5d6b48', '#5a4d7c', '#5c626b', '#456b86', '#76704f', '#3f6a58'];
+const $ = q => document.querySelector(q), url = (t, f) => `../devices/bodies/${t}/${f}.webp`, card = $('.card'), list = $('.list');
+const makers = Object.values(await (await fetch('../devices/makers/makers.json')).json()).filter(v => v?.devices), by = t => makers.find(m => m.devices.includes(t))?.name ?? '';
+const has = new Set([...(await (await fetch('../devices/bodies/icons.py')).text()).match(/ICONS = dict\((.*)\)/)[1].matchAll(/(\w+)=/g)].map(m => m[1]));      // the ones that have an icon
+GROUPS.forEach(([title, types], n) => {
+  const tint = `--tint: ${TINTS[n % TINTS.length]}`;
+  $('.old').insertAdjacentHTML('beforeend', `<h4>${title}</h4><div class="g">${types.map(t => `<div class="t"><div><img src="${url(t, 'thumb')}" alt=""></div>${FACES[t].model}</div>`).join('')}</div>`);
+  list.insertAdjacentHTML('beforeend', `<section style="${tint}"><h4>${title}</h4><div class="g">${types.map(t => `<button class="t${has.has(t) ? '' : ' none'}" data-type="${t}" aria-label="${FACES[t].model}"><img src="${url(t, has.has(t) ? 'icon' : 'thumb')}" alt=""></button>`).join('')}</div></section>`);
+  const lead = types.find(t => has.has(t)) ?? types[0], go = document.createElement('button'), at = list.lastElementChild; go.style.cssText = tint; go.title = title; go.innerHTML = `<img src="${url(lead, has.has(lead) ? 'icon' : 'thumb')}" alt="${title}">`; go.onclick = () => list.scrollTo({ top: at.offsetTop - 36 }); $('.strip').append(go);
+  for (const t of types) if (has.has(t)) $('.pairs').insertAdjacentHTML('beforeend', `<div class="pair" style="${tint}"><span style="--s:96px"><img src="${url(t, 'thumb')}" alt=""></span><span style="--s:130px"><img src="${url(t, 'icon')}" alt=""></span><span style="--s:60px"><img src="${url(t, 'icon')}" alt=""></span></div>`);
+});
+const show = b => { const t = b.dataset.type, r = b.getBoundingClientRect(), p = $('.new').getBoundingClientRect(); card.style.cssText = b.closest('section').style.cssText; card.innerHTML = `<div class="p"><img src="${url(t, 'thumb')}" alt=""></div><b>${FACES[t].model}</b><small>${by(t)}</small><div>${FACES[t].blurb}</div>`; card.hidden = false; card.style.left = p.right + 8 + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - card.offsetHeight - 8, r.top - 20)) + 'px'; };
+for (const e of ['pointerover', 'focusin']) list.addEventListener(e, v => { const b = v.target.closest('.t'); if (b) show(b); else card.hidden = true; });
+list.addEventListener('pointerleave', () => { card.hidden = true; });
+$('.find input').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); let first; for (const b of list.querySelectorAll('.t')) { const f = FACES[b.dataset.type], hit = !q || `${f.model} ${f.blurb} ${by(b.dataset.type)}`.toLowerCase().includes(q); b.classList.toggle('dim', !hit); if (hit && q) first ??= b; } first?.scrollIntoView({ block: 'center' }); });
+$('#grey').addEventListener('change', e => document.body.classList.toggle('grey', e.target.checked));
+document.body.dataset.ready = has.size;
+</script></body></html>
