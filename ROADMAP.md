@@ -15,7 +15,7 @@ A page of its own for awe-inspiring terror, played through objects in a dark mod
 ## Campfire cinema (2026-12-24)
 A film on a bedsheet between the trees, its light on the place and the rack, and a camera with a cut list. First demo: Flower (loved).
 - [x] The same camera by itself on anybody's rack: HIDE ALL follows who can be heard, on the bar
-- [x] VISUALS: the author's films as a sampler that any rack mixes (three looks, a toggle per film). Built 2026-12-24, all three looks kept
+- [x] VISUALS: the author's films as a sampler that any rack mixes (three looks, a toggle per film). Built 2026-12-24, all three looks kept. Since 2026-12-25 it cuts between the films on the beat, and MIX goes through all looks, whole films and films side by side
 
 Next: the author's own footage
 in sharper clips, other places' screens (the building across BALCONY, FOUNDRY's smoke, a drive-in at NEON COAST), sound and picture that change each other.

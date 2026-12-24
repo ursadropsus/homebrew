@@ -1,11 +1,15 @@
 // VISUALS: the author's films, cut into short moments (visuals/, made by tools/visuals.py), mixed live by whatever plays in the rack. A key on the
 // remote of HIDE ALL, over the whole window; every film has its own toggle. Nothing here is part of the rack, and it never touches the sound.
 // Four voices: each is a module that can be heard (or, when fewer are, a band of the whole mix) and has one moment of film. A note or a hit makes its
-// voice jump to another place in that moment, as a sampler would; how loud it is says how much of the picture it gets. Moments run on the tempo and
-// change one at a time, on the bar. The looks (LOOKS) are ways of folding the four into one picture; the list grows at the END.
+// voice jump to another place in that moment, as a sampler would. Moments run on the tempo. One voice at a time LEADS: it has most of the picture, the
+// others share the rest by loudness. The cut (`cut`, PLANS) hands the lead on, on the beat, always to a film that hasn't had its turn: slowly with few
+// notes, quicker with many. The looks (LOOKS) are ways of making one picture of the four; MIX goes through all SHAPES. Both lists grow at the END.
 // Brightness: voices only share the light out, hits move things but never light them up, and a slow follower keeps the whole picture even. Leave that in.
 export const FILMS = [['meat', 'MEAT PROXY'], ['channel', 'CHANNEL 38'], ['hidden', 'HIDDEN DIM'], ['scorpions', 'SCORPIONS'], ['summoning', 'SUMMONING'], ['drift', 'DRIFT'], ['mechinterp', 'MECHINTERP'], ['breath', 'BREATH'], ['maker', 'MAKER']];
-export const LOOKS = ['MIRRORS', 'PIECES', 'MELT'];
+export const LOOKS = ['MIRRORS', 'PIECES', 'MELT', 'MIX'];
+const SHAPES = [0, 1, 2, 3, 4], WHOLE = 3, MIX = 3;            // mirrors, pieces, melt; only in MIX: the leading film as it is, and four films side by side
+// on which beats of eight bars the lead goes on, for slow, middling and busy music
+export const PLANS = [[[0, 8, 16, 24], [0, 8, 20], [0, 12, 16, 28]], [[0, 4, 8, 16, 20, 24, 28], [0, 8, 12, 16, 24, 28], [0, 6, 8, 16, 22, 24, 28]], [[0, 4, 8, 10, 12, 16, 20, 24, 26, 28, 30], [0, 4, 6, 8, 16, 18, 20, 24, 28, 29, 30, 31], [0, 3, 6, 8, 12, 16, 19, 22, 24, 28, 30]]];
 const MOMENTS = 6, FRAMES = 24, ROOM = 24, STILLS = [3, 4, 1, 1, 1, 2, 3, 1, 3], ALL = (1 << FILMS.length) - 1;
 
 export const VERT = `#version 300 es
@@ -64,12 +68,29 @@ vec3 melt(vec2 p) {
   }
   return sum / all;
 }
+// the film that leads, unfolded
+vec3 whole(vec2 p) {
+  vec3 sum = vec3(0.); float all = 1e-9;
+  for (int i = 0; i < 4; i++) { float n = s[i].w, m = s[i].y * s[i].y; m *= m; vec2 q = p * (.9 - .07 * s[i].z) + vec2(.05 * sin(time * .17 + n * 20.), .02 * cos(time * .13 + n * 9.)); sum += pic(i, q) * m; all += m; }
+  return sum / all;
+}
+// four bands side by side, upright or lying, a little aslant; who leads has the widest
+vec3 bands(vec2 p) {
+  bool lying = hash(vec2(cut, 3.)) > .6; float wide = size.x / size.y, lean = (hash(vec2(cut, 8.)) - .5) * .5, x = lying ? p.y + p.x * lean * .5 + .5 : (p.x + p.y * lean) / wide + .5, from = 0.;
+  int first = int(mod(cut, 4.)); vec3 c = vec3(0.);
+  for (int k = 0; k < 4; k++) {
+    int i = (first + k) % 4; float w = .13 + .48 * s[i].y, mid = from + w * .5 - .5;
+    if ((x >= from || k == 0) && (x < from + w || k == 3)) { vec2 q = lying ? vec2(p.x, p.y - mid) : vec2(p.x - mid * wide, p.y); c = pic(i, q * (.88 - .1 * s[i].z)) * mix(.2, 1., smoothstep(0., .004, min(k == 0 ? 1. : x - from, k == 3 ? 1. : from + w - x))); }
+    from += w;
+  }
+  return c;
+}
 void main() {
-  vec2 p = (v - .5) * size / size.y * 2. * .5; vec3 c = look < .5 ? mirrors(p * 1.25) : look < 1.5 ? pieces(p) : melt(p * 1.2);
+  vec2 p = (v - .5) * size / size.y * 2. * .5; vec3 c = look < .5 ? mirrors(p * 1.25) : look < 1.5 ? pieces(p) : look < 2.5 ? melt(p * 1.2) : look < 3.5 ? whole(p) : bands(p);
   // the brightest parts give way, the darkest open up a little: five films at one exposure
   c = clamp(c, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .75); c = max(vec3(0.), mix(vec3(luma(c)), c, 1.28)); c *= 1.3 / (1. + .5 * luma(c)); c *= 1. - .55 * pow(length((v - .5) * vec2(1.05, .95)) * 1.25, 3.);
   vec2 u = v; float k = follow;
-  if (look > 1.5) { vec2 d = v - .5; u = .5 + rot(.004 + .01 * (wave(v * 3. + time * .1) - .5)) * d * .992 + (vec2(wave(v * 4. + time * .15), wave(v.yx * 4. - time * .13)) - .5) * .006; k *= .5; }
+  if (look > 1.5 && look < 2.5) { vec2 d = v - .5; u = .5 + rot(.004 + .01 * (wave(v * 3. + time * .1) - .5)) * d * .992 + (vec2(wave(v * 4. + time * .15), wave(v.yx * 4. - time * .13)) - .5) * .006; k *= .5; }
   o = vec4(mix(texture(last, u).rgb, c, k), 1.);
 }`;
 // onto the page: a little grain, so slow blends don't show steps
@@ -80,9 +101,9 @@ void main() { vec3 c = texture(last, v).rgb * gain; o = vec4(c + (hash(gl_FragCo
 
 export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) {
   const $ = q => remote.querySelector(q), button = $('#rvisuals'), row = $('#rfilms'), lookKey = $('#rlook');
-  let on = false, look = 0, films = ALL, open = false, cv = null, gl = null, at = null, raf = 0, shown = false, broken = false;
-  try { const s = JSON.parse(localStorage.getItem(key)); if (s) { on = !!s.on; look = LOOKS[s.look] ? s.look : 0; films = (s.films | ALL << (s.n ?? 5)) & ALL || ALL; } } catch {}
-  const keep = () => { try { localStorage.setItem(key, JSON.stringify({ on, look, films, n: FILMS.length })); } catch {} };
+  let on = false, look = MIX, shape = SHAPES[0], films = ALL, open = false, cv = null, gl = null, at = null, raf = 0, shown = false, broken = false;
+  try { const s = JSON.parse(localStorage.getItem(key)); if (s) { on = !!s.on; look = LOOKS[s.look] && s.v ? s.look : MIX; films = (s.films | ALL << (s.n ?? 5)) & ALL || ALL; } } catch {}
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify({ on, look, films, n: FILMS.length, v: 2 })); } catch {} };
   // ---------- the remote ----------
   row.insertAdjacentHTML('beforeend', FILMS.map(([f, name], i) => `<button class="reelkey" data-film="${i}" title="${name}: in the mix or not" aria-label="${name}"><i style="background-image:url(${new URL(`visuals/${f}-${STILLS[i]}.webp`, import.meta.url)})"></i></button>`).join(''));
   const tell = () => {
@@ -100,6 +121,8 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   // ---------- the pictures ----------
   // room for ROOM moments at a time, shared out evenly among the films that are on; with many films they take turns while it plays
   const place = new Map(), got = new Set(), filmOf = m => Math.floor(m / MOMENTS), used = m => voices.some(v => v.a === m && v.x < 1 || v.b === m), any = list => list[Math.floor(Math.random() * list.length)];
+  // seen = when a moment was last on, so the ones that weren't come first
+  const seen = new Map(), shuffled = list => list.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]), oldest = list => shuffled(list).reduce((p, q) => (seen.get(q) ?? 0) < (seen.get(p) ?? 0) ? q : p);
   const drop = m => { place.delete(m); got.delete(m); }, momentsOf = f => Array.from({ length: MOMENTS }, (_, i) => f * MOMENTS + i);
   function bring(m) {
     const taken = new Set(place.values()), at_ = [...Array(ROOM).keys()].find(i => !taken.has(i)), mine = gl; if (at_ == null) return false;
@@ -118,14 +141,16 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   }
   function supply() {
     if (!gl) return;
-    const list = FILMS.map((_, f) => f).filter(f => films >> f & 1), each = Math.min(MOMENTS, Math.floor(ROOM / list.length));
-    for (const m of [...place.keys()]) if (!used(m) && (!(films >> filmOf(m) & 1) || [...place.keys()].filter(o => filmOf(o) === filmOf(m)).length > each)) drop(m);
-    for (let k = 0; k < each; k++) for (const f of list) { const mine = momentsOf(f); if (mine.filter(m => place.has(m)).length <= k) bring(any(mine.filter(m => !place.has(m)))); }
+    const list = FILMS.map((_, f) => f).filter(f => films >> f & 1), least = Math.min(MOMENTS, Math.floor(ROOM / list.length)), each = Math.min(MOMENTS, Math.ceil(ROOM / list.length)), has = f => [...place.keys()].filter(m => filmOf(m) === f);
+    for (const m of [...place.keys()]) if (!used(m) && (!(films >> filmOf(m) & 1) || has(filmOf(m)).length > each)) drop(m);
+    // a film with too few gets room from one with more
+    for (let need = list.reduce((n, f) => n + Math.max(0, least - has(f).length), 0) - (ROOM - place.size); need > 0; need--) { const m = [...place.keys()].find(m => !used(m) && has(filmOf(m)).length > least); if (m == null) break; drop(m); }
+    for (let k = 0; k < each; k++) for (const f of shuffled(list)) if (has(f).length <= k) bring(oldest(momentsOf(f).filter(m => !place.has(m))));
   }
   // one that isn't on the picture makes room for another of its film
   function swap() {
     const idle = [...got].filter(m => !used(m) && momentsOf(filmOf(m)).some(o => !place.has(o))); if (!idle.length) return;
-    const m = any(idle), next = any(momentsOf(filmOf(m)).filter(o => !place.has(o))); drop(m); bring(next);
+    const m = idle.reduce((p, q) => (seen.get(q) ?? 0) > (seen.get(p) ?? 0) ? q : p), next = oldest(momentsOf(filmOf(m)).filter(o => !place.has(o))); drop(m); bring(next);
   }
   function build() {
     cv = document.createElement('canvas'); cv.className = 'visuals'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
@@ -148,9 +173,9 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   }
 
   // ---------- the music ----------
-  // voices: a → b = the moment that goes and the one that comes, x = how far, w = its share, push, cue = where in the moment, id = the module (null: a band of the mix)
-  const voices = [0, 1, 2, 3].map(i => ({ i, id: null, a: -1, b: -1, x: 1, w: .2, push: 0, cue: 0, n: (i * .618 + .13) % 1, due: true, last: 0, was: 0 }));
-  const heat = new Map(), hits = []; let bar = -1, folds = 6, cutN = 0, clock = 0, spin = 0, then = 0, bands = null, tapped = null, looked = 0;
+  // voices: a → b = the moment that goes and the one that comes, x = how far, w = its loudness, g = its share, push, cue = where in the moment, id = the module (null: a band of the mix)
+  const voices = [0, 1, 2, 3].map(i => ({ i, id: null, a: -1, b: -1, x: 1, w: .2, g: .3, push: 0, cue: 0, n: (i * .618 + .13) % 1, due: true, last: 0, was: 0 }));
+  const heat = new Map(), hits = []; let bar = -1, beat = -1, lead = voices[0], plan = PLANS[0][0], wait = [], ways = [], pace = 0, cutAt = 0, folds = 6, cutN = 0, clock = 0, spin = 0, then = 0, bands = null, tapped = null, looked = 0;
   const base = id => id.split(':')[0];
   const ping = (from, t, loud) => { if (shown && hits.length < 200) hits.push({ id: base(from), at: studio.heardAt(t), loud }); };
   studio.addEventListener('sent', e => { ping(e.detail.from, e.detail.t, e.detail.loud); if (e.detail.to) ping(e.detail.to, e.detail.t, e.detail.loud); });
@@ -163,11 +188,13 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
     return [mean(30, 140), mean(140, 700), mean(700, 3000), mean(3000, 9000)];
   }
   const jump = (v, loud) => { const now = performance.now(); if (now - v.last < 210) return; v.last = now; v.cue = (v.cue + 5 + Math.floor(Math.random() * 3) * 6) % (FRAMES * 2 - 2); v.push = Math.min(1, v.push + .35 + .5 * loud); };
-  // a moment nobody shows yet, of the films that are on, from another film than the other voices if there is one
+  // a moment nobody shows yet, of the films that are on: of the film that has waited longest for its turn (`wait`), and not one of the other voices' if there is one
   function fresh(v) {
     const taken = new Set(voices.map(o => o.b)), busy = new Set(voices.filter(o => o !== v).map(o => filmOf(o.b))), can = [...got].filter(m => films >> filmOf(m) & 1);
     const best = can.filter(m => !taken.has(m) && !busy.has(filmOf(m))), list = best.length ? best : can.filter(m => !taken.has(m)); const all = list.length ? list : can;
-    if (!all.length) return; v.a = v.b < 0 ? -1 : v.b; v.b = any(all); v.x = 0; v.due = false; if (v.a < 0) v.a = v.b;
+    if (!all.length) return;
+    const there = f => all.some(m => filmOf(m) === f); let f = wait.find(there); if (f == null) { wait = shuffled(FILMS.map((_, i) => i).filter(i => films >> i & 1)); f = wait.find(there); } wait = wait.filter(x => x !== f);
+    v.a = v.b < 0 ? -1 : v.b; v.b = oldest(all.filter(m => filmOf(m) === f)); seen.set(v.b, performance.now()); v.x = 0; v.due = false; if (v.a < 0) v.a = v.b;
   }
   function listen(now, dt) {
     for (const [id, h] of heat) if (!studio.inst.has(id)) heat.delete(id); else heat.set(id, h * Math.exp(-dt * .5));
@@ -183,14 +210,26 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
       v.w += ((studio.running ? .12 + l : .25) - v.w) * (1 - Math.exp(-dt * 3.5));
     }
     while (hits.length && hits[0].at < now - 500) hits.shift();
-    for (let i = hits.length - 1; i >= 0; i--) if (hits[i].at <= now) { const [h] = hits.splice(i, 1); heat.set(h.id, Math.max(heat.get(h.id) ?? 0, .5)); const v = voices.find(v => v.id === h.id); if (v) jump(v, h.loud ?? .7); }
+    for (let i = hits.length - 1; i >= 0; i--) if (hits[i].at <= now) { const [h] = hits.splice(i, 1); heat.set(h.id, Math.max(heat.get(h.id) ?? 0, .5)); pace++;
+      const v = voices.find(v => v.id === h.id); if (v) jump(v, h.loud ?? .7); if (v !== lead && now - lead.last > 600) jump(lead, (h.loud ?? .7) * .6); }        // who leads never stands still while others play
+    pace *= Math.exp(-dt / 4);                                                  // about four times the notes and hits a second
   }
   function measure(now, dt) {
-    const q = studio.beat.heard, t = studio.ac ? studio.ac.currentTime - (studio.ac.outputLatency || 0) : 0, h = studio.running ? q.findLast(x => x.t <= t) : null, b = h ? Math.floor(h.s / 16) : Math.floor(now / 4000);
-    if (b === bar) return; const first = bar < 0; bar = b; if (first) return;
-    if (b % 2 === 0) { const v = voices[(b / 2) % 4]; v.due = true; swap(); supply(); }                                    // one voice after the other gets another moment
-    if (b % 4 === 0 && !calm.matches) cutN = (cutN + 1) % 97;
-    if (b % 8 === 0) { const list = [4, 5, 6, 8, 10, 12].filter(n => n !== folds); folds = list[Math.floor(Math.random() * list.length)]; }
+    const q = studio.beat.heard, t = studio.ac ? studio.ac.currentTime - (studio.ac.outputLatency || 0) : 0, h = studio.running ? q.findLast(x => x.t <= t) : null, k = h ? Math.floor(h.s / 4) : Math.floor(now / 1000);
+    if (k === beat) return; const first = beat < 0; beat = k; if (first) return;
+    const b = Math.floor(k / 4), at32 = k % 32; if (b !== bar) { bar = b; swap(); supply(); }
+    // as busy as the music; a slow tempo has long beats, so there it goes one livelier. When the music picks up or calms down, so does the cut, within two bars
+    const busy = !studio.running || calm.matches || pace < 2 ? 0 : Math.min(2, (pace < 8 ? 0 : pace < 26 ? 1 : 2) + (studio.tempo.value < 100 ? 1 : 0));
+    if (at32 === 0 || at32 % 8 === 0 && !PLANS[busy].includes(plan)) plan = any(PLANS[busy]);
+    if (plan.includes(at32) && now - cutAt > 400) cut(now, k);
+  }
+  // the lead goes on to the next voice, with a film that hasn't had its turn; on the bar the picture is put together in another way too
+  function cut(now, k) {
+    cutAt = now; lead = voices[(lead.i + 1) % 4]; lead.due = true; if (calm.matches) return;
+    lead.n = Math.random(); const next = plan[plan.indexOf(k % 32) + 1] ?? 32, quick = next - k % 32 < 3;
+    if (k % 4 === 0) { cutN = (cutN + 1) % 97; folds = any([4, 5, 6, 8, 10, 12].filter(n => n !== folds)); }
+    // a run of quick cuts is seen best on whole films
+    if (quick) shape = WHOLE; else if (k % 4 === 0) { if (!ways.length) ways = shuffled(SHAPES); if (ways[0] === shape) ways.push(ways.shift()); shape = ways.shift(); }
   }
   // a moment runs forth and back, one way in four beats
   const frame = (v, m) => { const f = ((clock * FRAMES + v.cue + v.i * 7) % (FRAMES * 2 - 2)), fold = x => (x < FRAMES ? x : FRAMES * 2 - 2 - x), i = Math.floor(f); return [place.get(m) ?? 0, fold(i % (FRAMES * 2 - 2)), fold((i + 1) % (FRAMES * 2 - 2)), f - i]; };
@@ -200,12 +239,12 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
     const dt = Math.min(.1, Math.max(.001, (now - then) / 1000)); then = now; fit();
     if (now - looked > 30) { listen(now, (now - looked) / 1000 > .2 ? .03 : (now - looked) / 1000); looked = now; }
     measure(now, dt); const slow = calm.matches ? .3 : 1; clock += dt * slow * (studio.running ? studio.tempo.value / 240 : .12); 
-    let all = 0; for (const v of voices) { if (v.due || v.b < 0) fresh(v); v.x = Math.min(1, v.x + dt / .7); v.push *= Math.exp(-dt * 4.5); all += v.w * v.w; }
+    let all = 0; for (const v of voices) { if (v.due || v.b < 0) fresh(v); v.x = Math.min(1, v.x + dt / (calm.matches || pace < 8 ? .7 : .12)); v.push *= Math.exp(-dt * 4.5); v.g += ((v === lead ? 1 : .16 + .45 * v.w) - v.g) * (1 - Math.exp(-dt * (calm.matches || pace < 8 ? 3 : 10))); all += v.g * v.g; }
     spin += dt * slow * (.05 + .10 * voices.reduce((m, v) => m + v.push * .25, 0));
-    const [from, to] = at.turns, m = at.mix, S = voices.map(v => [v.x * v.x * (3 - 2 * v.x), v.b < 0 ? 0 : v.w * v.w / all, calm.matches ? 0 : v.push, v.n]).flat();
+    const [from, to] = at.turns, m = at.mix, S = voices.map(v => [v.x * v.x * (3 - 2 * v.x), v.b < 0 ? 0 : v.g * v.g / all, calm.matches ? 0 : v.push, v.n]).flat();
     gl.useProgram(m.p); gl.viewport(0, 0, at.w, at.h); gl.bindFramebuffer(gl.FRAMEBUFFER, to.f);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, from.t); gl.uniform1i(m.u('last'), 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, at.films); gl.uniform1i(m.u('films'), 0);
-    gl.uniform2f(m.u('size'), at.w, at.h); gl.uniform1f(m.u('time'), now / 1000 * slow % 5000); gl.uniform1f(m.u('look'), look); gl.uniform1f(m.u('folds'), folds); gl.uniform1f(m.u('turn'), spin); gl.uniform1f(m.u('cut'), cutN);
+    gl.uniform2f(m.u('size'), at.w, at.h); gl.uniform1f(m.u('time'), now / 1000 * slow % 5000); gl.uniform1f(m.u('look'), look === MIX ? shape : look); gl.uniform1f(m.u('folds'), folds); gl.uniform1f(m.u('turn'), spin); gl.uniform1f(m.u('cut'), cutN);
     gl.uniform1f(m.u('follow'), 1 - Math.exp(-dt / .12)); gl.uniform4fv(m.u('a'), voices.map(v => frame(v, v.a)).flat()); gl.uniform4fv(m.u('b'), voices.map(v => frame(v, v.b)).flat()); gl.uniform4fv(m.u('s'), S);
     if (got.size) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     at.turns.reverse(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(at.show.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, to.t); gl.uniform1i(at.show.u('last'), 1); gl.uniform1f(at.show.u('time'), now / 1000 % 100); gl.uniform1f(at.show.u('gain'), 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -222,5 +261,5 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   let gone = 0;
   function close(lost = false) { clearTimeout(gone); cancelAnimationFrame(raf); if (!gl) return; if (lost) { shown = false; cover(false); } else gl.getExtension('WEBGL_lose_context')?.loseContext(); cv.remove(); cv = gl = at = null; got.clear(); place.clear(); for (const v of voices) { v.a = v.b = -1; v.due = true; } if (lost) broken = true; }
   tell();
-  return { view(x) { open = x; turn(); }, get shown() { return shown; }, paint, voices, set look(x) { look = x; tell(); }, get look() { return look; }, get at() { return at; }, get gl() { return gl; }, get got() { return got.size; }, again: turn };
+  return { view(x) { open = x; turn(); }, get shown() { return shown; }, paint, voices, get now() { return { shape, pace, plan, lead: lead.i, film: FILMS[filmOf(lead.b)]?.[0] }; }, set shape(x) { shape = x; }, set look(x) { look = x; tell(); }, get look() { return look; }, get at() { return at; }, get gl() { return gl; }, get got() { return got.size; }, again: turn };
 }
