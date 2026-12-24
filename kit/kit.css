@@ -117,8 +117,8 @@ hb-knob .knob {
   border-radius: 50%; cursor: ns-resize; outline: none;
 }
 hb-knob .ring { position: absolute; inset: -16%; width: 132%; height: 132%; overflow: visible; pointer-events: none; }
-hb-knob .tick { stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; opacity: .35; }
-hb-knob .tick.major { opacity: .7; }
+hb-knob .tick { stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; stroke-opacity: .35; }
+hb-knob .tick.major { stroke-opacity: .7; }
 hb-knob .track { fill: none; stroke: rgba(0, 0, 0, .1); stroke-width: 3; stroke-linecap: round; }
 hb-knob .fill { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linecap: round; }
 
@@ -318,10 +318,10 @@ hb-screen[led="crt"]::after { background:
 
 /* knob value arcs are LED rings in the device's colour */
 .rack hb-knob { --acc: var(--glow, var(--orange)); }
-.rack hb-knob .fill { transition: opacity .5s; opacity: .55; }
-.powered .rack hb-knob .fill { opacity: 1; }
-hb-knob .glow { fill: none; stroke: var(--acc); stroke-width: 9; stroke-linecap: round; opacity: 0; transition: opacity .5s; }
-.powered .rack hb-knob .glow { opacity: .28; }
+.rack hb-knob .fill { transition: stroke-opacity .5s; stroke-opacity: .55; }
+.powered .rack hb-knob .fill { stroke-opacity: 1; }
+hb-knob .glow { fill: none; stroke: var(--acc); stroke-width: 9; stroke-linecap: round; stroke-opacity: 0; transition: stroke-opacity .5s; }
+.powered .rack hb-knob .glow { stroke-opacity: .28; }
 
 /* readouts: little LCD windows */
 .rack hb-knob .val {

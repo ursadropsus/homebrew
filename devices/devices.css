@@ -91,10 +91,10 @@ hb-grid.notegrid .name { cursor: default; }
 [data-theme="sampler"] { --plate: #e9e7ea; --glow: #ff4f7b; --led-back: #14101f; --led-gap: #07050c; --tex: var(--tex-gloss), var(--tex-powder); }
 
 /* knobs moved by a cable: the reach on the ring, and a dot showing where it is now */
-hb-knob .span { fill: none; stroke: #ffd23f; stroke-width: 5; stroke-linecap: round; opacity: 0; }
-hb-knob .moving { fill: #fff; stroke: #1a1a22; stroke-width: 2; opacity: 0; }
-hb-knob.cabled .span { opacity: .65; }
-hb-knob.cabled .moving { opacity: 1; }
+hb-knob .span { fill: none; stroke: #ffd23f; stroke-width: 5; stroke-linecap: round; stroke-opacity: 0; }
+hb-knob .moving { fill: #fff; stroke: #1a1a22; stroke-width: 2; visibility: hidden; }
+hb-knob.cabled .span { stroke-opacity: .65; }
+hb-knob.cabled .moving { visibility: visible; }
 [data-theme="env"]     { --plate: #f0d9a8; --glow: #ffb02e; --oled-acc: #ffd23f; --led-back: #1a1206; --led-gap: #0c0803; --tex: var(--tex-brushed); }
 [data-theme="arp"]     { --plate: #c9e3d3; --glow: #4fb3ff; --led-back: #0a1220; --led-gap: #04080f; --tex: var(--tex-gloss), var(--tex-powder); }
 [data-theme="poly"]    { --plate: #e6cfe6; --glow: #c48cff; --led-back: #15101f; --led-gap: #08050d; --tex: var(--tex-gloss), var(--tex-powder); }

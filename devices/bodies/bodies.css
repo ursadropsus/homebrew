@@ -57,8 +57,8 @@
 .modelled.coming > * { opacity: 0; }
 :is(.dev, .strip, .dial).modelled hb-knob .knob { margin: 0; cursor: grab; }
 :is(.dev, .strip, .dial).modelled hb-knob .ring { inset: -27%; width: 154%; height: 154%; }
-:is(.dev, .strip, .dial).modelled hb-knob .tick { stroke: #e9f4ef; opacity: .6; }
-:is(.dev, .strip, .dial).modelled hb-knob .tick.major { opacity: 1; }
+:is(.dev, .strip, .dial).modelled hb-knob .tick { stroke: #e9f4ef; stroke-opacity: .6; }
+:is(.dev, .strip, .dial).modelled hb-knob .tick.major { stroke-opacity: 1; }
 :is(.dev, .strip, .dial).modelled hb-knob .track { stroke: rgba(0, 0, 0, .28); }
 .hw .rack :is(.dev, .strip, .dial).modelled hb-knob .lbl { margin-top: calc(var(--d) * .27 + 3px); font: 10px/1 var(--letters); letter-spacing: 0; white-space: nowrap; }
 :is(.dev, .strip, .dial).modelled hb-knob .val { position: absolute; top: calc(100% + 2px); z-index: 2; }
@@ -123,7 +123,7 @@
 .hw .rack .dev.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
 
 /* Institut K: dark print on pale enamel, red where it matters, bat switches, and cable outputs on graph paper */
-.dev.institut hb-knob .tick { stroke: var(--ink); opacity: .55; }
+.dev.institut hb-knob .tick { stroke: var(--ink); stroke-opacity: .55; }
 .dev.institut hb-knob .track { stroke: rgba(35, 48, 47, .14); }
 .dev.institut hb-knob .fill { stroke: #d02f3c; } .dev.institut hb-knob .glow { display: none; }
 .dev.institut hb-knob .val { background: #23302f; color: #f3ecd9; }
@@ -149,7 +149,7 @@
 .institut hb-screen[title] { cursor: grab; touch-action: none; } .institut hb-screen[title]:active { cursor: grabbing; }
 
 /* Pokko: dark print on candy colours, gum keys that light up from inside */
-.dev.pokko hb-knob .tick { stroke: var(--ink); opacity: .5; } .dev.pokko hb-knob .track { stroke: rgba(58, 26, 46, .16); }
+.dev.pokko hb-knob .tick { stroke: var(--ink); stroke-opacity: .5; } .dev.pokko hb-knob .track { stroke: rgba(58, 26, 46, .16); }
 .dev.pokko hb-knob .fill { stroke: #fff4e4; stroke-width: 5; } .dev.pokko hb-knob .glow { display: none; }
 .dev.pokko hb-knob .val { background: var(--ink); color: #fff4e4; }
 .hw .rack .dev.pokko hb-knob .lbl, .dev.pokko .ports i { color: var(--ink); }
@@ -187,7 +187,7 @@
 .pokko :is(.pill, .cell, .name, hb-screen):focus-visible { outline: 2px dashed #fff; outline-offset: -1px; }
 
 /* Rattle & Son: hand-painted letters on old paint; the number is on masking tape */
-.dev.rattle hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.rattle hb-knob .track { stroke: rgba(0, 0, 0, .2); }
+.dev.rattle hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.rattle hb-knob .track { stroke: rgba(0, 0, 0, .2); }
 .dev.rattle hb-knob .fill { stroke: #f0b04a; } .dev.rattle hb-knob .glow { display: none; }
 .dev.rattle[data-type="sprout"] hb-knob .fill { stroke: #125f64; }
 .dev.rattle hb-knob .val { background: #2b2019; color: #f6dfae; }
@@ -199,7 +199,7 @@
 .rattle .reel { width: 32px; height: 32px; } .rattle .reel svg { display: block; }
 
 /* Casa Lumen: gold print on lacquer, ivory keys */
-.dev.lumen hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.lumen hb-knob .track { stroke: rgba(0, 0, 0, .3); }
+.dev.lumen hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.lumen hb-knob .track { stroke: rgba(0, 0, 0, .3); }
 .dev.lumen hb-knob .fill { stroke: #e8b04b; } .dev.lumen hb-knob .glow { display: none; }
 .dev.lumen hb-knob .val { background: #2a0d16; color: #f8e3b4; }
 .hw .rack .dev.lumen hb-knob[slide] .lbl { margin-top: 8px; }
@@ -209,7 +209,7 @@
 .dev.lumen hb-screen { --led-back: #1d0a10; --led-gap: #0f0508; border-radius: 4px; } .dev.lumen hb-screen.sway { border-radius: 23px; } .lumen hb-screen.sway::after { border-radius: 23px; }
 
 /* Depot 44: stencils on army paint, rubber keys */
-.dev.depot hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.depot hb-knob .track { stroke: rgba(0, 0, 0, .25); }
+.dev.depot hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.depot hb-knob .track { stroke: rgba(0, 0, 0, .25); }
 .dev.depot hb-knob .fill { stroke: #ff7a3c; } .dev.depot hb-knob .glow { display: none; }
 .dev.depot hb-knob .val { background: #1d1e1a; color: #f3ecd0; }
 .depot .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .85; white-space: nowrap; pointer-events: none; }
@@ -325,7 +325,7 @@
 
 /* TANPURA by Saaz Ghar: tun wood, bone letters, strings drawn live */
 .dev.saaz { border-radius: 14px; --ink: #f1e6cc; --muted: #d9bf95; --letters: "saaz label", var(--sans); }
-.dev.saaz hb-knob .tick { stroke: var(--ink); opacity: .55; } .dev.saaz hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.saaz hb-knob .fill { stroke: #f2a31b; } .dev.saaz hb-knob .glow { display: none; }
+.dev.saaz hb-knob .tick { stroke: var(--ink); stroke-opacity: .55; } .dev.saaz hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.saaz hb-knob .fill { stroke: #f2a31b; } .dev.saaz hb-knob .glow { display: none; }
 .dev.saaz hb-knob .val { background: #3a1d12; color: #f8e9c8; }
 .saaz .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; } .saaz .option.picked { opacity: 1; color: #ffc54a; }
 .saaz canvas.strings, .saaz canvas.fingers { position: absolute; pointer-events: none; }
@@ -344,7 +344,7 @@
 
 /* ---------- Veloura: GROOVE MAKER ---------- */
 .dev.veloura { border-radius: 14px; --ink: #f3e9ff; --muted: #b9a8d6; --letters: "veloura label", var(--sans); }
-.dev.veloura hb-knob .tick { stroke: var(--ink); opacity: .5; } .dev.veloura hb-knob .track { stroke: rgba(255, 255, 255, .08); } .dev.veloura hb-knob .fill { stroke: #ff4fb8; } .dev.veloura hb-knob .glow { display: none; }
+.dev.veloura hb-knob .tick { stroke: var(--ink); stroke-opacity: .5; } .dev.veloura hb-knob .track { stroke: rgba(255, 255, 255, .08); } .dev.veloura hb-knob .fill { stroke: #ff4fb8; } .dev.veloura hb-knob .glow { display: none; }
 .dev.veloura hb-knob .val { background: #2a1f3a; color: #f3e9ff; }
 .veloura .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .6; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .veloura .option.picked { opacity: 1; color: #ff8fd2; text-shadow: 0 0 6px rgba(255, 79, 184, .7); }
 .veloura .number { color: var(--muted); }
@@ -435,7 +435,7 @@
 
 /* TENGER: orange lacquer. ACCOMPANIST: strings in a dark window, four players on felt, a blue key */
 .dev.tenger { border-radius: 12px; --ink: #f8e8c2; --muted: #f0cf9a; --letters: "tenger label", var(--sans); }
-.dev.tenger hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.tenger hb-knob .track { stroke: rgba(40, 8, 0, .4); } .dev.tenger hb-knob .fill { stroke: #ffcf4f; } .dev.tenger hb-knob .glow { display: none; }
+.dev.tenger hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.tenger hb-knob .track { stroke: rgba(40, 8, 0, .4); } .dev.tenger hb-knob .fill { stroke: #ffcf4f; } .dev.tenger hb-knob .glow { display: none; }
 .dev.tenger hb-knob .val { background: #3b130a; color: #ffeec4; }
 .tenger .number { color: var(--ink); opacity: .75; }
 .powered .dev.tenger hb-screen.hairs, .dev.tenger hb-screen.hairs { border-radius: 3px; background: #120b0a; animation: none; box-shadow: inset 4px 0 10px -3px #000, inset 0 6px 10px -3px #000; cursor: pointer; } .tenger hb-screen.hairs::after { display: none; }
@@ -452,7 +452,7 @@
 
 /* NIGHTJAR HI-FI: painted plywood. RIDDIM SECTION: four speaker boxes (a click mutes one), cones that move, two keys */
 .dev.nightjar { border-radius: 10px; --ink: #f6e7bd; --muted: #dccb98; --letters: "nightjar label", var(--sans); }
-.dev.nightjar hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.nightjar hb-knob .track { stroke: rgba(0, 12, 8, .4); } .dev.nightjar hb-knob .fill { stroke: #ffc04a; } .dev.nightjar hb-knob .glow { display: none; } .dev.nightjar hb-knob .val { background: #0d2a23; color: #ffeec4; }
+.dev.nightjar hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.nightjar hb-knob .track { stroke: rgba(0, 12, 8, .4); } .dev.nightjar hb-knob .fill { stroke: #ffc04a; } .dev.nightjar hb-knob .glow { display: none; } .dev.nightjar hb-knob .val { background: #0d2a23; color: #ffeec4; }
 .nightjar .number { color: var(--ink); opacity: .75; }
 .nightjar .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .nightjar .option.picked { opacity: 1; color: #ffc04a; }
 .powered .dev.nightjar hb-screen.count, .dev.nightjar hb-screen.count { border-radius: 2px; background: #0c0c0b; animation: none; box-shadow: none; } .nightjar hb-screen.count::after { display: none; }
@@ -464,7 +464,7 @@
 
 /* ENTOTO ELECTRIC: burgundy lacquer and brass. ETHIO JAZZ BAND: four small stages (a click mutes one), bars you can play, three keys */
 .dev.entoto { border-radius: 17px; --ink: #f4e3c1; --muted: #dcbf97; --letters: "entoto label", var(--sans); }
-.dev.entoto hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.entoto hb-knob .track { stroke: rgba(20, 0, 6, .4); } .dev.entoto hb-knob .fill { stroke: #ffc650; } .dev.entoto hb-knob .glow { display: none; } .dev.entoto hb-knob .val { background: #2b0c15; color: #ffeac0; }
+.dev.entoto hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.entoto hb-knob .track { stroke: rgba(20, 0, 6, .4); } .dev.entoto hb-knob .fill { stroke: #ffc650; } .dev.entoto hb-knob .glow { display: none; } .dev.entoto hb-knob .val { background: #2b0c15; color: #ffeac0; }
 .entoto .number { color: var(--ink); opacity: .75; }
 .entoto .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .entoto .option.picked { opacity: 1; color: #ffc650; }
 .powered .dev.entoto hb-screen.count, .dev.entoto hb-screen.count { border-radius: 4px; background: #0d0908; animation: none; box-shadow: none; } .entoto hb-screen.count::after { display: none; }
@@ -501,7 +501,7 @@
 
 /* FOSFORO: black with fluorescent ink. CHICHA BAND: four coloured floors (a click mutes one), a guitar you can play, its pedals, three keys */
 .dev.fosforo { border-radius: 13px; --ink: #f3ead2; --muted: #b9b2c4; --letters: "fosforo label", var(--sans); }
-.dev.fosforo hb-knob .tick { stroke: var(--ink); opacity: .55; } .dev.fosforo hb-knob .track { stroke: rgba(255, 255, 255, .13); } .dev.fosforo hb-knob .fill { stroke: #ff4fa0; } .dev.fosforo hb-knob .glow { display: none; } .dev.fosforo hb-knob .val { background: #241c2e; color: #fff7a0; }
+.dev.fosforo hb-knob .tick { stroke: var(--ink); stroke-opacity: .55; } .dev.fosforo hb-knob .track { stroke: rgba(255, 255, 255, .13); } .dev.fosforo hb-knob .fill { stroke: #ff4fa0; } .dev.fosforo hb-knob .glow { display: none; } .dev.fosforo hb-knob .val { background: #241c2e; color: #fff7a0; }
 .fosforo .number { color: var(--ink); opacity: .7; }
 .fosforo .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .78; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .fosforo .option.picked { opacity: 1; color: #fff04a; }
 .powered .dev.fosforo hb-screen.count, .dev.fosforo hb-screen.count { border-radius: 4px; background: #0c0a10; animation: none; box-shadow: none; } .fosforo hb-screen.count::after { display: none; }
@@ -521,7 +521,7 @@
 
 /* Levee & Daughters: a porch by the river */
 .dev.levee { border-radius: 7px; --ink: #f1e4c4; --muted: #c9b78e; --letters: "levee label", var(--sans); }
-.dev.levee hb-knob .tick { stroke: var(--ink); opacity: .5; } .dev.levee hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.levee hb-knob .fill { stroke: #e2a04a; } .dev.levee hb-knob .glow { display: none; } .dev.levee hb-knob .val { background: #1a1512; color: #f1e4c4; }
+.dev.levee hb-knob .tick { stroke: var(--ink); stroke-opacity: .5; } .dev.levee hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.levee hb-knob .fill { stroke: #e2a04a; } .dev.levee hb-knob .glow { display: none; } .dev.levee hb-knob .val { background: #1a1512; color: #f1e4c4; }
 .levee .number { color: var(--ink); opacity: .7; } .levee .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .72; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .levee .option.picked { opacity: 1; color: #f0ab4c; }
 .powered .dev.levee hb-screen.count, .dev.levee hb-screen.count { border-radius: 2px; background: #16120e; animation: none; box-shadow: none; } .levee hb-screen.count::after { display: none; }
 .levee .guitar { position: absolute; pointer-events: none; opacity: 0; transform: translateY(-10px); transition: opacity .22s, transform .22s ease-out; filter: drop-shadow(5px 8px 6px rgba(6, 14, 18, .6)); } .levee[data-guitar="steel"] .g-steel, .levee[data-guitar="wood"] .g-wood, .levee[data-guitar="nylon"] .g-nylon { opacity: 1; transform: none; }
@@ -537,7 +537,7 @@
 
 /* Dead Shift: a steelworks after closing time */
 .dev.deadshift { border-radius: 3px; --ink: #1c1b1a; --muted: #3a3835; --letters: "deadshift label", var(--sans); }
-.dev.deadshift hb-knob .tick { stroke: #1c1b1a; opacity: .5; } .dev.deadshift hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.deadshift hb-knob .fill { stroke: #e0461f; } .dev.deadshift hb-knob .glow { display: none; } .dev.deadshift hb-knob .val { background: #141312; color: #ffb08a; }
+.dev.deadshift hb-knob .tick { stroke: #1c1b1a; stroke-opacity: .5; } .dev.deadshift hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.deadshift hb-knob .fill { stroke: #e0461f; } .dev.deadshift hb-knob .glow { display: none; } .dev.deadshift hb-knob .val { background: #141312; color: #ffb08a; }
 .deadshift hb-knob:not([param$="Vol"]) { --ink: #d9cfb8; color: #d9cfb8; } .deadshift hb-knob:not([param$="Vol"]) .tick { stroke: #d9cfb8; }
 .deadshift .number { color: #1c1b1a; opacity: .7; } .deadshift .option { font: 9.5px/1 var(--letters); color: #d9cfb8; opacity: .7; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .deadshift .option.picked { opacity: 1; color: #ff7a4a; }
 .powered .dev.deadshift hb-screen.count, .dev.deadshift hb-screen.count { border-radius: 1px; background: #0d0b0a; animation: none; box-shadow: none; } .deadshift hb-screen.count::after { display: none; }
@@ -568,7 +568,7 @@
 /* KLEINKRAM: small boxes with a name on tape */
 @font-face { font-family: "kleinkram label"; src: url(../makers/kleinkram-label.ttf); font-display: block; }
 .dev.kleinkram { border-radius: 16px; --ink: #2a2620; --muted: #5c4a1e; --letters: "kleinkram label", var(--sans); }
-.dev.kleinkram hb-knob .tick { stroke: #2a2620; opacity: .5; } .dev.kleinkram hb-knob .track { stroke: rgba(42, 38, 32, .2); } .dev.kleinkram hb-knob .fill { stroke: #c8372a; } .dev.kleinkram hb-knob .glow { display: none; } .dev.kleinkram hb-knob .val { background: #2a2620; color: #fbf4e2; }
+.dev.kleinkram hb-knob .tick { stroke: #2a2620; stroke-opacity: .5; } .dev.kleinkram hb-knob .track { stroke: rgba(42, 38, 32, .2); } .dev.kleinkram hb-knob .fill { stroke: #c8372a; } .dev.kleinkram hb-knob .glow { display: none; } .dev.kleinkram hb-knob .val { background: #2a2620; color: #fbf4e2; }
 .hw .rack .dev.kleinkram hb-knob .lbl, .dev.kleinkram .ports i, .kleinkram .number { color: #2a2620; }
 .kleinkram .taphere { position: absolute; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; transform: translate(var(--up)); } .kleinkram .taphere:focus-visible { outline: 2px dashed #2a2620; outline-offset: 6px; }
 .kleinkram .fatcap { position: absolute; background-size: 100% 100%; pointer-events: none; transition: transform .09s ease-out; } .kleinkram .fatcap.down { transform: translate(2.6px, -1.7px) scale(.975); filter: brightness(.9); transition-duration: .02s; }
@@ -625,7 +625,7 @@
 .institut .tkey[aria-pressed="true"] span { background: radial-gradient(circle, #ffd9d2aa, #ff5a5a66 75%); box-shadow: 0 0 20px 2px #ff404866; }
 /* PERIGEE: console panels left over from the moon programme (RADIO CHATTER, SPACE BAND) */
 .dev.perigee { border-radius: 13px; --ink: #f5efdc; --muted: #d3dad3; --letters: "perigee label", var(--sans); }
-.dev.perigee hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.perigee hb-knob .track { stroke: rgba(10, 22, 28, .45); } .dev.perigee hb-knob .fill { stroke: #ffb14e; } .dev.perigee hb-knob .glow { display: none; } .dev.perigee hb-knob .val { background: #14202a; color: #ffe3b8; }
+.dev.perigee hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.perigee hb-knob .track { stroke: rgba(10, 22, 28, .45); } .dev.perigee hb-knob .fill { stroke: #ffb14e; } .dev.perigee hb-knob .glow { display: none; } .dev.perigee hb-knob .val { background: #14202a; color: #ffe3b8; }
 .perigee .number { color: var(--ink); opacity: .75; }
 .perigee .option { font: 9px/1 var(--letters); color: var(--ink); opacity: .8; white-space: nowrap; pointer-events: none; text-transform: uppercase; } .perigee .option.picked { opacity: 1; color: #ffc27a; }
 .powered .dev.perigee hb-screen, .dev.perigee hb-screen { border-radius: 5px; background: #060b12; animation: none; box-shadow: none; } .perigee hb-screen::after { display: none; }
@@ -638,7 +638,7 @@
 /* ---------- PLATINCHEN: bare circuit boards (the TINY boxes) ---------- */
 @font-face { font-family: "platinchen label"; src: url(../makers/platinchen-label.ttf); font-display: block; }
 .dev.platinchen { border-radius: 10px; --ink: #f6f3ea; --muted: #e3dfd2; --letters: "platinchen label", var(--sans); }
-.dev.platinchen hb-knob .tick { stroke: var(--ink); opacity: .6; } .dev.platinchen hb-knob .track { stroke: rgba(0, 0, 0, .35); } .dev.platinchen hb-knob .fill { stroke: #ffd46b; } .dev.platinchen hb-knob .glow { display: none; } .dev.platinchen hb-knob .val { background: #16171b; color: #ffe9b0; }
+.dev.platinchen hb-knob .tick { stroke: var(--ink); stroke-opacity: .6; } .dev.platinchen hb-knob .track { stroke: rgba(0, 0, 0, .35); } .dev.platinchen hb-knob .fill { stroke: #ffd46b; } .dev.platinchen hb-knob .glow { display: none; } .dev.platinchen hb-knob .val { background: #16171b; color: #ffe9b0; }
 .platinchen .number { color: var(--ink); opacity: .75; } .platinchen .lever i { display: none; }
 .powered .dev.platinchen hb-screen, .dev.platinchen hb-screen { border-radius: 2px; --led-back: #b9c79f; --led-gap: #96a67d; animation: none; box-shadow: inset 0 2px 5px rgba(20, 30, 15, .5); } .platinchen hb-screen::after { display: none; }
 .platinchen .tkey { position: absolute; display: grid; place-items: center; border: 0; padding: 0; border-radius: 4px; background: none; cursor: pointer; transform: translate(var(--up)); font: 8px/1.05 var(--letters); text-transform: uppercase; letter-spacing: .02em; text-align: center; touch-action: none; user-select: none; }
