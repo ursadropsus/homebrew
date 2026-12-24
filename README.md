@@ -23,6 +23,11 @@ venv inside this folder. First time only, create it with:
 python -m venv .venv
 ```
 
+## Making music with an AI
+
+You can write songs here together with an AI: it plays along, carries a song on, or answers with one of its own.
+[Making music together](docs/making-music-together.md) says how, for both of you.
+
 ## Layout
 
 - `instruments/studio/` the studio: a rack you fill with devices, cable up and mix

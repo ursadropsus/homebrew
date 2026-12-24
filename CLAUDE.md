@@ -412,6 +412,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   chance replaced, so the same seed gives the same sound; matches the live studio within 0.3 dB) → `await room.hear(text)` says what it sounds like and draws it (look at a screenshot). `room.compare(a, b)`, `room.modules()`, `room.about('BASS')`, `room.code(text)` = a save code.
   Use it before showing the user any new sound; it's quicker than a page of its own in `lab/`. A new module works in it by itself; one that has a new kind of `opts` cable needs a line in `room/text.js`. One that waits for a download says so with `loading` (true, or 'on its way' on a part).
   `room/taste.json` = what the user said about sounds, measured. Add to it when they like or reject one (`room.measured()` measures all again). It's an aid, not a target.
+- MAKING MUSIC TOGETHER (`docs/making-music-together.md`): how a person and an AI share a song (second ears, play along, carry on, answer, play to a film). When somebody shares a song, read it first and settle which of these it is.
 - `prototypes/` frozen sketches.
 
 ## Workflow
