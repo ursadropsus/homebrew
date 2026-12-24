@@ -275,11 +275,12 @@ export class Studio extends EventTarget {
   position(now) { const b = this.beat; return b.next == null ? 0 : b.step - (b.next - now) * this.tempo.value / 15; }
 
   // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
-  arpFor(inst) { return [...this.inst.values()].find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).some(t => t === inst || this.behind(t) === inst))?.dev; }
-  press(inst, id, hz) {
+  // (several on one instrument: `first` = the id of the one that is meant, the selected one)
+  arpFor(inst, first = null) { return [...this.inst.values()].sort((a, b) => (b.id === first) - (a.id === first)).find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).some(t => t === inst || this.behind(t) === inst))?.dev; }
+  press(inst, id, hz, first = null) {
     this.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
     // an ARPEGGIATOR counts from the octave of the first one it plays
-    const arp = this.arpFor(inst); if (arp) arp.press(id, hz * 2 ** (this.tuning(this.seqTarget(arp.id)).oct.value - this.tuning(inst).oct.value)); else inst.dev?.noteOn(id, hz);
+    const arp = this.arpFor(inst, first); if (arp) arp.press(id, hz * 2 ** (this.tuning(this.seqTarget(arp.id)).oct.value - this.tuning(inst).oct.value)); else inst.dev?.noteOn(id, hz);
   }
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen

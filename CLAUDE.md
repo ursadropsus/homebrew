@@ -72,7 +72,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   A new career begins with the will (`will.js`, `will.css`): a letter over the ink drawing of a workshop (`will/make.py`, Blender → `workshop.webp` + `workshop.json`); its blanks
   pick an heirloom (`HEIRLOOMS`), a knack (`KNACKS`, read with `knackOf`: a till `boost` or free journeys) and the first place. Kept in `progress.origin`.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
-  Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them.
+  Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them. With a player selected the keys go to what it plays, and a selected ARPEGGIATOR comes before others on the same instrument (`leadTarget` in main.js, `first`).
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
   Bases to extend: `Player` (sequencer.js: timed notes on a target), `Mover` (lfo.js: value + four cable outputs)
   and `Voices` (voices.js: several notes at once, chords, hold).

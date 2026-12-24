@@ -831,8 +831,9 @@ const HOME = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'K
 const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
 const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
 const leadTarget = () => {
-  const s = selected?.kind === 'dev' && studio.inst.get(selected.id), lead = s && isPlayable(s.type) ? s : [...studio.inst.values()].find(i => isSynth(i.type));
-  const part = lead && TYPES[lead.type].picked?.(lead.p);           // the section its keyboard is set to
+  // a selected player (ARPEGGIATOR, SEQUENCER...) has no sound: the keys go to what it plays
+  const s = selected?.kind === 'dev' && studio.inst.get(selected.id), lead = s && isPlayable(s.type) ? s : (s && isPlayer(s.type) && studio.seqTarget(s.id)) || [...studio.inst.values()].find(i => isSynth(i.type));
+  const part = lead && !splitId(lead.id)[1] && TYPES[lead.type].picked?.(lead.p);           // the section its keyboard is set to
   return part ? lead.parts.get(part) : lead;
 };
 function keyHz(code, lead) {
@@ -877,7 +878,7 @@ addEventListener('keydown', e => {
     if (v && !e.repeat) v.cue(c.at(-1) - 1, e.shiftKey);
     return;
   }
-  const lead = leadTarget();
+  const lead = leadTarget(), arp = selected?.kind === 'dev' && studio.inst.get(selected.id)?.type === 'arp' ? selected.id : null;
   if (!lead) return;
   const hz = keyHz(c, lead);
   if (hz == null) return;
@@ -885,7 +886,8 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (!studio.running || !lead.dev) { say('press space', 'to start'); return; }
   if (lead.type === 'sampler' && !lead.dev.buf) { say('press sample first', 'it records what is playing', 2500); return; }
-  studio.press(lead, c, hz);
+  if (arp && !studio.seqTarget(arp)) { say('plays nothing yet', 'plug its NOTES into an instrument', 2500); return; }
+  studio.press(lead, c, hz, arp);
   playing.set(c, lead);
   say(nameOf(lead), fmt.note(hz), 900);
 });
