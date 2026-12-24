@@ -247,7 +247,7 @@ export function createLight(cast, flare, gleam, arrived) {      // arrived: a re
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
     if (rw > 0 && rh > 0 && (zoom === 1 || filmed)) {      // a rack that stands in the place (pullback.js) has its light from there
-      const real = relief && shine && maps.some(Boolean), k = (real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh)) * Math.min(1, z * 1.4); rack.size(rw * k, rh * k, filmed);
+      const real = relief && shine && maps.some(Boolean), k = (real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh)) * Math.min(1, 2 ** (Math.ceil(Math.log2(z * 1.4) * 4) / 4)); rack.size(rw * k, rh * k, filmed);
       const seen_ = i => { const y = ry + boxes[i * EACH + 1] * z, m = filmed ? 60 : 500, x = rx + boxes[i * EACH] * z; return y < H + m && y + boxes[i * EACH + 3] * z > -m && (!filmed || (x < W + m && x + boxes[i * EACH + 2] * z > -m)); };      // only what is in the window, or nearly
       const at = [(L[0] - rx) / z, (L[1] - ry) / z, lamp.reach * W / Math.sqrt(Math.min(1, z)), lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
       if (turns !== kept) { kept = turns; const ids = new Set(turns.filter(Boolean).map(q => q[0])); rack.forget(ids); shine?.forget(ids); }

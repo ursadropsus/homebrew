@@ -1,5 +1,6 @@
 // DISC PLAYER by Pokko: the disc spins in its round window as fast as it plays (and stops where it stopped), the screen says
 // which track, how far in and how fast; two round keys go back and on.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { around, number, pick, place, raised } from './names.js';
 import { pixelText, textWidth } from '../../kit/kit.js';
@@ -56,7 +57,7 @@ function spin(disc, inst, dev) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let raf = 0, last = performance.now(), turn = Math.random() * 360, speed = 0;
   const frame = now => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000), d = dev(); last = now;
     const to = d?.src ? 200 * d.src.rate : 0;
     speed += (to - speed) * Math.min(1, dt * (to > speed ? 4 : 2.5));      // spins up, and runs down after a stop
@@ -65,6 +66,6 @@ function spin(disc, inst, dev) {
     disc.style.transform = `rotate(${turn.toFixed(2)}deg)`;
   };
   disc.style.transform = `rotate(${turn}deg)`;
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

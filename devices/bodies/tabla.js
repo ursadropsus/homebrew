@@ -1,6 +1,7 @@
 // TABLA: the bayan and the dayan seen from above on a board of tun wood by Saaz Ghar. Drawn live: the taal's bols on the bone strip
 // (sam marked X, khali 0, the other sections by number, as tabla players write them), the one sounding now lit, a fill's or a
 // tihai's bols written in where they replace the theka, and a ripple on each head when it is struck.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { around, number, pick } from './names.js';
 import { TAALS, BOLS } from '../tabla.js';
@@ -33,7 +34,7 @@ function live(canvas, strip, inst, L) {
     cells = [...strip.querySelectorAll('.bol')]; taal = name; lit = -1;
   };
   const frame = () => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const dev = inst.dev, now = dev?.ac.currentTime ?? 0;
     if (inst.p.taal.option !== taal) build(inst.p.taal.option);
     // what has sounded by now: light its matra, write in a bol that isn't the theka's, start ripples
@@ -71,6 +72,6 @@ function live(canvas, strip, inst, L) {
       cx.beginPath(); cx.arc(h.x + sx, h.y - sy, sr + (h.r - sr) * life, 0, Math.PI * 2); cx.stroke();
     }
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

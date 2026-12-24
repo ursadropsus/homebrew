@@ -4,6 +4,7 @@
 // Everything is drawn into a low-res cell grid, then each cell is lit as a glowing LED.
 
 import { bus } from './params.js';
+import { raf } from './frames.js';
 import { pixelText, textWidth } from './pixel.js';
 import { composeLeds, ledMask } from './screen.js';
 
@@ -39,8 +40,8 @@ class Display extends HTMLElement {
     });
     new ResizeObserver(() => this.size()).observe(this);
     this.size();
-    const loop = () => { this.draw(); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
+    const loop = () => { this.draw(); raf(loop); };
+    raf(loop);
   }
 
   hold(item, ms = HOLD_MS) { this.current = item; this.until = performance.now() + ms; }

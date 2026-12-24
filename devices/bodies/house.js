@@ -1,6 +1,7 @@
 // GROOVE MAKER: the glass floor lights up under each drum as it sounds (click a tile to hit that drum), the lamps below count the bars of
 // the four-bar phrase, and the section keys glow for what plays now and blink for what comes next. BUILD blinks while it waits for
 // its bar and stays lit while it rolls.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { around, number, pick } from './names.js';
 import { VOICES, STYLES, SECTIONS } from '../house.js';
@@ -42,7 +43,7 @@ function live(canvas, tiles, bars, keys, inst, L) {
   const light = new Float32Array(VOICES.length);
   let raf = 0, dpr = 0, seen = 0, last = performance.now(), was = '';
   const frame = () => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const dev = inst.dev, now = dev?.ac.currentTime ?? 0, ms = performance.now(), dt = Math.min(0.1, (ms - last) / 1000); last = ms;
     for (let i = 0; i < light.length; i++) light[i] *= Math.exp(-dt / 0.14);
     for (const p of dev?.played ?? []) if (p.t <= now && p.t > seen) { seen = p.t; light[p.v] = Math.max(light[p.v], Math.min(1, 0.45 + 0.5 * p.loud)); }
@@ -76,6 +77,6 @@ function live(canvas, tiles, bars, keys, inst, L) {
     }
     cx.globalAlpha = 1;
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

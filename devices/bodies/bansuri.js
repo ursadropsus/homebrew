@@ -1,6 +1,7 @@
 // BANSURI: a bamboo flute on a board of tun wood by Saaz Ghar. Drawn live over the picture: fingertips on the holes the note
 // being played closes (Sa = all six, each note up the scale lifts one more, from the far end; a note between two is a half-hole),
 // and a faint breath at the mouth hole while it sounds.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { number } from './names.js';
 
@@ -19,7 +20,7 @@ function fingers(canvas, inst, host, L) {
   const shut = L.holes.map(() => 1), puffs = [];
   let raf = 0, dpr = 0, last = performance.now();
   const frame = now => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const d = devicePixelRatio || 1;
     if (d !== dpr) { dpr = d; canvas.width = L.size[0] * d; canvas.height = L.size[1] * d; }
@@ -54,6 +55,6 @@ function fingers(canvas, inst, host, L) {
       cx.beginPath(); cx.arc(p.x, p.y, 3 + (1 - p.life) * 7, 0, Math.PI * 2); cx.fill();
     }
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

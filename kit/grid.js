@@ -5,6 +5,7 @@
 //         heard() → optional: the row that really sounds now, -1 = none (a SEQUENCER that follows another one bends its notes),
 //         feel(r, c) → 0 | 1 hard | 2 soft and shade(r, c) → optional: a right click (or H) changes how a step is played })
 // Call render() after the data changes.
+import { raf } from './frames.js';
 class Grid extends HTMLElement {
   setup(o) {
     this.o = o;
@@ -24,9 +25,9 @@ class Grid extends HTMLElement {
       }
       const r = o.heard && c >= 0 ? o.heard() : -1, lit = r >= 0 ? this.at(r, c) : null;
       if (lit !== this.lit) { this.lit?.classList.remove('heard'); lit?.classList.add('heard'); this.lit = lit; }
-      requestAnimationFrame(tick);
+      raf(tick);
     };
-    requestAnimationFrame(tick);
+    raf(tick);
   }
   at(r, c) { return this.cells[r * this.o.cols + c]; }
   label(rows) { this.o.rows = rows; this.render(); }

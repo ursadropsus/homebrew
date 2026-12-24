@@ -1,6 +1,7 @@
 // BASS: a bed of violet velvet you play by stroking it: left to right is the note, higher up bites harder. The pile lies the way it was
 // last stroked, as velvet does: dark one way, pale the other, and slowly stands up again. A light under the velvet
 // follows the note that really sounds, slides included, and widens as the filter opens.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { around, number, pick, place } from './names.js';
 import { keyOf, SCALES } from '../melody.js';
@@ -67,7 +68,7 @@ function velvet(canvas, inst, L, spot) {
     last = to; dirty = true;
   };
   const frame = now => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const dt = Math.min(0.1, (now - then) / 1000), seen = inst.on() ? inst.dev?.seen : null; then = now;
     const loud = seen ? Math.min(1, seen.amp) : 0;
     amp += (loud - amp) * (1 - Math.exp(-dt / (loud > amp ? 0.02 : 0.09)));
@@ -91,7 +92,7 @@ function velvet(canvas, inst, L, spot) {
     g.addColorStop(0, `rgba(255, 150, 215, ${0.85 * amp})`); g.addColorStop(0.28, `rgba(255, 79, 184, ${0.55 * amp})`); g.addColorStop(1, 'rgba(150, 40, 220, 0)');
     cx.fillStyle = g; cx.fillRect(-w * h / wide, -h, 2 * w * h / wide, 2 * h); cx.restore();
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
   return { stroke };
 }

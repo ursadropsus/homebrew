@@ -2,6 +2,7 @@
 // drops between hammers and strings as FELT goes up, a damper on every string below the top ones (lifted by the PEDAL and by a key held),
 // and a row of hammers that jump at the strings when their note is struck. Strings glow as long as they ring. All drawn live on a canvas.
 // Below, three octaves of keys from a C: played with the mouse (slide across them), and pressed down while their note is held.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { number, place } from './names.js';
 
@@ -59,7 +60,7 @@ function draw(canvas, inst, host, L) {
   const struck = new Map();                        // midi → seconds since its hammer struck, as last seen
   let raf = 0, dpr = 0, felt = inst.p.felt.value, pedal = inst.p.pedal.value;
   const frame = ms => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const d = devicePixelRatio || 1, now = ms / 1000;
     if (d !== dpr) { dpr = d; canvas.width = L.size[0] * d; canvas.height = L.size[1] * d; }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -126,6 +127,6 @@ function draw(canvas, inst, host, L) {
       cx.fillStyle = g; cx.fillRect(r.x, r.y, r.w, 10);
     }
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

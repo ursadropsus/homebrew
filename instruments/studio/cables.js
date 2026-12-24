@@ -45,7 +45,7 @@ export function portsFor(type) {
 // The drawing itself is cords.js (WebGL). The older one, SVG, is still here: shift+C changes between them, and it's what there is without WebGL.
 // lamp() = what lights the place · follow(draw): the pull-back moves the rack and then has the cables drawn, so they never lag behind it
 // cam() = { x, y, k } while the rack is drawn smaller somewhere else (pullback.js): the drawing is too, so it needs places as they'd be without
-export function createCables({ studio, els, say, describe, nameOf, cam = () => null, ribboned = () => false, lamp = () => null, follow = null }) {
+export function createCables({ studio, els, say, describe, nameOf, cam = () => null, still = () => null, ribboned = () => false, lamp = () => null, follow = null }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.classList.add('cables');
   svg.setAttribute('aria-hidden', 'true');
@@ -307,7 +307,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     return { x: k0 * a.x + k1 * p.x + k2 * q.x + k3 * b.x, y: k0 * a.y + k1 * p.y + k2 * q.y + k3 * b.y };
   };
   // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
-  const spot = (x, y, dx = 0, dy = 0) => { const c = cam(); return c ? { x: Math.round((x - c.x) / c.k + dx), y: Math.round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx), y: Math.round(y + dy) }; };
+  const spot = (x, y, dx = 0, dy = 0, fine = false) => { const c = cam(), round = fine ? v => v : Math.round; return c ? { x: round((x - c.x) / c.k + dx), y: round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx), y: Math.round(y + dy) }; };
   // where something is. Inside a module that rests out of sight (.away) measuring would wake it: where it is on its module is kept for a second
   const kept = new WeakMap();
   const rectOf = el => {
@@ -316,9 +316,18 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     if (!k || now > k.until) { const r = el.getBoundingClientRect(); kept.set(el, (k = { x: r.x - d.x, y: r.y - d.y, w: r.width, h: r.height, until: now + 1000 + Math.random() * 500 })); }
     return new DOMRect(d.x + k.x, d.y + k.y, k.w, k.h);
   };
-  const centre = el => { const r = rectOf(el); return spot(r.x + r.width / 2, r.y + r.height / 2, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0)); };
+  // Out in the place the camera moves, but the sockets stay where they are on the rack: measured about once a second, or when the rack itself moves
+  const held = new WeakMap();
+  const place = (el, end, dx, dy) => {
+    const measure = () => { const r = rectOf(el); return spot(r.x + r.width / 2, end ? r.bottom : r.y + r.height / 2, dx, dy, !!s); }, s = still();
+    if (!s) return measure();
+    let k = held.get(el);
+    if (!k || k.key !== s.key || k.end !== end || performance.now() > k.until) { const p = measure(); held.set(el, (k = { key: s.key, end, x: p.x, y: p.y + s.scroll, until: performance.now() + 1000 + Math.random() * 500 })); }
+    return { x: k.x, y: k.y - s.scroll };
+  };
+  const centre = el => place(el, false, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0));
   let inUse = new Set();                // sockets on bodies with a cable drawn in them: those show a plug
-  const foot = el => { const r = rectOf(el); return spot(r.x + r.width / 2, r.bottom, 0, 1); };
+  const foot = el => place(el, true, 0, 1);
   function put(key, a, b, col, kind, src) {
     let c = drawn.get(key);
     if (cords) { if (!c) drawn.set(key, (c = { lv: 0 })); Object.assign(c, { key, a, b, col, kind, src }); return; }
@@ -410,7 +419,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   // the same for the WebGL drawing: what each cable carries, then all of them at once
   const wrap = document.getElementById('rackwrap');
   const inHand = document.getElementsByClassName('dragging');
-  let scrolled = null, solid = [], solidAt = 0;
+  let scrolled = null, solid = [], solidAt = 0, solidFor = null;      // solidFor: out in the place, which still rack they were measured on
   function carry(now, dt, hidden) {
     cords.el.hidden = hidden;
     sparks = sparks.filter(s => {
@@ -434,7 +443,11 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     if (small || drag || now - solidAt > 300 || inHand.length) solidAt = 0;
     const box = wrap.getBoundingClientRect(), at = { x: wrap.scrollLeft, y: wrap.scrollTop }, shift = scrolled && !small ? { x: scrolled.x - at.x, y: scrolled.y - at.y } : { x: 0, y: 0 };
     scrolled = at;
-    if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
+    const rest = small && still();
+    if (!rest || solidFor?.key !== rest.key || now - solidFor.at > 1000) {
+      solidFor = rest ? { key: rest.key, at: now, y: rest.scroll } : null;
+      if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
+    } else if (solidFor.y !== rest.scroll) { const d = solidFor.y - rest.scroll; solid = solid.map(r => [r[0], r[1] + d, r[2], r[3]]); solidFor.y = rest.scroll; }
     cords.draw({ list: [...drawn.values()], dt, cam: small, lamp: small ? null : lamp(), solid, clip: [box.x, box.y, box.x + wrap.clientWidth, box.bottom], top: 64, shift, sparks: sparks.filter(s => s.run >= 0 || s.ring >= 0) });
   }
   function style(modern) {

@@ -10,6 +10,7 @@
 // across (with slide): it lies on its side, the cap travels from left to right.
 // The cursor hides while dragging so the eye stays on the knob and its readout.
 
+import { raf } from './frames.js';
 import { getParam } from './params.js';
 
 const TRAVEL = 220, FINE = 10, A0 = -135, SWEEP = 270;
@@ -60,7 +61,7 @@ class Knob extends HTMLElement {
     this.span = this.querySelector('.span');
     this.moving = this.querySelector('.moving');
     p.on((v, _, src) => {
-      if (src === 'mod') { this.move(); return; }
+      if (src === 'mod') { this.moved ??= raf(() => { this.moved = null; this.move(); }); return; }      // up to 50 times a second: drawn with everything else
       this.render();
       // a stepped knob under someone's hand passes a notch
       if (p.steps && (!src || src === 'ui') && (this.classList.contains('active') || this.matches(':hover, :focus-within'))) this.dispatchEvent(new CustomEvent('hb-notch', { bubbles: true }));

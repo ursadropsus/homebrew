@@ -7,10 +7,12 @@
 // A demo with a camera of its own (cinema.js) uses the same machine: `direct(fn)`, fn(now) → { t: how far out, lens: [middle x, y, size]: the part of the
 // window that is seen, scroll: how far down the rack }. The lens works on rack, cables and place alike.
 import { framed } from '../../scenes/project.js';
+import { slower, raf } from '../../kit/frames.js';
 
 const OUT = 3.6, BACK = 2.2, DIM = 0.28;       // seconds: the way out, the way back, and the lights on the rack going down before it
 const LEG = 40, SHAPE = 2048 / 1296;           // legs under the rack, in its px · every place's picture is this wide for its height
 const TALL = 0.56, WIDE = 0.64;                // no higher and no wider than these shares of the window
+const TINY = 0.45;                             // smaller than this, what moves on the modules moves 30 times a second: the camera gets the other frames
 const GAP = 70, MOST = 5;                      // between two bays, in the rack's px · how many at most
 
 export function createPullback({ backdrop, wrap, rack, calm }) {
@@ -24,8 +26,8 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   addEventListener('pointermove', e => { goal[0] = e.clientX / innerWidth * 2 - 1; goal[1] = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   let tall = TALL, spot = null;                             // the scene's `stand` it stands on now
   let follow = null;                           // draws the cables where the rack is now (cables.js)
-  let bays = null;                             // { cuts: where each bay starts (px down the rack), h: how high they all are, far: their size out there, parts, sig }
-  const all = () => [...rack.querySelectorAll(':scope > :is(.dev, .junk)')], sigOf = () => rack.style.height + '|' + rack.querySelectorAll(':scope > .dev').length + '|' + innerWidth + 'x' + innerHeight;
+  let plans = 0, bays = null;                             // { cuts: where each bay starts (px down the rack), h: how high they all are, far: their size out there, parts, sig }
+  const devs_ = rack.getElementsByClassName('dev'), all = () => [...rack.querySelectorAll(':scope > :is(.dev, .junk)')], sigOf = () => rack.style.height + '|' + devs_.length + '|' + innerWidth + 'x' + innerHeight;
   // how many bays make it largest, and where to cut: at the top of a module, where the fewest others hang over the cut
   function plan() {
     fold();
@@ -43,7 +45,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
       const far = Math.min(s.wide / f.cw * W / w, Math.min(WIDE, s.room[1] - s.room[0]) * W / (n * (w + GAP) - GAP), tall * H / (h + LEG));
       if (!best || far > best.far * 1.06) best = { cuts, h, far };
     }
-    bays = best;
+    bays = best; plans++;
     const n = bays.cuts.length, step = w + GAP, bayOf = y => bays.cuts.findLastIndex(c => y >= c);
     // the steel behind the modules, a piece per bay; before they part they look like the one rack
     const frames = bays.cuts.map(c => { const el = document.createElement('div'); el.className = 'bay'; el.style.cssText = `top:${c}px;height:${bays.h}px`; el.innerHTML = `<i style="top:${-c}px;height:${c + bays.h}px;clip-path:inset(${c}px 0 0)"></i><b></b>`; return el; });
@@ -61,7 +63,9 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   }
   const cables = () => document.querySelector('svg.cables');
 
-  let cut = false, stood = null;
+  let cut = false, stood = null, was = null, due = false;      // was: what the last drawing showed; due: the next one is waiting for the modules
+  // how far, in px, the picture has moved since it was drawn
+  const drift = () => { const z = lens[2], W = innerWidth, H = innerHeight; return t !== was.t || scroll !== was.scroll ? Infinity : (Math.abs(lens[0] - was.lens[0]) * W + Math.abs(lens[1] - was.lens[1]) * H + Math.abs(z - was.lens[2]) * W / 2 + (Math.abs(mouse[0] - was.mouse[0]) * W + Math.abs(mouse[1] - was.mouse[1]) * H) * .012) / z; };
   function lay() {
     const s = spot;
     if (!s) return;
@@ -89,7 +93,8 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
       el.style.transform = `translate(${cam.x + cam.k * left}px, ${cam.y + cam.k * (top - scroll + h)}px) scale(${cam.k})`;
       el.style.opacity = Math.max(0, 1 - near * 2.5);
     }
-    laid = near;
+    laid = near; was = { t, scroll, lens: [...lens], mouse: [...mouse] };
+    slower(cam.k < TINY ? 33 : 0);
     if (busy) for (const el of [rack, svg, cords]) el?.style.setProperty('--away', (1 - near).toFixed(2));
     backdrop.dolly(near, true); backdrop.lens(lens, cut); cut = false;
     follow?.();
@@ -97,7 +102,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   function clear() {
     clearTimeout(timer);
     if (!body.classList.contains('staged')) { body.classList.remove('pulling'); return; }
-    t = 0; cam = null; busy = false; lens = HOME; back = 1; laid = -1; backdrop.lens(HOME, true);
+    t = 0; cam = null; busy = false; lens = HOME; back = 1; laid = -1; slower(0); backdrop.lens(HOME, true);
     rack.style.transform = rack.style.transformOrigin = '';
     fold();
     if (cables()) cables().style.transform = '';
@@ -132,7 +137,10 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
       if (on && t === 1) { lay(); busy = false; body.classList.remove('moving'); return; }      // drawn sharp again at its new size
     }
     const s = on && !busy && dir?.(now);
-    if (s) { ({ t, lens, scroll } = s); cut = !!s.cut; }
+    if (s) { ({ t, lens, scroll } = s); cut ||= !!s.cut; }
+    // Moving the rack makes the browser sort all its layers again, however little it moves. Far away the camera drifts by a tenth of a pixel
+    // per frame: then it goes along with what moves on the modules (kit/frames.js), and the frames between cost next to nothing
+    if (cam?.k < TINY && !busy && !cut && back === 1 && was && drift() < .5) { if (!due) { due = true; raf(() => { due = false; if (cam) lay(); }); } return; }
     lay();
   }
   const run = () => { const idle = !cam && !busy; busy = true; body.classList.add('moving'); last = performance.now(); if (idle) requestAnimationFrame(frame); };
@@ -146,6 +154,8 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     get stands() { return stood; },            // where the rack stands out there: left, top, right, bottom, shares of the window
     shift(el) { const s = cam && bays?.shift?.get(el), far = 1 - Math.max(0, laid); return s ? [s[0] * far, s[1] * far] : [0, 0]; },
     get cam() { return cam; },
+    // while this key stays the same, nothing has moved on the rack itself; scroll = how far down it the camera is
+    get still() { return cam && bays ? { key: `${plans} ${laid.toFixed(3)}`, scroll } : null; },
     // out to the place, if it has room for the rack
     out() {
       if (on || !backdrop.scene.stand) return;

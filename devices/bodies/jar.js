@@ -1,5 +1,6 @@
 // JAR: a glass jar on a walnut base by Casa Lumen. Fireflies inside glow and wander with the loop it holds;
 // a paper label says what's in it; the lid opens it (the rack it holds comes back: main.js, 'hb-open').
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 
 // where things are seen in the picture (the jar stands behind the front, so it shows a little right and up)
@@ -31,7 +32,7 @@ function fireflies(canvas, inst) {
   const flies = Array.from({ length: N }, (_, i) => ({ x: Math.random(), y: 0.25 + Math.random() * 0.6, a: Math.random() * 6.28, s: 0.02 + Math.random() * 0.03, ph: Math.random(), k: i / N }));
   let raf = 0, last = performance.now(), loud = 0, wave = null;
   const frame = now => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1;
     if (!w) return;
@@ -60,6 +61,6 @@ function fireflies(canvas, inst) {
       cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2);
     }
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

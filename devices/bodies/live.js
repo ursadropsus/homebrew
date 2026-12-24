@@ -1,6 +1,7 @@
 // The live parts of modules with a body (knobs, footswitch, lamp, plugs): the page's side. The drawing
 // happens in live-worker.js, straight into each module's own canvas, so the page moves, scrolls, dims and
 // stacks a module as one thing and never waits for the graphics chip.
+import { raf as nextFrame } from '../../kit/frames.js';
 const items = new Set(), bodies = new Map();
 let worker = null, alive = true, queued = false, count = 0;
 
@@ -25,7 +26,7 @@ export function prepare(name, layout, shapes, box) {
   return b.ready;
 }
 // changes are sent once per frame, and only for modules in view
-function queue() { if (!queued) { queued = true; requestAnimationFrame(send); } }
+function queue() { if (!queued) { queued = true; nextFrame(send); } }
 function send() {
   queued = false;
   for (const i of items) if (i.dirty && i.seen && i.ok) { i.dirty = false; worker.postMessage({ draw: i.id, state: i.state, dpr: devicePixelRatio }); }

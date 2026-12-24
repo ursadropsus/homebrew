@@ -1,6 +1,7 @@
 // The mixer: an iron desk by Grundwerk. One upright strip per channel, seven side by side and then a second bank; below
 // them the reverb bus and the master. Strips stay as they are while the rack changes, only the names on their tape are
 // written anew. The shapes are in devices/bodies/channel, master and bus.
+import { raf } from '../../kit/frames.js';
 import { bindToggle } from '../../kit/kit.js';
 import { helpFor } from '../../devices/help.js';
 import { trackLevel } from '../../devices/painters.js';
@@ -67,7 +68,8 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
   }, 0.09, 0.25));
   const clip = mEl.querySelector('.bulb'), glow = sEl.querySelector('.bulb');
   (function frame(t) {
-    requestAnimationFrame(frame);
+    raf(frame);
+    if (document.body.classList.contains('viewing')) return;      // everything is hidden: so are the meters
     for (const { el, ch, needle } of strips.values()) {
       const y = Math.round(94 * (1 - levelOf(ch)()));
       if (el.at !== y) { el.at = y; needle.style.transform = `translateY(${y}px)`; }

@@ -196,7 +196,7 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 body.demo .quest { display: none; }      /* the demo plays: no goals, no lessons */
 
 /* a knob the machine is turning: readout lit, a small motor LED */
-.rack hb-knob.motor .val { opacity: 1 !important; }
+.hw .rack hb-knob.motor .val { opacity: 1 !important; visibility: visible; }
 .rack hb-knob.motor { position: relative; }
 .rack hb-knob.motor::after {
   content: ""; position: absolute; top: 0; right: 2px; width: 6px; height: 6px; border-radius: 50%;
@@ -242,7 +242,7 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .cabletag.fits { background: #fff; color: #17161c; box-shadow: 0 0 0 2px var(--held), 0 3px 10px rgba(0, 0, 0, .45); } .cabletag.no { color: #ff9aa8; }
 .cabletag[hidden] { display: none; }
 /* an LFO, ENVELOPE or FOLLOWER that moves nothing yet: its first socket asks for a cable */
-body:not(.patching) .dev.unplugged .jack[data-slot="0"] { --held: #ffd23f; animation: fits 1.4s ease-in-out infinite alternate; }
+body:not(.patching, .viewing) .dev.unplugged .jack[data-slot="0"] { --held: #ffd23f; animation: fits 1.4s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .patching .canplug .knob, .patching .canplug .knob::before, .patching .canplug .jack, .dev.unplugged .jack { animation-play-state: paused !important; animation-delay: -.7s !important; } }
 .dev hb-knob.inactive { opacity: .4; }
 
@@ -312,7 +312,7 @@ svg.cables .spark .core { fill: #fff; }
 .staged :is(svg.cables, .cords) { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))); }
 .staged .case { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))) drop-shadow(var(--edge)); } .staged .case .x { display: none; }
 .moving :is(.case, svg.cables) { will-change: transform; }
-.standing { position: fixed; left: 0; top: 0; height: 0; pointer-events: none; transform-origin: 0 0; } .standing[hidden] { display: none; } .standing.front { z-index: 21; }
+.standing { position: fixed; left: 0; top: 0; height: 0; pointer-events: none; transform-origin: 0 0; } .standing { will-change: transform; } .standing[hidden] { display: none; } .standing.front { z-index: 21; }
 .standing i, .standing > div { position: absolute; } .standing > div { top: 0; width: 100%; }
 .standing .leg { left: -26px; top: 0; width: 76px; height: 62px; background: url(../../devices/bodies/rack/foot.webp) 0 0 / 100% 100%; } .standing .leg.r { left: 1026px; }
 .standing .shadow { left: -30px; right: -30px; top: 30px; height: var(--long); transform-origin: 50% 0; transform: var(--fall); filter: blur(9px);

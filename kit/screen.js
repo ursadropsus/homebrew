@@ -5,6 +5,8 @@
 // LEDs faintly visible and lit ones glowing. Without px it is a plain hi-res canvas.
 // All screens share one animation loop. Colours come from CSS vars (--oled-*).
 
+import { raf } from './frames.js';
+
 const screens = new Set();
 let running = false;
 let resting = false;
@@ -12,7 +14,7 @@ let resting = false;
 export const restScreens = on => { resting = on; };
 function loop(now) {
   if (!resting) for (const s of screens) s.frame(now);
-  requestAnimationFrame(loop);
+  raf(loop);
 }
 
 class Screen extends HTMLElement {
@@ -28,7 +30,7 @@ class Screen extends HTMLElement {
     this.onScreen = true;
     new IntersectionObserver(([e]) => { this.onScreen = e.isIntersecting; }).observe(this);
     screens.add(this);
-    if (!running) { running = true; requestAnimationFrame(loop); }
+    if (!running) { running = true; raf(loop); }
   }
   disconnectedCallback() { screens.delete(this); }
   size() {

@@ -1,6 +1,7 @@
 // TANPURA: a gourd and a long neck on a board of tun wood by Saaz Ghar. The four strings are drawn live: a plucked one
 // glows for a moment and blurs as wide as it swings, the way a string looks when you watch it ring. A thin fifth string beside them
 // shows the notes played on it (the worklet's three note strings, as one).
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { around, number, pick } from './names.js';
 import { FIRST } from '../tanpura.js';
@@ -21,7 +22,7 @@ function strings(canvas, inst, L) {
   const tail = i => at(L.tail.x, L.gourd.y + (i - 1.5) * 3, L.tail.z), bridge = i => at(L.bridge.x, lie[i], L.bridge.z), nut = i => at(L.nut.x, top[i], L.nut.z);
   let raf = 0, dpr = 0;
   const frame = now => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const d = devicePixelRatio || 1;
     if (d !== dpr) { dpr = d; canvas.width = L.size[0] * d; canvas.height = L.size[1] * d; }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -49,6 +50,6 @@ function strings(canvas, inst, L) {
       cx.shadowBlur = 0;
     }
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

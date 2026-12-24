@@ -2,6 +2,7 @@
 // the main string with a fingertip on the fret of the note (behind the fret, towards the head); a pulled note bends the string sideways
 // across its fret, as far as it is pulled. The part that rings blurs and glows when plucked. The two chikari strings flash when struck,
 // and the eleven sympathetic strings (from their low bridge to pegs along the neck, under the frets) glow as much as they ring.
+import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 import { number } from './names.js';
 
@@ -34,7 +35,7 @@ function strings(canvas, inst, host, L) {
     cx.shadowBlur = 0;
   };
   const frame = ms => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const d = devicePixelRatio || 1, now = ms / 1000;
     if (d !== dpr) { dpr = d; canvas.width = L.size[0] * d; canvas.height = L.size[1] * d; }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -90,6 +91,6 @@ function strings(canvas, inst, host, L) {
       cx.restore();
     } else ringing(br, nut, amp * 3, fresh, 1.2, now, 0);
   };
-  raf = requestAnimationFrame(frame);
-  inst.unsubs.push(() => cancelAnimationFrame(raf));
+  raf = nextFrame(frame);
+  inst.unsubs.push(() => caf(raf));
 }

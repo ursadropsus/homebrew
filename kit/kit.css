@@ -421,8 +421,8 @@ body.hw {
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   font-stretch: 87.5%;
 }
-.hw .rack hb-knob .val { opacity: 0 !important; transition: opacity .25s; }
-.hw .rack hb-knob:is(.active, :hover, :focus-within) .val { opacity: 1 !important; }
+.hw .rack hb-knob .val { opacity: 0 !important; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.hw .rack hb-knob:is(.active, :hover, :focus-within) .val { opacity: 1 !important; visibility: visible; }
 .hw .rack hb-knob .lbl { font: 600 9.5px var(--sans); letter-spacing: .14em; }
 .hw .section > h3 { font: 600 10px var(--sans); letter-spacing: .2em; }
 .hw .section > h3 i { border-radius: 2px; font: 700 9px var(--mono); letter-spacing: .04em; }
