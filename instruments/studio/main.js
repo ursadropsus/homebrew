@@ -53,6 +53,8 @@ studio.say = say;
 studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
+// modules well out of sight rest (.away, studio.css): with a big rack they are most of the page
+const rests = new IntersectionObserver(list => { for (const e of list) e.target.classList.toggle('away', !e.isIntersecting); }, { root: $('rackwrap'), rootMargin: '240px' });
 let demo = null;                // while a demo plays: { which, all, rack, on, scene, beam }, rack, on and scene are what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
 let adding = false;             // while the player adds one device: it's placed near what it's plugged to
@@ -185,7 +187,7 @@ function renderDevice(inst) {
   }
   el.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); removeDevice(inst.id); });
   bindDrag(el, inst);
-  els.set(inst.id, el);
+  els.set(inst.id, el); rests.observe(el);
   position(inst);
 }
 function position(inst) {
@@ -390,7 +392,7 @@ function removeDevice(id) {
 
 // keep the DOM in step with the studio's devices and channels
 studio.addEventListener('change', () => {
-  for (const [id, el] of els) if (!studio.inst.has(id)) { el.remove(); els.delete(id); }
+  for (const [id, el] of els) if (!studio.inst.has(id)) { rests.unobserve(el); el.remove(); els.delete(id); }
   if (selected?.kind === 'dev' && !studio.inst.has(selected.id)) selected = null;
   for (const inst of studio.inst.values()) if (!els.has(inst.id)) renderDevice(inst);
   layoutAll();

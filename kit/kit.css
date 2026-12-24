@@ -402,7 +402,8 @@ hb-knob .glow { fill: none; stroke: var(--acc); stroke-width: 9; stroke-linecap:
 }
 
 /* sound-reactive light: --pulse (0..1) per module drives only the opacity of a fixed glow */
-.rack .section::after { will-change: opacity; }
+@property --pulse { syntax: '<number>'; inherits: false; initial-value: 0; }      /* not handed down: a change restyles the glow, not every knob and label inside */
+.rack .section::after { will-change: opacity; --pulse: inherit; }
 .powered .rack .section:not(:has([data-toggle][aria-pressed="false"]))::after {
   box-shadow: 0 0 22px var(--glow, #fff), inset 0 0 16px color-mix(in oklab, var(--glow, #fff), transparent 55%);
   opacity: calc(.55 + var(--pulse, 0) * .45); transition: opacity .12s linear, border-color .6s;

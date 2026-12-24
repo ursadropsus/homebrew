@@ -449,6 +449,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   it doesn't own audio nodes.
 - Speed: things that are there by the hundred (ticks, rings, labels) never get a CSS `opacity`, `filter` or `will-change`: each becomes a layer of its own that costs on every frame. Use `stroke-opacity` or a colour with alpha.
   Measure with the rack playing, one thing at a time, several rounds: single readings differ by 10 points.
+  Modules scrolled well out of sight rest (`.away`, set by `rests` in main.js; `content-visibility` in studio.css). Measuring or `checkVisibility` inside one wakes it: on every frame go through `rectOf` in `cables.js`.
+  A CSS variable that changes while playing is registered with `inherits: false` (`--pulse` in kit.css), or each change restyles everything inside the module.
 - Every parameter is declared once in the registry; UI and engine subscribe to it.
 - Never rename or remove a param id: users' memory slots store values by id. New params
   get their defaults when an older slot loads.

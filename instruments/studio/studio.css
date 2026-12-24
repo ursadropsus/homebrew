@@ -45,6 +45,8 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
   transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--rot, 0deg));
   cursor: grab;
 }
+/* scrolled well out of sight (main.js): the browser may leave out what's inside. Never on one that can be seen: it would cut off what sticks out */
+body:not(.staged, .moving) .case > .dev.away { content-visibility: auto; }
 .case > .dev.dragging { cursor: grabbing; z-index: 50; opacity: .92; transform: rotate(var(--rot, 0deg)) scale(1.015); transition: none; }
 .case > .dev.selected { outline: 2px dashed rgba(255, 255, 255, .85); outline-offset: 4px; }
 .case .ghost { position: absolute; border: 2px dashed rgba(255, 255, 255, .4); border-radius: 12px; pointer-events: none; z-index: 40; }

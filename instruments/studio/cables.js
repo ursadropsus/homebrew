@@ -61,8 +61,10 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
 
   const all = () => [...studio.inst.values()];
   const movers = () => all().filter(i => isMover(i.type));
-  const jackOf = (inst, slot) => els.get(inst.id)?.querySelector(`.jack[data-slot="${slot}"]`);
-  const portOf = (id, kind) => { const [base, part] = splitId(id); return els.get(base)?.querySelector(`.jack[data-port="${part ? kind + ':' + part : kind}"]`); };
+  // sockets and knobs are asked for on every frame: each is looked up once, and again when it has gone
+  const found = new Map(), once = (key, look) => { let e = found.get(key); if (!e?.isConnected) { e = look(); if (e) found.set(key, e); else found.delete(key); } return e; };
+  const jackOf = (inst, slot) => once(`${inst.id} ${slot}`, () => els.get(inst.id)?.querySelector(`.jack[data-slot="${slot}"]`));
+  const portOf = (id, kind) => { const [base, part] = splitId(id); return once(`${id}:${kind}`, () => els.get(base)?.querySelector(`.jack[data-port="${part ? kind + ':' + part : kind}"]`)); };
   // which part of a module notes dropped here are for: the nearest NOTES socket
   function partAt(inst, el) {
     if (!inst.parts?.size || !isPlayable(inst.type)) return inst;
@@ -72,7 +74,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   }
   const rowOf = id => document.querySelector(`.strip[data-row="${id}"] .jack`);
   // a knob that is put away (another drum of DRUMS is picked) has a stand-in on its panel
-  const knobOf = id => { const k = document.querySelector(`hb-knob[param="${id}"]`); return k?.hidden ? k.closest('.dev').querySelector(k.dataset.standin) : k?.querySelector('.knob'); };
+  const knobOf = id => { const k = once(id, () => document.querySelector(`hb-knob[param="${id}"]`)); return k?.hidden ? k.closest('.dev').querySelector(k.dataset.standin) : k?.querySelector('.knob'); };
   // which input of this device a cable is at. CROSSFADER: its left half is A, its right half B. COMBINER: the socket under the mouse, else the first free one
   const portAt = (dev, type, el) => {
     if (!hasTwo(type)) return null;
@@ -306,9 +308,17 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   };
   // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
   const spot = (x, y, dx = 0, dy = 0) => { const c = cam(); return c ? { x: Math.round((x - c.x) / c.k + dx), y: Math.round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx), y: Math.round(y + dy) }; };
-  const centre = el => { const r = el.getBoundingClientRect(); return spot(r.x + r.width / 2, r.y + r.height / 2, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0)); };
+  // where something is. Inside a module that rests out of sight (.away) measuring would wake it: where it is on its module is kept for a second
+  const kept = new WeakMap();
+  const rectOf = el => {
+    const dev = cam() ? null : el.closest('.dev.away'); if (!dev) return el.getBoundingClientRect();
+    const d = dev.getBoundingClientRect(), now = performance.now(); let k = kept.get(el);
+    if (!k || now > k.until) { const r = el.getBoundingClientRect(); kept.set(el, (k = { x: r.x - d.x, y: r.y - d.y, w: r.width, h: r.height, until: now + 1000 + Math.random() * 500 })); }
+    return new DOMRect(d.x + k.x, d.y + k.y, k.w, k.h);
+  };
+  const centre = el => { const r = rectOf(el); return spot(r.x + r.width / 2, r.y + r.height / 2, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0)); };
   let inUse = new Set();                // sockets on bodies with a cable drawn in them: those show a plug
-  const foot = el => { const r = el.getBoundingClientRect(); return spot(r.x + r.width / 2, r.bottom, 0, 1); };
+  const foot = el => { const r = rectOf(el); return spot(r.x + r.width / 2, r.bottom, 0, 1); };
   function put(key, a, b, col, kind, src) {
     let c = drawn.get(key);
     if (cords) { if (!c) drawn.set(key, (c = { lv: 0 })); Object.assign(c, { key, a, b, col, kind, src }); return; }
@@ -399,6 +409,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   }
   // the same for the WebGL drawing: what each cable carries, then all of them at once
   const wrap = document.getElementById('rackwrap');
+  const inHand = document.getElementsByClassName('dragging');
   let scrolled = null, solid = [], solidAt = 0;
   function carry(now, dt, hidden) {
     cords.el.hidden = hidden;
@@ -420,7 +431,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     }
     // where shadows can fall: the modules and the mixer
     const small = cam();
-    if (small || drag || now - solidAt > 300 || document.querySelector('.dev.dragging')) solidAt = 0;
+    if (small || drag || now - solidAt > 300 || inHand.length) solidAt = 0;
     const box = wrap.getBoundingClientRect(), at = { x: wrap.scrollLeft, y: wrap.scrollTop }, shift = scrolled && !small ? { x: scrolled.x - at.x, y: scrolled.y - at.y } : { x: 0, y: 0 };
     scrolled = at;
     if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
