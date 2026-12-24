@@ -3,31 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>Homebrew</title>
-<link rel="stylesheet" href="kit/kit.css">
-<style>
-  .panel { width: 560px; }
-  ul { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; }
-  a { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 16px;
-      border: 1.5px solid var(--rule); border-radius: 12px; color: var(--ink); text-decoration: none; }
-  a:hover { background: rgba(255, 255, 255, .35); }
-  a b { font-size: 15px; }
-  a span { font: 500 11px var(--mono); color: var(--muted); }
-</style>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="description" content="A rack of instruments, effects and small creatures in your browser. Plug them together, or let one of the demos play.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Homebrew">
+<meta property="og:description" content="A rack of instruments, effects and small creatures in your browser. Plug them together, or let one of the demos play.">
+<meta property="og:image" content="https://ursadropsus.github.io/homebrew/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- the front page is the studio's opening screen; the workshop's own pages are listed in lab/ -->
+<script>location.replace('instruments/studio/' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=instruments/studio/"></noscript>
+<style>html { background: #e9dfc8; }</style>
 </head>
-<body>
-<div class="stage">
-  <div class="panel">
-    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
-    <div class="brand"><b>homebrew</b><span>browser synth workbench</span></div>
-    <ul>
-      <li><a href="instruments/studio/"><b>Studio</b><span>rack · add devices, mix them (work in progress)</span></a></li>
-      <li><a href="instruments/drone-box/"><b>DB-4 drone box</b><span>instrument · four voices + lead</span></a></li>
-      <li><a href="lab/knobs.html"><b>KN-1 knob lab</b><span>lab · tactile controls</span></a></li>
-      <li><a href="lab/ears.html"><b>Ears</b><span>lab · measure how a recording feels, compare two</span></a></li>
-      <li><a href="lab/room.html"><b>Listening room</b><span>lab · for AIs: a rack as text, rendered and drawn instead of heard</span></a></li>
-      <li><a href="prototypes/drone-box-v0.html"><b>Drone box v0</b><span>prototype · frozen</span></a></li>
-    </ul>
-  </div>
-</div>
-</body>
+<body></body>
 </html>

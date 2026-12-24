@@ -57,11 +57,12 @@ else {
         <h2 data-ink="${name}">${name}</h2>
         <p>${short}</p>
         <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img src="${sketch(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}</div>
-        <footer>${m === last ? '<span class="stamp">last played</span>' : `<small>${started(m) ? 'in progress' : 'new'}</small>`}
+        <footer>${m === last && started(m) ? '<span class="stamp">last played</span>' : `<small>${started(m) ? 'in progress' : 'new'}</small>`}
         ${started(m) ? `<button class="over" data-over="${m}" title="clears this mode's rack, finds, points and place">start over</button>` : ''}</footer>
       </div>`).join('');
   };
   draw();
+  if (!Object.keys(MODES).some(started)) el.querySelector('.hint').textContent = 'enter: begin with the tutorial · ← → to choose';
   list.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
