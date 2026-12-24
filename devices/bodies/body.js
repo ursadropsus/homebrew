@@ -34,7 +34,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
   const html = (q, n) => `
   <img class="shell" src="${pictures[(n - 1) % pictures.length]}" alt="" draggable="false" style="left:${LEFT - M.left}px;top:${TOP - M.top}px;width:${W + M.left + M.right}px;height:${H + M.top + M.bottom}px">
   <canvas class="parts"></canvas>
-  <div class="front"${L.base ? ` data-solid="${L.base.y}"` : ''}${L.relief ? ` data-relief="${here(L.variants ? `relief-${(n - 1) % L.variants.length}.webp` : 'relief.webp')}"` : ''} style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
+  <div class="front"${L.base ? ` data-solid="${L.base.y}"` : ''} data-relief="${here('relief.webp')}" style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}
     ${extra(L, n, q)}
     ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
@@ -64,13 +64,18 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
     el.dataset.draw = 'waiting';
     let parts = null, gone = false;
     const state = { down: false, plugs: {} };
-    const flip = t => parts?.toggle(t.id, !!p[t.id].value), toggles = [...L.toggles ?? [], ...L.pushes ?? []];
+    // what isn't round turns in the relief too (make.py --only relief), so its shadow does: x, y, radius, angle each. A change gives a new list: that's how the page knows
+    const turning = [...L.knobs.filter(k => ['pointer', 'drop'].includes(L.kinds[k.kind].style)).map(k => ({ id: k.id, x: k.x, y: k.y, r: L.kinds[k.kind].r * 1.2 + 2, h: L.kinds[k.kind].h })), ...(L.toggles ?? []).map(t => ({ id: t.id, x: t.x, y: t.y, r: 21, h: 9 }))].slice(0, 24);
+    if (turning.length) el.turns = new Float32Array(turning.flatMap(q => [q.x + lift(q.h)[0], q.y + lift(q.h)[1] - (L.base?.y ?? 0), q.r, 0]));
+    const swing = (id, angle) => { const i = turning.findIndex(q => q.id === id); if (i < 0 || Math.abs(el.turns[i * 4 + 3] - angle) < .01) return; el.turns = el.turns.slice(); el.turns[i * 4 + 3] = angle; };
+    const flip = t => { parts?.toggle(t.id, !!p[t.id].value); swing(t.id, p[t.id].value ? 0 : Math.PI); }, toggles = [...L.toggles ?? [], ...L.pushes ?? []];
     let out = 0;                                              // which of its settings a knob with `each` shows
-    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => { const q = p[local(k)]; parts?.knob(k.id, Math.min(1, Math.max(0, q.norm + (q.span ? q.offset : 0)))); };      // a cable turns the cap; the lit arc stays where it's set
+    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => { const q = p[local(k)], v = Math.min(1, Math.max(0, q.norm + (q.span ? q.offset : 0))); parts?.knob(k.id, v); swing(k.id, (L.sweep[0] + L.sweep[1] * v) * Math.PI / 180); };      // a cable turns the cap; the lit arc stays where it's set
     const shared = L.knobs.filter(k => k.each), knobFor = (k, i) => $(`hb-knob[param="${p[local(k, i)].id}"]`);
     for (const k of shared) k.each.forEach((_, i) => { knobFor(k, i).querySelector('.lbl').textContent = k.label; });
     const pick = to => { out = to; for (const k of shared) { k.each.forEach((_, i) => { knobFor(k, i).hidden = i !== to; }); turn(k); } };
     const press = down => { state.down = down; parts?.press(down); };
+    L.knobs.forEach(turn); toggles.forEach(flip);
     el.classList.add('coming');                               // an empty place until picture and shapes are there; ready already: never seen
     preload().then(m => {
       if (gone) return;

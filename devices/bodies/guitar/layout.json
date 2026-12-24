@@ -1,6 +1,6 @@
 {
  "about": "ACOUSTIC GUITAR: a porch board with a guitar across it, one of two (extras: nylon, steel), its strings drawn live, two sheets of black tin with the knobs. `neck` = nut, length of the strings, middle, distance between strings, height, frets. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
- "relief": 1,
+ "relief": ["nylon"],
  "size": [
   874,
   394

@@ -2,7 +2,7 @@
 // each shader in a context of its own: compiles, draws once, waits for the graphics chip
 const src = await (await fetch('../scenes/light.js')).text();
 const code = src.replace(/^import.*RINGS.*$/m, 'const RINGS = 24, COPIES = 6;').replace(/^import.*$/gm, '').replace(/export /g, '').split('function painter')[0];
-const { RELIEF_F, GLEAM_F, BOX_V, BODY_F, HALO_F, FULL_V, FLARE_F } = new Function(code + 'return { RELIEF_F, GLEAM_F, BOX_V, BODY_F, HALO_F, FULL_V, FLARE_F };')();
+const { TURN_V, TURN_F, RELIEF_F, GLEAM_F, BOX_V, BODY_F, HALO_F, FULL_V, FLARE_F } = new Function(code + 'return { TURN_V, TURN_F, RELIEF_F, GLEAM_F, BOX_V, BODY_F, HALO_F, FULL_V, FLARE_F };')();
 window.run = (v, f) => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const gl = c.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return 'no WebGL';
@@ -15,7 +15,7 @@ window.run = (v, f) => {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   const info = gl.getExtension('WEBGL_debug_renderer_info'), r = { on: gl.getParameter(info.UNMASKED_RENDERER_WEBGL).slice(0, 60), error: gl.getError(), lost: gl.isContextLost(), ms: Math.round(performance.now() - t0) }; gl.getExtension('WEBGL_lose_context')?.loseContext(); return r;
 };
-const all_ = { body: [BOX_V, BODY_F], halo: [BOX_V, HALO_F], relief: [BOX_V, RELIEF_F], gleam: [BOX_V, GLEAM_F], flare: [FULL_V, FLARE_F] };
+const all_ = { body: [BOX_V, BODY_F], halo: [BOX_V, HALO_F], relief: [BOX_V, RELIEF_F], turn: [TURN_V, TURN_F], gleam: [BOX_V, GLEAM_F], flare: [FULL_V, FLARE_F] };
 // and the scenes' own, with the code they share
 const stage = (await (await fetch('../scenes/stage-worker.js')).text()).replace(/^import.*$/gm, '').split('// a dot: x')[0].replace(/^let .*$/gm, '');
 const { VERT, COMMON } = new Function('PAINT', stage + 'return { VERT, COMMON };')((await import('../scenes/light.js')).PAINT);

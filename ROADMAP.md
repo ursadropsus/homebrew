@@ -12,9 +12,10 @@ A page of its own for awe-inspiring terror, played through objects in a dark mod
 - [ ] Step 3: the spirit board
 - [ ] Step 4: more rooms, more chords, the workbench
 
-## Real light (on trial since 2026-12-24)
+## Real light (2026-12-24)
 - [x] Three modules (REVERB, ACOUSTIC GUITAR, MULTI-FX) know the shape and shine of their fronts: shadows that move with the flame, the fire mirrored in black glass, lightning that rakes over the rack. shift+L compares
-- [ ] After the user has judged it: every other module (`make.py -- <name> --only relief`), or out again
+- [x] Every module, after the user liked the three; pointer and switch shadows turn along; eases off on slow computers
+- [ ] Shadows from one module onto the next, sliders' own shadows
 
 ## Next chapter (planned with the user 2026-12-18)
 Modules become loose gear with their own bodies, from different eras and places, seen straight on with a

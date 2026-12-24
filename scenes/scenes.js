@@ -116,11 +116,12 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
   let relief = true;                                                                  // real light on the fronts whose shape is known (relief.webp); off = as it was
+  let turned = [];
   let near = 1;                                                                       // the camera is close to the rack (dolly)
   let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
   const lit = () => { const on = bright.value > 0; for (const c of [cast, flare, gleam]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
-  function light(boxes, now, { hold = null, echo = null } = {}, maps = []) {
+  function light(boxes, now, { hold = null, echo = null } = {}, maps = [], turns = []) {
     if (!worker || !(bright.value > 0)) return;
     if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
     if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
@@ -140,8 +141,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
       where = [r.left, r.top + scroller.scrollTop, r.width, r.height];
       walls = covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
     }
-    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom, maps, relief }, text = JSON.stringify([room.size, room.rack, walls, zoom, maps, relief]) + boxes.join();
-    if (text !== told) { told = text; worker.postMessage({ room }); }
+    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom, maps, turns, relief }, text = JSON.stringify([room.size, room.rack, walls, zoom, relief]) + boxes.join() + maps.join(), moved = turns.length !== turned.length || turns.some((v, i) => v?.[1] !== turned[i]?.[1]);
+    if (text !== told || moved) { told = text; turned = turns; worker.postMessage({ room }); }
   }
   // from the sound's clock to the worker's: when something comes out of the speakers
   function heardAt() {

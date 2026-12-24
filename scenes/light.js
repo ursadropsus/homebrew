@@ -67,6 +67,7 @@ uniform sampler2D map; uniform float high;                              // high:
 float pane(vec2 q, float i) { q = clamp(q, .5 / box.zw, 1. - .5 / box.zw); return texture(map, vec2((q.x + i) * .25, q.y)).r; }
 vec3 faces(vec2 q) { vec2 n = (vec2(pane(q, 0.), 1. - pane(q, 1.)) - .5) * 2.; n *= smoothstep(.012, .05, length(n)); n = clamp(n, -.98, .98); return normalize(vec3(n, sqrt(max(.03, 1. - dot(n, n))))); }
 float height(vec2 q) { return pane(q, 3.) * 96. - 24.; }
+float solid(vec2 q) { return smoothstep(.012, .04, pane(q, 2.)); }      // 0 = there's nothing here: many fronts aren't rectangles
 float clearway(vec2 P, vec3 L) {                                         // 0 = something stands between here and the lamp
   float z = height((P - box.xy) / box.zw), run = max(length(L.xy), .001), up = L.z / run, dark = 0., j = hash(P); vec2 d = L.xy / run;
   for (int i = 0; i < 22; i++) { float s = 1.5 + (float(i) + j) * 5.2; vec2 q = (P + d * s - box.xy) / box.zw;      // steps no longer than the thinnest thing is wide, or its shadow falls into dots
@@ -77,8 +78,21 @@ const RELIEF_F = BODY_F.replace('void main() {', () => RELIEF + 'void main() {')
   vec2 rq = (P - box.xy) / box.zw; vec3 N = faces(rq), Ll = normalize(vec3(lamp.xy - P, high)); float open = clearway(P, Ll);
   float rake = min(3.2, max(0., dot(N, Ll)) / max(.22, Ll.z)) * open;
   vec3 cool = shade * max(0., dot(N, normalize(vec3(-.55, -.65, .45))) - .45) * .30;                      // a little sky from the other side
-  l = l * .45 * mix(.4, 1., open) * (.25 + .75 * rake) + color * lit * .52 * rake * (1. + .35 * music.x + .5 * music.w) + cool;
+  l = l * .45 * mix(.4, 1., open) * (.25 + .75 * rake) + color * lit * .52 * rake * (1. + .35 * music.x + .5 * music.w) + cool; l *= solid(rq);
 `);
+// a relief with its pointers and switches turned to where they stand: worked out only when one moves
+const TURN_V = `#version 300 es
+in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
+const TURN_F = `${HEAD}out vec4 o; uniform sampler2D map; uniform vec2 size; uniform vec4 turns[24]; uniform float many;
+float at(vec2 q, float i) { q = clamp(q, vec2(.5), size - .5); return texture(map, vec2((q.x / size.x + i) * .25, q.y / size.y)).r; }
+void main() {
+  vec2 q = gl_FragCoord.xy; float i = floor(q.x / size.x); q.x -= i * size.x; float v = at(q, i);
+  for (int k = 0; k < 24; k++) { if (float(k) >= many) break; vec4 T = turns[k]; vec2 d = q - T.xy; float in_ = smoothstep(T.z, T.z - 1.5, length(d)); if (in_ <= 0.) continue;
+    float c = cos(T.w), s = sin(T.w); vec2 from = T.xy + vec2(d.x * c + d.y * s, d.y * c - d.x * s); float w = at(from, i);
+    if (i < 1.5) { vec2 n = vec2(at(from, 0.), 1. - at(from, 1.)) - .5; n = vec2(n.x * c - n.y * s, n.x * s + n.y * c); if (i < .5) w = .5 + n.x; else w = .5 - n.y; }
+    v = mix(v, w, in_); }
+  o = vec4(v, 0., 0., 1.);
+}`;
 const GLEAM_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade, eye; uniform float t, amount, tongue;      // tongue: 1 = the lamp is a flame, 0 = a round one
 ${PAINT}${RELIEF}
 // what a mirror shows of the lamp, d = px from its middle, soft = how blurred (px)
@@ -143,9 +157,9 @@ const fetched = url => { if (!pictures.has(url)) pictures.set(url, fetch(url).th
 function painter(canvas, shaders, over = false, arrived = null) {      // over: see-through, only ever adds
   const gl = canvas.getContext('webgl2', { alpha: over, antialias: false, powerPreference: 'low-power' });
   if (!gl) throw new Error('no WebGL');
-  let progs, maps = new Map();
+  let progs, maps = new Map(), turned = new Map();      // turned: by a module's id, its own copy of the relief
   const setup = () => {
-    maps = new Map();
+    maps = new Map(); turned = new Map();
     progs = shaders.map(([v, f]) => {
       const p = gl.createProgram();
       for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
@@ -159,6 +173,7 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE); gl.enable(gl.BLEND);
   };
+  const smooth = () => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
   setup();
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', setup);
   return {
@@ -166,16 +181,30 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
     size(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, over ? 0 : 1); gl.clear(gl.COLOR_BUFFER_BIT); },
     use(i, values) { gl.useProgram(progs[i].p); this.set(i, values); },
     set(i, values) { for (const [k, v] of Object.entries(values)) { const u = progs[i].u[k]; if (u) { if (typeof v === 'number') gl.uniform1f(u.at, v); else gl[`uniform${u.n}fv`](u.at, v); } } },
-    // a front's relief, by its address: false until it is there
-    map(url) {
+    // a front's relief, by its address, with its parts turned (turns: [id, list]): null until it is there. It may use another program: before drawing
+    map(url, turns) {
       let m = maps.get(url);
       if (!m) {
-        maps.set(url, m = { tex: null }); const mine = maps;
-        fetched(url).then(pic => { if (mine !== maps || !pic) return; m.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, pic);
-          for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); arrived?.(); });
+        maps.set(url, m = { tex: null, w: 0, h: 0 }); const mine = maps;
+        fetched(url).then(pic => { if (mine !== maps || !pic) return; m.w = pic.width; m.h = pic.height; m.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, pic);
+          smooth(); arrived?.(); });
       }
-      if (m.tex) gl.bindTexture(gl.TEXTURE_2D, m.tex); return !!m.tex;
+      if (!m.tex || !turns) return m.tex;
+      const [id, list] = turns; let c = turned.get(id);
+      if (c?.of === m && c.list === list) return c.tex;
+      if (c && c.of !== m) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fb); c = null; }
+      if (!c) {
+        turned.set(id, c = { of: m, tex: gl.createTexture(), fb: gl.createFramebuffer() }); gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, m.w, m.h); smooth();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, c.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.tex, 0);
+      }
+      c.list = list; const view = gl.getParameter(gl.VIEWPORT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, c.fb); gl.viewport(0, 0, m.w, m.h); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, m.tex);
+      this.use(shaders.length - 1, { size: [m.w / 4, m.h], turns: list, many: list.length / 4 }); this.draw();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(...view); gl.enable(gl.BLEND); return c.tex;
     },
+    bind(tex) { gl.bindTexture(gl.TEXTURE_2D, tex); },
+    // copies of modules that are gone
+    forget(ids) { for (const [id, c] of turned) if (!ids.has(id)) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fb); turned.delete(id); } },
     draw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
   };
 }
@@ -183,13 +212,13 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
 // EACH = how many numbers the page sends per module: x, y, w, h · its screen x, y, w, h · colour r, g, b · how bright
 export const EACH = 12;
 export function createLight(cast, flare, gleam, arrived) {      // arrived: a relief is there (without movement nothing else draws again)
-  const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F], [BOX_V, RELIEF_F]], false, arrived), shine = gleam && painter(gleam, [[BOX_V, GLEAM_F]], true, arrived), lens = painter(flare, [[FULL_V, FLARE_F]]);
+  const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F], [BOX_V, RELIEF_F], [TURN_V, TURN_F]], false, arrived), shine = gleam && painter(gleam, [[BOX_V, GLEAM_F], [TURN_V, TURN_F]], true, arrived), lens = painter(flare, [[FULL_V, FLARE_F]]);
   const near = new Float32Array(COPIES * 4), over = new Float32Array(COPIES * 4);      // the echoes, on the rack and in the window
-  let shone = false, seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
+  let kept = null, shone = false, seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
   // room: { size: window, rack: [x, y, w, h] in it (zoom: drawn that much smaller than its boxes say), covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
   return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }, frost, echo) => {
-    const { size: [W, H], rack: [rx, ry, rw, rh], boxes, zoom = 1, maps = [], relief = true } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
+    const { size: [W, H], rack: [rx, ry, rw, rh], boxes, zoom = 1, maps = [], turns = [], relief = true } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
     if (echo.set) {
       const { tone } = echo.set;
       for (let k = 0; k < COPIES; k++) {
@@ -204,18 +233,21 @@ export function createLight(cast, flare, gleam, arrived) {      // arrived: a re
       const real = relief && shine && maps.some(Boolean), k = real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh); rack.size(rw * k, rh * k);
       const seen_ = i => { const y = ry + boxes[i * EACH + 1]; return y < H + 500 && y + boxes[i * EACH + 3] > -500; };      // only what is in the window, or nearly
       const at = [L[0] - rx, L[1] - ry, lamp.reach * W, lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
+      if (turns !== kept) { kept = turns; const ids = new Set(turns.filter(Boolean).map(q => q[0])); rack.forget(ids); shine?.forget(ids); }
+      const tex = maps.map((url, i) => (real && url && seen_(i) ? rack.map(url, turns[i]) : null));
       rack.use(0, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount });
       const known = [];
-      for (let i = 0; i < n; i++) { if (!seen_(i)) continue; if (real && maps[i] && rack.map(maps[i])) { known.push(i); continue; } rack.set(0, { box: box(i).subarray(0, 4) }); rack.draw(); }
+      for (let i = 0; i < n; i++) { if (!seen_(i)) continue; if (tex[i]) { known.push(i); continue; } rack.set(0, { box: box(i).subarray(0, 4) }); rack.draw(); }
       const high = Math.max(110, at[2] * .30);
       if (known.length) {
         rack.use(2, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high });
-        for (const i of known) { rack.map(maps[i]); rack.set(2, { box: box(i).subarray(0, 4) }); rack.draw(); }
+        for (const i of known) { rack.bind(tex[i]); rack.set(2, { box: box(i).subarray(0, 4) }); rack.draw(); }
       }
       if (shine && (real || shone)) {
         shine.size(real ? rw * k : 1, real ? rh * k : 1); shone = real;
+        const own = known.map(i => shine.map(maps[i], turns[i]));
         shine.use(0, { ...shared, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high, tongue: lamp.tongue ?? 0, eye: [W * (.5 + mouse[0] * .30) - rx, H * (.5 + mouse[1] * .30) - ry, 1500] });
-        for (const i of known) if (shine.map(maps[i])) { shine.set(0, { box: box(i).subarray(0, 4) }); shine.draw(); }
+        for (const [j, i] of known.entries()) if (own[j]) { shine.bind(own[j]); shine.set(0, { box: box(i).subarray(0, 4) }); shine.draw(); }
       }
       rack.use(1, { ...shared, size: [rw, rh] });
       for (let i = 0; i < n; i++) {

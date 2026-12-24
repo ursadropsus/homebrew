@@ -183,8 +183,8 @@ function loop(now) {
   if (still) return;
   requestAnimationFrame(loop);
   if (!ready || resting || now - last < 1000 / FPS - 4) return;
-  const gap = now - last; if (gap < 1000) late = gap > 55 ? late + 1 : Math.max(0, late - 2);
-  if (late > 75) { late = 0; plainTill = now + 60000; }
+  const gap = now - last; if (gap < 4000) late = gap > 55 ? late + gap : Math.max(0, late - gap * 2);      // longer: nobody was looking
+  if (late > 5000) { late = 0; plainTill = now + 60000; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
   near += (nearGoal - near) * (1 - Math.exp(-dt * 4));

@@ -1,5 +1,6 @@
 {
 "about": "ORCHESTRA, a stage in a box. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and ../orchestra.js. The stage and its players are pictures of their own (extras). hall: how the stage is seen. On it things have a place (across, deep, up); tiers are [radius of the edge, height], seats [who, how far from the podium, angle (0 = right, 90 = back)], rows = height of each seat row by its radius.",
+"relief": ["poster"], "relief_flat": [[30, 64, 1024, 386]],
 "size": [1054, 784],
 "depth": 60,
 "corner": 14,

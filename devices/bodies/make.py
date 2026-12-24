@@ -499,8 +499,11 @@ if 'glow' in ONLY:
 if 'relief' in ONLY:
     # what the light in a scene has to know about the front (scenes/light.js): four grey pictures side by side, one pixel per CSS px:
     # which way it faces, right and up (0.5 = straight at you) | how shiny | how high (0 = 24 px behind the front, 1 = 72 px before it).
-    # Every material is replaced by one that shines with those numbers. Knobs are in it as they stand at rest; sliders, which move, are not. Last, like the sketch.
-    for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
+    # Every material is replaced by one that shines with those numbers. Knobs point up and switches are on: the page turns them (light.js). Sliders and extras, which move, are not in it,
+    # but for the extras a layout names in "relief". Of glass on a stand ("base") only the stand is in it. Last, like the sketch.
+    for j in L.get('toggles', []):
+        put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
+        for o in objs['lever_' + j['id']]: o.rotation_euler.x = -.6
     def telling(m, what):
         N, K = m.node_tree.nodes, m.node_tree.links; b = next((n for n in N if n.type == 'BSDF_PRINCIPLED'), None)
         def val(name, d):
@@ -519,7 +522,7 @@ if 'relief' in ONLY:
             for t in three[:2]: t.node.inputs[2].default_value = .5
         else:
             K.new(geo.outputs['Position'], xyz.inputs[0])
-            three = [op('MAXIMUM', op('SUBTRACT', 1, val('Roughness', .6)), op('MULTIPLY', val('Coat Weight', 0), .8), True), op('DIVIDE', op('ADD', xyz.outputs['Z'], 24 * U), 96 * U, True), 0]
+            three = [op('MAXIMUM', .05, op('MAXIMUM', op('SUBTRACT', 1, val('Roughness', .6)), op('MULTIPLY', val('Coat Weight', 0), .8), True)), op('DIVIDE', op('ADD', xyz.outputs['Z'], 24 * U), 96 * U, True), 0]
         for i, t in enumerate(three):
             if isinstance(t, (int, float)): rgb.inputs[i].default_value = t
             else: K.new(t, rgb.inputs[i])
@@ -528,14 +531,16 @@ if 'relief' in ONLY:
         for o in outs: K.new(e.outputs[0], o.inputs[0])
     scene.view_settings.view_transform = 'Raw'; scene.cycles.samples = 24; scene.cycles.use_denoising = False; scene.cycles.max_bounces = 0
     for o in lights: o.hide_render = True
-    out(*L.get('thumb', [])); see(*objs); SCALE, SS, panes = 1, 3, []
+    out(*L.get('relief', [])); see(*objs); SCALE, SS, panes = 1, 3, []
     for what, empty in (('faces', (.5, .5)), ('rest', (0, .25))):
         for m in list(bpy.data.materials):
             if m.node_tree: telling(m, what)
-        a = shoot(0, 0, W, H)
-        panes += [a[..., i] + (1 - a[..., 3]) * empty[i] for i in (0, 1)]
+        a = shoot(0, L.get('base', {}).get('y', 0), W, H)
+        back = np.zeros(a.shape[:2] + (2,), np.float32) + np.array(empty, np.float32)
+        for x0, y0, x1, y1 in L.get('relief_flat', []): back[y0:y1, x0:x1] = (.5, .5) if what == 'faces' else (.1, .25)      # windows onto a picture of its own: matte and flat
+        panes += [a[..., i] + (1 - a[..., 3]) * back[..., i] for i in (0, 1)]
     grey = np.concatenate(panes, 1)[..., None]
-    save('relief' if VARIANT is None else f'relief-{VARIANT}', np.concatenate([grey, grey, grey, np.ones_like(grey)], -1))
+    save('relief', np.concatenate([grey, grey, grey, np.ones_like(grey)], -1))
     sys.exit(0)
 if 'sketch' in ONLY:
     # an ink drawing of the whole module: Freestyle's lines over plain white, and the tone of a plain clay

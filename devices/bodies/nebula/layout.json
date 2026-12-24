@@ -1,6 +1,5 @@
 {
   "about": "REVERB, a sonar in a steel box. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
-  "relief": 1,
   "size": [484, 214],
   "depth": 46,
   "corner": 24,

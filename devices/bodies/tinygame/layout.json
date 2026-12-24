@@ -1,5 +1,6 @@
 {
  "about": "TINY GAME: a landscape handheld put together from pieces of all five TINY boxes. Four coloured grips round a cream shell, a big screen, an open window on the board (left), five gems that light up when a colour is sorted (right), a cartridge in the top. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py, parts.py and the module's script.",
+ "relief": ["cart"],
  "size": [
   694,
   394

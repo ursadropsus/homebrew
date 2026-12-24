@@ -778,16 +778,16 @@ function pulse(now) {
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
-  backdrop.light(lamps(), now, studio.forLight(), reliefs);
+  backdrop.light(lamps(), now, studio.forLight(), reliefs, turns);
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
 studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
 // for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
-const screens = new WeakMap(); let reliefs = [];      // reliefs: the address of each one's relief.webp, in the same order
+const screens = new WeakMap(); let reliefs = [], turns = [];      // turns: which of its parts stand turned (body.js), as [id, list]; reliefs: the address of each one's relief.webp, in the same order
 function lamps() {
   const list = new Float32Array(els.size * 12);
   let i = 0;
-  reliefs = [];
+  reliefs = []; turns = [];
   const now = performance.now();
   for (const [id, el] of els) {
     const inst = studio.inst.get(id);
@@ -800,7 +800,7 @@ function lamps() {
     }
     const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;
     const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
-    reliefs.push(s.relief);
+    reliefs.push(el.classList.contains('building') || el.classList.contains('coming') ? null : s.relief); turns.push(el.turns ? [id, el.turns] : null);
     list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on && !arrival.asleep(el, now) ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) + arrival.flare(el, now) : 0], i++ * 12);
   }
   return list.subarray(0, i * 12);
