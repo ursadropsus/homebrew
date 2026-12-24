@@ -1,5 +1,5 @@
 // The sounds of unwrapping (tree.js): paper, ribbon, cardboard, light, and what a box says when it is shaken. All computed, in an audio context of their own
-// like the switch sounds (clicks.js), so never in a recording. What is heard through the box is only a hint: short, dull, never a tune. docs/sealed.md
+// like the switch sounds (clicks.js), so never in a recording. What is heard through the box is only a hint: short, dull, never a tune. CLAUDE.md, PRESENTS
 export function rustle() {
   let ac = null, out = null, hiss = null, rest = 0;
   const wake = () => {

@@ -13,6 +13,9 @@
     {"what": "SPACE BAND", "verdict": "liked", "said": "all the sketches were kept", "date": "2026-12-23", "text": "tempo 66\nspace1 = SPACE", "w": {"lufs": -14.7, "bright": 690, "punch": 11, "hits": 10.4, "rub": 0.45, "width": 0.45, "contrast": 1, "low": -6, "air": -37}},
     {"what": "INDUSTRIAL BAND", "verdict": "liked", "said": "balance and brightness approved", "date": "2026-12-23", "text": "tempo 100\nindustrial1 = INDUSTRIAL", "w": {"lufs": -11.7, "bright": 8588, "punch": 11.7, "hits": 5.9, "rub": 0.84, "width": 0.31, "contrast": 1, "low": -5, "air": -6}},
     {"what": "CAPTIVE, whispering", "verdict": "loved", "said": "the whisper is the better sound, in every voice", "date": "2026-12-23", "text": "tempo 84\ncaptive1 = CAPTIVE", "w": {"lufs": -15.7, "bright": 2211, "punch": 15.2, "hits": 5.2, "rub": 2.06, "width": 0.12, "contrast": 49, "low": -34, "air": -27}},
-    {"what": "CAPTIVE's voices, shouting", "verdict": "rejected", "said": "the shout sounds bad", "date": "2026-12-23"}
+    {"what": "CAPTIVE's voices, shouting", "verdict": "rejected", "said": "the shout sounds bad", "date": "2026-12-23"},
+    {"what": "GAMELAN, first light", "verdict": "loved", "said": "the opening tune is so catchy, and the break was fun to drop", "date": "2026-12-24", "text": "tempo 100\ngiftc1 = GAMELAN", "w": {"lufs": -17.2, "bright": 1342, "punch": 14.5, "hits": 6.7, "rub": 0.69, "width": 0.54, "contrast": 4, "low": -2, "air": -34}},
+    {"what": "TYPEWRITER", "verdict": "loved", "said": "great as a concept (said of the idea, not of the sound by itself)", "date": "2026-12-24", "text": "tempo 92\ngiftb1 = TYPEWRITER", "w": {"lufs": -19, "bright": 2879, "punch": 14.9, "hits": 5.8, "rub": 0.28, "width": 0.18, "contrast": 3, "low": -2, "air": -23}},
+    {"what": "OVERTONE ORGAN", "verdict": "loved", "said": "great as a concept, looks fantastic, with the candles (not said of the sound by itself)", "date": "2026-12-24", "text": "tempo 72\ngifta1 = OVERTONE ORGAN", "w": {"lufs": -18.9, "bright": 1897, "punch": 12.4, "hits": 26.8, "rub": 0.07, "width": 0.14, "contrast": 2, "low": -6, "air": -36}}
   ]
 }

@@ -19,4 +19,4 @@ export function against(w) {
   return `Next to what the author liked: closest to ${first.s.what}${ways.length ? ', but ' + ways.join(', ') : ''}.${out.length ? ' ' + out.join('; ') + '.' : ''}`;
 }
 // measure every entry that has a rack again → the book, to put into taste.json
-export async function measure(render, listen, toDoc) { const out = structuredClone(book); for (const s of out.sounds) if (s.text) s.w = weighs(listen(await render(toDoc(s.text), { bars: s.bars ?? 8, lead: 1, stems: false }))); return out; }
+export async function measure(render, listen, toDoc) { const out = structuredClone(book); for (const s of out.sounds) if (s.text) { let doc; try { doc = toDoc(s.text); } catch { continue; } s.w = weighs(listen(await render(doc, { bars: s.bars ?? 8, lead: 1, stems: false }))); } return out; }      // a module still wrapped here (devices/wrapped.js) keeps its old numbers

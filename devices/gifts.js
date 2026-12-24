@@ -1,4 +1,4 @@
-// Modules that arrive wrapped (scenes/pines). What is inside stays inside: nothing is fetched, listed or named before it is unwrapped. docs/sealed.md
+// Modules that arrive wrapped (scenes/pines). What is inside stays inside: nothing is fetched, listed or named before it is unwrapped. CLAUDE.md, PRESENTS
 // Whatever derives anything from TYPES or FACES has to import this first: it waits until the unwrapped ones have joined.
 import { TYPES } from '../instruments/studio/studio.js';
 import { FACES, GROUPS } from './faces.js';

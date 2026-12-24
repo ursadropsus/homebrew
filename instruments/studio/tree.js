@@ -1,4 +1,4 @@
-// THE TREE: in the snowy clearing (scenes/pines) the page steps aside, and what stands under the tree can be shaken and unwrapped. docs/sealed.md
+// THE TREE: in the snowy clearing (scenes/pines) the page steps aside, and what stands under the tree can be shaken and unwrapped. CLAUDE.md, PRESENTS
 // The boxes there are the scene's own pictures: this lays buttons over them and tells the scene what to move (backdrop.tell). Unwrapping happens near by,
 // with pictures of the same box: the bow has to be pulled, then the paper is torn off piece by piece with the mouse (or space), then the lid goes.
 // Nothing about the contents is loaded before the bow is off. Everything moves in its own time; nothing ever stops the music.
