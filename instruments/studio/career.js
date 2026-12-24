@@ -26,7 +26,7 @@ const P = (s = 0, l = 0, w = 0) => Object.fromEntries([['slime', s], ['light', l
 export const PRICES = {
   // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon, Levee & Daughters' porch
   // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
-  puff: P(3), sprout: P(6), chance: P(10), loom: P(40, 60, 40), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), delta: P(70, 50, 100), pinball: P(300, 200, 150),
+  puff: P(3), sprout: P(6), chance: P(10), loom: P(40, 60, 40), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), delta: P(70, 50, 100), guitar: P(50, 20, 40), pinball: P(300, 200, 150),
   // CITY BALCONY: Pokko, Depot 44
   air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), chords: P(30, 60), glitch: P(60, 80), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
@@ -122,6 +122,7 @@ export const TRY = {
   house: 'start the rack and raise ENERGY',
   captive: 'press start, type something on the card and lean in',
   industrial: 'press start and let the pressure build, then hold CUT and let go again',
+  guitar: 'plug CHORDS into it, then turn RIGHT HAND; or hold the mouse down and drag across the strings',
   delta: 'press start and let him cry, then press on a string and slide: near a good note the glass finds it',
   chicha: 'press start, then press on the neck of the guitar and slide along it: every fret fits the tune',
   chatter: 'press start, turn DISTANCE up, then press VOICES: how long until the ship answers?',

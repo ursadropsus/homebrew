@@ -1,0 +1,298 @@
+{
+ "about": "ACOUSTIC GUITAR: a porch board with a guitar across it, one of two (extras: nylon, steel), its strings drawn live, two sheets of black tin with the knobs. `neck` = nut, length of the strings, middle, distance between strings, height, frets. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+ "size": [
+  874,
+  394
+ ],
+ "depth": 62,
+ "corner": 7,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 36,
+  "right": 76,
+  "bottom": 76
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "levee",
+ "screen": {
+  "x": 484,
+  "y": 14,
+  "w": 176,
+  "h": 44
+ },
+ "plates": [
+  {
+   "x": 20,
+   "y": 206,
+   "w": 424,
+   "h": 174
+  },
+  {
+   "x": 474,
+   "y": 264,
+   "w": 380,
+   "h": 116
+  }
+ ],
+ "neck": {
+  "nut": 90,
+  "scale": 700,
+  "y": 150,
+  "gap": 7.4,
+  "top": 17,
+  "frets": 19
+ },
+ "guitar": {
+  "x": 680,
+  "y": 150
+ },
+ "extras": [
+  {
+   "file": "guitar-nylon",
+   "show": [
+    "nylon"
+   ],
+   "rect": [
+    12,
+    34,
+    874,
+    266
+   ]
+  },
+  {
+   "file": "guitar-steel",
+   "show": [
+    "steel"
+   ],
+   "rect": [
+    12,
+    34,
+    874,
+    266
+   ]
+  }
+ ],
+ "thumb": [
+  "nylon"
+ ],
+ "sketch": [
+  "nylon"
+ ],
+ "toggles": [
+  {
+   "id": "kind",
+   "x": 54,
+   "y": 252,
+   "label": "strings",
+   "tip": "nylon (down) or steel (up): which guitar it is"
+  },
+  {
+   "id": "grip",
+   "x": 406,
+   "y": 252,
+   "label": "grips",
+   "tip": "up: a chord is played the way a guitarist holds it, over as many strings as go. Down: exactly the notes that were sent"
+  }
+ ],
+ "knobs": [
+  {
+   "id": "hand",
+   "x": 186,
+   "y": 252,
+   "kind": "sel",
+   "color": "amber"
+  },
+  {
+   "id": "rate",
+   "x": 334,
+   "y": 252,
+   "kind": "sel",
+   "color": "bone"
+  },
+  {
+   "id": "strum",
+   "x": 58,
+   "y": 332,
+   "kind": "mid",
+   "color": "bone"
+  },
+  {
+   "id": "pick",
+   "x": 144,
+   "y": 332,
+   "kind": "mid",
+   "color": "blue"
+  },
+  {
+   "id": "mute",
+   "x": 230,
+   "y": 332,
+   "kind": "mid",
+   "color": "blue"
+  },
+  {
+   "id": "ring",
+   "x": 316,
+   "y": 332,
+   "kind": "mid",
+   "color": "bone"
+  },
+  {
+   "id": "body",
+   "x": 402,
+   "y": 332,
+   "kind": "mid",
+   "color": "bone"
+  },
+  {
+   "id": "scale",
+   "x": 532,
+   "y": 318,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "oct",
+   "x": 614,
+   "y": 318,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "room",
+   "x": 696,
+   "y": 318,
+   "kind": "small",
+   "color": "bone"
+  },
+  {
+   "id": "level",
+   "x": 790,
+   "y": 318,
+   "kind": "mid",
+   "color": "amber"
+  }
+ ],
+ "kinds": {
+  "big": {
+   "r": 26,
+   "h": 22,
+   "style": "dial"
+  },
+  "mid": {
+   "r": 16,
+   "h": 17
+  },
+  "small": {
+   "r": 14,
+   "h": 15
+  },
+  "sel": {
+   "r": 18,
+   "h": 17,
+   "style": "pointer"
+  }
+ },
+ "jacks": [
+  {
+   "id": "notes",
+   "x": 732,
+   "y": 28,
+   "label": [
+    700,
+    28
+   ]
+  },
+  {
+   "id": "out",
+   "x": 834,
+   "y": 28,
+   "label": [
+    806,
+    28
+   ]
+  }
+ ],
+ "screws": [],
+ "colors": {
+  "paint": "#3d5a62",
+  "under": "#a98457",
+  "metal": "#c4c0b4",
+  "bone": "#eadfc4",
+  "amber": "#d8963a",
+  "blue": "#3f7fa6",
+  "dark": "#1a1614"
+ },
+ "finish": {},
+ "print": [
+  {
+   "ink": "deep",
+   "text": "ACOUSTIC",
+   "cut": "display",
+   "at": [
+    27,
+    47
+   ],
+   "cap": 23
+  },
+  {
+   "ink": "deep",
+   "text": "GUITAR",
+   "cut": "display",
+   "at": [
+    207,
+    47
+   ],
+   "cap": 23
+  },
+  {
+   "ink": "ink",
+   "text": "ACOUSTIC",
+   "cut": "display",
+   "at": [
+    24,
+    44
+   ],
+   "cap": 23
+  },
+  {
+   "ink": "ink",
+   "text": "GUITAR",
+   "cut": "display",
+   "at": [
+    204,
+    44
+   ],
+   "cap": 23
+  },
+  {
+   "ink": "accent",
+   "text": "LEVEE & DAUGHTERS",
+   "cut": "label",
+   "at": [
+    24,
+    64
+   ],
+   "cap": 8
+  },
+  {
+   "ink": "accent",
+   "rects": [
+    [
+     24,
+     72,
+     140,
+     1.5
+    ]
+   ]
+  }
+ ]
+}

@@ -52,6 +52,7 @@ import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
 import pianoBody from './bodies/piano.js';
+import guitarBody from './bodies/guitar.js';
 import tablaBody from './bodies/tabla.js';
 import houseBody from './bodies/house.js';
 import bassBody from './bodies/bass.js';
@@ -499,6 +500,12 @@ export const FACES = {
     blurb: 'a small upright with felt on the hammers: soft, close and warm',
     ...pianoBody,
   },
+  guitar: {
+    family: 'instrument', label: 'acoustic guitar', model: 'ACOUSTIC GUITAR', icon: 'chord', jp: 'ギター', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a real guitar with nylon or steel strings: send it notes and it plays them, send it chords and it strums or picks them the way a guitarist would hold them. Or drag across the strings yourself',
+    ...guitarBody,
+  },
   tanpura: {
     family: 'instrument', label: 'tanpura', model: 'TANPURA', icon: 'chord', jp: 'タンプーラ', deco: 'dots',
     theme: () => 'poly',
@@ -564,7 +571,7 @@ export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
   ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
-  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
+  ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
   ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],

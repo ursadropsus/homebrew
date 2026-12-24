@@ -337,7 +337,7 @@ function addOne(type) {
     const busy = new Set(all.filter(i => i.type === type).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
     const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTargets(q.id).includes(s))) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
     // CHORDS, LOOM and ANT FARM: rather something that plays several notes at once (CHORDS: and the BASS as well)
-    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
+    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'guitar', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
     const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id)));
     opts = { target: lead ? part(lead).id : 'none' };
     const low = lead && type === 'chords' && leads.find(l => l.type === 'bass' && l !== lead && !busy.has(l.id));
