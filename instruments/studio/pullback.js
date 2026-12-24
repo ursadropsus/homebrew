@@ -61,7 +61,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   }
   const cables = () => document.querySelector('svg.cables');
 
-  let cut = false;
+  let cut = false, stood = null;
   function lay() {
     const s = spot;
     if (!s) return;
@@ -75,6 +75,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     const x = ((mid - mouse[0] * s.depth * .012 / f.cw) * W - far * (left + w / 2)) * (1 - near);
     const low = s.at[1] + Math.min(2, bays.cuts.length - 1) * (s.step ?? 0);                  // several stand a little closer
     const y = ((low - f.y - mouse[1] * s.depth * .004) / f.ch * H - far * (top - scroll + h + LEG)) * (1 - near);
+    { const low_ = (low - f.y) / f.ch; stood = [mid - half, low_ - far * (h + LEG) / H, mid + half, low_]; }
     const z = lens[2]; cam = { x: (x - (lens[0] - z / 2) * W) / z, y: (y - (lens[1] - z / 2) * H) / z, k: k / z };
     rack.style.transformOrigin = `${-left}px ${-top}px`;             // the window's corner
     rack.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k}) translate(0, ${-scroll}px)`;
@@ -142,6 +143,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     direct(fn) { dir = fn; if (on && !fn) { t = Math.max(t, .001); lens = HOME; run(); } },
     // for the light on a rack that is filmed: how far it reaches, and where a module stands now, in the rack's own px
     get span() { if (!cam || !bays) return null; const far = 1 - Math.max(0, laid), xs = bays.parts.map(p => p[1] * far); const x = Math.min(0, ...xs), end = Math.max(0, ...xs); return { x, w: rack.offsetWidth + end - x, h: far > .5 ? bays.h : rack.offsetHeight }; },
+    get stands() { return stood; },            // where the rack stands out there: left, top, right, bottom, shares of the window
     shift(el) { const s = cam && bays?.shift?.get(el), far = 1 - Math.max(0, laid); return s ? [s[0] * far, s[1] * far] : [0, 0]; },
     get cam() { return cam; },
     // out to the place, if it has room for the rack

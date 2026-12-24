@@ -109,7 +109,7 @@ export const isEffect = type => TYPES[type].family === 'effect' || !!TYPES[type]
 export const SOCKETS = { cross: ['in', 'b'], combine: ['in', 'b', 'c', 'd'] };
 export const hasTwo = type => !!SOCKETS[type];
 // an effect with several OUTs (SPLITTER). Neither kind can sit on a bus: there it's one sound in, one out
-export const hasOuts = type => isEffect(type) && !!TYPES[type].parts;
+export const hasOuts = type => !!type && isEffect(type) && !!TYPES[type].parts;
 export const noBus = type => hasTwo(type) || hasOuts(type) || !!TYPES[type].passes;
 export const otherSocket = (type, port) => !!port && !!SOCKETS[type] && SOCKETS[type].indexOf(port) > 0;
 // new voices start on a chord (root, fifth, octave, …) so a few added in a row sound good

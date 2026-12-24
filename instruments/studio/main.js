@@ -1154,7 +1154,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
-const cinema = createCinema({ studio, backdrop, pull, els, rack: caseEl, wrap: $('rackwrap'), view: on => { if (viewing !== on) view(on); }, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // demos with a film in the place and a camera
+const cinema = createCinema({ studio, backdrop, pull, els, rack: caseEl, wrap: $('rackwrap'), view: on => { if (viewing !== on) view(on); }, calm: matchMedia('(prefers-reduced-motion: reduce)'), key: storeKey('homebrew.studio.camera'), button: $('rcam') });      // demos with a film in the place and a camera
 const cables = createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, ribboned: ribbons.joined, lamp: () => backdrop.lamp, follow: pull.follow });
 till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
@@ -1173,7 +1173,7 @@ $('cables').addEventListener('click', () => showCables(document.body.classList.c
 let viewing = false, still = 0;
 function view(on) {
   viewing = on;
-  if (on) pull.out(); else pull.back();
+  if (on) { cinema.hidden(true, !demo?.beam); pull.out(); } else { pull.back(); cinema.hidden(false); }
   document.body.classList.toggle('viewing', on);
   $('remote').hidden = !on;
   if (on) { wake(); $('rback').focus({ preventScroll: true }); } else $('viewkey').focus({ preventScroll: true });
@@ -1357,4 +1357,4 @@ clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
 arrival.first();
-window.studio = { arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };
+window.studio = { cinema, arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };
