@@ -27,13 +27,11 @@
 <div><h2>old and new <label><input type="checkbox" id="grey"> in grey</label></h2><div class="pairs"></div></div></div><div class="card" hidden></div>
 <script type="module">
 import { GROUPS, FACES } from '../devices/faces.js';
-// one quiet tint per group, in the order of GROUPS
-const TINTS = ['#6f5a4c', '#4d5b80', '#7a4d50', '#7b6a3f', '#7d5540', '#4c6d72', '#5d6b48', '#5a4d7c', '#5c626b', '#456b86', '#76704f', '#3f6a58'];
 const $ = q => document.querySelector(q), url = (t, f) => `../devices/bodies/${t}/${f}.webp`, card = $('.card'), list = $('.list');
 const makers = Object.values(await (await fetch('../devices/makers/makers.json')).json()).filter(v => v?.devices), by = t => makers.find(m => m.devices.includes(t))?.name ?? '';
 const has = new Set([...(await (await fetch('../devices/bodies/icons.py')).text()).match(/ICONS = dict\((.*)\)/)[1].matchAll(/(\w+)=/g)].map(m => m[1]));      // the ones that have an icon
-GROUPS.forEach(([title, types], n) => {
-  const tint = `--tint: ${TINTS[n % TINTS.length]}`;
+GROUPS.forEach(([title, types, colour]) => {
+  const tint = `--tint: ${colour}`;
   $('.old').insertAdjacentHTML('beforeend', `<h4>${title}</h4><div class="g">${types.map(t => `<div class="t"><div><img src="${url(t, 'thumb')}" alt=""></div>${FACES[t].model}</div>`).join('')}</div>`);
   list.insertAdjacentHTML('beforeend', `<section style="${tint}"><h4>${title}</h4><div class="g">${types.map(t => `<button class="t${has.has(t) ? '' : ' none'}" data-type="${t}" aria-label="${FACES[t].model}"><img src="${url(t, has.has(t) ? 'icon' : 'thumb')}" alt=""></button>`).join('')}</div></section>`);
   const lead = types.find(t => has.has(t)) ?? types[0], go = document.createElement('button'), at = list.lastElementChild; go.style.cssText = tint; go.title = title; go.innerHTML = `<img src="${url(lead, has.has(lead) ? 'icon' : 'thumb')}" alt="${title}">`; go.onclick = () => list.scrollTo({ top: at.offsetTop - 36 }); $('.strip').append(go);

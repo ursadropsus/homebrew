@@ -18,6 +18,7 @@ import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, MODES } from './modes.js';
 import { FIRST, ALWAYS, GIFTS, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
+import { createShelf } from './shelf.js';
 import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
 import { KINDS } from '../../devices/creature.js';
@@ -595,6 +596,7 @@ function beacon() {
   beaconOn?.classList.remove('beacon');
   el?.classList.add('beacon');
   beaconOn = el;
+  shelfside.aim(el?.matches('.item') ? el : null);
 }
 // stages of the page: hidden things fade in as the path reaches them
 function stage() {
@@ -603,7 +605,7 @@ function stage() {
   document.body.classList.toggle('veil-rhythm', !demo && !unlocked().has('drums'));
   document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
 }
-// the module list: pictures and names in two columns, grouped by what they do or by who makes them; it folds away to see the scene
+// the module list: pictures without names (icon.webp), grouped by what they do or by who makes them; the card, the field and the strip are shelf.js. It folds away to see the scene
 const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false, show: 'all' };      // show: in a career, 'all' or only 'mine'
 try { Object.assign(listing, JSON.parse(localStorage.getItem(SHELF))); } catch {}
 const keepShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(listing)); } catch {} };
@@ -618,21 +620,28 @@ function shelfGroups() {
   const listed = new Set(GROUPS.flatMap(g => g[1]));      // a JAR is made, not ordered
   return MAKERS.map(([title, line, accent, types]) => ({ title, line, accent, types: types.filter(t => listed.has(t)) }));
 }
+const picture = (type, name) => new URL(`../../devices/bodies/${type}/${name}.webp`, import.meta.url).href;
+const tintOf = type => GROUPS.find(g => g[1].includes(type))?.[2] ?? '#5c626b';      // what a module does, also when sorted by maker
+const shelfside = createShelf({ picture, tell: type => ({ type, name: FACES[type].model, blurb: FACES[type].blurb, tint: tintOf(type), maker: MAKERS?.find(m => m[3].includes(type))?.[0] ?? '',
+  foot: unlocked().has(type) ? '<em>click to add</em>' : saleWords(type) }) });
 function foldShelf(folded) {
   listing.folded = folded; keepShelf();
   document.body.classList.toggle('shelf-folded', folded);
   $('shelffold').setAttribute('aria-expanded', !folded);
   $('shelffold').title = folded ? 'show the module list' : 'fold the module list away';
   dispatchEvent(new Event('resize'));
+  shelfside.rest();
 }
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
-  const top = b.scrollTop;
+  const top = b.querySelector('.shelflist')?.scrollTop ?? 0;
   b.innerHTML = `<div class="shelfhead"><span class="sort" role="group" aria-label="group the modules by">${['type', 'maker'].map(k => `<button class="key" data-by="${k}" aria-pressed="${listing.by === k}">by ${k}</button>`).join('')}</span>`
     + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button>`
     + (MODE === 'career' ? `<span class="sort show" role="group" aria-label="which modules to show">${[['all', 'all', 'every module: yours, and the ones for sale with their price and shop'], ['mine', 'yours', 'only the modules you have']].map(([k, w, tip]) => `<button class="key" data-show="${k}" aria-pressed="${listing.show === k}" title="${tip}">${w}</button>`).join('')}</span>` : '')
-    + `</div>`;
+    + `<input class="find" type="search" placeholder="find" aria-label="find a module: Enter adds the first one" spellcheck="false" autocomplete="off"></div>`
+    + `<nav class="strip" aria-label="groups of modules"></nav><div class="shelflist"></div><div class="modulecard" aria-hidden="true" hidden></div>`;
+  const list = b.querySelector('.shelflist'), strip = b.querySelector('.strip');
   for (const k of b.querySelectorAll('[data-show]')) k.addEventListener('click', () => { listing.show = k.dataset.show; keepShelf(); renderBrowser(); });
   for (const k of b.querySelectorAll('[data-by]')) k.addEventListener('click', () => { listing.by = k.dataset.by; keepShelf(); renderBrowser(); });
   $('shelffold').addEventListener('click', () => foldShelf(!listing.folded));
@@ -640,28 +649,30 @@ function renderBrowser() {
   const career = MODE === 'career', selling = career && listing.show !== 'mine';
   for (const { title, line, accent, types } of shelfGroups()) {
     if (!types.some(t => open.has(t) || (selling && FACES[t]))) continue;
-    b.insertAdjacentHTML('beforeend', `<h4 class="tape"${accent ? ` style="--accent: ${accent}"` : ''}>${title}</h4>${line ? `<small class="line">${line}</small>` : ''}`);
-    const tiles = document.createElement('div');
-    tiles.className = 'tiles';
+    const group = document.createElement('section'), tiles = document.createElement('div');
+    group.className = 'group'; tiles.className = 'tiles';
+    group.innerHTML = `<h4 class="tape"${accent ? ` style="--accent: ${accent}"` : ''}>${title}</h4>${line ? `<small class="line">${line}</small>` : ''}`;
     for (const type of types) {
       const face = FACES[type];
       if (!open.has(type)) { if (selling && face) tiles.append(forSale(type)); continue; }
-      const it = document.createElement('button');
-      it.dataset.type = type;
+      const it = tile(type);
       if (freshTypes.has(type)) it.classList.add('fresh');
-      it.classList.add('item');
-      it.dataset.theme = face.theme(1);
-      it.title = `${face.model}: ${face.blurb}`;
-      it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b><span class="order">+ add</span>`);
       for (const e of ['pointerenter', 'focus']) it.addEventListener(e, () => getReady([type]), { once: true });
       it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
       tiles.append(it);
     }
-    b.append(tiles);
+    group.append(tiles); list.append(group);
+    const go = document.createElement('button'), lead = tiles.firstChild.dataset.type;
+    go.className = 'go'; go.title = title; go.setAttribute('aria-label', title); go.style.setProperty('--tint', tintOf(lead));
+    go.innerHTML = `<img src="${picture(lead, 'icon')}" alt="" draggable="false">`;
+    go.addEventListener('click', () => { list.scrollTop += group.getBoundingClientRect().top - list.getBoundingClientRect().top; });
+    strip.append(go);
   }
-  if (sealed && !career) b.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps on the card unlock them</small></div>`);
-  b.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob or a module here to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
-  b.scrollTop = top;
+  list.insertAdjacentHTML('beforeend', '<p class="nothing" hidden>nothing by that name</p>');
+  if (sealed && !career) list.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps in the manual unlock them</small></div>`);
+  list.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob or a module here to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
+  shelfside.take(b);
+  list.scrollTop = top;
   markPrices();
   foldShelf(listing.folded);
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
@@ -670,14 +681,16 @@ function renderBrowser() {
 
 // ---------- a career: modules to buy (career.js). Until the shops in the scenes are built, the list sells them ----------
 const placeName = id => SCENES.find(s => s.id === id)?.name ?? id;
-const chips = price => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}" data-kind="${k}">${v}</i>`).join('');
-function forSale(type) {
-  const face = FACES[type], gift = giftOf(type), at = soldAt(type), price = priceOf(type);
+function tile(type) {
   const it = document.createElement('button');
-  it.className = 'item forsale'; it.dataset.type = type; it.dataset.theme = face.theme(1);
-  it.insertAdjacentHTML('beforeend', `<span class="look"><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></span><b>${face.model}</b>`
-    + (gift ? `<span class="tag gift">a gift</span>` : price ? `<span class="tag">${chips(price)}</span><small class="where"></small>` : ''));
-  it.title = gift ? `${face.model}: ${face.blurb}\nA gift after your ${['first', 'second', 'third', 'fourth', 'fifth'][gift.after - 1]} purchase: ${gift.why}.` : `${face.model}: ${face.blurb}`;
+  it.className = 'item'; it.dataset.type = type; it.style.setProperty('--tint', tintOf(type));
+  it.setAttribute('aria-label', FACES[type].model); it.setAttribute('aria-description', FACES[type].blurb);
+  it.innerHTML = `<img src="${picture(type, 'icon')}" alt="" draggable="false">`;
+  return it;
+}
+function forSale(type) {
+  const face = FACES[type], gift = giftOf(type), it = tile(type);
+  it.classList.add('forsale');
   it.addEventListener('click', () => {
     const at = soldAt(type);
     if (gift) say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200);
@@ -686,20 +699,32 @@ function forSale(type) {
   });
   return it;
 }
-// what can be bought here and now: called often, it only changes classes and words
+// can it be bought here and now? gap = what's still missing
+function offer(type) {
+  const at = soldAt(type), price = priceOf(type);
+  if (!at || !price || !till) return null;
+  const free = freeHere(type), gap = free ? {} : short(till.wallet, price), local = at.scene === backdrop.scene.id;
+  return { free, at, price, gap, local, afford: local && !Object.keys(gap).length };
+}
+// what the card says about one that isn't yours yet
+function saleWords(type) {
+  const gift = giftOf(type), o = offer(type);
+  if (gift) return `<em class="gift">a gift</em> after your ${['first', 'second', 'third', 'fourth', 'fifth'][gift.after - 1]} purchase: ${gift.why}`;
+  if (!o) return '';
+  if (o.free) return '<em>free</em><span class="where yes">your first one here is on the house</span>';
+  const mins = Math.max(0, ...Object.entries(o.gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
+  const where = !o.local ? `at ${placeName(o.at.scene)}` : o.afford ? 'in the shop here' : mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures';
+  return `<span class="tag">${Object.entries(o.price).map(([k, v]) => `<i class="${o.gap[k] ? 'short' : ''}" style="--c:${KINDS[k].color}">${v}</i>`).join('')}</span><span class="where${o.afford ? ' yes' : ''}">${where}</span>`;
+}
+// the lamp on what can be bought here and now: called often, it only changes classes (and the words on an open card)
 function markPrices() {
   if (MODE !== 'career' || !till) return;
-  const here = backdrop.scene.id;
   for (const it of $('browser').querySelectorAll('.forsale')) {
-    const type = it.dataset.type, at = soldAt(type), price = priceOf(type);
-    if (!at || !price) continue;
-    const gap = short(till.wallet, price), local = at.scene === here;
-    it.classList.toggle('here', local);
-    it.classList.toggle('afford', local && !Object.keys(gap).length);
-    for (const i of it.querySelectorAll('.tag i')) i.classList.toggle('short', !!gap[i.dataset.kind]);
-    const mins = Math.max(0, ...Object.entries(gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
-    it.querySelector('.where').textContent = !local ? `at ${placeName(at.scene)}` : Object.keys(gap).length ? (mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures') : 'in the shop here';
+    const o = offer(it.dataset.type);
+    it.classList.toggle('here', !!o?.local);
+    it.classList.toggle('afford', !!o?.afford);
   }
+  shelfside.again();
 }
 // buying, from the shop: says what happened ({ ok, text, more }) for the shop to show
 function buy(type) {

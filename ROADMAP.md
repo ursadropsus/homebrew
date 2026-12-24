@@ -46,7 +46,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)
 - [x] Module list: bigger pictures and names in two columns, sounds in smaller groups, sorted by type or by maker, folds away; HIDE ALL leaves only the scene and a small remote (2026-12-22)
 - [x] Icons: a close-up of its most telling part for every module, screens lit (2026-12-24, `lab/list.html`)
-- [ ] Module list without names: three columns of icons, a tint per group, an instant card beside it, a strip of groups, search; prices in a career and the tutorial's pointer still to be solved
+- [x] Module list without names: three icons in a row, a tint per group, an instant card beside it, a strip of groups, a find field; prices on the card and a green lamp on what a career can pay for, and the manual opens the card of what it asks for (2026-12-24)
 - [x] The pull-back: on the BEACH, HIDE ALL draws the camera back until your own rack stands in the sand, still playing; tall racks unfold side by side (2026-12-22)
 - [x] The pull-back in every scene: by the campfire, on the balcony's ledge, on the desk in orbit, up on the foundry's gallery, across the pool at the neon coast (2026-12-22)
 - [x] The rack itself modelled in Blender: steel posts, perforated rails, a bar on top, feet; loose bolts, plates and ties hang on the rails instead of in the air (2026-12-22)

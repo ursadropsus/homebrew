@@ -559,17 +559,18 @@ export const getReady = types => Promise.all([...new Set(types)].map(t => FACES[
 export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? (inst.type === 'split' ? inst.label : ': ' + inst.label) : ''}`;
 
 // what the list on the left offers, in this order
+// name, modules, the tint behind their pictures
 export const GROUPS = [
-  ['drones and textures', ['blip', 'sprout', 'air', 'tanpura']],
-  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive']],
-  ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band']],
-  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra']],
-  ['drums and beats', ['drums', 'house', 'tabla', 'pinball']],
-  ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc']],
-  ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad']],
-  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch']],
-  ['mixing tools', ['cross', 'eq', 'comp']],
-  ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx']],
-  ['gadgets', ['combine', 'split', 'tapper']],
-  ['creatures', ['slime', 'fireflies', 'polyp', 'food']],
+  ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
+  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive'], '#4d5b80'],
+  ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
+  ['played by hand', ['bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
+  ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],
+  ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
+  ['play and move by itself', ['seq', 'chords', 'arp', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
+  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch'], '#5a4d7c'],
+  ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
+  ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
+  ['gadgets', ['combine', 'split', 'tapper'], '#76704f'],
+  ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];
