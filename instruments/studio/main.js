@@ -28,6 +28,7 @@ let till = null;      // the points (till.js), set once the page is built
 const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
 import { createRibbons } from './ribbons.js';
 import { fullRow } from '../../devices/tinygame.js';
+import { createVisuals } from './visuals.js';
 import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
@@ -991,7 +992,7 @@ async function startDemo(which, all = false) {
   select(null);
   load(rack); arrival.again();
   document.body.classList.add('demo');
-  renderDemos(); stage(); beacon();
+  renderDemos(); stage(); beacon(); visuals.again();
   await setPower(true);                   // also starts counting at step 0
   if (demo !== mine) return;              // stopped while the sound was starting
   if (ready) {
@@ -1019,7 +1020,7 @@ function endDemo(on = demo?.on) {
   studio.stop();
   select(null);
   load(rack);
-  demo = null;
+  demo = null; visuals.again();
   history.hold(false);
   document.body.classList.remove('demo');
   renderDemos();
@@ -1175,12 +1176,14 @@ function view(on) {
   viewing = on;
   if (on) { cinema.hidden(true, !demo?.beam); pull.out(); } else { pull.back(); cinema.hidden(false); }
   document.body.classList.toggle('viewing', on);
-  $('remote').hidden = !on;
+  $('remote').hidden = !on; visuals.view(on);
   if (on) { wake(); $('rback').focus({ preventScroll: true }); } else $('viewkey').focus({ preventScroll: true });
   dispatchEvent(new Event('resize'));
 }
 function wake() { still = performance.now(); document.body.classList.remove('still'); }
 $('viewkey').addEventListener('click', () => view(true));
+// the films the music mixes (not over a demo that has a film or a camera of its own)
+const visuals = createVisuals({ studio, backdrop, remote: $('remote'), key: storeKey('homebrew.studio.visuals'), allowed: () => !demo?.which.beam && !demo?.which.camera, calm: matchMedia('(prefers-reduced-motion: reduce)') });
 $('rback').addEventListener('click', () => view(false));
 $('rprev').addEventListener('click', () => { backdrop.next(-1, true); showScene(); });
 $('rnext').addEventListener('click', () => { backdrop.next(1, true); showScene(); });
@@ -1357,4 +1360,4 @@ clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
 arrival.first();
-window.studio = { cinema, arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };
+window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };
