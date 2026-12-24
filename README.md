@@ -9,19 +9,19 @@ Everything runs in the browser on the Web Audio API. No accounts, no build step 
 
 ## Running
 
-ES modules and AudioWorklets need http (browsers block them on `file://`), so run the
-local server from the project folder:
+On your own computer it's free, loads faster and works offline. You need [Python 3](https://www.python.org/downloads/), nothing else.
 
-```powershell
-.venv\Scripts\python tools\serve.py
+1. Get the files: **Code → Download ZIP** at the top of this page and unpack it, or `git clone https://github.com/ursadropsus/homebrew.git`.
+2. In that folder, start the little server (`python3` on macOS and Linux):
+
+```
+python tools/serve.py
 ```
 
-then open http://127.0.0.1:8420/. The server uses only Python's standard library and a
-venv inside this folder. First time only, create it with:
+3. Open http://127.0.0.1:8420/instruments/studio/
 
-```powershell
-python -m venv .venv
-```
+Opening the files directly doesn't work: browsers only load ES modules and AudioWorklets over http. The server uses only Python's
+standard library. Racks are kept by your browser for each address, so to bring one over from the web page, copy its SAVE CODE.
 
 ## Making music with an AI
 

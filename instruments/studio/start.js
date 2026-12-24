@@ -36,7 +36,7 @@ const go = m => {
   load();
 };
 function keys(e) {
-  if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); go(mode()); }
+  if (e.key === 'Enter' && !e.target.closest?.('button, a')) { e.preventDefault(); go(mode()); }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {      // from sheet to sheet
     const all = [...list.querySelectorAll('.go')], i = all.indexOf(document.activeElement);
     all[(i < 0 ? 0 : i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].focus(); e.preventDefault();

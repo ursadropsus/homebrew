@@ -9,6 +9,18 @@
 .start h1 { margin: 0; font: 15px/1 "grundwerk label", var(--sans); letter-spacing: .6em; margin-right: -.6em; color: rgba(31, 27, 22, .75); }
 .start .alpha { margin: 0; padding: 5px 9px 4px; border: 2px solid #c03a2b; border-radius: 3px; color: #c03a2b; font: 700 13px/1 Bainsley, Georgia, serif; letter-spacing: .14em; text-transform: uppercase;
   transform: rotate(-2.5deg); opacity: .9; mix-blend-mode: multiply; }      /* a rubber stamp: this isn't finished */
+/* a way to have it all on one's own computer: a small house that is glad to be asked */
+.start .home { position: absolute; right: 18px; top: 0; bottom: 0; display: flex; align-items: center; gap: 9px; color: rgba(31, 27, 22, .75); text-decoration: none; }
+.start .home svg { width: 38px; overflow: visible; fill: none; stroke: #2a241c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 100%; transition: transform .4s cubic-bezier(.2, .9, .25, 1); }
+.start .home .roof { fill: #e8642c; fill-opacity: .4; } .start .home circle { fill: #2a241c; stroke: none; } .start .home .mouth, .start .home .smoke { stroke-width: 1.4; }
+.start .home .smoke { opacity: .45; }
+.start .home b { display: block; font: 700 16px/1 Bainsley, Georgia, serif; letter-spacing: .02em; }
+.start .home small { display: block; margin-top: 5px; font: 10px/1 ZF2334, var(--sans); letter-spacing: .1em; text-transform: uppercase; color: rgba(31, 27, 22, .65); }
+.start .home:hover, .start .home:focus-visible { color: #1f1b16; } .start .home:hover b { text-decoration: underline dotted; text-underline-offset: 3px; }
+.start .home:hover svg { transform: rotate(-4deg) scale(1.08); } .start .home:hover .smoke { animation: start-smoke 1.2s ease-in-out infinite; }
+.start .home:focus-visible { outline: 2px dashed #e8642c; outline-offset: -6px; }
+@keyframes start-smoke { 0% { opacity: 0; transform: translateY(3px); } 40% { opacity: .6; } 100% { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 980px) { .start .home small { display: none; } }
 .start .hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: 16px; margin: 0; text-align: center; pointer-events: none;
   font: 11px/1 ZF2334, var(--sans); letter-spacing: .16em; text-transform: uppercase; color: rgba(31, 27, 22, .5); }
 .start .modes { flex: 1; min-height: 0; display: flex; }
@@ -70,6 +82,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pickmode, .pickmode h2, .pickmode h2::before, .pickmode .drawn img { animation: none; transition: none; }
   .pickmode:is(:hover, :focus-within) h2 { transform: none; } .pickmode:is(:hover, :focus-within) .drawn img { transform: rotate(var(--turn)); }
-  .start.leaving, .pickmode .over.sure, .pickmode .goo { animation: none !important; }
+  .start.leaving, .pickmode .over.sure, .pickmode .goo, .start .home .smoke { animation: none !important; }
+  .start .home svg { transition: none; } .start .home:hover svg { transform: none; }
 }
 .bar .key.mode { text-transform: uppercase; }
