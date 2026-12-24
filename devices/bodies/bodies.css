@@ -559,6 +559,11 @@
 .deadshift .wreckbay { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; overflow: hidden; touch-action: none; user-select: none; } .deadshift hb-screen.victim, .powered .dev.deadshift hb-screen.victim { position: absolute; inset: 0; border-radius: 0; background: none; animation: none; box-shadow: none; pointer-events: none; } .deadshift hb-screen.victim::after { display: none; } .deadshift .wreckbay:focus-visible { outline: 2px dashed #ffb08a; outline-offset: -4px; }
 .deadshift .ram { position: absolute; pointer-events: none; filter: drop-shadow(3px 6px 4px rgba(0, 0, 0, .6)); } .deadshift .ram img { position: absolute; inset: 0; width: 100%; height: 100%; } .deadshift .ram i { position: absolute; bottom: 70%; width: 16px; height: 260px; left: 22%; background: linear-gradient(90deg, #2c2a28, #a9a49a 35%, #6b6761 60%, #1d1b1a); } .deadshift .ram i + i { left: auto; right: 24%; }
 .deadshift .cap.k-wreck { font-size: 23px; color: #fff0e4; }
+/* ROBOT VOICE: the jaw, what glows behind it, and its card */
+.deadshift .rv-maw { position: absolute; border: 0; padding: 0; background: #0a0706; cursor: pointer; overflow: hidden; touch-action: none; user-select: none; } .deadshift .rv-maw:focus-visible { outline: 2px dashed #ffb08a; outline-offset: 2px; } .deadshift .rv-maw img { position: absolute; pointer-events: none; filter: drop-shadow(2px 5px 4px rgba(0, 0, 0, .65)); }
+.deadshift .rv-gullet { position: absolute; inset: 34% 0 0; opacity: 0; pointer-events: none; background: radial-gradient(60% 62% at 50% 46%, rgba(255, 246, 224, .95), rgba(var(--ink), .95) 24%, rgba(var(--ink), .35) 62%, transparent); }
+.deadshift hb-screen.rv-drool, .powered .dev.deadshift hb-screen.rv-drool { position: absolute; inset: 0; border-radius: 0; background: none; animation: none; box-shadow: none; pointer-events: none; } .deadshift hb-screen.rv-drool::after { display: none; }
+.deadshift .cap.k-hold { font-size: 25px; color: #fff0e4; } .deadshift .rv-card { transition: filter .2s; } .deadshift .rv-idle:not(:focus-within) { filter: brightness(.42) saturate(.6); } .deadshift .rv-end { position: absolute; transform: none; }
 
 /* KLEINKRAM: small boxes with a name on tape */
 @font-face { font-family: "kleinkram label"; src: url(../makers/kleinkram-label.ttf); font-display: block; }

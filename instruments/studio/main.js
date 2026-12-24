@@ -340,7 +340,7 @@ function addOne(type) {
     const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'guitar', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
     const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id)));
     opts = { target: lead ? part(lead).id : 'none' };
-    const low = lead && type === 'chords' && leads.find(l => l.type === 'bass' && l !== lead && !busy.has(l.id));
+    const low = lead && type === 'chords' && leads.find(l => (l.type === 'bass' || l.type === 'robot') && l !== lead && !busy.has(l.id));
     if (low) opts.also = [low.id];
     // CHANCE and PHRASING go between a player and all it plays: the selected one, the one that plays what is selected, or the newest
     const plays = i => studio.seqTargets(i.id), from = handsOn(type) && all.filter(i => isPlayer(i.type) && !handsOn(i.type) && plays(i).length && !plays(i).some(t => t.type === type));

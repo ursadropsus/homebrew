@@ -196,6 +196,16 @@ Now whoever knows the chord tells it: bands, CHORDS, SEQUENCER (`says(s)`). Only
 Measured on 18 tunes (`harmony()` in `lab/glitcher.js`): 100 % in the chord when told, 86 % by ear; jumps over a fifth 38 % → 6 % and 18 %. **To be heard by the user.**
 The same moments go to the scenery: PIXELS break a patch into chunky pixels and send up a little picture, SCRATCH lets a band slip, CRUMBS make tiles hop. The heart, held, is all of it at once.
 
+## ROBOT VOICE (2026-12-24)
+
+By **Dead Shift**, the first module made to reach a kind of band sound without being a band in a box: big beat of the late nineties, thick robot voices over rolling beats, and the drop. An homage: no notes, words or sounds come from anybody's track. The user heard three sketches and wanted **all three**, so they are a switch. **The module itself is to be heard by the user.**
+
+- MOUTH: THROAT (a low chant whose vowels slide), WORDS (says the card), DRIP (one wet filter with drops).
+- VOICE to RHYTHM turns the same sound from one long voice into a mouth that snaps on the 16ths. WAH is the big slow movement; made faster step by step it becomes the rhythm.
+- WAIT holds everything back; let go, it drops on the next bar.
+- Measured in `lab/robot.js`: the three mouths within 0.5 dB of each other, the sub back within 4 ms of the bar line and never broken after it, random settings stay clean, about 1.3 % of one processor core.
+- Next: DROP-INS, then BREAKBEAT; an IN for your own voice.
+
 ## WRECKER (2026-12-23)
 
 An effect by **Dead Shift** that plays destruction as a rhythm: that sets it apart from DRIVE (only distorts), BEAT REPEAT (only repeats) and MULTI-FX. The user heard three recordings and took **all three**, so they are a switch. **The module itself is to be heard by the user.**

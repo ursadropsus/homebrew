@@ -34,7 +34,7 @@ export const PRICES = {
   // ORBIT: Vantis, Institut K
   lfo: P(0, 35), env: P(0, 0, 45), follow: P(0, 25, 25), pitch: P(0, 60), freeze: P(0, 70), zap: P(0, 80), drawpad: P(0, 120), tape: P(0, 150), cassette: P(0, 90), chatter: P(0, 110), space: P(50, 150, 80), singer: P(0, 130), video: P(300, 900, 300),
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
-  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), combine: P(15), split: P(15), tapper: P(15), tinydrums: P(15, 10), tinytune: P(15, 10), tinyfx: P(15, 10), tinybass: P(15, 10), tinynoise: P(15, 10),
+  drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), robot: P(100, 60, 40), combine: P(15), split: P(15), tapper: P(15), tinydrums: P(15, 10), tinytune: P(15, 10), tinyfx: P(15, 10), tinybass: P(15, 10), tinynoise: P(15, 10),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
   ants: P(60, 60, 160), phrase: P(20, 40, 40), ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
@@ -121,6 +121,7 @@ export const TRY = {
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
   house: 'start the rack and raise ENERGY',
+  robot: 'plug a SEQUENCER into it, start the rack and hold WAIT for a bar',
   captive: 'press start, type something on the card and lean in',
   industrial: 'press start and let the pressure build, then hold CUT and let go again',
   guitar: 'plug CHORDS into it, then turn RIGHT HAND; or hold the mouse down and drag across the strings',

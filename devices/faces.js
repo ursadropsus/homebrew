@@ -67,6 +67,7 @@ import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
+import robotBody from './bodies/robot.js';
 import glitchBody from './bodies/glitch.js';
 import combineBody from './bodies/combine.js';
 import splitBody from './bodies/split.js';
@@ -459,6 +460,12 @@ export const FACES = {
     blurb: 'seven layers of machines, dirt and guitars that pile up as the pressure rises, then drop out to a worn piano. Plug in your own sound and it goes through the same furnace',
     ...industrialBody,
   },
+  robot: {
+    family: 'instrument', label: 'robot voice', model: 'ROBOT VOICE', icon: 'note', jp: 'ロボットの声', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'a deep bass with a mouth: it growls, says your words or drips. Turn it from one long voice into a rhythm, hold WAIT, and let it drop on the bar',
+    ...robotBody,
+  },
   captive: {
     family: 'instrument', label: 'captive', model: 'CAPTIVE', icon: 'note', jp: 'とらわれ', deco: 'dots',
     theme: () => 'drums',
@@ -576,7 +583,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 // name, modules, the tint behind their pictures
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
-  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive'], '#4d5b80'],
+  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
   ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],

@@ -109,7 +109,7 @@ export class ChordKeys extends Player {
         (arp.p.chord.value ? [root] : notes).forEach((x, i) => { const id = `${this.id}:${i}`; arp.press(id, hz(x)); mine.push({ arp, id }); });
         continue;
       }
-      const low = real?.type === 'bass' || real?.part === 'low', one = low || !real?.dev?.many;
+      const low = real?.type === 'bass' || real?.type === 'robot' || real?.part === 'low', one = low || !real?.dev?.many;
       (low ? [deep] : one ? [notes.at(-1)] : notes).forEach((x, i) => {
         const id = one ? this.id : `${this.id}:${this.count = (this.count + 1) % 100000}`, at = t + i * strum;
         if (to.dev.noteOn(id, hz(x), at, loud) === false) return;

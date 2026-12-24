@@ -341,6 +341,9 @@ def trem():
     for o in objs['lens']: b = o.data.materials[0].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = linear('#ffc860'); b.inputs['Emission Strength'].default_value = .8
     haze(q['x'], q['y'], 96, '#ffc040', .55, 34); icon((q['x'], q['y'] + 8), 206, -12, 18, 0)
 def drive(): dial(L['meter'], .86); icon((108, 128), 240, -14, 20, 5)
+def robot():
+    for x, y in L['eyes']: dot(x, y, L['eye'] - 1, '#ff7a30', 19, 2.2); haze(x, y, 46, '#ff5a20', .8, 20)
+    haze(176, 178, 120, '#ff5a28', 1.2, 2); icon((176, 172), 262, -14, 12, -4, bright=1.4)
 def wreck(): icon((146, 214), 252, -12, 10, 0, bright=1.5)
 def glitch():
     s = L['screen']; screen(s, '#180820'); d = dice(6); cs = ('#5fd0ff', '#ff6fae', '#ffd23f', '#7be59f', '#b99bff')
@@ -397,5 +400,5 @@ def gifta():
 def giftb(): icon((456, 300), 338, -12, 30, -8)
 def giftc(): icon((152, 166), 236, -16, 22, 0)
 
-ICONS = dict(lfo=lfo, env=env, follow=follow, pitch=pitch, zap=zap, freeze=freeze, tanpura=tanpura, sitar=sitar, strike=strike, blip=blip, sprout=sprout, air=air, melody=melody, bass=bass, poly=poly, piano=piano, singer=singer, captive=captive, riddim=riddim, ethio=ethio, chicha=chicha, delta=delta, guitar=guitar, industrial=industrial, space=space, band=band, bansuri=bansuri, orchestra=orchestra, drums=drums, house=house, tabla=tabla, pinball=pinball, tape=tape, cassette=cassette, chatter=chatter, dub=dub, sampler=sampler, video=video, disc=disc, seq=seq, chords=chords, arp=arp, chance=chance, phrase=phrase, marbles=marbles, loom=loom, ants=ants, drawpad=drawpad, nebula=nebula, delay=delay, ripples=ripples, repeat=repeat, puff=puff, ensemble=ensemble, trem=trem, drive=drive, wreck=wreck, glitch=glitch, cross=cross, eq=eq, comp=comp, tinydrums=tinydrums, tinybass=tinybass, tinytune=tinytune, tinynoise=tinynoise, tinyfx=tinyfx, combine=combine, split=split, tapper=tapper, slime=slime, fireflies=fireflies, polyp=polyp, food=food, gifta=gifta, giftb=giftb, giftc=giftc)
+ICONS = dict(lfo=lfo, env=env, follow=follow, pitch=pitch, zap=zap, freeze=freeze, tanpura=tanpura, sitar=sitar, strike=strike, blip=blip, sprout=sprout, air=air, melody=melody, bass=bass, poly=poly, piano=piano, singer=singer, captive=captive, robot=robot, riddim=riddim, ethio=ethio, chicha=chicha, delta=delta, guitar=guitar, industrial=industrial, space=space, band=band, bansuri=bansuri, orchestra=orchestra, drums=drums, house=house, tabla=tabla, pinball=pinball, tape=tape, cassette=cassette, chatter=chatter, dub=dub, sampler=sampler, video=video, disc=disc, seq=seq, chords=chords, arp=arp, chance=chance, phrase=phrase, marbles=marbles, loom=loom, ants=ants, drawpad=drawpad, nebula=nebula, delay=delay, ripples=ripples, repeat=repeat, puff=puff, ensemble=ensemble, trem=trem, drive=drive, wreck=wreck, glitch=glitch, cross=cross, eq=eq, comp=comp, tinydrums=tinydrums, tinybass=tinybass, tinytune=tinytune, tinynoise=tinynoise, tinyfx=tinyfx, combine=combine, split=split, tapper=tapper, slime=slime, fireflies=fireflies, polyp=polyp, food=food, gifta=gifta, giftb=giftb, giftc=giftc)
 ICONS[HERE.name]()
