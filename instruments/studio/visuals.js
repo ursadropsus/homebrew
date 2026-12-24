@@ -4,9 +4,9 @@
 // voice jump to another place in that moment, as a sampler would; how loud it is says how much of the picture it gets. Moments run on the tempo and
 // change one at a time, on the bar. The looks (LOOKS) are ways of folding the four into one picture; the list grows at the END.
 // Brightness: voices only share the light out, hits move things but never light them up, and a slow follower keeps the whole picture even. Leave that in.
-export const FILMS = [['meat', 'MEAT PROXY'], ['channel', 'CHANNEL 38'], ['hidden', 'HIDDEN DIM'], ['scorpions', 'SCORPIONS'], ['summoning', 'SUMMONING']];
+export const FILMS = [['meat', 'MEAT PROXY'], ['channel', 'CHANNEL 38'], ['hidden', 'HIDDEN DIM'], ['scorpions', 'SCORPIONS'], ['summoning', 'SUMMONING'], ['drift', 'DRIFT'], ['mechinterp', 'MECHINTERP'], ['breath', 'BREATH'], ['maker', 'MAKER']];
 export const LOOKS = ['MIRRORS', 'PIECES', 'MELT'];
-const MOMENTS = 6, FRAMES = 24, ALL = (1 << FILMS.length) - 1;
+const MOMENTS = 6, FRAMES = 24, ROOM = 24, STILLS = [3, 4, 1, 1, 1, 2, 3, 1, 3], ALL = (1 << FILMS.length) - 1;
 
 export const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main() { v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
@@ -81,10 +81,10 @@ void main() { vec3 c = texture(last, v).rgb * gain; o = vec4(c + (hash(gl_FragCo
 export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) {
   const $ = q => remote.querySelector(q), button = $('#rvisuals'), row = $('#rfilms'), lookKey = $('#rlook');
   let on = false, look = 0, films = ALL, open = false, cv = null, gl = null, at = null, raf = 0, shown = false, broken = false;
-  try { const s = JSON.parse(localStorage.getItem(key)); if (s) { on = !!s.on; look = LOOKS[s.look] ? s.look : 0; films = s.films & ALL || ALL; } } catch {}
-  const keep = () => { try { localStorage.setItem(key, JSON.stringify({ on, look, films })); } catch {} };
+  try { const s = JSON.parse(localStorage.getItem(key)); if (s) { on = !!s.on; look = LOOKS[s.look] ? s.look : 0; films = (s.films | ALL << (s.n ?? 5)) & ALL || ALL; } } catch {}
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify({ on, look, films, n: FILMS.length })); } catch {} };
   // ---------- the remote ----------
-  row.insertAdjacentHTML('beforeend', FILMS.map(([f, name], i) => `<button class="reelkey" data-film="${i}" title="${name}: in the mix or not" aria-label="${name}"><i style="background-image:url(${new URL(`visuals/${f}-${[3, 4, 1, 1, 1][i]}.webp`, import.meta.url)})"></i></button>`).join(''));
+  row.insertAdjacentHTML('beforeend', FILMS.map(([f, name], i) => `<button class="reelkey" data-film="${i}" title="${name}: in the mix or not" aria-label="${name}"><i style="background-image:url(${new URL(`visuals/${f}-${STILLS[i]}.webp`, import.meta.url)})"></i></button>`).join(''));
   const tell = () => {
     const can = allowed(); button.disabled = !can; button.setAttribute('aria-pressed', on && can); row.hidden = !(on && can); lookKey.textContent = LOOKS[look];
     for (const b of row.querySelectorAll('.reelkey')) b.setAttribute('aria-pressed', !!(films >> b.dataset.film & 1));
@@ -94,21 +94,38 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   row.addEventListener('click', e => {
     const b = e.target.closest('.reelkey'); if (!b) return;
     const next = films ^ 1 << b.dataset.film; if (!next) { b.classList.remove('stay'); void b.offsetWidth; b.classList.add('stay'); return; }      // one has to stay
-    films = next; keep(); tell(); fetchAll(); for (const x of voices) if (!(films >> filmOf(x.b) & 1)) x.due = true;
+    films = next; keep(); tell(); for (const x of voices) if (!(films >> filmOf(x.b) & 1)) x.due = true; supply();
   });
 
   // ---------- the pictures ----------
-  const got = new Set(), asked = new Set(), filmOf = m => Math.floor(m / MOMENTS);
-  function fetchAll() {
+  // room for ROOM moments at a time, shared out evenly among the films that are on; with many films they take turns while it plays
+  const place = new Map(), got = new Set(), filmOf = m => Math.floor(m / MOMENTS), used = m => voices.some(v => v.a === m && v.x < 1 || v.b === m), any = list => list[Math.floor(Math.random() * list.length)];
+  const drop = m => { place.delete(m); got.delete(m); }, momentsOf = f => Array.from({ length: MOMENTS }, (_, i) => f * MOMENTS + i);
+  function bring(m) {
+    const taken = new Set(place.values()), at_ = [...Array(ROOM).keys()].find(i => !taken.has(i)), mine = gl; if (at_ == null) return false;
+    place.set(m, at_);
+    fetch(new URL(`visuals/${FILMS[filmOf(m)][0]}-${m % MOMENTS}.webp`, import.meta.url)).then(r => { if (!r.ok) throw 0; return r.blob(); })
+      .then(async blob => {
+        // a row of frames at a time, or the picture would stutter while it goes to the graphics chip
+        for (let y = 0; y < 4; y++) {
+          const strip = await createImageBitmap(blob, 0, y * 216, 2304, 216); await new Promise(r => requestAnimationFrame(r));
+          if (gl !== mine || place.get(m) !== at_) return strip.close();
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, at.films); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, y * 216, at_, 2304, 216, 1, gl.RGB, gl.UNSIGNED_SHORT_5_6_5, strip); strip.close();
+        }
+        got.add(m);
+      }).catch(() => { if (gl === mine && place.get(m) === at_) drop(m); });
+    return true;
+  }
+  function supply() {
     if (!gl) return;
-    const mine = gl;
-    for (let m = 0; m < FILMS.length * MOMENTS; m++) if (films >> filmOf(m) & 1 && !asked.has(m)) {
-      asked.add(m);
-      fetch(new URL(`visuals/${FILMS[filmOf(m)][0]}-${m % MOMENTS}.webp`, import.meta.url)).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(pic => {
-        if (gl !== mine) return pic.close();
-        gl.bindTexture(gl.TEXTURE_2D_ARRAY, at.films); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, m, 2304, 864, 1, gl.RGB, gl.UNSIGNED_SHORT_5_6_5, pic); pic.close(); got.add(m);
-      }).catch(() => asked.delete(m));
-    }
+    const list = FILMS.map((_, f) => f).filter(f => films >> f & 1), each = Math.min(MOMENTS, Math.floor(ROOM / list.length));
+    for (const m of [...place.keys()]) if (!used(m) && (!(films >> filmOf(m) & 1) || [...place.keys()].filter(o => filmOf(o) === filmOf(m)).length > each)) drop(m);
+    for (let k = 0; k < each; k++) for (const f of list) { const mine = momentsOf(f); if (mine.filter(m => place.has(m)).length <= k) bring(any(mine.filter(m => !place.has(m)))); }
+  }
+  // one that isn't on the picture makes room for another of its film
+  function swap() {
+    const idle = [...got].filter(m => !used(m) && momentsOf(filmOf(m)).some(o => !place.has(o))); if (!idle.length) return;
+    const m = any(idle), next = any(momentsOf(filmOf(m)).filter(o => !place.has(o))); drop(m); bring(next);
   }
   function build() {
     cv = document.createElement('canvas'); cv.className = 'visuals'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
@@ -117,10 +134,10 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
     const program = f => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('visuals', gl.getProgramInfoLog(p)); const u = {}; return { p, u: n => (u[n] ??= gl.getUniformLocation(p, n)) }; };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     at = { mix: program(FRAG), show: program(SHOW), films: gl.createTexture(), deep, turns: [], w: 0, h: 0 };
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, at.films); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGB565, 2304, 864, FILMS.length * MOMENTS);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, at.films); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGB565, 2304, 864, ROOM);
     for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, x);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); close(true); });
-    got.clear(); asked.clear(); fetchAll();
+    got.clear(); place.clear(); supply();
   }
   function fit() {
     const k = Math.min(1, 1280 / innerWidth), w = Math.max(2, Math.round(innerWidth * k)), h = Math.max(2, Math.round(innerHeight * k)); if (w === at.w && h === at.h) return;
@@ -149,8 +166,8 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   // a moment nobody shows yet, of the films that are on, from another film than the other voices if there is one
   function fresh(v) {
     const taken = new Set(voices.map(o => o.b)), busy = new Set(voices.filter(o => o !== v).map(o => filmOf(o.b))), can = [...got].filter(m => films >> filmOf(m) & 1);
-    const best = can.filter(m => !taken.has(m) && !busy.has(filmOf(m))), list = best.length ? best : can.filter(m => !taken.has(m)); const any = list.length ? list : can;
-    if (!any.length) return; v.a = v.b < 0 ? -1 : v.b; v.b = any[Math.floor(Math.random() * any.length)]; v.x = 0; v.due = false; if (v.a < 0) v.a = v.b;
+    const best = can.filter(m => !taken.has(m) && !busy.has(filmOf(m))), list = best.length ? best : can.filter(m => !taken.has(m)); const all = list.length ? list : can;
+    if (!all.length) return; v.a = v.b < 0 ? -1 : v.b; v.b = any(all); v.x = 0; v.due = false; if (v.a < 0) v.a = v.b;
   }
   function listen(now, dt) {
     for (const [id, h] of heat) if (!studio.inst.has(id)) heat.delete(id); else heat.set(id, h * Math.exp(-dt * .5));
@@ -171,12 +188,12 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   function measure(now, dt) {
     const q = studio.beat.heard, t = studio.ac ? studio.ac.currentTime - (studio.ac.outputLatency || 0) : 0, h = studio.running ? q.findLast(x => x.t <= t) : null, b = h ? Math.floor(h.s / 16) : Math.floor(now / 4000);
     if (b === bar) return; const first = bar < 0; bar = b; if (first) return;
-    if (b % 2 === 0) { const v = voices[(b / 2) % 4]; v.due = true; }                                    // one voice after the other gets another moment
+    if (b % 2 === 0) { const v = voices[(b / 2) % 4]; v.due = true; swap(); supply(); }                                    // one voice after the other gets another moment
     if (b % 4 === 0 && !calm.matches) cutN = (cutN + 1) % 97;
     if (b % 8 === 0) { const list = [4, 5, 6, 8, 10, 12].filter(n => n !== folds); folds = list[Math.floor(Math.random() * list.length)]; }
   }
   // a moment runs forth and back, one way in four beats
-  const frame = (v, m) => { const f = ((clock * FRAMES + v.cue + v.i * 7) % (FRAMES * 2 - 2)), fold = x => (x < FRAMES ? x : FRAMES * 2 - 2 - x), i = Math.floor(f); return [Math.max(0, m), fold(i % (FRAMES * 2 - 2)), fold((i + 1) % (FRAMES * 2 - 2)), f - i]; };
+  const frame = (v, m) => { const f = ((clock * FRAMES + v.cue + v.i * 7) % (FRAMES * 2 - 2)), fold = x => (x < FRAMES ? x : FRAMES * 2 - 2 - x), i = Math.floor(f); return [place.get(m) ?? 0, fold(i % (FRAMES * 2 - 2)), fold((i + 1) % (FRAMES * 2 - 2)), f - i]; };
 
   function paint(now) {
     if (!allowed()) { turn(); return; }
@@ -203,7 +220,7 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
     else { cancelAnimationFrame(raf); cover(false); hits.length = 0; cv?.classList.remove('in'); gone = setTimeout(() => close(), 20000); }          // it keeps the pictures for a moment, in case it's opened again
   }
   let gone = 0;
-  function close(lost = false) { clearTimeout(gone); cancelAnimationFrame(raf); if (!gl) return; if (lost) { shown = false; cover(false); } else gl.getExtension('WEBGL_lose_context')?.loseContext(); cv.remove(); cv = gl = at = null; got.clear(); asked.clear(); for (const v of voices) { v.a = v.b = -1; v.due = true; } if (lost) broken = true; }
+  function close(lost = false) { clearTimeout(gone); cancelAnimationFrame(raf); if (!gl) return; if (lost) { shown = false; cover(false); } else gl.getExtension('WEBGL_lose_context')?.loseContext(); cv.remove(); cv = gl = at = null; got.clear(); place.clear(); for (const v of voices) { v.a = v.b = -1; v.due = true; } if (lost) broken = true; }
   tell();
   return { view(x) { open = x; turn(); }, get shown() { return shown; }, paint, voices, set look(x) { look = x; tell(); }, get look() { return look; }, get at() { return at; }, get gl() { return gl; }, get got() { return got.size; }, again: turn };
 }
