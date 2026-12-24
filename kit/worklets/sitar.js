@@ -24,7 +24,7 @@ class Sitar extends AudioWorkletProcessor {
     const size = Math.ceil(sampleRate / 30) + 8;
     this.main = new Str(size);  this.chik = [new Str(size), new Str(size)]; this.taraf = Array.from({ length: T }, () => new Str(size));
     this.k = { sa: 147, tarafs: [], buzz: 0.6, taraf: 0.5, tone: 0.55 };
-    this.q = []; this.at = 0; this.seed = 5; this.tell = 0;
+    this.q = []; this.at = 0; this.seed = 5; this.tell = 0; this.restL = this.restR = 0; this.still = 1 - Math.exp(-TAU * 12 / sampleRate);
     this.hz = 220; this.from = 220; this.goal = 220; this.base = 220; this.glide = 0; this.gt = 0; this.id = null; this.damp = false; this.lastPluck = -1e9;
     this.gourd = [[132, 2, 0.45], [290, 2.6, 0.3], [640, 2.4, 0.2], [1900, 1.4, 0.12]].map(([hz, q, g]) => { const w = TAU * hz / sampleRate, a = Math.sin(w) / (2 * q); return { b: g * a / (1 + a), a1: -2 * Math.cos(w) / (1 + a), a2: (1 - a) / (1 + a), x1: 0, x2: 0, y1: 0, y2: 0 }; });
     this.port.onmessage = ({ data }) => {
@@ -127,7 +127,8 @@ class Sitar extends AudioWorkletProcessor {
       const l = x * 0.55 + c0 * 0.35 + c1 * 0.15 + tl * mix, r = x * 0.45 + c0 * 0.15 + c1 * 0.35 + tr * mix;
       let body = 0; const mid = (l + r) * 0.5;
       for (const g of this.gourd) { const yy = g.b * (mid - g.x2) - g.a1 * g.y1 - g.a2 * g.y2; g.x2 = g.x1; g.x1 = mid; g.y2 = g.y1; g.y1 = yy; body += yy; }
-      L[f] = (l + body) * 0.4; R[f] = (r + body) * 0.4;
+      // pushed one way only, the strings swing round a place beside zero: that is taken off (nobody hears it, but it takes up room)
+      const a = (l + body) * 0.4, b = (r + body) * 0.4; this.restL += (a - this.restL) * this.still; this.restR += (b - this.restR) * this.still; L[f] = a - this.restL; R[f] = b - this.restR;
     }
     const dt = n / sampleRate; M.since += dt; this.chik[0].since += dt;
     if ((this.tell += n) >= sampleRate / 30) {
