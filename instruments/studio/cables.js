@@ -17,6 +17,7 @@ import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
 import { isMover, isPlayable, isEffect, isSource, hasTwo, hasOuts, SOCKETS, isPlayer, splitId, TYPES } from './studio.js';
 import { SPECIES } from '../../devices/creature.js';
+import { createCords } from './cords.js';
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NOTES = '#4fb3ff';
@@ -41,8 +42,10 @@ export function portsFor(type) {
   return html && `<div class="ports">${html}${audio ? '<em class="dest"></em>' : ''}</div>`;
 }
 
+// The drawing itself is cords.js (WebGL). The older one, SVG, is still here: shift+C changes between them, and it's what there is without WebGL.
+// lamp() = what lights the place · follow(draw): the pull-back moves the rack and then has the cables drawn, so they never lag behind it
 // cam() = { x, y, k } while the rack is drawn smaller somewhere else (pullback.js): the drawing is too, so it needs places as they'd be without
-export function createCables({ studio, els, say, describe, nameOf, cam = () => null, ribboned = () => false }) {
+export function createCables({ studio, els, say, describe, nameOf, cam = () => null, ribboned = () => false, lamp = () => null, follow = null }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.classList.add('cables');
   svg.setAttribute('aria-hidden', 'true');
@@ -51,6 +54,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   tag.className = 'cabletag'; tag.hidden = true; tag.setAttribute('aria-hidden', 'true');
   document.body.append(tag);
   const drawn = new Map();              // key → { g, d }
+  let cords = null;                     // the WebGL drawing, or null: SVG
   // the cable in hand. kind 'knob' (slot), 'audio' or 'notes'; end: what it still needs, 'to' or 'from'
   // only: the one cable being moved (its far end), so the device's others stay
   let drag = null, hot = null;          // hot: the device or row under the mouse
@@ -307,6 +311,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   const foot = el => { const r = el.getBoundingClientRect(); return spot(r.x + r.width / 2, r.bottom, 0, 1); };
   function put(key, a, b, col, kind, src) {
     let c = drawn.get(key);
+    if (cords) { if (!c) drawn.set(key, (c = { lv: 0 })); Object.assign(c, { key, a, b, col, kind, src }); return; }
     if (!c) {
       const g = document.createElementNS(NS, 'g');
       g.setAttribute('class', kind);
@@ -336,14 +341,16 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let sparks = [];
   function spark(key, at, loud, lands, col) {
-    if (sparks.length >= MOST) sparks.shift().el.remove();
+    if (sparks.length >= MOST) sparks.shift().el?.remove();
+    loud = Math.max(0.25, Math.min(1, loud ?? 1));
+    if (cords) { sparks.push({ key, at, loud, lands }); return; }
     const el = document.createElementNS(NS, 'g');
     el.setAttribute('class', 'spark');
     el.style.color = col;
     el.innerHTML = '<circle class="ring" r="6"/><circle class="halo" r="7"/><circle class="tail" r="1.8"/><circle class="tail" r="2.6"/><circle class="core" r="2.8"/>';
     el.style.display = 'none';
     fx.append(el);
-    sparks.push({ key, at, loud: Math.max(0.25, Math.min(1, loud ?? 1)), lands, el });
+    sparks.push({ key, at, loud, lands, el });
   }
   studio.addEventListener('sent', ({ detail: { from, to, t, loud } }) => spark(`${from}>${to}`, studio.heardAt(t), loud, true, NOTES));
   studio.addEventListener('struck', ({ detail: { from, t } }) => {
@@ -353,6 +360,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   const show = (el, p, r) => { el.setAttribute('cx', p.x.toFixed(1)); el.setAttribute('cy', p.y.toFixed(1)); if (r != null) el.setAttribute('r', r.toFixed(1)); };
   function light(now, dt) {
     const hidden = (document.body.classList.contains('no-cables') && !drag) || (document.body.classList.contains('viewing') && !cam());
+    if (cords) { carry(now, dt, hidden); return; }
     // sparks: a note's runs before it's heard and rings at the instrument; a hit's rings at the OUT and runs after
     sparks = sparks.filter(s => {
       const c = drawn.get(s.key), run = s.lands ? (now - s.at + TRAVEL) / TRAVEL : (now - s.at) / TRAVEL, ring = (now - s.at) / RING;
@@ -389,17 +397,60 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       if (q !== c.shown) { c.shown = q; c.g.children[1].style.opacity = (q * 0.6).toFixed(3); }
     }
   }
+  // the same for the WebGL drawing: what each cable carries, then all of them at once
+  const wrap = document.getElementById('rackwrap');
+  let scrolled = null, solid = [], solidAt = 0;
+  function carry(now, dt, hidden) {
+    cords.el.hidden = hidden;
+    sparks = sparks.filter(s => {
+      s.run = calm.matches ? -1 : s.lands ? (now - s.at + TRAVEL) / TRAVEL : (now - s.at) / TRAVEL; s.ring = (now - s.at) / RING;
+      if (s.ring >= 0 && !s.told) { s.told = true; cords.nudge(s.key, s.loud, s.lands); }
+      return s.ring <= 1 || (s.run >= 0 && s.run <= 1) || now < s.at;
+    });
+    if (hidden) { scrolled = null; return; }
+    const fall = Math.exp(-dt / 90), heard = new Map(), level = id => { let v = heard.get(id); if (v == null) heard.set(id, (v = studio.level(id))); return v; };
+    for (const c of drawn.values()) {
+      if (c.mover) {
+        const d = c.mover.dev, on = studio.running && d && c.mover.p.on?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2), v = d?.out ? d.out(c.slot) : d?.value;
+        c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(v)) * .5 : c.lv * fall; c.bead = on && !calm.matches ? Math.max(0, Math.min(1, both ? (v + 1) / 2 : v)) : null;
+      } else c.lv = c.src ? Math.max(Math.min(1, Math.sqrt(level(c.src)) * 1.1), c.lv * fall) : 0;
+      if (c.lv < .004) c.lv = 0;
+      c.held = c.key === 'hand' || (!!drag && drag.kind === 'knob' && !drag.snap && c.b.x === drag.x && c.b.y === drag.y);
+      c.inside = !c.held && c.kind !== 'audio row' && !(c.end instanceof Element && !wrap.contains(c.end));      // both ends on the rack: nothing of it shows beside the rack's window
+    }
+    // where shadows can fall: the modules and the mixer
+    const small = cam();
+    if (small || drag || now - solidAt > 300 || document.querySelector('.dev.dragging')) solidAt = 0;
+    const box = wrap.getBoundingClientRect(), at = { x: wrap.scrollLeft, y: wrap.scrollTop }, shift = scrolled && !small ? { x: scrolled.x - at.x, y: scrolled.y - at.y } : { x: 0, y: 0 };
+    scrolled = at;
+    if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
+    cords.draw({ list: [...drawn.values()], dt, cam: small, lamp: small ? null : lamp(), solid, clip: [box.x, box.y, box.x + wrap.clientWidth, box.bottom], top: 64, shift, sparks: sparks.filter(s => s.run >= 0 || s.ring >= 0) });
+  }
+  function style(modern) {
+    if (modern === !!cords) return !!cords;
+    for (const c of drawn.values()) c.g?.remove();
+    for (const s of sparks) s.el?.remove();
+    drawn.clear(); sparks = [];
+    if (modern) { try { cords = createCords({ bend, calm }); document.body.append(cords.el); } catch (err) { console.warn('plain cables:', err.message); cords = null; } } else { cords.el.remove(); cords = null; }
+    svg.style.display = cords ? 'none' : '';
+    return !!cords;
+  }
+
   let last = performance.now();
-  function frame(now = performance.now()) {
+  function frame() {
     requestAnimationFrame(frame);
+    if (!(cords && follow && cam())) turn();
+  }
+  function turn(now = performance.now()) {
     if (document.body.classList.contains('riding')) return;
     const seen = new Set(), used = new Set(), hand = drag && { x: drag.x, y: drag.y }, at = x => { if (!(x instanceof Element)) return x; if (x.dataset.plug) used.add(x); return centre(x); };
-    const draw = (key, from, to, col, kind, src, mover, slot) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind, src); if (mover) Object.assign(drawn.get(key), { mover, slot }); } };
+    const draw = (key, from, to, col, kind, src, mover, slot) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind, src); if (mover) Object.assign(drawn.get(key), { mover, slot }); if (cords) drawn.get(key).end = to; } };
     for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
       const id = inst.opts.links?.[s], mine = drag?.kind === 'knob' && drag.inst === inst && drag.slot === s;
       if (!id && !mine) continue;
       const end = !mine && knobOf(id);
       draw(`${inst.id}.${s}`, jackOf(inst, s), mine ? (drag.snap ? foot(drag.snap) : hand) : end && foot(end), cableColor(inst, s), 'knobs', null, inst, s);
+      if (cords && end) { const c = drawn.get(`${inst.id}.${s}`); if (c) c.end = end; }
     }
     // cables to the mixer only show for the device (or row) you point at or select: every sound has one
     const picked = document.querySelector('.dev.selected')?.dataset.id;
@@ -421,7 +472,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       const { kind, inst, end } = drag, mine = kind === 'audio' ? (end === 'to' ? 'out' : listens(inst.type) ? 'listen' : drag.port ?? 'in') : end === 'to' ? 'play' : 'notes';
       draw('hand', portOf(inst.id, mine), hand, kind === 'audio' ? colorOf(inst.id) : NOTES, kind);
     }
-    for (const [k, c] of drawn) if (!seen.has(k)) { c.g.remove(); drawn.delete(k); }
+    for (const [k, c] of drawn) if (!seen.has(k)) { c.g?.remove(); drawn.delete(k); }
     if (!drag && document.body.classList.contains('no-cables')) used.clear();
     const tell = (jack, on) => jack.dispatchEvent(new CustomEvent('hb-plug', { bubbles: true, detail: on }));
     for (const j of used) if (!inUse.has(j)) tell(j, true);
@@ -429,7 +480,9 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     inUse = used;
     light(now, Math.min(100, now - last)); last = now;
   }
+  style(true);
+  follow?.(() => cords && turn());
   requestAnimationFrame(frame);
   render();
-  return { render };
+  return { render, style, get cords() { return cords; } };
 }

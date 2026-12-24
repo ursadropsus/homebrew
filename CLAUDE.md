@@ -80,7 +80,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Undo (`kit/history.js`) covers the whole rack doc; `studio.apply(doc)` changes only what differs. Fire `change` or
   `links` after structural edits so they're recorded. Several `changed()` in one action: wrap in `batch()`.
   Cables (`cables.js`) draws and handles audio, note and knob cables; a Mover's `opts.links[slot]` = param id; the host adds them up in `modulate()` (50×/s).
-  Light on the cables (`light()` there): every note a `Player` sends (`host.sent`) is a spark that lands at the instrument exactly when it's heard (`studio.heardAt`),
+  How they look is `cords.js`: one WebGL canvas over the page for all of them (tube, shadow, light, ends), drawn only when something on it changed, a stencil keeps shadows on the modules, `backdrop.lamp` lights them.
+  Weight = the two middle points of a cable on springs round `bend()`; a cable that was in the hand hands its movement on (`move`), one let go of falls, scrolling never makes them swing. In the pull-back it's `pullback.js` that has them drawn (`follow`).
+  The older SVG drawing stays as what there is without WebGL; shift+C (or `studio.cables.style(false)`) shows it, to compare. Both get the same list from `turn()`.
+  Light on the cables (`light()` there, `carry()` for WebGL): every note a `Player` sends (`host.sent`) is a spark that lands at the instrument exactly when it's heard (`studio.heardAt`),
   a drum hit (`struck` event) leaves the OUT as it's heard, audio cables glow with `studio.level(id)` (an analyser tap on the OUT), knob cables carry a bead at the Mover's value.
   Juice only ever adds motion: never freeze or hold frames (no hit-stop), it would look like the sound stutters.
   A cable in hand lights up what it fits (`canplug`, colour `--held`) and a tag at its end says what letting go does; `target()` decides both.
@@ -444,6 +447,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - All parameter changes go through `setTargetAtTime`/ramps, never hard jumps (clicks).
 - Keep the audio engine separate from UI code; the UI reads/writes parameters,
   it doesn't own audio nodes.
+- Speed: things that are there by the hundred (ticks, rings, labels) never get a CSS `opacity`, `filter` or `will-change`: each becomes a layer of its own that costs on every frame. Use `stroke-opacity` or a colour with alpha.
+  Measure with the rack playing, one thing at a time, several rounds: single readings differ by 10 points.
 - Every parameter is declared once in the registry; UI and engine subscribe to it.
 - Never rename or remove a param id: users' memory slots store values by id. New params
   get their defaults when an older slot loads.

@@ -101,6 +101,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
         if (m.ready) { me.ready = true; me.els[0].classList.add('on'); if (mine.gear) light.style.opacity = 1; document.body.classList.add('in-scene'); leave(me.els[0]); }
         if (m.dull) { console.warn('no light in front:', m.dull); me.els[2].remove(); me.els[3].remove(); }
         if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
+        if (m.lamp) me.lamp = m.lamp;
         if (m.cost) api.measured?.(m);
       };
       const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
@@ -186,6 +187,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   const api = {
     get scene() { return scene; },
     light, repeat, glitch, get ear() { return ear; },
+    // what lights the place, in px of the window, for things the page draws itself (the cables): null without a scene or with LIGHT at 0
+    get lamp() { const l = up?.ready && up.lamp, k = Math.min(1.2, bright.value * 1.5); return l && k > 0 ? { x: l.at[0] * innerWidth, y: l.at[1] * innerHeight, reach: l.reach * innerWidth * 1.4, power: l.power * k, c: l.c } : null; },
     // where every DRAWPAD's spot is, every frame ([] once nobody paints): brush.js turns it into light in the place
     paint: list => { if (worker && !calm.matches && (list.length || painting)) worker.postMessage({ paint: list }); painting = list.length > 0; },
     set(id) { scene = SCENES.find(s => s.id === id) ?? SCENES[0]; quiet(); remember(); show(); listen(); },

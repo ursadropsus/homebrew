@@ -860,6 +860,7 @@ addEventListener('keydown', e => {
   if (c === 'Space') { if (e.target.closest?.('button')) return; e.preventDefault(); if (!e.repeat) setPower(!studio.running); return; }
   if (c === 'Delete' || c === 'Backspace') { if (selected?.kind === 'dev') { e.preventDefault(); removeDevice(selected.id); } return; }
   if (c === 'Escape') { select(null); for (const i of studio.inst.values()) i.dev?.allNotesOff?.(); return; }
+  if (c === 'KeyC' && e.shiftKey) { say('cables', cables.style(!cables.cords) ? 'new: weight and light' : 'as they were', 1800); return; }
   if (c === 'KeyC') { $('cables').click(); return; }
   if (/^Digit[1-8]$/.test(c)) {           // the cues of the selected VIDEO, else the first one
     const sel = selected?.kind === 'dev' && studio.inst.get(selected.id), v = sel?.type === 'video' ? sel : [...studio.inst.values()].find(i => i.type === 'video');
@@ -956,7 +957,7 @@ $('clear').addEventListener('click', async () => {
 });
 // the cables drop first, then the modules fall out of the rack, top to bottom
 function sweepOut() {
-  const devs = [...els.values()], wires = document.querySelector('svg.cables');
+  const devs = [...els.values()], wires = document.querySelector('.cords') ?? document.querySelector('svg.cables');
   if (!devs.length) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tops = devs.map(el => el.offsetTop), first = Math.min(...tops), span = Math.max(1, Math.max(...tops) - first);
@@ -1142,7 +1143,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
-createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, ribboned: ribbons.joined });
+const cables = createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, ribboned: ribbons.joined, lamp: () => backdrop.lamp, follow: pull.follow });
 till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
@@ -1342,4 +1343,4 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
-window.studio = { studio, backdrop, pull, clicks, select, load, discover, build };
+window.studio = { studio, cables, backdrop, pull, clicks, select, load, discover, build };

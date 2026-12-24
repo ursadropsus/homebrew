@@ -24,6 +24,7 @@ for (const name of ['campfire', 'balcony', 'beach', 'orbit', 'foundry', 'coast',
   all_[name] = [VERT, heads + look.frag]; if (look.top) all_[name + '-top'] = [VERT, heads + look.top];
 }
 { const { GLITCH_V, GLITCH_F } = await import('../scenes/glitch.js'); all_.glitch = [GLITCH_V, GLITCH_F]; }
+{ const { SHADERS } = await import('../instruments/studio/cords.js'); for (const [k, v] of Object.entries(SHADERS)) all_['cable-' + k] = v; }
 window.all = all_;
 </script>
 <script type="module">

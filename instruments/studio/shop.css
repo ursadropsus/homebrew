@@ -1,5 +1,5 @@
 /* SHOP (shop.js): the place's goods stand in the picture, each with a sign standing beside it */
-.shopping :is(.bar, .browser, .rackwrap, .side, svg.cables, .cabletag) { opacity: 0; pointer-events: none; }
+.shopping :is(.bar, .browser, .rackwrap, .side, svg.cables, .cords, .cabletag) { opacity: 0; pointer-events: none; }
 .shop { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .45s ease; color: #f4efe1; }
 .shop.open { opacity: 1; }
 .shop :is(.sign, .purse, .leave, .good .thing, .good .tag) { pointer-events: auto; }

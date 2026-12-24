@@ -171,10 +171,12 @@ function draw(dt) {
   if (!still && glitch.busy) { glitch.step(when); glitch.draw(gl, buf[0], when); }      // a GLITCHER, over all of it
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
   const [lx, ly] = seenAt(lamp.x, lamp.y, lamp.depth);
+  lampNow = { at: [lx, ly], c: lamp.c, power: lamp.power, reach: lamp.reach };
   if (shine && room?.boxes && amount > 0) lit = shine(dt, t, room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
 const waiting = [];      // told before the place was there
+let lampNow = null;       // the same lamp for the cables, which the page draws
 let resting = false;      // something covers the whole page (RIDE)
 function loop(now) {
   if (still) return;
@@ -184,7 +186,7 @@ function loop(now) {
   goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
   near += (nearGoal - near) * (1 - Math.exp(-dt * 4));
   const glow = draw(dt);
-  if (glow != null && now - reportAt > 66) { reportAt = now; postMessage({ glow }); }      // the same light falls on the gear
+  if (glow != null && now - reportAt > 66) { reportAt = now; postMessage({ glow, lamp: lampNow }); }      // the same light falls on the gear
 }
 const fit = () => { const k = Math.min(1, WIDEST / size[0]); canvas.width = Math.max(1, Math.round(size[0] * k)); canvas.height = Math.max(1, Math.round(size[1] * k)); };
 

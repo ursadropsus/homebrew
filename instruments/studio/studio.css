@@ -195,7 +195,9 @@ svg.cables .shade { stroke: rgba(0, 0, 0, .35); stroke-width: 7; transform: tran
 svg.cables .wire { stroke: currentColor; stroke-width: 5; }
 svg.cables .shine { stroke: rgba(255, 255, 255, .45); stroke-width: 1.2; transform: translate(-1px, -1px); }
 svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
-.no-cables:not(.patching) svg.cables { display: none; }
+.no-cables:not(.patching) :is(svg.cables, .cords) { display: none; }
+/* the WebGL cables (cords.js) */
+.cords { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; } .cords[hidden] { display: none; }
 .veil-rhythm .rhythm { display: none; }
 .jack {
   width: 26px; height: 26px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; cursor: grab; touch-action: none;
@@ -263,16 +265,16 @@ svg.cables .spark .core { fill: #fff; }
   22% { transform: translateY(-5px) rotate(calc(var(--tilt, 0deg) * -.25)); opacity: 1; }
   100% { transform: translateY(140px) rotate(var(--tilt, 0deg)); opacity: 0; }
 }
-svg.cables.dropping { transition: opacity .28s ease-in, transform .32s cubic-bezier(.55, 0, .9, .4); transform: translateY(26px); opacity: 0; }
+:is(svg.cables, .cords).dropping { transition: opacity .28s ease-in, transform .32s cubic-bezier(.55, 0, .9, .4); transform: translateY(26px); opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .dev.leaving { animation: hb-gone .2s both; }
-  svg.cables.dropping { transform: none; }
+  :is(svg.cables, .cords).dropping { transform: none; }
 }
 @keyframes hb-gone { to { opacity: 0; } }
 
 /* ---------- hide all: the page fades, the scene stays, a small glass remote (Vantis Orbital) brings it back ---------- */
-.bar, .browser, .rackwrap, .side, svg.cables { transition: opacity .9s ease; }
-.viewing :is(.bar, .browser, .side, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, svg.cables, .cabletag) { pointer-events: none; }
+.bar, .browser, .rackwrap, .side, svg.cables, .cords { transition: opacity .9s ease; }
+.viewing :is(.bar, .browser, .side, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, svg.cables, .cabletag) { pointer-events: none; }
 /* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first: scaled, it would cover the gaps */
 .castlight { transition: opacity .28s; } .pulling .castlight { opacity: 0 !important; } .staged .castlight { display: none; }
 .staged .rackwrap { overflow: visible; min-height: 0; } .staged .case.rack { background: none; }
@@ -280,7 +282,7 @@ svg.cables.dropping { transition: opacity .28s ease-in, transform .32s cubic-bez
  .staged svg.cables { overflow: visible; transform-origin: 0 -64px; }
 /* the light there (`look` of a stand, scenes.js): darker towards us, a bright edge on the side of the lamp */
 @property --away { syntax: '<number>'; inherits: false; initial-value: 0; }      /* not handed down: a change restyles only the two that use it */
-.staged svg.cables { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))); }
+.staged :is(svg.cables, .cords) { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))); }
 .staged .case { filter: brightness(calc(1 - var(--away) * var(--dark))) sepia(calc(var(--away) * var(--sepia))) drop-shadow(var(--edge)); } .staged .case .x { display: none; }
 .moving :is(.case, svg.cables) { will-change: transform; }
 .standing { position: fixed; left: 0; top: 0; height: 0; pointer-events: none; transform-origin: 0 0; } .standing[hidden] { display: none; } .standing.front { z-index: 21; }

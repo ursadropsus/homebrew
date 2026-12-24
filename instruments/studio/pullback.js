@@ -19,6 +19,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   const mouse = [0, 0], goal = [0, 0];
   addEventListener('pointermove', e => { goal[0] = e.clientX / innerWidth * 2 - 1; goal[1] = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   let spot = null;                             // the scene's `stand` it stands on now
+  let follow = null;                           // draws the cables where the rack is now (cables.js)
   let bays = null;                             // { cuts: where each bay starts (px down the rack), h: how high they all are, far: their size out there, parts, sig }
   const all = () => [...rack.querySelectorAll(':scope > :is(.dev, .junk)')], sigOf = () => rack.style.height + '|' + rack.querySelectorAll(':scope > .dev').length + '|' + innerWidth + 'x' + innerHeight;
   // how many bays make it largest, and where to cut: at the top of a module, where the fewest others hang over the cut
@@ -76,13 +77,15 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     for (const [el, dx, dy] of bays.parts) el.style.translate = `${dx * (1 - near)}px ${dy * (1 - near)}px`;
     const svg = cables();
     if (svg) svg.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    const cords = document.querySelector('.cords');                  // drawn at the right size, not scaled
     for (const el of [under, front]) {
       el.style.width = w + 'px';
       el.style.transform = `translate(${x + k * left}px, ${y + k * (top - scroll + h)}px) scale(${k})`;
       el.style.opacity = Math.max(0, 1 - near * 2.5);
     }
-    if (busy) for (const el of [rack, svg]) el?.style.setProperty('--away', (1 - near).toFixed(2));
+    if (busy) for (const el of [rack, svg, cords]) el?.style.setProperty('--away', (1 - near).toFixed(2));
     backdrop.dolly(near, true);
+    follow?.();
   }
   function clear() {
     clearTimeout(timer);
@@ -99,7 +102,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   // where it is to stand, and in what light
   function settle() {
     spot = backdrop.scene.stand; fold();
-    for (const el of [rack, cables(), under, front]) for (const [k, v] of Object.entries(spot.look)) el?.style.setProperty('--' + k, v);
+    for (const el of [rack, cables(), document.querySelector('.cords'), under, front]) for (const [k, v] of Object.entries(spot.look)) el?.style.setProperty('--' + k, v);
   }
   function begin() {
     if (body.classList.contains('staged')) return;
@@ -123,6 +126,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   const run = () => { const idle = !cam && !busy; busy = true; body.classList.add('moving'); last = performance.now(); if (idle) requestAnimationFrame(frame); };
 
   return {
+    follow(fn) { follow = fn; },
     get on() { return on; },
     get cam() { return cam; },
     // out to the place, if it has room for the rack
