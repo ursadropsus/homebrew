@@ -24,6 +24,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] VIDEO, next: cues played by a SEQUENCER, the picture as a source for knob cables (light, movement, colour), picking a part of a long video, large view
 - [ ] Inkblot: a picture that grows from the whole track; small on its module, large when asked for
 - [x] LFO, ENVELOPE and VOLUME FOLLOWER by Institut K: the whole family that moves knobs (2026-12-18, section 14)
+- [x] Polish, first round: cables with weight, lighter big racks, the arrival (2026-12-24). Next: one interface family, handling, light tying it together
 - [x] Easier cables: what fits glows, a tag says where it goes, drop anywhere on a panel, sounds plug into VOLUME FOLLOWER (2026-12-19)
 - [x] VIDEO: SYNC (clips share tempo and bars, whichever part they loop) and DUPLICATE (2026-12-19)
 - [x] DRUMS, LEAD and ARPEGGIATOR by Pokko: the whole toy family (2026-12-19, section 15)

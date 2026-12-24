@@ -2,6 +2,7 @@
 // over. The studio (main.js) is only loaded once a mode is picked, so everything it stores lands in that mode.
 // ?mode=… in the URL skips this screen.
 import { MODES, mode, pick, started, reset, moveOldSaves } from './modes.js';
+import { warmCode, warmMode } from './warm.js';
 
 moveOldSaves();
 const el = document.getElementById('start'), list = document.getElementById('modes');
@@ -44,7 +45,8 @@ function keys(e) {
 }
 
 // a studio that fails to load says why (a dynamic import would swallow it)
-function load() { import('./main.js').catch(err => { console.error(err); document.body.insertAdjacentHTML('beforeend', `<p class="broken">the studio didn't load: ${err.message}</p>`); }); }
+// until it is there the page stays dark (arrive.js brings it up)
+function load() { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('arriving', 'dark', 'landing'); warmCode(); import('./main.js').catch(err => { console.error(err); document.body.classList.remove('arriving', 'dark', 'landing'); document.body.insertAdjacentHTML('beforeend', `<p class="broken">the studio didn't load: ${err.message}</p>`); }); }
 
 if (MODES[new URLSearchParams(location.search).get('mode')]) load();
 else {
@@ -79,6 +81,11 @@ else {
     draw();
     list.querySelector(`[data-mode="${m}"] footer`).innerHTML = '<small>started over: new</small>';
   });
+  // the studio comes in while they choose: once the sheets lie still, with what the likeliest mode shows first; then what the mouse or keys are on
+  const calmly = f => setTimeout(() => (window.requestIdleCallback ?? setTimeout)(f), 1100);
+  if (document.readyState === 'complete') calmly(() => warmMode(last)); else addEventListener('load', () => calmly(() => warmMode(last)), { once: true });
+  let over = 0;
+  for (const ev of ['pointerover', 'focusin']) list.addEventListener(ev, e => { const m = e.target.closest('.pickmode')?.dataset.mode; clearTimeout(over); if (m) over = setTimeout(() => warmMode(m), 1200); });
   document.addEventListener('keydown', keys);
   el.hidden = false;
   list.querySelector(`[data-go="${last}"]`)?.focus({ preventScroll: true });      // the sheets are still sliding in: scrolling to one would leave the screen shifted

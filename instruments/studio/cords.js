@@ -5,6 +5,7 @@
 // Nothing is drawn while nothing changes. Places are in px of the page; `cam` (pullback.js) is applied here, not with CSS.
 const STEPS = 56, PAST = 16, FLOW = 17;           // points along a cable · how much of its level it remembers, and ms per piece
 const SPARKS = 6;                                 // at most this many run in one cable
+const COME = 0.42;                                 // s: a cable of a rack that just arrived, from its first socket into its second
 const FALL = 0.5;                                 // s: a cable let go of drops and is gone
 // half its width, how it is made (0 rubber, 1 woven, 2 thin and shiny), how much shows
 const LOOK = { audio: [3.9, 0, 1], 'audio row': [3.4, 0, .72], 'audio listen': [2.6, 0, 1], notes: [2.9, 1, 1], knobs: [2.5, 2, 1] };
@@ -119,6 +120,7 @@ export function createCords({ bend, calm }) {
   const from = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
 
   // ---------- weight ----------
+  let comes = 0;                                  // until then a new cable falls into its socket (`arrive`)
   const was = new Map();                          // key → the cable as it moves: { a, b, p, q, vp, vq, len, past, ... }
   let falls = [];
   const V = (x = 0, y = 0) => ({ x, y }), near = (a, b, d = 5) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < d;
@@ -143,7 +145,7 @@ export function createCords({ bend, calm }) {
   function nudge(key, much, end) { const s = was.get(key); if (!s || calm.matches) return; const v = end ? s.vq : s.vp; v.y += 34 * much; v.x += (s.b.x > s.a.x ? 1 : -1) * 12 * much; }
   // the cables of this moment: [{ key, a, b, col, kind, lv, bead (0..1 or null), held, inside }]
   function move(list, dt, stiff, shift) {
-    const now = new Map(list.map(c => [c.key, c])), freed = [];
+    const now = new Map(list.map(c => [c.key, c])), freed = [], now0 = performance.now(), order = now0 < comes ? [...list].sort((a, b) => a.a.y - b.a.y || a.a.x - b.a.x).map(c => c.key) : [];
     for (const [k, s] of was) if (!now.has(k)) { was.delete(k); freed.push([k, s]); dirty = true; }
     for (const c of list) {
       let s = was.get(c.key);
@@ -152,12 +154,20 @@ export function createCords({ bend, calm }) {
         // picked up or plugged in: it goes on moving as it did in the hand
         const i = freed.findIndex(([k, f]) => (c.key === 'hand' || k === 'hand') && [[f.a, c.a], [f.b, c.a], [f.a, c.b], [f.b, c.b]].some(([x, y]) => near(x, y, 14)));
         if (i >= 0) { const [, f] = freed.splice(i, 1)[0], same = near(f.a, c.a, 14) || near(f.b, c.b, 14); Object.assign(s, same ? { p: f.p, q: f.q, vp: f.vp, vq: f.vq } : { p: f.q, q: f.p, vp: f.vq, vq: f.vp }); s.show = 1; }
+        else if (now0 < comes && c.key !== 'hand' && !stiff) s.come = { wait: order.indexOf(c.key) * Math.min(.09, .8 / list.length), t: 0 };
         was.set(c.key, s);
       }
       // the rack was scrolled: its cables go with it, they don't swing
       if (shift.x || shift.y) { if (near(V(s.a.x + shift.x, s.a.y + shift.y), c.a, 3)) { s.p.x += shift.x; s.p.y += shift.y; } if (near(V(s.b.x + shift.x, s.b.y + shift.y), c.b, 3)) { s.q.x += shift.x; s.q.y += shift.y; } }
       if (!near(s.a, c.a, .01) || !near(s.b, c.b, .01) || s.col !== c.col || s.bead !== c.bead) dirty = true;
       Object.assign(s, { a: c.a, b: c.b, col: c.col, kind: c.kind, bead: c.bead, held: c.held, inside: c.inside });
+      // its other end is on its way from above the first one to its own socket
+      if (s.come) {
+        const m = s.come; if (m.wait > 0) { m.wait -= dt; s.show = -dt / .14; } else m.t = Math.min(1, m.t + dt / COME);
+        const t = m.t * m.t * (3 - 2 * m.t), up = 90 * (1 - t) * t * 2; s.b = V(c.a.x + (c.b.x - c.a.x) * t, c.a.y + 34 * (1 - t) + (c.b.y - c.a.y) * t - up); dirty = true;
+        if (!m.t) { const [, p, q] = bend(s.a, s.b); s.p = V(p.x, p.y); s.q = V(q.x, q.y); }
+        if (m.t >= 1) { s.come = null; s.b = c.b; s.vq.y += 60; api.landed?.(c.b.x); }
+      }
       if (swing(s, dt, stiff)) dirty = true;
       if (s.show < 1) { s.show = stiff ? 1 : Math.min(1, s.show + dt / .14); dirty = true; }
       // its level a moment ago, piece by piece further along
@@ -230,5 +240,8 @@ export function createCords({ bend, calm }) {
     }
     return true;
   }
-  return { el, draw, nudge, clear() { was.clear(); falls = []; dirty = true; }, again() { dirty = true; }, get alive() { return alive; }, cords: was };
+  // the cables that show up now fall into place one after another; plugged(x) as each one gets there
+  function arrive(plugged) { api.landed = plugged; comes = performance.now() + 400; was.clear(); falls = []; dirty = true; }
+  const api = { el, draw, nudge, arrive, landed: null, clear() { was.clear(); falls = []; dirty = true; }, again() { dirty = true; }, get alive() { return alive; }, cords: was };
+  return api;
 }

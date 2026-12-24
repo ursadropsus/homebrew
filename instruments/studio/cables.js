@@ -369,7 +369,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   });
   const show = (el, p, r) => { el.setAttribute('cx', p.x.toFixed(1)); el.setAttribute('cy', p.y.toFixed(1)); if (r != null) el.setAttribute('r', r.toFixed(1)); };
   function light(now, dt) {
-    const hidden = (document.body.classList.contains('no-cables') && !drag) || (document.body.classList.contains('viewing') && !cam());
+    const hidden = document.body.classList.contains('landing') || (document.body.classList.contains('no-cables') && !drag) || (document.body.classList.contains('viewing') && !cam());
     if (cords) { carry(now, dt, hidden); return; }
     // sparks: a note's runs before it's heard and rings at the instrument; a hit's rings at the OUT and runs after
     sparks = sparks.filter(s => {
@@ -495,5 +495,15 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   follow?.(() => cords && turn());
   requestAnimationFrame(frame);
   render();
-  return { render, style, get cords() { return cords; } };
+  // START: current runs through every cable, from where it starts, `delayOf(module's element)` ms from now
+  function current(delayOf) {
+    if (calm.matches || !cords) return;
+    const now = performance.now();
+    for (const [key, c] of drawn) {
+      if (key === 'hand' || sparks.length >= MOST) continue;
+      const over = c.a && document.elementFromPoint(c.a.x, c.a.y)?.closest?.('.dev, .strip');
+      sparks.push({ key, at: now + (delayOf(over) ?? 450), loud: .9, lands: false });
+    }
+  }
+  return { render, style, current, arrive: plugged => cords?.arrive(plugged), get cords() { return cords; } };
 }

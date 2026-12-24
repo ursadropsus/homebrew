@@ -40,6 +40,7 @@ import { LENGTHS, recordingsOf, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
 import { createTill } from './till.js';
+import { createArrival } from './arrive.js';
 
 const $ = id => document.getElementById(id);
 const studio = new Studio({ space: storeKey('') });
@@ -786,6 +787,7 @@ const screens = new WeakMap();
 function lamps() {
   const list = new Float32Array(els.size * 12);
   let i = 0;
+  const now = performance.now();
   for (const [id, el] of els) {
     const inst = studio.inst.get(id);
     if (!inst) continue;
@@ -797,7 +799,7 @@ function lamps() {
     }
     const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;
     const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
-    list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) : 0], i++ * 12);
+    list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on && !arrival.asleep(el, now) ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) + arrival.flare(el, now) : 0], i++ * 12);
   }
   return list.subarray(0, i * 12);
 }
@@ -810,6 +812,7 @@ async function setPower(on) {
   wanted = on;
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
   else studio.stop();
+  if (on) arrival.wake();
   document.body.classList.toggle('powered', on);
   $('rpower').setAttribute('aria-pressed', on);
   $('power').setAttribute('aria-pressed', on);
@@ -915,7 +918,7 @@ function load(doc) {
 function replaceRack(doc) {
   endDemo();
   select(null);
-  load(doc);
+  load(doc); arrival.again();
   history.touch();
   queueMicrotask(clearKey);      // once that step is on record
 }
@@ -981,7 +984,7 @@ async function startDemo(which, all = false) {
   demo = mine;
   getReady(rack.devices.map(d => d.type));
   select(null);
-  load(rack);
+  load(rack); arrival.again();
   document.body.classList.add('demo');
   renderDemos(); stage(); beacon();
   await setPower(true);                   // also starts counting at step 0
@@ -1223,6 +1226,7 @@ function showScene() {
   pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
+const arrival = createArrival({ els, wrap: $('rackwrap'), cables, clicks, place: () => !!backdrop.scene.folder, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // how it all comes up, and START
 // The way into the dollhouse (../terror, a page of its own): the rack falls silent, everything goes black, and the house is there.
 // Paid once, it stays open in this mode until that is started over. Coming back starts the studio in the mode one left, with the rack as it was
 const HOUSE_OPEN = modeKey('homebrew.studio.house');
@@ -1345,4 +1349,5 @@ history.reset();
 clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
-window.studio = { studio, cables, backdrop, pull, clicks, select, load, discover, build };
+arrival.first();
+window.studio = { arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };
