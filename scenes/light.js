@@ -1,5 +1,6 @@
 // Light in front of the scene, drawn in the scene's thread. Two pictures the page lays over everything:
 //   cast   over the rack, multiplied onto it (color-dodge): the scene's lamp on the modules, each module's screen on its neighbours
+//   gleam  over the rack too, added: what shiny things mirror of the lamp (nothing multiplied can show on black)
 //   flare  over the window, added: what a lens does with the lamp
 // Light is laid down in dabs, as a painter would: separate strokes of unmixed colour, warm towards the lamp, blue and
 // violet away from it, and the lows, middles and highs of the music each move their own strokes.
@@ -59,6 +60,48 @@ void main() {
   float star = exp(-abs(gr.x) * .9 - abs(gr.y) * .16) + exp(-abs(gr.y) * .9 - abs(gr.x) * .16); l += mix(color, vec3(1), .6) * star * step(.80, gh) * lit * music.z * sin(3.14 * fract(t * .9 + hash(gi) * 7.)) * .8;
   o = vec4(min(l * amount * in_, vec3(.62)), 1);
 }`;
+// The same for a module whose front we know (relief.webp, made by make.py --only relief: faces right | faces up | how shiny | how high):
+// what faces the lamp is lit, what turns away isn't, and what stands out throws a shadow that moves with the flame.
+const RELIEF = `
+uniform sampler2D map; uniform float high;                              // high: how far in front of the rack the lamp is, px
+float pane(vec2 q, float i) { q = clamp(q, .5 / box.zw, 1. - .5 / box.zw); return texture(map, vec2((q.x + i) * .25, q.y)).r; }
+vec3 faces(vec2 q) { vec2 n = (vec2(pane(q, 0.), 1. - pane(q, 1.)) - .5) * 2.; n *= smoothstep(.012, .05, length(n)); n = clamp(n, -.98, .98); return normalize(vec3(n, sqrt(max(.03, 1. - dot(n, n))))); }
+float height(vec2 q) { return pane(q, 3.) * 96. - 24.; }
+float clearway(vec2 P, vec3 L) {                                         // 0 = something stands between here and the lamp
+  float z = height((P - box.xy) / box.zw), run = max(length(L.xy), .001), up = L.z / run, dark = 0., j = hash(P); vec2 d = L.xy / run;
+  for (int i = 0; i < 22; i++) { float s = 1.5 + (float(i) + j) * 5.2; vec2 q = (P + d * s - box.xy) / box.zw;      // steps no longer than the thinnest thing is wide, or its shadow falls into dots
+    if (min(q.x, q.y) < 0. || max(q.x, q.y) > 1. || z + s * up > 74.) break; dark = max(dark, smoothstep(.5, 4. + s * .16, height(q) - z - s * up) * (1. - s / 150.)); }
+  return 1. - dark; }
+`;
+const RELIEF_F = BODY_F.replace('void main() {', () => RELIEF + 'void main() {').replace(/  \/\/ edges that face the lamp catch it[^]*?exp\(-m \* m \/ 60\.\);\n/, '').replace(/  \/\/ glints:[^]*?\* \.8;\n/, () => `
+  vec2 rq = (P - box.xy) / box.zw; vec3 N = faces(rq), Ll = normalize(vec3(lamp.xy - P, high)); float open = clearway(P, Ll);
+  float rake = min(3.2, max(0., dot(N, Ll)) / max(.22, Ll.z)) * open;
+  vec3 cool = shade * max(0., dot(N, normalize(vec3(-.55, -.65, .45))) - .45) * .30;                      // a little sky from the other side
+  l = l * .45 * mix(.4, 1., open) * (.25 + .75 * rake) + color * lit * .52 * rake * (1. + .35 * music.x + .5 * music.w) + cool;
+`);
+const GLEAM_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade, eye; uniform float t, amount, tongue;      // tongue: 1 = the lamp is a flame, 0 = a round one
+${PAINT}${RELIEF}
+// what a mirror shows of the lamp, d = px from its middle, soft = how blurred (px)
+float image(vec2 d, float soft) {
+  float up = -d.y; vec2 r = vec2(mix(46., 34. * smoothstep(150., -20., up) + 7., tongue), mix(46., 84., tongue)) + soft;
+  d.x += tongue * (sin(up * .045 - t * 6.3) * 7. + sin(up * .10 - t * 9.7) * 3.) * smoothstep(-20., 90., up); d.y += tongue * 26.;
+  float k = length(d / r); return smoothstep(1.15, .25, k) * (46. / (46. + soft)); }
+void main() {
+  vec2 q = (P - box.xy) / box.zw, ed = min(P - box.xy, box.xy + box.zw - P); float shiny = pane(q, 2.), in_ = smoothstep(0., 3., min(ed.x, ed.y));
+  vec3 N = faces(q), Ll = normalize(vec3(lamp.xy - P, high)), V = normalize(vec3(eye.xy - P, eye.z)), R = reflect(-V, N);
+  float far = length(lamp.xy - P), fall = lamp.w / (1. + pow(far / lamp.z, 2.) * 1.3), open = clearway(P, Ll), s = shiny * shiny, pulse = 1. + .35 * music.x + .8 * music.w;
+  // where the mirrored ray gets to on the lamp's side of the room
+  vec2 hit = P + R.xy / max(.08, R.z) * high * 1.6 - lamp.xy; float soft = pow(1. - shiny, 1.5) * 330. + 4.;
+  float seen = image(hit, soft) * step(.05, R.z), core = image(hit * 1.9, soft);
+  vec3 c = (color * seen + vec3(1., .86, .55) * core * .8) * s * 1.35 * lamp.w * mix(.35, 1., open) * pulse;
+  c += color * s * fall * .20 * pow(max(0., R.z * .35 + dot(normalize(R.xy + 1e-4), Ll.xy) * length(R.xy) * .9), 2.) * open;                    // rims and ridges
+  c += shade * s * .60 * pow(max(0., dot(R, normalize(vec3(-.55, -.62, .56)))), 14.) * (.6 + .4 * mood.x);                                  // the sky on the other side
+  float k = (far - wave.x) / 80.; c += color * wave.y * .6 * exp(-k * k) * fall * s * (1. - N.z * .7);                                       // a hit runs over the edges
+  // and what the lamp doesn't get to: shadows behind what stands out, sides that turn away, and a little dusk far from it
+  float near_ = smoothstep(.06, .55, fall), away = clamp(.5 - dot(N, Ll) / max(.3, Ll.z) * .5, 0., 1.) * step(N.z, .97);
+  float dark = (1. - open) * .52 * near_ + away * .38 * near_ + .16 * (1. - near_);
+  o = vec4(min(c * amount, vec3(.9)), dark * min(1., amount)) * in_;
+}`;
 // a module's screen on what is around it
 const HALO_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 src; uniform vec3 color; uniform float t, amount;          // src: the screen
 ${PAINT}
@@ -95,11 +138,14 @@ void main() {
   o = vec4(c * amount + (hash(P + fract(t)) - .5) / 255., 1);
 }`;
 
-function painter(canvas, shaders) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
+const pictures = new Map();
+const fetched = url => { if (!pictures.has(url)) pictures.set(url, fetch(url).then(r => (r.ok ? r.blob() : null)).then(b => b && createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).catch(() => null)); return pictures.get(url); };
+function painter(canvas, shaders, over = false, arrived = null) {      // over: see-through, only ever adds
+  const gl = canvas.getContext('webgl2', { alpha: over, antialias: false, powerPreference: 'low-power' });
   if (!gl) throw new Error('no WebGL');
-  let progs;
+  let progs, maps = new Map();
   const setup = () => {
+    maps = new Map();
     progs = shaders.map(([v, f]) => {
       const p = gl.createProgram();
       for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
@@ -117,23 +163,33 @@ function painter(canvas, shaders) {
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', setup);
   return {
     gl,
-    size(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
+    size(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, over ? 0 : 1); gl.clear(gl.COLOR_BUFFER_BIT); },
     use(i, values) { gl.useProgram(progs[i].p); this.set(i, values); },
     set(i, values) { for (const [k, v] of Object.entries(values)) { const u = progs[i].u[k]; if (u) { if (typeof v === 'number') gl.uniform1f(u.at, v); else gl[`uniform${u.n}fv`](u.at, v); } } },
+    // a front's relief, by its address: false until it is there
+    map(url) {
+      let m = maps.get(url);
+      if (!m) {
+        maps.set(url, m = { tex: null }); const mine = maps;
+        fetched(url).then(pic => { if (mine !== maps || !pic) return; m.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, pic);
+          for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); arrived?.(); });
+      }
+      if (m.tex) gl.bindTexture(gl.TEXTURE_2D, m.tex); return !!m.tex;
+    },
     draw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
   };
 }
 
 // EACH = how many numbers the page sends per module: x, y, w, h · its screen x, y, w, h · colour r, g, b · how bright
 export const EACH = 12;
-export function createLight(cast, flare) {
-  const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F]]), lens = painter(flare, [[FULL_V, FLARE_F]]);
+export function createLight(cast, flare, gleam, arrived) {      // arrived: a relief is there (without movement nothing else draws again)
+  const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F], [BOX_V, RELIEF_F]], false, arrived), shine = gleam && painter(gleam, [[BOX_V, GLEAM_F]], true, arrived), lens = painter(flare, [[FULL_V, FLARE_F]]);
   const near = new Float32Array(COPIES * 4), over = new Float32Array(COPIES * 4);      // the echoes, on the rack and in the window
-  let seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
+  let shone = false, seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
   // room: { size: window, rack: [x, y, w, h] in it (zoom: drawn that much smaller than its boxes say), covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
   return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }, frost, echo) => {
-    const { size: [W, H], rack: [rx, ry, rw, rh], boxes, zoom = 1 } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
+    const { size: [W, H], rack: [rx, ry, rw, rh], boxes, zoom = 1, maps = [], relief = true } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
     if (echo.set) {
       const { tone } = echo.set;
       for (let k = 0; k < COPIES; k++) {
@@ -145,10 +201,22 @@ export function createLight(cast, flare) {
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
     if (rw > 0 && rh > 0 && zoom === 1) {                  // a rack that stands in the place (pullback.js) has its light from there
-      const k = Math.min(0.75, 2048 / rh); rack.size(rw * k, rh * k);
+      const real = relief && shine && maps.some(Boolean), k = real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh); rack.size(rw * k, rh * k);
+      const seen_ = i => { const y = ry + boxes[i * EACH + 1]; return y < H + 500 && y + boxes[i * EACH + 3] > -500; };      // only what is in the window, or nearly
       const at = [L[0] - rx, L[1] - ry, lamp.reach * W, lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
       rack.use(0, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount });
-      for (let i = 0; i < n; i++) { rack.set(0, { box: box(i).subarray(0, 4) }); rack.draw(); }
+      const known = [];
+      for (let i = 0; i < n; i++) { if (!seen_(i)) continue; if (real && maps[i] && rack.map(maps[i])) { known.push(i); continue; } rack.set(0, { box: box(i).subarray(0, 4) }); rack.draw(); }
+      const high = Math.max(110, at[2] * .30);
+      if (known.length) {
+        rack.use(2, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high });
+        for (const i of known) { rack.map(maps[i]); rack.set(2, { box: box(i).subarray(0, 4) }); rack.draw(); }
+      }
+      if (shine && (real || shone)) {
+        shine.size(real ? rw * k : 1, real ? rh * k : 1); shone = real;
+        shine.use(0, { ...shared, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high, tongue: lamp.tongue ?? 0, eye: [W * (.5 + mouse[0] * .30) - rx, H * (.5 + mouse[1] * .30) - ry, 1500] });
+        for (const i of known) if (shine.map(maps[i])) { shine.set(0, { box: box(i).subarray(0, 4) }); shine.draw(); }
+      }
       rack.use(1, { ...shared, size: [rw, rh] });
       for (let i = 0; i < n; i++) {
         const b = box(i); if (!(b[11] > 0.01 && b[6] > 0)) continue;
@@ -167,6 +235,6 @@ export function createLight(cast, flare) {
     const k = Math.min(0.5, 900 / W); lens.size(W * k, H * k);
     lens.use(0, { ...shared, copies: over, size: [W, H], lamp: [...L, 0, 0], axis: [W * (0.5 + mouse[0] * 0.03), H * (0.5 + mouse[1] * 0.03)], color: lamp.c, seen: seen * lamp.flare * lamp.power, amount });
     lens.draw();
-    return { seen, wait: () => { for (const g of [rack.gl, lens.gl]) g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } };
+    return { seen, wait: () => { for (const g of [rack.gl, lens.gl, shine?.gl]) if (g) g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } };
   };
 }

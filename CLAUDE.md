@@ -174,6 +174,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Blender's camera, so live things (cars, waves) sit right in the picture. Sound leads, picture follows: `onPop` starts a spark, siren or wave.
   Light in front (`light.js`, same worker, two canvases of its own): `cast` lies in the rack (`color-dodge`, scrolls with it) and lights each module from the
   scene's `lamp` (returned by `frame()`; only its `.front` is lit, and of a body with a `base` only the stand, never the air round the glass), `flare` lies over the window. Strokes = `dabs()`, the harmony's colour = `tone()`, both also usable in a `look.js`.
+  REAL LIGHT (on trial: REVERB, ACOUSTIC GUITAR, MULTI-FX; shift+L compares): a module whose layout says `"relief": 1` has a `relief.webp` (`make.py -- <name> --only relief`, seconds, 7 to 40 KB; again after every change to its shapes): which way
+  the front faces, how shiny, how high, one pixel per CSS px. `light.js` then lights it by that (`RELIEF_F` into `cast`) and mirrors the lamp in what shines (`GLEAM_F` into `gleam`, a canvas over the rack that adds light and lays shadows).
+  Everything else keeps the older light. `tongue: 1` on a lamp = it's a flame. On a computer that can't keep up the worker goes back to the older light for a minute (`plainTill`). The knobs are in the relief as they stand at rest.
   `ear.js` listens to the mix (bands, hits, harmony, `unfold` = minutes of music); shaders get it as `music` and `mood`, `frame()` as `m`. Keep it subtle and at most
   three hits a second. Set `studio.backdrop.ear.unfold = 1` in the console to see a late state. Knob LIGHT = `scene.light` (0 = off, stored with the scene).
   BEAT REPEAT reaches the place through `host.repeated()` → `backdrop.repeat()` → `replay.js` (in the worker): what the scene drew in the last seconds is kept as

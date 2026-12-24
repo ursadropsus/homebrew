@@ -54,7 +54,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   const bright = define({ id: LIGHT, label: 'light', mod: false, min: 0, max: 1, default: 0.6, fmt: fmt.pct });
   if (saved.light != null) bright.set(saved.light, 'restore');
   if (saved.level != null) level.set(saved.level, 'restore');
-  let scene = SCENES.find(s => s.id === saved.scene) ?? SCENES[1], worker = null, canvas = null, glow = null, cast = null, flare = null, ear = null, out = null, sound = null;
+  let scene = SCENES.find(s => s.id === saved.scene) ?? SCENES[1], worker = null, canvas = null, glow = null, cast = null, flare = null, gleam = null, ear = null, out = null, sound = null;
   let news = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const remember = () => { try { localStorage.setItem(key, JSON.stringify({ scene: scene.id, level: level.base, light: bright.base })); } catch {} };
@@ -75,23 +75,24 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   }
   function hide() {
     under.forEach(drop); drop(up); under = [];
-    up = worker = canvas = glow = cast = flare = null;
+    up = worker = canvas = glow = cast = flare = gleam = null;
     document.body.classList.remove('in-scene');
   }
   function show() {
     if (up?.ready) under = [...under, up]; else drop(up);                              // clicked on before it was there: the last one seen stays
     if (under.length > 3) drop(under.splice(1, 1)[0]);                                // each one draws: never more than a few at once
-    up = worker = canvas = glow = cast = flare = null;
+    up = worker = canvas = glow = cast = flare = gleam = null;
     if (!scene.folder) { for (const p of under) p.els[0].classList.remove('on'); if (under.length) leave(under.at(-1).els[0]); document.body.classList.remove('in-scene'); return; }
     canvas = Object.assign(document.createElement('canvas'), { className: 'backdrop' });
     glow = Object.assign(document.createElement('div'), { className: 'sceneglow' });
     if (scene.gear) glow.style.background = scene.gear;
     cast = Object.assign(document.createElement('canvas'), { className: 'castlight' });
     flare = Object.assign(document.createElement('canvas'), { className: 'flare' });
-    for (const el of [canvas, glow, cast, flare]) el.setAttribute('aria-hidden', 'true');
-    const me = up = { worker: null, els: [canvas, glow, cast, flare], ready: false }, mine = scene, light = glow;
+    gleam = Object.assign(document.createElement('canvas'), { className: 'gleam' });
+    for (const el of [canvas, glow, cast, flare, gleam]) el.setAttribute('aria-hidden', 'true');
+    const me = up = { worker: null, els: [canvas, glow, cast, flare, gleam], ready: false }, mine = scene, light = glow;
     if (under.length) under.at(-1).els[0].after(canvas); else document.body.prepend(canvas);
-    document.body.append(glow, flare); rack.append(cast);
+    document.body.append(glow, flare); rack.append(cast, gleam);
     try {
       worker = me.worker = new Worker(new URL('stage-worker.js', import.meta.url), { type: 'module' });
       worker.onerror = e => { console.warn('no scene:', e.message); if (up === me) hide(); };
@@ -99,13 +100,13 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
         if (up !== me) return;
         if (m.error) { console.warn('no scene:', m.error); hide(); return; }          // the plain dark room
         if (m.ready) { me.ready = true; me.els[0].classList.add('on'); if (mine.gear) light.style.opacity = 1; document.body.classList.add('in-scene'); leave(me.els[0]); }
-        if (m.dull) { console.warn('no light in front:', m.dull); me.els[2].remove(); me.els[3].remove(); }
+        if (m.dull) { console.warn('no light in front:', m.dull); me.els[2].remove(); me.els[3].remove(); me.els[4].remove(); }
         if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
         if (m.lamp) me.lamp = m.lamp;
         if (m.cost) api.measured?.(m);
       };
-      const [off, a, b] = [canvas, cast, flare].map(c => c.transferControlToOffscreen());
-      worker.postMessage({ canvas: off, cast: a, flare: b, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), base: new URL(scene.folder, import.meta.url).href }, [off, a, b]);
+      const [off, a, b, c] = [canvas, cast, flare, gleam].map(c => c.transferControlToOffscreen());
+      worker.postMessage({ canvas: off, cast: a, flare: b, gleam: c, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), base: new URL(scene.folder, import.meta.url).href }, [off, a, b, c]);
       told = ''; holds = 'null'; scrolled(); lit(); if (news) worker.postMessage({ tell: news });
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
@@ -114,11 +115,12 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]] } }) });
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
+  let relief = true;                                                                  // real light on the fronts whose shape is known (relief.webp); off = as it was
   let near = 1;                                                                       // the camera is close to the rack (dolly)
   let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
-  const lit = () => { const on = bright.value > 0; for (const c of [cast, flare]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
+  const lit = () => { const on = bright.value > 0; for (const c of [cast, flare, gleam]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
-  function light(boxes, now, { hold = null, echo = null } = {}) {
+  function light(boxes, now, { hold = null, echo = null } = {}, maps = []) {
     if (!worker || !(bright.value > 0)) return;
     if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
     if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
@@ -138,7 +140,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
       where = [r.left, r.top + scroller.scrollTop, r.width, r.height];
       walls = covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
     }
-    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom }, text = JSON.stringify([room.size, room.rack, walls, zoom]) + boxes.join();
+    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom, maps, relief }, text = JSON.stringify([room.size, room.rack, walls, zoom, maps, relief]) + boxes.join();
     if (text !== told) { told = text; worker.postMessage({ room }); }
   }
   // from the sound's clock to the worker's: when something comes out of the speakers
@@ -186,7 +188,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
 
   const api = {
     get scene() { return scene; },
-    light, repeat, glitch, get ear() { return ear; },
+    light, repeat, glitch, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
     // what lights the place, in px of the window, for things the page draws itself (the cables): null without a scene or with LIGHT at 0
     get lamp() { const l = up?.ready && up.lamp, k = Math.min(1.2, bright.value * 1.5); return l && k > 0 ? { x: l.at[0] * innerWidth, y: l.at[1] * innerHeight, reach: l.reach * innerWidth * 1.4, power: l.power * k, c: l.c } : null; },
     // where every DRAWPAD's spot is, every frame ([] once nobody paints): brush.js turns it into light in the place

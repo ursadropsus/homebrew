@@ -1,5 +1,6 @@
 {
   "about": "MULTI-FX, a slab of black glass you move a finger over. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "relief": 1,
   "size": [334, 244],
   "depth": 40,
   "corner": 5,

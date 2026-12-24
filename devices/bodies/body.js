@@ -34,7 +34,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
   const html = (q, n) => `
   <img class="shell" src="${pictures[(n - 1) % pictures.length]}" alt="" draggable="false" style="left:${LEFT - M.left}px;top:${TOP - M.top}px;width:${W + M.left + M.right}px;height:${H + M.top + M.bottom}px">
   <canvas class="parts"></canvas>
-  <div class="front"${L.base ? ` data-solid="${L.base.y}"` : ''} style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
+  <div class="front"${L.base ? ` data-solid="${L.base.y}"` : ''}${L.relief ? ` data-relief="${here(L.variants ? `relief-${(n - 1) % L.variants.length}.webp` : 'relief.webp')}"` : ''} style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}
     ${extra(L, n, q)}
     ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}

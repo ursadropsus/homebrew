@@ -12,6 +12,7 @@ Writes into that folder:
       --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
       --only pieces    the layout's "pieces": the body taken apart, every piece alone, all on one sheet (pieces.webp + pieces.json), for a page that puts it together
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
+      --only relief    what a scene's light has to know about the front: which way it faces, how shiny, how high (relief.webp)
       --only sketch    the whole module as an ink drawing (sketch.webp: only the ink, see-through elsewhere), for the book and manual
 
 parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
@@ -410,7 +411,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith(('body', 'thumb', 'icon', 'sketch', 'pieces', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb', 'icon', 'sketch', 'pieces', 'relief', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -495,6 +496,47 @@ if 'glow' in ONLY:
     see(*fixed); a = shoot(*FULL)
     top = np.maximum(a[..., :3].max(-1, keepdims=True), 1e-5); al = top ** 0.75; a = np.concatenate([a[..., :3] / top * al, al], -1)
     save('glow', a)
+if 'relief' in ONLY:
+    # what the light in a scene has to know about the front (scenes/light.js): four grey pictures side by side, one pixel per CSS px:
+    # which way it faces, right and up (0.5 = straight at you) | how shiny | how high (0 = 24 px behind the front, 1 = 72 px before it).
+    # Every material is replaced by one that shines with those numbers. Knobs are in it as they stand at rest; sliders, which move, are not. Last, like the sketch.
+    for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
+    def telling(m, what):
+        N, K = m.node_tree.nodes, m.node_tree.links; b = next((n for n in N if n.type == 'BSDF_PRINCIPLED'), None)
+        def val(name, d):
+            i = b and b.inputs.get(name)
+            return d if not i else i.links[0].from_socket if i.is_linked else i.default_value
+        def op(kind, a, c, clamp=False):
+            n = N.new('ShaderNodeMath'); n.operation = kind; n.use_clamp = clamp
+            for i, v in enumerate((a, c)):
+                if isinstance(v, (int, float)): n.inputs[i].default_value = v
+                else: K.new(v, n.inputs[i])
+            return n.outputs[0]
+        geo = N.new('ShaderNodeNewGeometry'); xyz = N.new('ShaderNodeSeparateXYZ'); rgb = N.new('ShaderNodeCombineColor')
+        if what == 'faces':
+            K.new(b.inputs['Normal'].links[0].from_socket if b and b.inputs['Normal'].is_linked else geo.outputs['Normal'], xyz.inputs[0])
+            three = [op('MULTIPLY_ADD', xyz.outputs[i], .5) for i in (0, 1)] + [0]
+            for t in three[:2]: t.node.inputs[2].default_value = .5
+        else:
+            K.new(geo.outputs['Position'], xyz.inputs[0])
+            three = [op('MAXIMUM', op('SUBTRACT', 1, val('Roughness', .6)), op('MULTIPLY', val('Coat Weight', 0), .8), True), op('DIVIDE', op('ADD', xyz.outputs['Z'], 24 * U), 96 * U, True), 0]
+        for i, t in enumerate(three):
+            if isinstance(t, (int, float)): rgb.inputs[i].default_value = t
+            else: K.new(t, rgb.inputs[i])
+        e = N.new('ShaderNodeEmission'); K.new(rgb.outputs[0], e.inputs['Color'])
+        outs = [n for n in N if n.type == 'OUTPUT_MATERIAL']
+        for o in outs: K.new(e.outputs[0], o.inputs[0])
+    scene.view_settings.view_transform = 'Raw'; scene.cycles.samples = 24; scene.cycles.use_denoising = False; scene.cycles.max_bounces = 0
+    for o in lights: o.hide_render = True
+    out(*L.get('thumb', [])); see(*objs); SCALE, SS, panes = 1, 3, []
+    for what, empty in (('faces', (.5, .5)), ('rest', (0, .25))):
+        for m in list(bpy.data.materials):
+            if m.node_tree: telling(m, what)
+        a = shoot(0, 0, W, H)
+        panes += [a[..., i] + (1 - a[..., 3]) * empty[i] for i in (0, 1)]
+    grey = np.concatenate(panes, 1)[..., None]
+    save('relief' if VARIANT is None else f'relief-{VARIANT}', np.concatenate([grey, grey, grey, np.ones_like(grey)], -1))
+    sys.exit(0)
 if 'sketch' in ONLY:
     # an ink drawing of the whole module: Freestyle's lines over plain white, and the tone of a plain clay
     # render turned into engraved hatching (thicker lines where it is darker). Changes every material: last.

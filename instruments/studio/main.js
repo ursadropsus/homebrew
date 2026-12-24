@@ -778,15 +778,16 @@ function pulse(now) {
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
-  backdrop.light(lamps(), now, studio.forLight());
+  backdrop.light(lamps(), now, studio.forLight(), reliefs);
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
 studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
 // for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
-const screens = new WeakMap();
+const screens = new WeakMap(); let reliefs = [];      // reliefs: the address of each one's relief.webp, in the same order
 function lamps() {
   const list = new Float32Array(els.size * 12);
   let i = 0;
+  reliefs = [];
   const now = performance.now();
   for (const [id, el] of els) {
     const inst = studio.inst.get(id);
@@ -795,10 +796,11 @@ function lamps() {
     if (!s) {
       const r = el.getBoundingClientRect(), z = r.width / el.offsetWidth || 1, inside = e => { const q = e.getBoundingClientRect(); return [(q.left - r.left) / z, (q.top - r.top) / z, q.width / z, q.height / z]; };      // z: the rack may stand far away
       const screen = el.querySelector('hb-screen, .board'), front = el.querySelector(':scope > .front'), solid = +(front?.dataset.solid ?? 0), f = front && inside(front), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
-      screens.set(el, s = { body: f && [f[0], f[1] + solid, f[2], f[3] - solid], screen: screen ? inside(screen) : [0, 0, 0, 0], glow: [1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2) });
+      screens.set(el, s = { relief: front?.dataset.relief ?? null, body: f && [f[0], f[1] + solid, f[2], f[3] - solid], screen: screen ? inside(screen) : [0, 0, 0, 0], glow: [1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2) });
     }
     const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;
     const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
+    reliefs.push(s.relief);
     list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on && !arrival.asleep(el, now) ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) + arrival.flare(el, now) : 0], i++ * 12);
   }
   return list.subarray(0, i * 12);
@@ -866,6 +868,7 @@ addEventListener('keydown', e => {
   if (c === 'Delete' || c === 'Backspace') { if (selected?.kind === 'dev') { e.preventDefault(); removeDevice(selected.id); } return; }
   if (c === 'Escape') { select(null); for (const i of studio.inst.values()) i.dev?.allNotesOff?.(); return; }
   if (c === 'KeyC' && e.shiftKey) { say('cables', cables.style(!cables.cords) ? 'new: weight and light' : 'as they were', 1800); return; }
+  if (c === 'KeyL' && e.shiftKey) { say('light', backdrop.relief() ? 'real: on what stands out' : 'as it was', 1800); return; }
   if (c === 'KeyC') { $('cables').click(); return; }
   if (/^Digit[1-8]$/.test(c)) {           // the cues of the selected VIDEO, else the first one
     const sel = selected?.kind === 'dev' && studio.inst.get(selected.id), v = sel?.type === 'video' ? sel : [...studio.inst.values()].find(i => i.type === 'video');

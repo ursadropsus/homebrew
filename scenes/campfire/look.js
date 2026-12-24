@@ -81,7 +81,7 @@ export function create(place) {
         if (k > .01) dots.push({ x: b.x, y: b.y, depth: b.d, size: .0026, c: [k * .55, k, k * .22] });
       }
       return { values: { fireAt: F.at, fireTop: F.top, fire: [breathe * (1 - side), breathe * side], meteor: shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0] }, dots, glow: breathe,
-        lamp: { x: F.at[0] + (side - .5) * .02, y: F.at[1] - tall * .4, depth: .62, c: [1, .50, .17], power: Math.min(1.25, breathe * .85), reach: .34, flare: .8, shade: [.22, .26, .62] } };
+        lamp: { x: F.at[0] + (side - .5) * .02, y: F.at[1] - tall * .4, depth: .62, c: [1, .50, .17], power: Math.min(1.25, breathe * .85), reach: .34, flare: .8, tongue: 1, shade: [.22, .26, .62] } };
     },
   };
 }

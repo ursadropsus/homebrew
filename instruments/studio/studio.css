@@ -24,7 +24,7 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
 .arriving :is(.quest, .backdrop) { transition: opacity 1.1s; } .arriving .backdrop { transition-duration: 1.6s; }
 .arriving.dark :is(.bar, .scenebar, #browser, #mixer) { opacity: 0; }
 .arriving.dark .bar { translate: 0 -100%; } .arriving.dark #browser { translate: -60px 0; } .arriving.dark #mixer { translate: 70px 0; } .arriving.dark .scenebar { translate: 0 60px; }
-.arriving.landing.studio .castlight { opacity: 0; } .arriving .castlight { transition: opacity .6s; }      /* it knows where modules will be, and would light the empty air */
+.arriving.landing.studio :is(.castlight, .gleam) { opacity: 0; } .arriving :is(.castlight, .gleam) { transition: opacity .6s; }      /* it knows where modules will be, and would light the empty air */
 .arriving.dark :is(.quest, .backdrop, .rackwrap), .arriving.dark.studio :is(.sceneglow, .flare) { opacity: 0 !important; } .arriving .rackwrap { transition: opacity .9s; }
 .arriving.landing .case > .dev:not(.landed) { opacity: 0; }
 /* a slow connection: a small lamp says that something is coming */
@@ -49,10 +49,11 @@ body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
 .sceneglow { position: fixed; inset: 64px 0 0; z-index: 30; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(ellipse 60% 75% at 62% 92%, rgba(255, 120, 30, .17), rgba(255, 110, 30, .05) 55%, transparent); }
 /* light in front of the scene (scenes/light.js): what falls on the gear is multiplied onto it, so dark things stay dark; what the lens does is added */
 .castlight { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; mix-blend-mode: color-dodge; }
+.gleam { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; }      /* what shines, added on top */
 /* a demo's film, words and effects (projector.js) */
 .projector { position: fixed; left: 0; top: 0; z-index: 32; pointer-events: none; image-rendering: pixelated; }
 .flare { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 31; pointer-events: none; mix-blend-mode: screen; }
-:is(.castlight, .flare)[hidden] { display: none; }
+:is(.castlight, .flare, .gleam)[hidden] { display: none; }
 /* which place, and how loud: a small strip under the mixer */
 #scene b { font: inherit; }
 .in-scene .browser { background: linear-gradient(90deg, rgba(12, 11, 16, .62), rgba(12, 11, 16, .42)); }
@@ -297,7 +298,7 @@ svg.cables .spark .core { fill: #fff; }
 .bar, .browser, .rackwrap, .side, svg.cables, .cords { transition: opacity .9s ease; }
 .viewing :is(.bar, .browser, .side, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, svg.cables, .cabletag) { pointer-events: none; }
 /* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first: scaled, it would cover the gaps */
-.castlight { transition: opacity .28s; } .pulling .castlight { opacity: 0 !important; } .staged .castlight { display: none; }
+:is(.castlight, .gleam) { transition: opacity .28s; } .pulling :is(.castlight, .gleam) { opacity: 0 !important; } .staged :is(.castlight, .gleam) { display: none; }
 .staged .rackwrap { overflow: visible; min-height: 0; } .staged .case.rack { background: none; }
 .bay { position: absolute; left: 0; width: 100%; pointer-events: none; } .bay i { position: absolute; left: 0; right: 0; }
  .staged svg.cables { overflow: visible; transform-origin: 0 -64px; }

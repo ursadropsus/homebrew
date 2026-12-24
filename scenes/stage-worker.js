@@ -172,16 +172,19 @@ function draw(dt) {
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
   const [lx, ly] = seenAt(lamp.x, lamp.y, lamp.depth);
   lampNow = { at: [lx, ly], c: lamp.c, power: lamp.power, reach: lamp.reach };
-  if (shine && room?.boxes && amount > 0) lit = shine(dt, t, room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
+  if (shine && room?.boxes && amount > 0) lit = shine(dt, t, plainTill > performance.now() ? { ...room, relief: false } : room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
 const waiting = [];      // told before the place was there
 let lampNow = null;       // the same lamp for the cables, which the page draws
+let late = 0, plainTill = 0;      // real light (relief.webp) eases off for a minute on a computer that has been under 18 pictures a second for some five seconds
 let resting = false;      // something covers the whole page (RIDE)
 function loop(now) {
   if (still) return;
   requestAnimationFrame(loop);
   if (!ready || resting || now - last < 1000 / FPS - 4) return;
+  const gap = now - last; if (gap < 1000) late = gap > 55 ? late + 1 : Math.max(0, late - 2);
+  if (late > 75) { late = 0; plainTill = now + 60000; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
   near += (nearGoal - near) * (1 - Math.exp(-dt * 4));
@@ -197,7 +200,7 @@ onmessage = async ({ data: m }) => {
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
       const pics = await load(m.base); build(pics); for (const w of waiting) scene.tell?.(w);
-      try { shine = createLight(m.cast, m.flare); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
+      try { shine = createLight(m.cast, m.flare, m.gleam, () => { if (still && ready) draw(0); }); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
       canvas.addEventListener('webglcontextrestored', () => { build(pics); ready = true; });
       ready = true; time = 40;
