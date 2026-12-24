@@ -4,13 +4,16 @@
 .start::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: .55; mix-blend-mode: multiply;      /* paper grain */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .start[hidden] { display: none; }
-.start h1 { position: absolute; z-index: 2; left: 0; right: 0; top: 22px; margin: 0; text-align: center; pointer-events: none;
-  font: 15px/1 "grundwerk label", var(--sans); letter-spacing: .6em; text-indent: .6em; color: rgba(31, 27, 22, .7); }
+/* the head of the page runs across all three sheets, so what it says goes for every way to play */
+.start .head { position: relative; z-index: 2; flex: none; height: 54px; display: flex; align-items: center; justify-content: center; gap: 22px; background: #efe6d0; box-shadow: 0 1px 0 rgba(31, 27, 22, .55), 0 9px 18px -12px rgba(31, 27, 22, .35); }
+.start h1 { margin: 0; font: 15px/1 "grundwerk label", var(--sans); letter-spacing: .6em; margin-right: -.6em; color: rgba(31, 27, 22, .75); }
+.start .alpha { margin: 0; padding: 5px 9px 4px; border: 2px solid #c03a2b; border-radius: 3px; color: #c03a2b; font: 700 13px/1 Bainsley, Georgia, serif; letter-spacing: .14em; text-transform: uppercase;
+  transform: rotate(-2.5deg); opacity: .9; mix-blend-mode: multiply; }      /* a rubber stamp: this isn't finished */
 .start .hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: 16px; margin: 0; text-align: center; pointer-events: none;
   font: 11px/1 ZF2334, var(--sans); letter-spacing: .16em; text-transform: uppercase; color: rgba(31, 27, 22, .5); }
-.start .modes { flex: 1; display: flex; }
+.start .modes { flex: 1; min-height: 0; display: flex; }
 
-.pickmode { --ink2: #e8642c; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 11vh 2vw 9vh;
+.pickmode { --ink2: #e8642c; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 7vh 2vw 9vh;
   transition: flex-grow .55s cubic-bezier(.2, .9, .25, 1), background-color .4s, opacity .4s; animation: start-sheet .8s cubic-bezier(.2, .8, .2, 1) both; }
 .pickmode:nth-child(1) { --ink2: #1f8a8f; background-color: #ede4ce; animation-delay: .05s; }
 .pickmode:nth-child(2) { --ink2: #e8642c; background-color: #f1e9d5; animation-delay: .15s; }

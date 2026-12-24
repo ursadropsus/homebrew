@@ -80,5 +80,5 @@ else {
   });
   document.addEventListener('keydown', keys);
   el.hidden = false;
-  list.querySelector(`[data-go="${last}"]`)?.focus();
+  list.querySelector(`[data-go="${last}"]`)?.focus({ preventScroll: true });      // the sheets are still sliding in: scrolling to one would leave the screen shifted
 }

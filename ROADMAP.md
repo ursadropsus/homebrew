@@ -285,6 +285,7 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
 - [x] FREEZE effect, and a lesson on plugging things together (2026-12-18)
 - [x] POLY SYNTH, PITCH SHIFTER, VOLUME FOLLOWER (2026-12-18)
 - [x] Lessons (`instruments/studio/lessons.js`, 2026-12-18): after the tutorial, six short ones to pick in any order
+- [ ] Tutorial and lessons, a new round (the user, 2026-12-24: "due some love and further content"; later): it was written before most modules existed. Until then the opening screen is stamped ALPHA GAMEPLAY
       (beat, play, cables, sampling, effects, mixing). They use the rack as it is, lock nothing, resume after a reload
 - [x] Clear rack (after the tutorial): empties the rack, keeps discoveries; Ctrl+Z brings back a cleared or replaced rack
 
