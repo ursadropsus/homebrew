@@ -16,8 +16,9 @@ import { pines } from './pines/sound.js';
 // stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
 //   where to where in the window a rack of several bays may reach, depth = of that ground, as in the scene's look(), pull = how far the place
 //   moves along with the camera, step = how much closer several bays stand, look = its light (custom properties, `.staged` in studio.css)
+//   screen = where a film can be shown (film.js): a sheet's place in the picture, and its depth
 const STANDS = {
-  campfire: { at: [.398, .818], wide: .262, room: [.03, .53], depth: .62, pull: .6, step: .012,
+  campfire: { at: [.398, .818], wide: .262, room: [.03, .53], depth: .62, pull: .6, step: .012, screen: { x: .578, y: .205, w: .262, h: .241, depth: .30 },
     look: { dark: .32, sepia: .18, edge: '1.6px -.6px .9px rgba(255, 142, 52, .85)', foot: '#4a3018', shadow: 'rgba(8, 5, 4, .60)', fall: 'perspective(700px) rotateX(48deg) skewX(-38deg)', long: '260px' } },
   balcony: { at: [.534, .766], wide: .24, room: [.10, .90], depth: 1, pull: .35,
     look: { dark: .34, sepia: .20, edge: '0 -1.5px .8px rgba(255, 222, 168, .75)', foot: 'transparent', shadow: 'rgba(8, 4, 3, .62)', fall: 'none', long: '46px' } },
@@ -106,7 +107,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
         if (m.cost) api.measured?.(m);
       };
       const [off, a, b, c] = [canvas, cast, flare, gleam].map(c => c.transferControlToOffscreen());
-      worker.postMessage({ canvas: off, cast: a, flare: b, gleam: c, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), base: new URL(scene.folder, import.meta.url).href }, [off, a, b, c]);
+      worker.postMessage({ canvas: off, cast: a, flare: b, gleam: c, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), screen: scene.stand?.screen, base: new URL(scene.folder, import.meta.url).href }, [off, a, b, c]);
       told = ''; holds = 'null'; scrolled(); lit(); if (news) worker.postMessage({ tell: news });
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
@@ -116,12 +117,12 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
   let relief = true;                                                                  // real light on the fronts whose shape is known (relief.webp); off = as it was
-  let turned = [];
+  let turned = [], wasFilmed = false;      // filmed: the camera (cinema.js) has the rack: { x, w, h } = how far it reaches, in its own px
   let near = 1;                                                                       // the camera is close to the rack (dolly)
   let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
   const lit = () => { const on = bright.value > 0; for (const c of [cast, flare, gleam]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
-  function light(boxes, now, { hold = null, echo = null } = {}, maps = [], turns = []) {
+  function light(boxes, now, { hold = null, echo = null } = {}, maps = [], turns = [], filmed = null) {
     if (!worker || !(bright.value > 0)) return;
     if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
     if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
@@ -134,14 +135,17 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
       echoed = !!echo;
     }
     const small = document.body.classList.contains('staged');                         // standing in the place, small (pullback.js)
-    if (!where || now - lookAt > 400 || small !== (zoom !== 1)) {                                                           // the window's layout changes rarely
+    if (!where || now - lookAt > 400 || small !== (zoom !== 1) || filmed || wasFilmed) {                                                           // the window's layout changes rarely
       lookAt = now;
       const r = rack.getBoundingClientRect();
       zoom = small ? Math.min(.999, r.width / rack.offsetWidth) : 1;
       where = [r.left, r.top + scroller.scrollTop, r.width, r.height];
-      walls = covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
+      if (filmed) { zoom = r.width / rack.offsetWidth; where = [r.left + filmed.x * zoom, r.top + scroller.scrollTop, filmed.w * zoom, filmed.h * zoom]; }
+      if (filmed || wasFilmed) for (const c of [cast, gleam]) Object.assign(c.style, filmed ? { left: filmed.x + 'px', width: filmed.w + 'px', height: filmed.h + 'px' } : { left: '', width: '', height: '' });
+      wasFilmed = !!filmed;
+      walls = filmed ? [] : covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
     }
-    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom, maps, turns, relief }, text = JSON.stringify([room.size, room.rack, walls, zoom, relief]) + boxes.join() + maps.join(), moved = turns.length !== turned.length || turns.some((v, i) => v?.[1] !== turned[i]?.[1]);
+    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom, maps, turns, relief, filmed: !!filmed }, text = JSON.stringify([room.size, room.rack, walls, zoom, relief, !!filmed]) + boxes.join() + maps.join(), moved = turns.length !== turned.length || turns.some((v, i) => v?.[1] !== turned[i]?.[1]);
     if (text !== told || moved) { told = text; turned = turns; worker.postMessage({ room }); }
   }
   // from the sound's clock to the worker's: when something comes out of the speakers
@@ -202,6 +206,9 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     },
     // how close the camera is to the rack, 1 to 0; now = exactly this, else it glides there. Only places with a stand move
     dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v * scene.stand.pull, now }); },
+    // the camera (cinema.js): the part of the window that is seen, [middle x, y, size]; cut = all at once
+    lens(v, cut = false) { worker?.postMessage({ lens: v, cut }); },
+    film(m, give = []) { worker?.postMessage({ film: m }, give); },
     rest(on) { worker?.postMessage({ rest: on }); },                                    // nobody can see it (RIDE)
     // something only this place understands (its look's tell). `boxes` is remembered for when the place is shown again
     tell(m) { if (m.boxes) news = { boxes: { ...news?.boxes, ...m.boxes } }; worker?.postMessage({ tell: m }); },

@@ -1,10 +1,15 @@
 // CAMPFIRE: a clearing at night. The fire burns a little to the left and to the right of itself, so shadows dance.
 // The air over it shimmers, its smoke goes up and drifts, fireflies blink over the grass.
-export const steady = ['fire'];
+import { SCREEN } from '../film.js';
+export const film = true;
+export const steady = ['burns'];
 export const pictures = { sky: 'sky', far: 'far', trees: 'trees', treesA: 'trees-a', treesB: 'trees-b', ground: 'ground', groundA: 'ground-a', groundB: 'ground-b', near: 'near', nearA: 'near-a', nearB: 'near-b' };
 
 export const frag = `
-uniform vec2 fireAt, fireTop, fire; uniform vec4 meteor;
+uniform vec2 fireAt, fireTop, burns; uniform vec4 meteor;
+${SCREEN}
+#define fire (burns * (1. - .38 * reel.y))      // it burns low while a film runs
+const vec2 REEL = vec2(.806, .713);      // the projector, on the wood pile's log
 vec3 add(sampler2D a, sampler2D b, vec2 q, vec2 gain) { return light(a, q) * gain.x * fire.x + light(b, q) * gain.y * fire.y; }
 void main() {
   vec2 q = look(.03); vec3 s = texture(sky, q).rgb, c = s * s * g_sky;
@@ -27,7 +32,14 @@ void main() {
   vec2 wob = vec2(noise(vec2(uv.x * 90., uv.y * 60. + t * 2.6)) - .5, noise(vec2(uv.x * 70. + 7., uv.y * 50. + t * 2.1)) - .5) * .0028 * heat;
   over(c, far, look(.08) + wob, g_far, vec3(0));
   q = look(.28) + wob; over(c, trees, q, g_trees * 2.2, add(treesA, treesB, q, 2.5 * vec2(g_treesA, g_treesB)));
+  bool showing = reel.x > .001; vec2 mid = sheet.xy + sheet.zw * .5;
+  if (showing) {                                           // a film on a sheet between the trees: what it lights, then the sheet
+    vec2 e = max(abs(q - mid) - sheet.zw * .5, 0.) * vec2(aspect, 1); float out_ = length(e); vec3 k = out_ < .7 ? light(treesA, q) * g_treesA + light(treesB, q) * g_treesB : vec3(0), ft = filmTone((q.x - sheet.x) / sheet.z);
+    c += ft * (dot(k, vec3(.5, .8, 1.2)) * 9. * exp(-out_ * 5.) + .030 * exp(-out_ * 9.) + .008 * exp(-out_ * 2.5));
+    bedsheet(c, look(.30), vec3(.010, .014, .028) + vec3(1, .40, .13) * (fire.x + fire.y) * .045 * exp(-length((look(.30) - fireTop) * vec2(aspect, 1)) * 2.6)); }
   q = look(.62); over(c, ground, q, g_ground * 2.2, add(groundA, groundB, q, vec2(g_groundA, g_groundB)));
+  if (showing) { vec3 k = light(groundA, q) * g_groundA + light(groundB, q) * g_groundB + light(ground, q) * g_ground * 3.; vec2 e = (q - vec2(mid.x, .66)) * vec2(1., 1.6);      // what lies before the sheet
+    c += filmTone((q.x - sheet.x) / sheet.z) * dot(k, vec3(.6, 1., 1.4)) * texture(ground, q).a * .6 * exp(-dot(e, e) * 14.); }
 
   // the fire, standing in the ground layer
   float tall = fireAt.y - fireTop.y, f = fire.x + fire.y; vec2 p = (q - fireAt) * vec2(aspect, -1) / tall;      // 1 = a metre
@@ -45,6 +57,15 @@ void main() {
     float drift = sm.y * sm.y * .07 + (fbm(vec2(sm.y * .45 - t * .15, 3.)) - .5) * 1.2 * sqrt(max(sm.y, 0.)), x = sm.x - drift, w = .22 + .22 * sm.y;
     float puff = exp(-x * x / (w * w)) * smoothstep(-.3, .6, sm.y) * smoothstep(4.8, 1.2, sm.y) * smoothstep(.45, .90, fbm(vec2(x * 2.2, sm.y * 1.3 - t * .45)));
     c += (vec3(1., .40, .14) * f * .010 * exp(-max(sm.y, 0.) * 1.1) + vec3(.010, .013, .022)) * puff; }
+  if (showing) {                                           // the projector and its beam
+    c += beam(look(.45), REEL) * .20; vec2 r = (look(.62) - REEL) * vec2(aspect, -1.) / .0215; float edge = px / .0215 * 1.4;
+    if (abs(r.x) < 3. && abs(r.y) < 3.5) {
+      vec2 b = abs(r - vec2(0, -.10)) - vec2(.78, .52); float body = max(b.x, b.y), feet = max(abs(abs(r.x) - .55) - .10, abs(r.y + .85) - .30), hole = 1e3;
+      vec2 r1 = r - vec2(-.62, 1.05), r2 = r - vec2(.68, 1.15); float reels = min(length(r1) - .66, length(r2) - .66);
+      vec2 rr = length(r1) < length(r2) ? r1 : r2; float an = atan(rr.y, rr.x) + t * 1.6 * reel.y; if (length(rr) > .20 && length(rr) < .50) hole = abs(sin(an * 1.5)) - .72;
+      float dd = min(min(body, feet), reels), a = smoothstep(edge, -edge, dd) * (1. - step(length(rr), .50) * step(.20, length(rr)) * step(0., -hole) * step(.52, r.y) * .8), rim = smoothstep(.16, .0, -dd) * smoothstep(.5, -.9, r.x);
+      vec3 paint = vec3(.012, .011, .010) + vec3(1, .42, .12) * (fire.x + fire.y) * (.035 + .16 * rim) + filmTone(.5) * .03 * smoothstep(-.2, 1.6, r.y); c = mix(c, paint, a); }
+    vec2 lamp_ = r - vec2(0, .18); c += (vec3(1., .95, .85) * .35 + filmTone(.5) * 1.2) * reel.y * (exp(-dot(lamp_, lamp_) * 9.) * .8 + exp(-length(lamp_) * 1.5) * .06); }
   q = look(1.); over(c, near, q, g_near * 2., add(nearA, nearB, q, 2. * vec2(g_nearA, g_nearB)));
   o = finish(c, 2.6);
 }`;
@@ -80,7 +101,7 @@ export function create(place) {
         const k = Math.max(0, Math.sin(t * (.6 + b.s * .5) + b.s * 30)) ** 6 * .55;
         if (k > .01) dots.push({ x: b.x, y: b.y, depth: b.d, size: .0026, c: [k * .55, k, k * .22] });
       }
-      return { values: { fireAt: F.at, fireTop: F.top, fire: [breathe * (1 - side), breathe * side], meteor: shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0] }, dots, glow: breathe,
+      return { values: { fireAt: F.at, fireTop: F.top, burns: [breathe * (1 - side), breathe * side], meteor: shoot ? [shoot.x, shoot.y, shoot.d, shoot.k] : [0, 0, 1, 0] }, dots, glow: breathe,
         lamp: { x: F.at[0] + (side - .5) * .02, y: F.at[1] - tall * .4, depth: .62, c: [1, .50, .17], power: Math.min(1.25, breathe * .85), reach: .34, flare: .8, tongue: 1, shade: [.22, .26, .62] } };
     },
   };

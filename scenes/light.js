@@ -1,6 +1,7 @@
 // Light in front of the scene, drawn in the scene's thread. Two pictures the page lays over everything:
 //   cast   over the rack, multiplied onto it (color-dodge): the scene's lamp on the modules, each module's screen on its neighbours
 //   gleam  over the rack too, added: what shiny things mirror of the lamp (nothing multiplied can show on black)
+//   (a rack that is filmed, cinema.js, is moved and scaled as one: then `cast` is only there where a module is)
 //   flare  over the window, added: what a lens does with the lamp
 // Light is laid down in dabs, as a painter would: separate strokes of unmixed colour, warm towards the lamp, blue and
 // violet away from it, and the lows, middles and highs of the music each move their own strokes.
@@ -34,7 +35,7 @@ const HEAD = '#version 300 es\nprecision highp float;\n';
 const BOX_V = `${HEAD}in vec2 p; out vec2 P; uniform vec4 box; uniform vec2 size;
 void main() { P = box.xy + (p * .5 + .5) * box.zw; vec2 q = P / size * 2. - 1.; gl_Position = vec4(q.x, -q.y, 0, 1); }`;
 // the lamp on one module
-const BODY_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade; uniform float t, amount;       // lamp: x, y, reach, how much of it there is
+const BODY_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade; uniform float t, amount, alone;       // lamp: x, y, reach, how much of it there is
 ${PAINT}${ECHO}
 void main() {
   vec2 half_ = box.zw * .5, c = P - box.xy - half_, e = half_ - abs(c); float in_ = smoothstep(0., 7., min(e.x, e.y)); if (in_ <= 0.) discard;
@@ -59,16 +60,17 @@ void main() {
   vec2 g = P / 74., gi = floor(g), gr = (g - gi - .2 - .6 * vec2(hash(gi + 5.), hash(gi + 9.))) * 74.; float gh = hash(gi + floor(t * .9 + hash(gi) * 7.) * 3.1);
   float star = exp(-abs(gr.x) * .9 - abs(gr.y) * .16) + exp(-abs(gr.y) * .9 - abs(gr.x) * .16); l += mix(color, vec3(1), .6) * star * step(.80, gh) * lit * music.z * sin(3.14 * fract(t * .9 + hash(gi) * 7.)) * .8;
   o = vec4(min(l * amount * in_, vec3(.62)), 1);
+  if (alone > .5) o.a = in_;
 }`;
 // The same for a module whose front we know (relief.webp, made by make.py --only relief: faces right | faces up | how shiny | how high):
 // what faces the lamp is lit, what turns away isn't, and what stands out throws a shadow that moves with the flame.
 const RELIEF = `
-uniform sampler2D map; uniform float high;                              // high: how far in front of the rack the lamp is, px
+uniform vec4 film; uniform vec3 filmL, filmR; uniform sampler2D map; uniform float high, small;                              // high: how far in front of the rack the lamp is, px · film: a film's screen as a second lamp: x, y, reach, how much; its colours left and right
 float pane(vec2 q, float i) { q = clamp(q, .5 / box.zw, 1. - .5 / box.zw); return texture(map, vec2((q.x + i) * .25, q.y)).r; }
 vec3 faces(vec2 q) { vec2 n = (vec2(pane(q, 0.), 1. - pane(q, 1.)) - .5) * 2.; n *= smoothstep(.012, .05, length(n)); n = clamp(n, -.98, .98); return normalize(vec3(n, sqrt(max(.03, 1. - dot(n, n))))); }
 float height(vec2 q) { return pane(q, 3.) * 96. - 24.; }
 float solid(vec2 q) { return smoothstep(.012, .04, pane(q, 2.)); }      // 0 = there's nothing here: many fronts aren't rectangles
-float clearway(vec2 P, vec3 L) {                                         // 0 = something stands between here and the lamp
+float clearway(vec2 P, vec3 L) { if (small > .5) return 1.;                                        // 0 = something stands between here and the lamp (small: filmed from so far away that nobody would see it)
   float z = height((P - box.xy) / box.zw), run = max(length(L.xy), .001), up = L.z / run, dark = 0., j = hash(P); vec2 d = L.xy / run;
   for (int i = 0; i < 22; i++) { float s = 1.5 + (float(i) + j) * 5.2; vec2 q = (P + d * s - box.xy) / box.zw;      // steps no longer than the thinnest thing is wide, or its shadow falls into dots
     if (min(q.x, q.y) < 0. || max(q.x, q.y) > 1. || z + s * up > 74.) break; dark = max(dark, smoothstep(.5, 4. + s * .16, height(q) - z - s * up) * (1. - s / 150.)); }
@@ -78,8 +80,11 @@ const RELIEF_F = BODY_F.replace('void main() {', () => RELIEF + 'void main() {')
   vec2 rq = (P - box.xy) / box.zw; vec3 N = faces(rq), Ll = normalize(vec3(lamp.xy - P, high)); float open = clearway(P, Ll);
   float rake = min(3.2, max(0., dot(N, Ll)) / max(.22, Ll.z)) * open;
   vec3 cool = shade * max(0., dot(N, normalize(vec3(-.55, -.65, .45))) - .45) * .30;                      // a little sky from the other side
-  l = l * .45 * mix(.4, 1., open) * (.25 + .75 * rake) + color * lit * .52 * rake * (1. + .35 * music.x + .5 * music.w) + cool; l *= solid(rq);
-`);
+  l = l * .45 * mix(.4, 1., open) * (.25 + .75 * rake) + color * lit * .52 * rake * (1. + .35 * music.x + .5 * music.w) + cool;
+  if (film.w > .003) { vec2 v = film.xy - P; float r = length(v); vec3 Lf = normalize(vec3(v, film.z * .42)), fc = mix(filmL, filmR, clamp(.5 + N.x * .75, 0., 1.)) * film.w / (1. + pow(r / film.z, 2.) * 1.2);      // a large, soft light
+    fc = max(mix(vec3(dot(fc, vec3(.33))), fc, 1.4), 0.) * 2.1; float peak = max(fc.r, max(fc.g, fc.b)); fc /= 1. + peak * .8; l = l * (1. - .3 * min(1., film.w)) + fc * (.16 + .84 * min(2.2, max(0., dot(N, Lf)) / max(.35, Lf.z)) * mix(.3, 1., clearway(P, Lf))) * .95; }
+  l *= solid(rq);
+`).replace('o.a = in_;', () => 'o.a = in_ * solid(rq);').replace('vec3(.62)', () => 'vec3(film.w > .003 ? .74 : .62)');
 // a relief with its pointers and switches turned to where they stand: worked out only when one moves
 const TURN_V = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
@@ -93,7 +98,7 @@ void main() {
     v = mix(v, w, in_); }
   o = vec4(v, 0., 0., 1.);
 }`;
-const GLEAM_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade, eye; uniform float t, amount, tongue;      // tongue: 1 = the lamp is a flame, 0 = a round one
+const GLEAM_F = `${HEAD}in vec2 P; out vec4 o; uniform vec4 box, lamp, wave; uniform vec3 color, shade, eye; uniform sampler2D show; uniform vec4 glass; uniform float t, amount, tongue;      // tongue: 1 = the lamp is a flame, 0 = a round one
 ${PAINT}${RELIEF}
 // what a mirror shows of the lamp, d = px from its middle, soft = how blurred (px)
 float image(vec2 d, float soft) {
@@ -111,6 +116,10 @@ void main() {
   c += color * s * fall * .20 * pow(max(0., R.z * .35 + dot(normalize(R.xy + 1e-4), Ll.xy) * length(R.xy) * .9), 2.) * open;                    // rims and ridges
   c += shade * s * .60 * pow(max(0., dot(R, normalize(vec3(-.55, -.62, .56)))), 14.) * (.6 + .4 * mood.x);                                  // the sky on the other side
   float k = (far - wave.x) / 80.; c += color * wave.y * .6 * exp(-k * k) * fall * s * (1. - N.z * .7);                                       // a hit runs over the edges
+  // the film in black glass and chrome: glass = where its mirror image lies (x, y, w, h), far behind the front
+  if (film.w > .003) { vec2 at = P + R.xy / max(.10, R.z) * 420., m = (at - glass.xy) / glass.zw, e = smoothstep(vec2(-.02), vec2(.12), m) * smoothstep(vec2(1.02), vec2(.88), m); vec3 k = textureLod(show, m, (1. - shiny) * 3.).rgb;
+    c += k * k * film.w * s * s * .75 * e.x * e.y * step(.05, R.z); vec3 Lf = normalize(vec3(film.xy - P, film.z * .42));
+    c += mix(filmL, filmR, .5 + .5 * N.x) * film.w * s * .9 * pow(max(0., dot(R, Lf)), 6.) * step(N.z, .985); }
   // and what the lamp doesn't get to: shadows behind what stands out, sides that turn away, and a little dusk far from it
   float near_ = smoothstep(.06, .55, fall), away = clamp(.5 - dot(N, Ll) / max(.3, Ll.z) * .5, 0., 1.) * step(N.z, .97);
   float dark = (1. - open) * .52 * near_ + away * .38 * near_ + .16 * (1. - near_);
@@ -155,9 +164,9 @@ void main() {
 const pictures = new Map();
 const fetched = url => { if (!pictures.has(url)) pictures.set(url, fetch(url).then(r => (r.ok ? r.blob() : null)).then(b => b && createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).catch(() => null)); return pictures.get(url); };
 function painter(canvas, shaders, over = false, arrived = null) {      // over: see-through, only ever adds
-  const gl = canvas.getContext('webgl2', { alpha: over, antialias: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) throw new Error('no WebGL');
-  let progs, maps = new Map(), turned = new Map();      // turned: by a module's id, its own copy of the relief
+  let progs, maps = new Map(), turned = new Map(), film = null;      // turned: by a module's id, its own copy of the relief
   const setup = () => {
     maps = new Map(); turned = new Map();
     progs = shaders.map(([v, f]) => {
@@ -178,7 +187,7 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', setup);
   return {
     gl,
-    size(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, over ? 0 : 1); gl.clear(gl.COLOR_BUFFER_BIT); },
+    size(w, h, bare = over) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, bare ? 0 : 1); gl.clear(gl.COLOR_BUFFER_BIT); },
     use(i, values) { gl.useProgram(progs[i].p); this.set(i, values); },
     set(i, values) { for (const [k, v] of Object.entries(values)) { const u = progs[i].u[k]; if (u) { if (typeof v === 'number') gl.uniform1f(u.at, v); else gl[`uniform${u.n}fv`](u.at, v); } } },
     // a front's relief, by its address, with its parts turned (turns: [id, list]): null until it is there. It may use another program: before drawing
@@ -202,6 +211,14 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
       this.use(shaders.length - 1, { size: [m.w / 4, m.h], turns: list, many: list.length / 4 }); this.draw();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(...view); gl.enable(gl.BLEND); return c.tex;
     },
+    inside(on) { if (on) gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE, gl.ZERO, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE); },
+    unit(name, n) { gl.uniform1i(gl.getUniformLocation(progs[0].p, name), n); },
+    // the film's tiny picture, on unit 1
+    picture(small, count) {
+      if (film?.count === count && film.of === progs) return;
+      gl.activeTexture(gl.TEXTURE1); if (film?.of !== progs) { film = { of: progs, tex: gl.createTexture() }; gl.bindTexture(gl.TEXTURE_2D, film.tex); smooth(); }
+      film.count = count; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, small); gl.activeTexture(gl.TEXTURE0);
+    },
     bind(tex) { gl.bindTexture(gl.TEXTURE_2D, tex); },
     // copies of modules that are gone
     forget(ids) { for (const [id, c] of turned) if (!ids.has(id)) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fb); turned.delete(id); } },
@@ -218,42 +235,48 @@ export function createLight(cast, flare, gleam, arrived) {      // arrived: a re
   // room: { size: window, rack: [x, y, w, h] in it (zoom: drawn that much smaller than its boxes say), covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
   return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }, frost, echo) => {
-    const { size: [W, H], rack: [rx, ry, rw, rh], boxes, zoom = 1, maps = [], turns = [], relief = true } = room, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
+    const { size: [W, H], rack: [rx, ry, sw, sh], boxes, zoom = 1, maps = [], turns = [], relief = true, filmed = false } = room, z = filmed ? zoom : 1, rw = sw / z, rh = sh / z, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
     if (echo.set) {
       const { tone } = echo.set;
       for (let k = 0; k < COPIES; k++) {
         const [x, y] = echo.place(k), s = echo.s[k], r = 105 * .93 ** k;
-        over.set([L[0] + x, L[1] + y, s, r], k * 4); near.set([L[0] + x - rx, L[1] + y - ry, s, r], k * 4);
+        over.set([L[0] + x, L[1] + y, s, r], k * 4); near.set([(L[0] + x - rx) / z, (L[1] + y - ry) / z, s, r], k * 4);
       }
       Object.assign(shared, { copying: Math.max(...echo.s), dim: [1, .72 + .28 * tone, .50 + .50 * tone] });
     }
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
-    if (rw > 0 && rh > 0 && zoom === 1) {                  // a rack that stands in the place (pullback.js) has its light from there
-      const real = relief && shine && maps.some(Boolean), k = real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh); rack.size(rw * k, rh * k);
-      const seen_ = i => { const y = ry + boxes[i * EACH + 1]; return y < H + 500 && y + boxes[i * EACH + 3] > -500; };      // only what is in the window, or nearly
-      const at = [L[0] - rx, L[1] - ry, lamp.reach * W, lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
+    if (rw > 0 && rh > 0 && (zoom === 1 || filmed)) {      // a rack that stands in the place (pullback.js) has its light from there
+      const real = relief && shine && maps.some(Boolean), k = (real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh)) * Math.min(1, z * 1.4); rack.size(rw * k, rh * k, filmed);
+      const seen_ = i => { const y = ry + boxes[i * EACH + 1] * z, m = filmed ? 60 : 500, x = rx + boxes[i * EACH] * z; return y < H + m && y + boxes[i * EACH + 3] * z > -m && (!filmed || (x < W + m && x + boxes[i * EACH + 2] * z > -m)); };      // only what is in the window, or nearly
+      const at = [(L[0] - rx) / z, (L[1] - ry) / z, lamp.reach * W / Math.sqrt(Math.min(1, z)), lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);
       if (turns !== kept) { kept = turns; const ids = new Set(turns.filter(Boolean).map(q => q[0])); rack.forget(ids); shine?.forget(ids); }
       const tex = maps.map((url, i) => (real && url && seen_(i) ? rack.map(url, turns[i]) : null));
       rack.use(0, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount });
+      const f = filmed ? lamp.film : null, reach = W * .8 / Math.sqrt(Math.min(1, z)), show = f?.small && f.power > .003 && real ? { film: [(f.at[0] * W - rx) / z, (f.at[1] * H - ry) / z, reach, f.power], filmL: f.l, filmR: f.r } : { film: [0, 0, 1, 0] }; show.small = filmed && z < .5 ? 1 : 0;
+      rack.set(0, { alone: filmed ? 1 : 0 });
       const known = [];
       for (let i = 0; i < n; i++) { if (!seen_(i)) continue; if (tex[i]) { known.push(i); continue; } rack.set(0, { box: box(i).subarray(0, 4) }); rack.draw(); }
       const high = Math.max(110, at[2] * .30);
       if (known.length) {
-        rack.use(2, { ...shared, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high });
+        rack.use(2, { ...shared, ...show, alone: filmed ? 1 : 0, copies: near, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high });
         for (const i of known) { rack.bind(tex[i]); rack.set(2, { box: box(i).subarray(0, 4) }); rack.draw(); }
       }
       if (shine && (real || shone)) {
         shine.size(real ? rw * k : 1, real ? rh * k : 1); shone = real;
         const own = known.map(i => shine.map(maps[i], turns[i]));
-        shine.use(0, { ...shared, size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high, tongue: lamp.tongue ?? 0, eye: [W * (.5 + mouse[0] * .30) - rx, H * (.5 + mouse[1] * .30) - ry, 1500] });
+        if (show.filmL) shine.picture(f.small, f.count);
+        shine.use(0, { ...shared, ...show, glass: [(W * (.12 - mouse[0] * .05) - rx) / z, (H * .06 - ry) / z, W * .86 / z, H * .88 / z], size: [rw, rh], lamp: at, color: lamp.c, shade: lamp.shade, wave, amount, high, tongue: lamp.tongue ?? 0, eye: [(W * (.5 + mouse[0] * .30) - rx) / z, (H * (.5 + mouse[1] * .30) - ry) / z, 1500 / Math.min(1, z)] });
+        shine.unit('show', 1);
         for (const [j, i] of known.entries()) if (own[j]) { shine.bind(own[j]); shine.set(0, { box: box(i).subarray(0, 4) }); shine.draw(); }
       }
+      if (filmed) rack.inside(true);                       // a screen's light on what is there, not on the air between
       rack.use(1, { ...shared, size: [rw, rh] });
       for (let i = 0; i < n; i++) {
         const b = box(i); if (!(b[11] > 0.01 && b[6] > 0)) continue;
         rack.set(1, { src: b.subarray(4, 8), box: [b[4] - 120, b[5] - 120, b[6] + 240, b[7] + 240], color: b.subarray(8, 11), amount: b[11] * amount }); rack.draw();
       }
+      rack.inside(false);
     }
     // how much of the lamp can be seen past the modules: nine spots on it
     let open = 0;

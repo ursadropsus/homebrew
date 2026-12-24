@@ -12,6 +12,10 @@ A page of its own for awe-inspiring terror, played through objects in a dark mod
 - [ ] Step 3: the spirit board
 - [ ] Step 4: more rooms, more chords, the workbench
 
+## Campfire cinema (2026-12-24, pilot)
+A film on a bedsheet between the trees, its light on the place and the rack, and a camera with a cut list. First demo: Flower. If it stays: the author's own footage
+in sharper clips, other places' screens (the building across BALCONY, FOUNDRY's smoke, a drive-in at NEON COAST), a simple automatic camera for anybody's rack, sound and picture that change each other.
+
 ## Real light (2026-12-24)
 - [x] Three modules (REVERB, ACOUSTIC GUITAR, MULTI-FX) know the shape and shine of their fronts: shadows that move with the flame, the fire mirrored in black glass, lightning that rakes over the rack. shift+L compares
 - [x] Every module, after the user liked the three; pointer and switch shadows turn along; eases off on slow computers

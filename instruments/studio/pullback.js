@@ -4,6 +4,8 @@
 // takes it off again when it measures sockets (`cam`). Depth comes from scenes: what is close to the camera slides past
 // it (`dolly`, 1 = at the rack, 0 = the whole place in view), and the rack follows the mouse as the ground it stands on does.
 // A tall rack unfolds on the way: it is cut into bays that end up side by side (`plan`), so it stays large and leaves the sky free.
+// A demo with a camera of its own (cinema.js) uses the same machine: `direct(fn)`, fn(now) → { t: how far out, lens: [middle x, y, size]: the part of the
+// window that is seen, scroll: how far down the rack }. The lens works on rack, cables and place alike.
 import { framed } from '../../scenes/project.js';
 
 const OUT = 3.6, BACK = 2.2, DIM = 0.28;       // seconds: the way out, the way back, and the lights on the rack going down before it
@@ -15,10 +17,12 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   const body = document.body, make = cls => { const el = document.createElement('div'); el.className = `standing ${cls}`; el.setAttribute('aria-hidden', 'true'); el.hidden = true; return el; };
   const under = make('under'), front = make('front');
   wrap.before(under); body.append(front);
+  let dir = null, lens = [.5, .5, 1], from = null, back = 1, laid = -1;      // back: how far the lens is on its way home, from = what it was
+  const HOME = [.5, .5, 1], RISE = 1.4;
   let on = false, t = 0, cam = null, scroll = 0, last = 0, busy = false, timer = 0;
   const mouse = [0, 0], goal = [0, 0];
   addEventListener('pointermove', e => { goal[0] = e.clientX / innerWidth * 2 - 1; goal[1] = e.clientY / innerHeight * 2 - 1; }, { passive: true });
-  let spot = null;                             // the scene's `stand` it stands on now
+  let tall = TALL, spot = null;                             // the scene's `stand` it stands on now
   let follow = null;                           // draws the cables where the rack is now (cables.js)
   let bays = null;                             // { cuts: where each bay starts (px down the rack), h: how high they all are, far: their size out there, parts, sig }
   const all = () => [...rack.querySelectorAll(':scope > :is(.dev, .junk)')], sigOf = () => rack.style.height + '|' + rack.querySelectorAll(':scope > .dev').length + '|' + innerWidth + 'x' + innerHeight;
@@ -36,7 +40,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
       }
       if (cuts.length < n) break;
       const h = n === 1 ? rack.offsetHeight : Math.max(...cuts.map((c, i) => Math.max(...devs.filter(d => d[0] >= c && d[0] < (cuts[i + 1] ?? Infinity)).map(d => d[1])) - c)) + 60;
-      const far = Math.min(s.wide / f.cw * W / w, Math.min(WIDE, s.room[1] - s.room[0]) * W / (n * (w + GAP) - GAP), TALL * H / (h + LEG));
+      const far = Math.min(s.wide / f.cw * W / w, Math.min(WIDE, s.room[1] - s.room[0]) * W / (n * (w + GAP) - GAP), tall * H / (h + LEG));
       if (!best || far > best.far * 1.06) best = { cuts, h, far };
     }
     bays = best;
@@ -46,7 +50,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     rack.prepend(...frames); bays.heads = frames.map(f => f.lastChild);
     const way = i => [(i - (n - 1) / 2) * step, -bays.cuts[i]];
     bays.parts = [...frames.map((el, i) => [el, ...way(i)]), ...all().map(el => [el, ...way(Math.max(0, bayOf(el.offsetTop)))])];
-    bays.sig = sigOf();
+    bays.sig = sigOf(); bays.shift = new Map(bays.parts.map(([el, dx, dy]) => [el, [dx, dy]])); laid = -1;
     const each = html => bays.cuts.map((_, i) => `<div style="left:${way(i)[0]}px">${html}</div>`).join('');
     under.innerHTML = each('<i class="shadow"></i><i class="leg"></i><i class="leg r"></i>');
     front.innerHTML = each('<i class="sand"></i><i class="sand r"></i>');
@@ -57,6 +61,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   }
   const cables = () => document.querySelector('svg.cables');
 
+  let cut = false;
   function lay() {
     const s = spot;
     if (!s) return;
@@ -70,27 +75,28 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     const x = ((mid - mouse[0] * s.depth * .012 / f.cw) * W - far * (left + w / 2)) * (1 - near);
     const low = s.at[1] + Math.min(2, bays.cuts.length - 1) * (s.step ?? 0);                  // several stand a little closer
     const y = ((low - f.y - mouse[1] * s.depth * .004) / f.ch * H - far * (top - scroll + h + LEG)) * (1 - near);
-    cam = { x, y, k };
+    const z = lens[2]; cam = { x: (x - (lens[0] - z / 2) * W) / z, y: (y - (lens[1] - z / 2) * H) / z, k: k / z };
     rack.style.transformOrigin = `${-left}px ${-top}px`;             // the window's corner
-    rack.style.transform = `translate(${x}px, ${y}px) scale(${k}) translate(0, ${-scroll}px)`;
-    bays.heads.forEach((b, i) => { b.style.opacity = i ? Math.min(1, (1 - near) * 4) : 1; });      // the other bays get their bar on top as they part
-    for (const [el, dx, dy] of bays.parts) el.style.translate = `${dx * (1 - near)}px ${dy * (1 - near)}px`;
+    rack.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k}) translate(0, ${-scroll}px)`;
+    if (near !== laid) bays.heads.forEach((b, i) => { b.style.opacity = i ? Math.min(1, (1 - near) * 4) : 1; });      // the other bays get their bar on top as they part
+    if (near !== laid) for (const [el, dx, dy] of bays.parts) el.style.translate = `${dx * (1 - near)}px ${dy * (1 - near)}px`;
     const svg = cables();
-    if (svg) svg.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    if (svg) svg.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
     const cords = document.querySelector('.cords');                  // drawn at the right size, not scaled
     for (const el of [under, front]) {
       el.style.width = w + 'px';
-      el.style.transform = `translate(${x + k * left}px, ${y + k * (top - scroll + h)}px) scale(${k})`;
+      el.style.transform = `translate(${cam.x + cam.k * left}px, ${cam.y + cam.k * (top - scroll + h)}px) scale(${cam.k})`;
       el.style.opacity = Math.max(0, 1 - near * 2.5);
     }
+    laid = near;
     if (busy) for (const el of [rack, svg, cords]) el?.style.setProperty('--away', (1 - near).toFixed(2));
-    backdrop.dolly(near, true);
+    backdrop.dolly(near, true); backdrop.lens(lens, cut); cut = false;
     follow?.();
   }
   function clear() {
     clearTimeout(timer);
     if (!body.classList.contains('staged')) { body.classList.remove('pulling'); return; }
-    t = 0; cam = null; busy = false;
+    t = 0; cam = null; busy = false; lens = HOME; back = 1; laid = -1; backdrop.lens(HOME, true);
     rack.style.transform = rack.style.transformOrigin = '';
     fold();
     if (cables()) cables().style.transform = '';
@@ -101,7 +107,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   }
   // where it is to stand, and in what light
   function settle() {
-    spot = backdrop.scene.stand; fold();
+    spot = backdrop.scene.stand; tall = dir ? .61 : TALL; fold();
     for (const el of [rack, cables(), document.querySelector('.cords'), under, front]) for (const [k, v] of Object.entries(spot.look)) el?.style.setProperty('--' + k, v);
   }
   function begin() {
@@ -116,11 +122,16 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     for (const i of [0, 1]) mouse[i] += (goal[i] - mouse[i]) * (1 - Math.exp(-dt * 2.5));      // as the place does (stage-worker.js)
+    if (!on && back < 1) {                     // out of a shot: the lens opens and the rack is where it can be scrolled to
+      back = Math.min(1, back + dt / RISE); const e = back * back * (3 - 2 * back); lens = from.lens.map((v, i) => v + (HOME[i] - v) * e); scroll = from.scroll + (from.to - from.scroll) * e;
+    }
     if (busy) {
       t = Math.max(0, Math.min(1, t + (on ? dt / OUT : -dt / BACK)));
-      if (!on && t === 0) { clear(); return; }
+      if (!on && t === 0 && back === 1) { clear(); return; }
       if (on && t === 1) { lay(); busy = false; body.classList.remove('moving'); return; }      // drawn sharp again at its new size
     }
+    const s = on && !busy && dir?.(now);
+    if (s) { ({ t, lens, scroll } = s); cut = !!s.cut; }
     lay();
   }
   const run = () => { const idle = !cam && !busy; busy = true; body.classList.add('moving'); last = performance.now(); if (idle) requestAnimationFrame(frame); };
@@ -128,6 +139,10 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   return {
     follow(fn) { follow = fn; },
     get on() { return on; },
+    direct(fn) { dir = fn; if (on && !fn) { t = Math.max(t, .001); lens = HOME; run(); } },
+    // for the light on a rack that is filmed: how far it reaches, and where a module stands now, in the rack's own px
+    get span() { if (!cam || !bays) return null; const far = 1 - Math.max(0, laid), xs = bays.parts.map(p => p[1] * far); const x = Math.min(0, ...xs), end = Math.max(0, ...xs); return { x, w: rack.offsetWidth + end - x, h: far > .5 ? bays.h : rack.offsetHeight }; },
+    shift(el) { const s = cam && bays?.shift?.get(el), far = 1 - Math.max(0, laid); return s ? [s[0] * far, s[1] * far] : [0, 0]; },
     get cam() { return cam; },
     // out to the place, if it has room for the rack
     out() {
@@ -140,6 +155,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     back() {
       if (!on) { if (body.classList.contains('staged')) clear(); return; }
       on = false; clearTimeout(timer);
+      if (cam && dir) { from = { lens, scroll, to: Math.max(0, Math.min(scroll, rack.offsetHeight - (innerHeight - wrap.offsetTop))) }; back = 0; }
       if (!cam || calm.matches) clear(); else run();
     },
     // another place while everything is hidden: the rack is there, or it isn't

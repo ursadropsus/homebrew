@@ -38,6 +38,7 @@ import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
 import { LENGTHS, recordingsOf, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
+import { createCinema } from './cinema.js';
 import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
 import { createTill } from './till.js';
 import { createArrival } from './arrive.js';
@@ -778,7 +779,7 @@ function pulse(now) {
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
-  backdrop.light(lamps(), now, studio.forLight(), reliefs, turns);
+  backdrop.light(lamps(), now, studio.forLight(), reliefs, turns, cinema.on ? pull.span : null);
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
 studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
@@ -798,7 +799,7 @@ function lamps() {
       const screen = el.querySelector('hb-screen, .board'), front = el.querySelector(':scope > .front'), solid = +(front?.dataset.solid ?? 0), f = front && inside(front), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
       screens.set(el, s = { relief: front?.dataset.relief ?? null, body: f && [f[0], f[1] + solid, f[2], f[3] - solid], screen: screen ? inside(screen) : [0, 0, 0, 0], glow: [1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2) });
     }
-    const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0, on = studio.running && inst.p.on?.value !== 0;
+    const [mx, my] = cinema.on ? pull.shift(el) : [0, 0], ox = cinema.on ? pull.span?.x ?? 0 : 0, x = (parseFloat(el.style.left) || 0) + mx - ox, y = (parseFloat(el.style.top) || 0) + my, on = studio.running && inst.p.on?.value !== 0;
     const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
     reliefs.push(el.classList.contains('building') || el.classList.contains('coming') ? null : s.relief); turns.push(el.turns ? [id, el.turns] : null);
     list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on && !arrival.asleep(el, now) ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) + arrival.flare(el, now) : 0], i++ * 12);
@@ -983,9 +984,10 @@ function sweepOut() {
 // all: one after another. From one demo to the next the player's rack stays put away
 async function startDemo(which, all = false) {
   const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id }, { title, rack, ready } = which;
-  if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.beam?.stop(); studio.stop(); } else history.hold(true);
+  if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.beam?.stop(); cinema.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
   getReady(rack.devices.map(d => d.type));
+  if (which.camera && which.score[0].scene && which.score[0].scene !== backdrop.scene.id) { backdrop.set(which.score[0].scene); showScene(); }      // the place first, then the camera
   select(null);
   load(rack); arrival.again();
   document.body.classList.add('demo');
@@ -994,10 +996,11 @@ async function startDemo(which, all = false) {
   if (demo !== mine) return;              // stopped while the sound was starting
   if (ready) {
     say(title, 'the players are sitting down', 6000);
-    await Promise.race([ready(studio), new Promise(r => setTimeout(r, 8000))]);
+    await Promise.race([Promise.all([ready(studio), which.camera && cinema.play(which)]), new Promise(r => setTimeout(r, which.camera ? 30000 : 8000))]);      // a sheet without its film would be nothing to look at
     if (demo !== mine) return;
     studio.restart();
   }
+  if (which.camera) cinema.roll();
   if (which.beam) mine.beam = makeProjector(studio, which.beam, { calm: reduced });
   studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
@@ -1009,7 +1012,7 @@ async function startDemo(which, all = false) {
 function endDemo(on = demo?.on) {
   if (!demo) return;
   const { rack, scene } = demo;
-  studio.conductor?.stop();
+  studio.conductor?.stop(); cinema.stop();
   if (scene !== backdrop.scene.id) { backdrop.set(scene); showScene(); }
   studio.conductor = null;
   demo.beam?.stop();
@@ -1151,6 +1154,7 @@ function describe(id) {
   return inst ? `${nameOf(inst)} ${name}` : dev === 'master' ? `master ${name}` : dev.startsWith('ch') ? `mixer channel ${dev.slice(2)} ${name}` : name;
 }
 const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
+const cinema = createCinema({ studio, backdrop, pull, els, rack: caseEl, wrap: $('rackwrap'), view: on => { if (viewing !== on) view(on); }, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // demos with a film in the place and a camera
 const cables = createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, ribboned: ribbons.joined, lamp: () => backdrop.lamp, follow: pull.follow });
 till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }

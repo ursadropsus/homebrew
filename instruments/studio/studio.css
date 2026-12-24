@@ -299,6 +299,10 @@ svg.cables .spark .core { fill: #fff; }
 .viewing :is(.bar, .browser, .side, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, svg.cables, .cabletag) { pointer-events: none; }
 /* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first: scaled, it would cover the gaps */
 :is(.castlight, .gleam) { transition: opacity .28s; } .pulling :is(.castlight, .gleam) { opacity: 0 !important; } .staged :is(.castlight, .gleam) { display: none; }
+/* a demo with a camera (cinema.js): the light stays on the rack, wherever the camera is; two bars make it a film */
+.filming.staged :is(.castlight, .gleam) { display: block; opacity: 1 !important; } .filming.staged .case { filter: brightness(.56); will-change: transform; } .filming.cutting .case { will-change: auto; } .filming.staged :is(svg.cables, .cords) { filter: brightness(.72); }
+.filmbars { position: fixed; inset: 0; z-index: 32; pointer-events: none; border: solid #020203; border-width: 0; transition: border-width 1.6s cubic-bezier(.3, 0, .2, 1); } .filming.staged .filmbars { border-width: max(0px, calc((100vh - 100vw / 2) / 2)) 0; }
+@media (prefers-reduced-motion: reduce) { .filmbars { transition: none; } }
 .staged .rackwrap { overflow: visible; min-height: 0; } .staged .case.rack { background: none; }
 .bay { position: absolute; left: 0; width: 100%; pointer-events: none; } .bay i { position: absolute; left: 0; right: 0; }
  .staged svg.cables { overflow: visible; transform-origin: 0 -64px; }

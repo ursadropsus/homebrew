@@ -4,6 +4,7 @@
 //   pictures   { name in the shader: file }; each gets a sampler, and its brightness (place.json) as g_<name>
 //   frag       GLSL main(): the place, ending in o = finish(light, exposure)
 //   top        optional GLSL main(), drawn after the dots: what stands in front of them (o.a = how much it covers)
+//   film       true: a film can be shown here (film.js); where, comes from `screen` in the scene's stand (scenes.js)
 //   discs      dots are out-of-focus discs instead of soft sparks
 //   steady     optional: names of the values that are brightness (held while a short slice repeats, see replay.js)
 //   create(place) → { frame(dt, t, at, m) → { values for the shader, dots, glow, lamp }, pop(v) }, at = eased [scroll, mouse x, mouse y],
@@ -15,6 +16,7 @@ import { Replay } from './replay.js';
 import { Ice, Echo, COPIES } from './hold.js';
 import { Brush } from './brush.js';
 import { Glitch } from './glitch.js';
+import { Film } from './film.js';
 import { framed } from './project.js';
 
 const FPS = 30, WIDEST = 1920;
@@ -27,7 +29,7 @@ in vec2 p; out vec2 uv; void main() { uv = p * vec2(.5, -.5) + .5; gl_Position =
 const COMMON = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px, frost; uniform vec3 camera; uniform vec2 dolly;      // camera: height, pitch, width seen at 1 m · dolly: how close it is, the horizon
+uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px, frost; uniform vec3 camera, lens; uniform vec2 dolly;      // camera: height, pitch, width seen at 1 m · dolly: how close it is, the horizon · lens: the part of the window that is seen, its middle and size
 
 ${PAINT}
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -35,7 +37,7 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 float fbm(vec2 p) { return noise(p) * .53 + noise(p * 2.03 + 7.) * .27 + noise(p * 4.1 + 3.) * .13 + noise(p * 8.3) * .07; }
 
 // where a layer is looked at: depth 0 = infinitely far, 1 = right here
-vec2 look(float depth) { vec2 v = vec2(.5, dolly.y); return v + (offset + uv * crop + vec2(mouse.x * depth * .012, scroll * depth * .085 + mouse.y * depth * .004) - v) * (1. - dolly.x * depth); }
+vec2 look(float depth) { vec2 v = vec2(.5, dolly.y); return v + (offset + (lens.xy + (uv - .5) * lens.z) * crop + vec2(mouse.x * depth * .012, scroll * depth * .085 + mouse.y * depth * .004) - v) * (1. - dolly.x * depth); }
 // which way that is from the camera: x right, y ahead, z up
 vec3 ray(vec2 q) { vec2 p = vec2(q.x - .5, (.5 - q.y) / aspect) * camera.z; float c = cos(camera.y), s = sin(camera.y); return normalize(vec3(p.x, c - p.y * s, s + p.y * c)); }
 // the light in a picture, and that light blurred, for a glow around lamps
@@ -118,7 +120,7 @@ function build(pics) {
 // the camera close to the rack (near = 1) or back where the whole place is seen (0): the closer a layer, the larger it is from near by.
 // It grows from the point everything runs towards, on the horizon (vanish)
 const DOLLY = 0.36;
-let near = 0, nearGoal = 0, vanish = 0.5;
+let near = 0, nearGoal = 0, vanish = 0.5, lens = [.5, .5, 1], screen = null;
 function fill(prog, values) {
   gl.useProgram(prog.p); set(prog, values);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -126,7 +128,7 @@ function fill(prog, values) {
 }
 // where a DRAWPAD's square hangs in the picture, unless the scene's look says (look.paint): its middle, width, how far away
 const PAINTS = { x: 0.5, y: 0.36, w: 0.26, depth: 0.6 };
-const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
+const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), film = new Film(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
@@ -148,9 +150,12 @@ function draw(dt) {
     const s = echo.s[k], old = s > 0.03 && replay.before(when - (k + 1) * echo.set.secs), side = (k % 2 ? 1 : -1) * echo.set.width * .010 * (k + 1);
     if (old) for (const d of old.dots ?? []) list.push({ ...d, x: d.x + side, y: d.y - (1 - echo.set.width) * .012 * (k + 1), c: d.c.map(v => v * s) });
   }
-  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height, dolly: [near * DOLLY, vanish], t, scroll: at[0], mouse: [at[1], at[2]], music, mood });
+  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height * lens[2], lens, dolly: [near * DOLLY, vanish], t, scroll: at[0], mouse: [at[1], at[2]], music, mood });
   // where a point of the picture is in the window
-  const seenAt = (X, Y, depth) => { const m = 1 - near * DOLLY * depth; return [(.5 + (X - .5) / m - x - at[1] * depth * .012) / cw, (vanish + (Y - vanish) / m - y - at[0] * depth * .085 - at[2] * depth * .004) / ch]; };
+  const seenAt = (X, Y, depth) => { const m = 1 - near * DOLLY * depth; const s = [(.5 + (X - .5) / m - x - at[1] * depth * .012) / cw, (vanish + (Y - vanish) / m - y - at[0] * depth * .085 - at[2] * depth * .004) / ch]; return s.map((v, i) => (v - lens[i]) / lens[2] + .5); };
+  // a film on its screen: into the picture, and as a second lamp for the rack
+  if (film.busy && look.film && screen) { const unit = Object.keys(look.pictures).length; film.step(dt, when); film.draw(gl, buf[0], unit); Object.assign(values, film.values(unit, screen)); }
+  else if (look.film) Object.assign(values, { film: Object.keys(look.pictures).length, reel: [0, 0, 0, 0] });
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
   fill(main, values);
@@ -160,7 +165,7 @@ function draw(dt) {
     const pts = new Float32Array(list.length * 6);
     list.forEach((d, i) => {
       const [X, Y] = seenAt(d.x, d.y, d.depth);
-      pts.set([X * 2 - 1, 1 - Y * 2, Math.max(2, d.size / cw * canvas.width), ...d.c], i * 6);
+      pts.set([X * 2 - 1, 1 - Y * 2, Math.max(2, d.size / cw / lens[2] * canvas.width), ...d.c], i * 6);
     });
     gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(dots.p); set(dots, { disc: look.discs ? 1 : 0 });
     gl.bindBuffer(gl.ARRAY_BUFFER, buf[1]); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.DYNAMIC_DRAW);
@@ -172,7 +177,7 @@ function draw(dt) {
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
   const [lx, ly] = seenAt(lamp.x, lamp.y, lamp.depth);
   lampNow = { at: [lx, ly], c: lamp.c, power: lamp.power, reach: lamp.reach };
-  if (shine && room?.boxes && amount > 0) lit = shine(dt, t, plainTill > performance.now() ? { ...room, relief: false } : room, { ...lamp, x: lx, y: ly }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
+  if (shine && room?.boxes && amount > 0) lit = shine(dt, t, plainTill > performance.now() ? { ...room, relief: false } : room, { ...lamp, x: lx, y: ly, film: film.busy && look.film && screen ? { at: seenAt(screen.x + screen.w / 2, screen.y + screen.h / 2, screen.depth), l: film.l, r: film.r, power: film.light, small: film.small, count: film.count } : null }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
 const waiting = [];      // told before the place was there
@@ -196,7 +201,7 @@ const fit = () => { const k = Math.min(1, WIDEST / size[0]); canvas.width = Math
 onmessage = async ({ data: m }) => {
   try {
     if (m.canvas) {
-      canvas = m.canvas; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; fit();
+      canvas = m.canvas; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; screen = m.screen ?? null; fit();
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
       const pics = await load(m.base); build(pics); for (const w of waiting) scene.tell?.(w);
@@ -210,6 +215,8 @@ onmessage = async ({ data: m }) => {
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && still) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.near != null) { nearGoal = m.near; if (m.now || still) near = m.near; if (still && ready) draw(0); }
+    if (m.lens) { lens = m.lens; if (m.cut && ready && !resting) draw(0); }                // a cut: the picture changes with the rack, not a moment later
+    if (m.film) { film.tell(m.film, clock()); if (still && ready) { film.hang = film.goal; if (film.to) Object.assign(film, film.to); draw(.2); } }
     if (m.rest != null) resting = m.rest;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
     if (m.heard) heard = m.heard;

@@ -56,7 +56,7 @@ const RACK = {
 };
 const [FILM, LATE] = [0, 1];
 const SCORE = [
-  { at: 0, name: 'seeds', show: 'marbles1', set: {}, turn: {} },
+  { at: 0, name: 'seeds', show: 'marbles1', scene: 'campfire', set: {}, turn: {} },
   { at: BACK, name: 'folding shut', show: 'video1', roll: { video1: LATE }, set: { 'video1.level': 0.4 }, turn: { 'video1.level': [0.75, 2] } },
   { at: 5, name: 'folding shut', show: 'marbles1', set: { 'marbles1.every': 2 }, turn: {} },
   { at: 8, name: 'folding shut', show: 'video1', set: {}, turn: {} },
@@ -75,6 +75,31 @@ const SCORE = [
 const DROPS = [0.36, 0.62, 0.2, 0.8, 0.48, 0.28, 0.7, 0.12, 0.55, 0.9];
 const page = bar => ({ set: { 'marbles1.start': DROPS[bar % DROPS.length] } });
 
+// ---- the camera (../cinema.js): the film on a sheet by the campfire ----
+const camera = { film: 'video1', file: 'flower.mp4', sheet: [0.6, BARS - 1.2], shots: [
+  { at: 0, see: 'place' },                                    // the sheet falls open, the film starts backwards
+  { at: 3, see: 'marbles1' },
+  { at: 4, see: 'strike1' },
+  { at: 5, see: 'film', z: [1.5, 1.2] },
+  { at: 6.5, see: ['marbles1', 'ripples1'] },
+  { at: 8, see: 'place', z: [1, .9] },
+  { at: OPEN - 1, see: 'film', glide: 1 },                    // arrives as the film opens
+  { at: OPEN + 3, see: 'follow1' },
+  { at: OPEN + 4, see: ['follow1', 'orchestra1'] },
+  { at: OPEN + 5, see: 'orchestra1' },
+  { at: OPEN + 7, see: 'film' },
+  { at: OPEN + 8, see: 'marbles1' },
+  { at: OPEN + 9, see: 'ripples1' },
+  { at: OPEN + 10, see: 'rack' },                             // in flower: everything at once, in the film's light
+  { at: OPEN + 11.5, see: 'film' },
+  { at: OPEN + 13, see: 'video1' },
+  { at: OPEN + 14, see: 'film', z: [1.05, 1.3] },             // light
+  { at: HOLD, see: 'place', z: [.8, 1], glide: 1.5 },
+  { at: HOLD + 2, see: 'orchestra1' },
+  { at: HOLD + 3.5, see: 'strike1' },
+  { at: BARS - 1.5, see: 'place', z: [.94, 1] },              // the sheet goes, the fire stays
+] };
+
 const bring = clipBringer('flower.mp4', 'flower 7');
 const seated = async studio => { while (Object.values(studio.inst.get('orchestra1')?.dev?.parts ?? {}).some(p => p.loading !== 'here')) await new Promise(r => setTimeout(r, 100)); };
-export default { title: 'Flower', about: 'a film that breathes, and everything around it breathes along', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, ready: studio => Promise.all([bring(studio), seated(studio)]) };
+export default { title: 'Flower', about: 'a film that breathes, and everything around it breathes along', rack: RACK, score: SCORE, bars: BARS, page, camera, notes: NOTES, ready: studio => Promise.all([bring(studio), seated(studio)]) };
