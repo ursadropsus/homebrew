@@ -183,6 +183,12 @@ def piano():
     q = L['window']
     for i in range(48): x = q['x'] + 6 + i * 10; tube((x, q['y'] + 4, 5), (x, q['y'] + q['h'] - 4, 5), 1, M['brass'] if 'brass' in M else M['metal'])
     rect(q['x'] + 2, q['y'] + 58, q['x'] + q['w'] - 2, q['y'] + 74, '#b3262e', 7, .8); icon((250, 200), 226, -14, 28, -8)
+def pianos():                           # hammers in front of the strings, where copper crosses steel
+    up = not GRAND
+    for i in range(88):
+        (px, py), (fx, fy), n = string(i); y = S['strike'] + (0 if up else -4); x = px + (fx - px) * (y - py) / (fy - py); up_ = 8 if i in (5, 9, 12) else 0
+        if up: put(f'ham{i}', 'ham', x, y + 7 - up_, -6)
+    icon((104, 112), 190, -14, 24, -10)
 def singer():
     q = L['holo']; x, y = q['x'] + q['w'] / 2, q['y'] + q['h'] / 2; screen(q, '#052028'); haze(x, y, 100, '#2fc8ea', .35, 2)
     head(x, y + 6, 66, 3, 46, (8, 52, 82), (150, 244, 255), {1: '#e4ffff', 2: '#f0ffff', 3: '#f0ffff', 4: '#ff7a80'}); icon((x + 6, y + 4), 206, -18, 12)
@@ -405,5 +411,5 @@ def giftd():
     for i in range(46): a, h, z = d.random() * math.tau, d.random(), -132 + (d.random() - .5) * 150; r = 98 * math.sqrt(1 - (h * 1.1 - .45) ** 2) * d.random() ** .5; ball_((182 + r * math.cos(a), 212 - h * 170, z), 2.4 + 2 * d.random(), lit('#ffffff', 1.5), 8)
     icon((182, 140), 270, -10, 8, 0, z=-132, bright=1.1)
 def gifte(): icon((232, 196), 226, -20, 24, -10, bright=1.1)
-ICONS = dict(lfo=lfo, env=env, follow=follow, pitch=pitch, zap=zap, freeze=freeze, tanpura=tanpura, sitar=sitar, strike=strike, blip=blip, sprout=sprout, air=air, melody=melody, bass=bass, poly=poly, piano=piano, singer=singer, captive=captive, robot=robot, riddim=riddim, ethio=ethio, chicha=chicha, delta=delta, guitar=guitar, industrial=industrial, space=space, band=band, bansuri=bansuri, orchestra=orchestra, drums=drums, house=house, tabla=tabla, pinball=pinball, tape=tape, cassette=cassette, chatter=chatter, dub=dub, sampler=sampler, video=video, disc=disc, seq=seq, chords=chords, arp=arp, chance=chance, phrase=phrase, marbles=marbles, loom=loom, ants=ants, drawpad=drawpad, nebula=nebula, delay=delay, ripples=ripples, repeat=repeat, puff=puff, ensemble=ensemble, trem=trem, drive=drive, wreck=wreck, glitch=glitch, cross=cross, eq=eq, comp=comp, tinydrums=tinydrums, tinybass=tinybass, tinytune=tinytune, tinynoise=tinynoise, tinyfx=tinyfx, combine=combine, split=split, tapper=tapper, slime=slime, fireflies=fireflies, polyp=polyp, food=food, gifta=gifta, giftb=giftb, giftc=giftc, giftd=giftd, gifte=gifte)
+ICONS = dict(lfo=lfo, env=env, follow=follow, pitch=pitch, zap=zap, freeze=freeze, tanpura=tanpura, sitar=sitar, strike=strike, blip=blip, sprout=sprout, air=air, melody=melody, bass=bass, poly=poly, piano=piano, pianos=pianos, singer=singer, captive=captive, robot=robot, riddim=riddim, ethio=ethio, chicha=chicha, delta=delta, guitar=guitar, industrial=industrial, space=space, band=band, bansuri=bansuri, orchestra=orchestra, drums=drums, house=house, tabla=tabla, pinball=pinball, tape=tape, cassette=cassette, chatter=chatter, dub=dub, sampler=sampler, video=video, disc=disc, seq=seq, chords=chords, arp=arp, chance=chance, phrase=phrase, marbles=marbles, loom=loom, ants=ants, drawpad=drawpad, nebula=nebula, delay=delay, ripples=ripples, repeat=repeat, puff=puff, ensemble=ensemble, trem=trem, drive=drive, wreck=wreck, glitch=glitch, cross=cross, eq=eq, comp=comp, tinydrums=tinydrums, tinybass=tinybass, tinytune=tinytune, tinynoise=tinynoise, tinyfx=tinyfx, combine=combine, split=split, tapper=tapper, slime=slime, fireflies=fireflies, polyp=polyp, food=food, gifta=gifta, giftb=giftb, giftc=giftc, giftd=giftd, gifte=gifte)
 ICONS[HERE.name]()

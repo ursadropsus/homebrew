@@ -54,6 +54,7 @@ import { Tanpura } from '../../devices/tanpura.js';
 import { Bansuri } from '../../devices/bansuri.js';
 import { Sitar } from '../../devices/sitar.js';
 import { Piano } from '../../devices/piano.js';
+import { RealPiano } from '../../devices/pianos.js';
 import { Tabla } from '../../devices/tabla.js';
 import { House } from '../../devices/house.js';
 import { Bass } from '../../devices/bass.js';
@@ -88,10 +89,10 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
-const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot'];
+const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot'];
 // CHANCE and PHRASING stand in a note cable: they take notes and hand them on
 export const handsOn = type => type === 'chance' || type === 'phrase';
 export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || handsOn(type) || !!TYPES[type]?.playable;
@@ -277,10 +278,10 @@ export class Studio extends EventTarget {
   // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
   // (several on one instrument: `first` = the id of the one that is meant, the selected one)
   arpFor(inst, first = null) { return [...this.inst.values()].sort((a, b) => (b.id === first) - (a.id === first)).find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).some(t => t === inst || this.behind(t) === inst))?.dev; }
-  press(inst, id, hz, first = null) {
+  press(inst, id, hz, first = null, loud = undefined) {
     this.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
     // an ARPEGGIATOR counts from the octave of the first one it plays
-    const arp = this.arpFor(inst, first); if (arp) arp.press(id, hz * 2 ** (this.tuning(this.seqTarget(arp.id)).oct.value - this.tuning(inst).oct.value)); else inst.dev?.noteOn(id, hz);
+    const arp = this.arpFor(inst, first); if (arp) arp.press(id, hz * 2 ** (this.tuning(this.seqTarget(arp.id)).oct.value - this.tuning(inst).oct.value)); else inst.dev?.noteOn(id, hz, ...(loud == null ? [] : [0, loud]));
   }
   lift(inst, id) { for (const i of this.inst.values()) if (i.type === 'arp') i.dev?.lift(id); inst.dev?.noteOff(id); }
   // devices report their notes and drum hits here, with exact times; envelopes listen

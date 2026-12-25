@@ -654,3 +654,9 @@
 .tinyribbon i { position: absolute; left: 15px; top: 20px; width: 6px; height: 6px; border-radius: 50%; background: #fff4c4; box-shadow: 0 0 9px 3px #ffc83d; opacity: 0; }
 .case .ghost.joins { border-color: #ffc83d; box-shadow: 0 0 18px #ffc83d66; }
 @media (prefers-reduced-motion: reduce) { .tinyribbon.snap, .platinchen .tkey.next { animation: none; } .platinchen .tkey.next { background: #ffc83d88; } }
+/* PIANO */
+.lumen .pianowork, .lumen .lidshade, .lumen .footpic { position: absolute; pointer-events: none; } .lumen .lidshade { border-radius: 7px; } .lumen .pianokeys { position: absolute; cursor: pointer; touch-action: none; }
+.lumen .pianolid { position: absolute; left: 0; top: 0; width: 0; height: 0; cursor: ns-resize; touch-action: none; } .lumen .pianolid img { position: absolute; display: none; max-width: none; } .lumen[data-piano="upright"] .l-upright, .lumen[data-piano="grand"] .l-grand { display: block; }
+.lumen .pianolid i { position: absolute; border-radius: 7px; pointer-events: none; opacity: 0; background: linear-gradient(rgba(20, 8, 2, .55), rgba(255, 186, 92, .22) 70%, rgba(255, 206, 130, .4)); } .lumen .pianolid.back i { opacity: 1; }
+.lumen .pianofoot { position: absolute; border: 0; padding: 0; background: none; border-radius: 11px; cursor: pointer; touch-action: none; } .lumen .pianofoot:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
+.lumen[data-type="pianos"] .lever i { display: none; } .lumen[data-type="pianos"] .option { text-transform: uppercase; }

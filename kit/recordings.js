@@ -44,3 +44,19 @@ export function recordGuitar(ac, name, port) {
   })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));      // a failed download: the next one asks again
   return here.get(name);
 }
+
+// a piano for PIANO's worklet (made by tools/piano-recordings.py), shared the same way
+const pianos = new WeakMap(); let grands = null;
+export function recordPiano(ac, name, port) {
+  if (!pianos.has(ac)) pianos.set(ac, new Map());
+  const here = pianos.get(ac), get = async f => { const r = await fetch(new URL(f, HERE)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  if (!here.has(name)) here.set(name, (async () => {
+    const book = (await (grands ??= get('pianos.json').then(r => r.json()).catch(err => { grands = null; throw err; })))[name];
+    const sound = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await (await get(`piano-${name}.ogg`)).arrayBuffer()), n = sound.length, [L, R] = [0, 1].map(() => new Int16Array(n));
+    if (Math.abs(sound.duration - book.seconds) > 0.1) throw new Error(`piano-${name}.ogg has another length than its list says`);
+    for (const [c, x] of [L, R].entries()) { const from = sound.getChannelData(c); for (let a = 0; a < n; a += 1e6) { for (let i = a, b = Math.min(n, a + 1e6); i < b; i++) x[i] = Math.max(-32767, Math.min(32767, from[i] * 32767)); await new Promise(next => setTimeout(next)); } }
+    port.postMessage({ tape: name, rate: RATE, L, R, layers: book.layers, takes: book.takes }, [L.buffer, R.buffer]);
+    return true;
+  })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));      // a failed download: the next one asks again
+  return here.get(name);
+}

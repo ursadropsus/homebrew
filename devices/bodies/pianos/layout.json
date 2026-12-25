@@ -1,0 +1,64 @@
+{
+  "about": "PIANO, by Casa Lumen: one body that is an old walnut upright (picture 0) or a black concert grand (picture 1): the page shows the one that is chosen, whatever the module's number. You look into the open piano: iron frame, strings, bridge. Hammers, dampers, ringing strings and keys that go down are drawn live. `inside` = the opening. `strings`: per piano, sections of keys (0 = A0); their pins run from pins[0] to pins[1] at height pin_y, their far ends along the curve far (start, middle, end); strike / damp = where the row of hammers and dampers is. `keys` = 88 keys. The lids are extras, turned by the page about their upper edge. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [934, 484], "depth": 64, "corner": 12,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 36, "right": 76, "bottom": 70},
+  "sweep": [-135, 270], "plug": 33, "maker": "lumen",
+  "variants": [
+    {"paint": "#3d170b", "inks": {}},
+    {"paint": "#0d0c10", "inks": {}}
+  ],
+  "inside": {"x": 40, "y": 62, "w": 854, "h": 228, "deep": 40},
+  "strings": {
+    "z": {"bass": -11, "steel": -16},
+    "upright": {"pin_y": 84, "strike": 134, "damp": 112, "sections": [
+      {"keys": [0, 27], "pins": [62, 292], "far": [[196, 276], [330, 276], [446, 262]]},
+      {"keys": [28, 49], "pins": [314, 500], "far": [[250, 274], [372, 274], [484, 258]]},
+      {"keys": [50, 69], "pins": [522, 690], "far": [[508, 254], [600, 240], [680, 210]]},
+      {"keys": [70, 87], "pins": [712, 874], "far": [[704, 200], [790, 178], [872, 164]]}
+    ]},
+    "grand": {"pin_y": 278, "strike": 256, "damp": 232, "sections": [
+      {"keys": [0, 27], "pins": [62, 292], "far": [[150, 78], [262, 78], [398, 88]]},
+      {"keys": [28, 49], "pins": [314, 500], "far": [[258, 78], [366, 84], [470, 110]]},
+      {"keys": [50, 69], "pins": [522, 690], "far": [[496, 116], [584, 138], [672, 168]]},
+      {"keys": [70, 87], "pins": [712, 874], "far": [[698, 177], [784, 200], [872, 214]]}
+    ]}
+  },
+  "strip": {"x": 12, "y": 298, "w": 910, "h": 74},
+  "keys": {"x": 23, "y": 380, "w": 888, "h": 72, "bh": 46, "lift": 8},
+  "foot": {"x": 437, "y": 458, "w": 60, "h": 22, "lift": 7},
+  "knobs": [
+    {"id": "touch", "x": 318, "y": 326, "kind": "mid", "color": "cream"},
+    {"id": "pedal", "x": 398, "y": 332, "kind": "sel", "color": "gold"},
+    {"id": "lid", "x": 478, "y": 326, "kind": "mid", "color": "cream"},
+    {"id": "noise", "x": 540, "y": 328, "kind": "small", "color": "dark"},
+    {"id": "room", "x": 594, "y": 328, "kind": "small", "color": "dark"},
+    {"id": "scale", "x": 648, "y": 328, "kind": "small", "color": "dark"},
+    {"id": "oct", "x": 702, "y": 328, "kind": "small", "color": "dark"},
+    {"id": "level", "x": 760, "y": 326, "kind": "mid", "color": "cream"}
+  ],
+  "kinds": {
+    "mid": {"r": 18, "h": 17, "style": "dial"},
+    "sel": {"r": 15, "h": 15, "style": "pointer"},
+    "small": {"r": 13, "h": 14}
+  },
+  "toggles": [{"id": "kind", "x": 226, "y": 334, "label": "instrument"}],
+  "jacks": [
+    {"id": "notes", "x": 830, "y": 328, "label": [813, 352]},
+    {"id": "out", "x": 888, "y": 328, "label": [878, 352]}
+  ],
+  "title": {"text": "PIANO", "cap": 20, "at": [30, 340]},
+  "inks": {"deep": "#4d1226", "accent": "#d9a441", "ink": "#f4e2bd"},
+  "print": [
+    {"ink": "accent", "text": "CASA LUMEN", "cut": "label", "at": [31, 358], "cap": 7},
+    {"ink": "accent", "rects": [[284, 306, 0.8, 58], [790, 306, 0.8, 58]]}
+  ],
+  "extras": [
+    {"file": "lid-upright", "rect": [26, 48, 916, 302], "show": ["lid0"], "alone": true},
+    {"file": "lid-grand", "rect": [26, 48, 916, 302], "show": ["lid1"], "alone": true},
+    {"file": "foot", "rect": [425, 450, 505, 492], "show": ["foot"], "alone": true}
+  ],
+  "thumb": ["foot"], "sketch": ["foot"], "relief": ["foot"],
+  "colors": {"paint": "#3d170b", "metal": "#d8b36a", "cream": "#efe4c8", "dark": "#1a1012", "gold": "#d3a24c"},
+  "finish": {"cream": [0.3, 0, 0.5], "dark": [0.25, 0, 0.7], "gold": [0.24, 1, 0]}
+}

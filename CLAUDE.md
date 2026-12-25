@@ -25,7 +25,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - `devices/` reusable audio devices (no DOM), mostly one class per file. Panels show plain names; code
   and saves keep the original type names: blip = DRONE (+ VoiceShape), puff = FILTER, air = NOISE,
   ensemble = CHORUS, nebula = REVERB, pipout = OUTPUT, melody = LEAD, sprout = TEXTURE, zap = MULTI-FX, house = GROOVE MAKER, drawpad = DRAWPAD.
-  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, singer, chords (CHORDS, `chordkeys.js`), chance (CHANCE), phrase (PHRASING), guitar (ACOUSTIC GUITAR), trem (TREMOLO, `tremolo.js`), drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
+  Newer: lfo, env (ENVELOPE), arp (ARPEGGIATOR), poly (POLY SYNTH), pitch (PITCH SHIFTER), follow (VOLUME FOLLOWER), freeze, repeat (BEAT REPEAT), cross (CROSSFADER, `crossfader.js`), sampler, singer, chords (CHORDS, `chordkeys.js`), chance (CHANCE), phrase (PHRASING), guitar (ACOUSTIC GUITAR), pianos (PIANO; FELT PIANO is `piano`), trem (TREMOLO, `tremolo.js`), drums, seq (SEQUENCER, plays a lead or sampler), and delay / drive / eq / comp in `effects.js`.
   Naming rule: say what it does (no cute or cryptic names); every knob gets a line in `help.js`.
   A device has `static params(opts)` (LOCAL ids), builds its nodes in the constructor,
   exposes `ins`/`outs` ports (audio · cv · note) and re-applies via `watch()`.
@@ -409,6 +409,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   contact time (longer when soft, through felt, and in the bass) sets how far up the overtones reach. Dampers per note below key 89, the PEDAL lifts
   them all and frees 24 quiet open strings that only listen). Levels across the keyboard and against a DRONE are measured: re-measure after changing
   the modes. `devices/bodies/piano.js` draws strings, dampers, felt strip and hammers live and plays the keys with the mouse (`.pianokeys`, in `bindDrag`'s list).
+- PIANO (type `pianos`, Casa Lumen): `devices/pianos.js` (`PIANOS`, `PEDALS` grow at the END) + `kit/worklets/pianos.js` (recordings at several strengths, dampers, pedal, strings that ring along, lid, room) + `devices/bodies/pianos.js`. An upright and a concert grand from CC0 recordings
+  (`devices/recordings/piano-*.ogg` + `pianos.json`, made by `tools/piano-recordings.py`, loaded by `recordPiano`; the grand's 11.6 MB only when it is chosen). `foot(down, at)` = the pedal; WITH THE CHORDS lifts it at each change of `studio.chordFor`. `lab/pianos.js` measures tuning, levels and random settings.
+  INSTRUMENT swaps the whole body: `variants` 0 and 1 in its layout are the two pianos (not paint by number), each with its own `relief`, and one more with the lid shut (`--only relief --variant 1 --with lid1 --as relief-1-shut`, `lid0` / `relief-shut` for the upright). After a change to its shapes render both of everything.
+  Where the strings run is `strings` in the layout, shared by Blender and the page. The page draws only what moves: hammers, dampers, ringing strings, keys. The lid is a flat picture under a matrix worked out from its angle and the shared view; keys struck near their front edge are louder (`host.press(…, loud)`).
 - JAR: `devices/jar.js` + `devices/bodies/jar.js` (glass on a Casa Lumen base, fireflies drawn live). INTO A JAR (top bar, `fillJar` in main.js) records the
   whole mix for 2 to 16 bars with `studio.fill()` (taken after the master's insert and volume, divided by the volume, the seam folded over the start by `seal()`),
   then `jarDoc()` replaces the rack with one JAR on a flat channel. `opts.recipe` is the rack it came from (jars nest); OPEN = `studio.opened()`, which puts it back

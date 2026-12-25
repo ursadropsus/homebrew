@@ -53,6 +53,7 @@ import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
 import pianoBody from './bodies/piano.js';
+import pianosBody from './bodies/pianos.js';
 import guitarBody from './bodies/guitar.js';
 import tablaBody from './bodies/tabla.js';
 import houseBody from './bodies/house.js';
@@ -514,6 +515,12 @@ export const FACES = {
     blurb: 'a small upright with felt on the hammers: soft, close and warm',
     ...pianoBody,
   },
+  pianos: {
+    family: 'instrument', label: 'piano', model: 'PIANO', icon: 'chord', jp: 'ピアノ', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a real piano, recorded note by note: an old upright or a concert grand. Look inside while it plays, open or shut the lid, and put your foot on the pedal',
+    ...pianosBody,
+  },
   guitar: {
     family: 'instrument', label: 'acoustic guitar', model: 'ACOUSTIC GUITAR', icon: 'chord', jp: 'ギター', deco: 'dots',
     theme: () => 'poly',
@@ -583,7 +590,7 @@ export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? 
 // name, modules, the tint behind their pictures
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
-  ['keys and synths', ['melody', 'bass', 'poly', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
+  ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
   ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],

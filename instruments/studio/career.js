@@ -36,7 +36,7 @@ export const PRICES = {
   // FOUNDRY: Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall
   drive: P(30), eq: P(40), comp: P(50), cross: P(60), industrial: P(160, 100, 60), captive: P(120, 0, 60), wreck: P(90, 60), robot: P(100, 60, 40), combine: P(15), split: P(15), tapper: P(15), tinydrums: P(15, 10), tinytune: P(15, 10), tinyfx: P(15, 10), tinybass: P(15, 10), tinynoise: P(15, 10),
   // NEON COAST: Veloura, the Casa Lumen lounge, Fosforo's poster wall
-  ants: P(60, 60, 160), phrase: P(20, 40, 40), ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
+  ants: P(60, 60, 160), phrase: P(20, 40, 40), ensemble: P(0, 0, 50), poly: P(0, 0, 150), strike: P(80, 0, 200), piano: P(0, 0, 350), pianos: P(150, 150, 500), house: P(80, 250), bass: P(40, 80), chicha: P(80, 120, 120), jar: P(0, 300, 600), orchestra: P(300, 400, 1200),
 };
 // what a career starts with, and what it is given on the way (creatures are never sold)
 export const FIRST = ['blip', 'slime'];
@@ -120,6 +120,7 @@ export const TRY = {
   poly: 'play chords on the keyboard',
   strike: 'click the thing on its stage, then try another THING',
   piano: 'play it with the keyboard, then press PEDAL',
+  pianos: 'plug CHORDS into it, start the rack and watch the hammers; then turn LID, or flip it to GRAND',
   house: 'start the rack and raise ENERGY',
   robot: 'plug a SEQUENCER into it, start the rack and hold WAIT for a bar',
   captive: 'press start, type something on the card and lean in',

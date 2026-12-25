@@ -267,7 +267,7 @@ function junk(rows) {
 // drag a device by its plate (not by its controls); a click without moving selects it
 function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('hb-knob, a, button, textarea, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .hall, .x')) return;
+    if (e.button !== 0 || e.target.closest('hb-knob, a, button, textarea, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .pianolid, .hall, .x')) return;
     e.preventDefault();
     // the rack scrolls under the hand (wheel, or holding it near an edge): the module stays with the hand, in rack coordinates
     const wrap = $('rackwrap'), start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y, scroll: wrap.scrollTop };
@@ -346,7 +346,7 @@ function addOne(type) {
     const busy = new Set(all.filter(i => i.type === type).flatMap(i => studio.seqTargets(i.id).map(t => t.id)));
     const part = i => { const p = TYPES[i.type].picked?.(i.p); return !i.parts.size ? i : p ? i.parts.get(p) : [...i.parts.values()].find(s => !all.some(q => isPlayer(q.type) && studio.seqTargets(q.id).includes(s))) ?? i; };      // an ORCHESTRA: the section picked, or one that has nothing to play yet
     // CHORDS, LOOM and ANT FARM: rather something that plays several notes at once (CHORDS: and the BASS as well)
-    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'guitar', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
+    const full = ['chords', 'loom', 'ants'].includes(type) && (['poly', 'pianos', 'guitar', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
     const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id)));
     opts = { target: lead ? part(lead).id : 'none' };
     const low = lead && type === 'chords' && leads.find(l => (l.type === 'bass' || l.type === 'robot') && l !== lead && !busy.has(l.id));
@@ -808,11 +808,11 @@ function lamps() {
     if (!s) {
       const r = el.getBoundingClientRect(), z = r.width / el.offsetWidth || 1, inside = e => { const q = e.getBoundingClientRect(); return [(q.left - r.left) / z, (q.top - r.top) / z, q.width / z, q.height / z]; };      // z: the rack may stand far away
       const screen = el.querySelector('hb-screen, .board'), front = el.querySelector(':scope > .front'), solid = +(front?.dataset.solid ?? 0), f = front && inside(front), c = /^#(..)(..)(..)$/.exec(chipColor(inst)) ?? [0, 'cc', 'cc', 'cc'];
-      screens.set(el, s = { relief: front?.dataset.relief ?? null, body: f && [f[0], f[1] + solid, f[2], f[3] - solid], screen: screen ? inside(screen) : [0, 0, 0, 0], glow: [1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2) });
+      screens.set(el, s = { front, body: f && [f[0], f[1] + solid, f[2], f[3] - solid], screen: screen ? inside(screen) : [0, 0, 0, 0], glow: [1, 2, 3].map(k => (parseInt(c[k], 16) / 255) ** 2) });
     }
     const [mx, my] = cinema.on ? pull.shift(el) : [0, 0], x = (parseFloat(el.style.left) || 0) + mx - ox, y = (parseFloat(el.style.top) || 0) + my, on = studio.running && inst.p.on?.value !== 0;
     const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
-    reliefs.push(el.classList.contains('building') || el.classList.contains('coming') ? null : s.relief); turns.push(el.turns ? [id, el.turns] : null);
+    reliefs.push(el.classList.contains('building') || el.classList.contains('coming') ? null : s.front?.dataset.relief ?? null); turns.push(el.turns ? [id, el.turns] : null);
     list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on && !arrival.asleep(el, now) ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) + arrival.flare(el, now) : 0], i++ * 12);
   }
   return list.subarray(0, i * 12);

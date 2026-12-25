@@ -500,7 +500,7 @@ if 'relief' in ONLY:
     # what the light in a scene has to know about the front (scenes/light.js): four grey pictures side by side, one pixel per CSS px:
     # which way it faces, right and up (0.5 = straight at you) | how shiny | how high (0 = 24 px behind the front, 1 = 72 px before it).
     # Every material is replaced by one that shines with those numbers. Knobs point up and switches are on: the page turns them (light.js). Sliders and extras, which move, are not in it,
-    # but for the extras a layout names in "relief". Of glass on a stand ("base") only the stand is in it. Last, like the sketch.
+    # but for the extras a layout names in "relief" (--with adds more, --as relief-... names the picture: a piano whose lid is shut). Of glass on a stand ("base") only the stand is in it. Last, like the sketch.
     for j in L.get('toggles', []):
         put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
         for o in objs['lever_' + j['id']]: o.rotation_euler.x = -.6
@@ -531,7 +531,7 @@ if 'relief' in ONLY:
         for o in outs: K.new(e.outputs[0], o.inputs[0])
     scene.view_settings.view_transform = 'Raw'; scene.cycles.samples = 24; scene.cycles.use_denoising = False; scene.cycles.max_bounces = 0
     for o in lights: o.hide_render = True
-    out(*L.get('relief', [])); see(*objs); SCALE, SS, panes = 1, 3, []
+    out(*L.get('relief', []), *filter(None, opt('with', '').split(','))); see(*objs); SCALE, SS, panes = 1, 3, []
     for what, empty in (('faces', (.5, .5)), ('rest', (0, .25))):
         for m in list(bpy.data.materials):
             if m.node_tree: telling(m, what)
@@ -540,7 +540,7 @@ if 'relief' in ONLY:
         for x0, y0, x1, y1 in L.get('relief_flat', []): back[y0:y1, x0:x1] = (.5, .5) if what == 'faces' else (.1, .25)      # windows onto a picture of its own: matte and flat
         panes += [a[..., i] + (1 - a[..., 3]) * back[..., i] for i in (0, 1)]
     grey = np.concatenate(panes, 1)[..., None]
-    save('relief', np.concatenate([grey, grey, grey, np.ones_like(grey)], -1))
+    save(opt('as', 'relief' if not VARIANT else f'relief-{VARIANT}'), np.concatenate([grey, grey, grey, np.ones_like(grey)], -1))
     sys.exit(0)
 if 'sketch' in ONLY:
     # an ink drawing of the whole module: Freestyle's lines over plain white, and the tone of a plain clay

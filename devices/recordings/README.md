@@ -7,4 +7,8 @@ ACOUSTIC GUITAR's `guitar-nylon.ogg` and `guitar-steel.ogg` are cut from the Met
 https://github.com/facebookincubator/Meta-open-sound, also dedicated to the public domain (CC0 1.0). Thank you! `guitars.json` says where each note
 is; all three are made by `tools/guitar-recordings.py`.
 
+PIANO's `piano-upright.ogg` (a Yamaha upright) and `piano-concert.ogg` (a Steinway B), with the pedal noises of a Knight upright, are cut from the **Versilian Community Sample Library** by Versilian Studios and its contributors,
+https://github.com/sgossner/VCSL, also dedicated to the public domain (CC0 1.0). Thank you! `pianos.json` says where each note is; all three are made by
+`tools/piano-recordings.py`.
+
 `index.json` says where each note is in its file. Both are made by `tools/orchestra-recordings.py`.

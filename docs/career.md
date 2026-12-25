@@ -41,7 +41,7 @@ so changing the music is what keeps the income going. The numbers above are targ
 | BEACH | Sundvakt, Nightjar Hi-Fi's sound system, Kleinkram's stall, Platinchen's stall | DELAY, REVERB, DRONE, BEAT REPEAT, TREMOLO, RIPPLES · RIDDIM SECTION · COMBINER, SPLITTER, TAPPER · TINY DRUMS, TINY TUNE, TINY BASS, TINY NOISES, TINY EFFECTS |
 | ORBIT | Vantis Orbital commissary, Institut K, Perigee | VIDEO, PITCH SHIFTER, FREEZE, MULTI-FX, DRAWPAD, VOICE RECORDER · ENVELOPE, LFO, VOLUME FOLLOWER, SINGER, TAPE PLAYER · RADIO CHATTER, SPACE BAND |
 | FOUNDRY | Grundwerk, Entoto Electric's bandstand, Dead Shift's closed hall | DRIVE, COMPRESSOR, EQ, CROSSFADER · ETHIO JAZZ BAND · INDUSTRIAL BAND, CAPTIVE, WRECKER, ROBOT VOICE |
-| NEON COAST | Veloura, Casa Lumen lounge, Fosforo's poster wall | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO, ANT FARM, PHRASING · CHICHA BAND |
+| NEON COAST | Veloura, Casa Lumen lounge, Fosforo's poster wall | GROOVE MAKER, BASS · POLY SYNTH, CHORUS, STRIKE, ORCHESTRA, JAR, FELT PIANO, PIANO, ANT FARM, PHRASING · CHICHA BAND |
 
 Each maker asks for certain kinds of points (Vantis: LIGHT, Casa Lumen: WARMTH, Rattle & Son: SLIME); the big pieces ask for a mix.
 The first shop (CAMPFIRE) must hold the rush's cheap modules. New makers and scenes slot into this table.
