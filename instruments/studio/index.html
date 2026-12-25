@@ -28,6 +28,7 @@
 <header class="bar section" data-theme="brain">
   <div class="brand">HOMEBREW</div>
   <button class="key" id="power" aria-pressed="false"><span class="led"></span><span>start</span><kbd>space</kbd></button>
+  <button class="key" id="rec" hidden aria-pressed="false" title="record what you hear as a WAV file · press again to stop, and it's in your downloads"><span class="led"></span><span>rec</span></button>
   <div class="tool" data-knob="key"></div>
   <div class="tool rhythm" data-knob="tempo"></div>
   <div class="tool rhythm" data-knob="swing"></div>
@@ -43,7 +44,7 @@
       <button class="key danger" id="clear" tabindex="-1" title="empty the rack and reset the mixer, key and tempo · keeps your discoveries and devices · ctrl+z brings it back">clear rack</button>
       <button class="cover" id="clearcover" aria-label="lift the cover over clear rack" title="lift the cover to clear the rack · ctrl+z brings it back"></button>
     </span>
-    <button class="key" id="codekey" hidden title="this rack as a line of text: copy it to keep or send it, paste one to load it">save code</button>
+    <button class="key" id="codekey" hidden title="keep this rack as a file or as a line of text, or load one · ctrl+S saves a file at once">save / load</button>
     <button class="key mode" id="modekey" title="back to the opening screen: pick another way to play, or start one over · your rack is kept"><span class="led on"></span><span>mode</span></button>
   </div>
 </header>
@@ -68,10 +69,13 @@
 </div>
 
 <div class="overlay" id="codebox" hidden>
-  <div class="card codecard" role="dialog" aria-label="save code">
-    <h2>Save code</h2>
-    <div class="caption">your whole rack as text: modules, cables, knobs and mixer · esc to close</div>
-    <label for="codeout">this rack <span id="codesize"></span></label>
+  <div class="card codecard" role="dialog" aria-label="save and load">
+    <h2>Save and load</h2>
+    <div class="caption">your rack is kept by this browser anyway: this is for keeping more than one, and for sending them · esc to close</div>
+    <div class="files"><button class="key" id="filesave">save to a file</button><button class="key" id="fileopen">open a file</button><input type="file" id="filein" accept=".homebrew" hidden></div>
+    <p>A file holds everything: modules, cables, knobs, mixer, and what you recorded or loaded into them.</p>
+    <p id="filewhy" role="alert"></p>
+    <label for="codeout">or as a save code: text to paste anywhere <span id="codesize"></span></label>
     <textarea id="codeout" readonly rows="5" spellcheck="false"></textarea>
     <p id="codenote"></p>
     <button class="key" id="codecopy">copy</button>

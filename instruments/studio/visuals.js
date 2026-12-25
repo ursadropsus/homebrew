@@ -199,7 +199,7 @@ export function createVisuals({ studio, backdrop, remote, key, allowed, calm }) 
   function listen(now, dt) {
     for (const [id, h] of heat) if (!studio.inst.has(id)) heat.delete(id); else heat.set(id, h * Math.exp(-dt * .5));
     const loud = new Map();
-    for (const id of studio.inst.keys()) { const l = studio.channelOf(id)?.p.mute.value ? 0 : studio.level(id); loud.set(id, l); if (l > .02) heat.set(id, Math.max(heat.get(id) ?? 0, .3 + Math.min(.7, l * 1.5))); }
+    for (const id of studio.inst.keys()) { const l = studio.silent(id) ? 0 : studio.level(id); loud.set(id, l); if (l > .02) heat.set(id, Math.max(heat.get(id) ?? 0, .3 + Math.min(.7, l * 1.5))); }
     const hot = [...heat].filter(([id, h]) => h > .12 && loud.get(id) > 0 | h > .4).sort((p, q) => q[1] - p[1]).map(x => x[0]), held = new Set(voices.map(v => v.id));
     const waiting = hot.filter(id => !held.has(id)), b = hear();
     for (const v of voices) {

@@ -1,5 +1,13 @@
 # Roadmap (draft, open for debate)
 
+## Feedback from YouTube (2026-12-26)
+What the first players said, and what came of it.
+- [x] "Once I made a jar I couldn't open it": OPEN was only visible with the mouse on the lid. It always is now, and a double click anywhere on the jar opens it
+- [x] "Lacks a search": it was folded away with the module list on most laptops. A lens on the folded list, the / key, and it knows what musicians call things (kick, mic, oscillator, sidechain)
+- [x] "Save projects as files, and exporting": SAVE / LOAD (a file with its recordings) and REC (a WAV)
+- [x] "A solo toggle on the tracks"
+- [ ] "A sequencer for jars, so you could arrange a song". The user's idea: a jam of jars, many vibes sequenced together. Proposed, not agreed in detail: a shelf that collects jars, jars that share tempo and key, bringing them in and out on the bar, recording that
+
 ## The model house: a slice of terror (agreed with the user 2026-12-23)
 A page of its own for awe-inspiring terror, played through objects in a dark model house. Plan and rules: `docs/terror.md`.
 - [x] Three recorded sketches: breathing reed, pulse and sour strings, radiant release. All three approved (2026-12-23)

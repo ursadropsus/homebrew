@@ -13,8 +13,9 @@ const changed = (vals, p) => Object.fromEntries(Object.entries(vals).filter(([k,
 const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36).slice(-4).padStart(4, '0'); };
 const pipe = (bytes, how) => new Blob([bytes]).stream().pipeThrough(how);
 
-export async function toCode(studio) {
-  const doc = studio.doc(), slim = {
+export function slim(studio) {
+  const doc = studio.doc();
+  return {
     d: doc.devices.map(({ id, type, n, opts, params, x, y }) => {
       const { n: _, index, ...rest } = opts, inst = studio.inst.get(id), wants = type === 'video' && (inst.dev?.clip?.name ?? opts.wants);
       return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}), ...(rest.recipe ? { recipe: slimOf(rest.recipe) } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
@@ -23,7 +24,9 @@ export async function toCode(studio) {
     w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
     k: [doc.panel.key, doc.panel.tempo, doc.panel.swing].map(round),
   };
-  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim), new CompressionStream('deflate-raw'))).arrayBuffer());
+}
+export async function toCode(studio) {
+  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim(studio)), new CompressionStream('deflate-raw'))).arrayBuffer());
   let raw = ''; for (const b of packed) raw += String.fromCharCode(b);
   const body = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `HB${VERSION}.${body}.${check(body)}`;
@@ -49,10 +52,10 @@ export async function fromCode(text, studio) {
   if (!body || clean.length > LONGEST) throw new Error('a save code starts with HB1.');
   if (+version > VERSION) throw new Error('this code is from a newer version');
   if (sum !== check(body)) throw new Error('part of the code is missing');
-  let slim;
-  try { slim = JSON.parse(await unpack(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch { throw new Error('this code is damaged'); }
-  if (!Array.isArray(slim?.d)) throw new Error('this code is damaged');
-  return rebuild(slim, studio);
+  let s;
+  try { s = JSON.parse(await unpack(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch { throw new Error('this code is damaged'); }
+  if (!Array.isArray(s?.d)) throw new Error('this code is damaged');
+  return rebuild(s, studio);
 }
 async function unpack(bytes) {
   const reader = pipe(bytes, new DecompressionStream('deflate-raw')).getReader(), parts = [];
@@ -91,11 +94,11 @@ const OPTS = {
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };
 // a JAR's rack is a code of its own, checked the same way (jars in jars: only so deep)
-const recipe = (v, studio, depth) => { if (depth > 6 || !v || typeof v !== 'object' || !Array.isArray(v.d)) return null; try { return rebuild(v, studio, depth + 1); } catch { return null; } };
+const recipe = (v, studio, depth) => { if (depth > 16 || !v || typeof v !== 'object' || !Array.isArray(v.d)) return null; try { return rebuild(v, studio, depth + 1); } catch { return null; } };
 const options = (o, studio, depth) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).map(([k, v]) => [k, k === 'recipe' ? recipe(v, studio, depth) : v])
   .filter(([k, v]) => (k === 'recipe' ? v : Object.hasOwn(OPTS, k) ? OPTS[k](v) : /^\w{1,20}$/.test(k) && (num(v) || typeof v === 'boolean'))));
 
-function rebuild(s, studio, depth = 0) {
+export function rebuild(s, studio, depth = 0) {
   const devices = [], known = new Map();
   for (const d of list(s.d)) {
     if (!d || !Object.hasOwn(TYPES, d.t) || !ID.test(d.id) || known.has(d.id)) continue;

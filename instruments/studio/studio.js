@@ -287,26 +287,26 @@ export class Studio extends EventTarget {
   // devices report their notes and drum hits here, with exact times; envelopes listen
   noted(id, on, t) { for (const i of this.inst.values()) if (i.type === 'env') i.dev?.note(id, on, t || this.ac.currentTime); }
   // is this sound heard through that effect?
-  through(id, fx) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !row?.p.mute.value && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
+  through(id, fx) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !(row && this.hushed(row.p)) && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
   // a MARBLES or PINBALL hit something at x, y (0..1) at time t, and this device sounds: RIPPLES start their ring there
   landed(ids, x, y, t) { for (const i of this.inst.values()) if (i.type === 'ripples' && i.dev && ids.some(id => this.through(id, i.id))) i.dev.landed(x, y, t); }
   // a BEAT REPEAT plays its slice again (or stops): for the light. Only what can be heard counts
   repeated(dev, m) {
     const inst = [...this.inst.values()].find(i => i.dev === dev);
-    if (!inst || (m.end == null && (m.peak * m.gain < 0.003 || this.channelOf(inst.id)?.p.mute.value))) return;
+    if (!inst || (m.end == null && (m.peak * m.gain < 0.003 || this.silent(inst.id)))) return;
     this.dispatchEvent(new CustomEvent('repeat', { detail: { ...m, id: inst.id } }));
   }
   // a GLITCHER glitches: for the place behind the rack. Only what can be heard counts
   glitched(dev, m) {
     const inst = [...this.inst.values()].find(i => i.dev === dev);
-    if (inst && !this.channelOf(inst.id)?.p.mute.value) this.dispatchEvent(new CustomEvent('glitch', { detail: m }));
+    if (inst && !this.silent(inst.id)) this.dispatchEvent(new CustomEvent('glitch', { detail: m }));
   }
   // what a FREEZE holds and a DELAY echoes right now, for the light: { hold, echo }, only what can be heard
   forLight() {
     const got = { hold: null, echo: null };
     if (!this.running) return got;
     for (const i of this.inst.values()) {
-      if (!i.dev || (i.type !== 'freeze' && i.type !== 'delay') || this.channelOf(i.id)?.p.mute.value) continue;
+      if (!i.dev || (i.type !== 'freeze' && i.type !== 'delay') || this.silent(i.id)) continue;
       const l = i.dev.light(this.ac.currentTime);
       if (i.type === 'freeze') { if (l && !(got.hold?.at > l.at)) got.hold = { ...l, id: i.id }; }
       else if (!got.echo || l.level * l.mix > got.echo.level * got.echo.mix) got.echo = l;
@@ -324,7 +324,7 @@ export class Studio extends EventTarget {
   }
   struck(track, t, from) {
     for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
-    if (!this.channelOf(from)?.p.mute.value) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t } }));
+    if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t } }));
   }
   // a player sent a note down its cable, to sound at t: for the sparks on the cables
   sent(from, to, t, loud = 1) { this.dispatchEvent(new CustomEvent('sent', { detail: { from, to, t, loud } })); }
@@ -345,7 +345,7 @@ export class Studio extends EventTarget {
   // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note
   duck(id, t, depth, dur) {
     const own = this.rowsOf(id);
-    if (own.length && own.every(c => c.p.mute.value)) return;
+    if (own.length && own.every(c => this.hushed(c.p))) return;
     for (const { gain } of [...this.channels.filter(c => !own.includes(c)), this.master].map(c => c.dev?.dip).filter(Boolean)) {
       gain.setTargetAtTime(1 - 0.94 * depth, t, 0.006);
       gain.setTargetAtTime(1, t + 0.05, dur * 0.7);
@@ -443,7 +443,7 @@ export class Studio extends EventTarget {
   sampleSource(n, opts) { const own = this.outOf(opts); return own ? own.outs.out.node : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.outs.out.node : this.master.dev.comp; }
   // the note a recording is based on: its lowest drone, else the key; folded next to the keyboard's octave
   sampleRoot(n) {
-    const drones = [...this.inst.values()].filter(i => i.type === 'blip' && i.p.on.value && i.p.level.value > 0.05 && !this.channelOf(i.id)?.p.mute.value && (!n || +this.channelOf(i.id).id.slice(2) === n));
+    const drones = [...this.inst.values()].filter(i => i.type === 'blip' && i.p.on.value && i.p.level.value > 0.05 && !this.silent(i.id) && (!n || +this.channelOf(i.id).id.slice(2) === n));
     const home = this.home();
     let hz = drones.length ? Math.min(...drones.map(i => i.p.pitch.base)) : home;
     while (hz < home / Math.SQRT2) hz *= 2;
@@ -488,6 +488,8 @@ export class Studio extends EventTarget {
     const jar = this.inst.get(id), recipe = modern(plain(jar.opts.recipe)), now = this.doc();
     const rest = now.devices.filter(d => d.id !== id);
     if (!rest.length) return recipe;
+    // who was on SOLO in the jar must not silence what stands beside it now: the others in it are muted instead
+    if (recipe.channels.some(c => c.params?.solo)) for (const c of recipe.channels) c.params = { ...c.params, mute: c.params.solo ? 0 : 1, solo: 0 };
     const own = new Set(this.outsOf(id).filter(to => this.channels.some(c => c.id === to) && this.insOf(to).every(f => f === id)));
     const taken = new Set(rest.map(d => d.id)), rows = new Set(now.channels.filter(c => !own.has(c.id)).map(c => c.id)), ids = {}, chs = {};
     for (const d of recipe.devices) {
@@ -544,7 +546,9 @@ export class Studio extends EventTarget {
     if (params) for (const [k, v] of Object.entries(params)) ch.p[k]?.set(v, 'restore');
     this.channels.push(ch);
     this.channels.sort((a, b) => a.id.slice(2) - b.id.slice(2));
+    ch.p.solo.on(() => this.hush());
     if (this.ac) ch.dev = this.make(Channel, ch);
+    if (ch.p.solo.value) this.hush();
     return ch;
   }
   // a copy with the same settings, plugged into the same effects, or on a mixer row of its own set like this one
@@ -602,6 +606,7 @@ export class Studio extends EventTarget {
     const dev = obj.dev;
     setTimeout(() => dev?.dispose(), 120);
     Object.values(obj.p).forEach(p => undefine(p.id));
+    if (obj.p.solo?.value) this.hush();
     // unplug cables that went to it
     const ids = new Set(Object.values(obj.p).map(p => p.id));
     for (const i of this.inst.values()) if (i.opts.links?.some(l => ids.has(l))) i.opts.links = i.opts.links.map(l => (ids.has(l) ? null : l));
@@ -625,6 +630,10 @@ export class Studio extends EventTarget {
   // (a part that isn't plugged in anywhere goes the way of its module)
   rowsOf(id) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const outs = this.outsOf(id); if (hasOuts(this.inst.get(id)?.type) && !splitId(id)[1]) outs.push(...this.partWires(id).map(w => w[1])); const r = outs.flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
   channelOf(id) { return this.rowsOf(id)[0]; }
+  // is a channel not heard: with any on SOLO only those are (a muted one too), else MUTE decides. Whatever only counts when heard asks here, never MUTE itself
+  hushed(p) { return this.channels.some(c => c.p.solo.value) ? !p.solo.value : !!p.mute.value; }
+  silent(id) { const row = this.channelOf(id); return !!row && this.hushed(row.p); }
+  hush() { for (const c of this.channels) c.dev?.apply(); }      // one SOLO changes what all the others do
   // where a new effect for this device goes: behind the effects that are only for it
   endOf(id) {
     for (;;) {

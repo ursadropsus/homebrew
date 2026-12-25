@@ -43,7 +43,7 @@ await room.hear(rack, { bars: 8, lead: 0, seed: 1, tail: 0, turn: [[4, 'puff1.cu
                                renders it, draws it on the page, says what it sounds like. rack = text, a save code or a rack doc
 await room.compare(a, b)       what is different between two racks
 await room.read(code)          a save code or doc as text
-await room.code(text)          text as a save code, to paste into the studio (SAVE CODE)
+await room.code(text)          text as a save code, to paste into the studio (SAVE / LOAD)
 The text of a rack: docs/listening-room.md. An example:
 ${EXAMPLE}`;
 export const EXAMPLE = `tempo 92  key A1

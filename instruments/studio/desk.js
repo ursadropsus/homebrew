@@ -72,6 +72,8 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
     if (document.body.classList.contains('viewing')) return;      // everything is hidden: so are the meters
     for (const { el, ch, needle } of strips.values()) {
       const y = Math.round(94 * (1 - levelOf(ch)()));
+      const off = studio.hushed(ch.p) && !ch.p.mute.value;      // somebody else is on SOLO
+      if (el.off !== off) el.classList.toggle('hushed', el.off = off);
       if (el.at !== y) { el.at = y; needle.style.transform = `translateY(${y}px)`; }
     }
     const c = t < clipped ? 1 : 0;

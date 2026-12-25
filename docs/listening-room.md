@@ -31,7 +31,7 @@ every module by itself, time across and pitch up. Take a screenshot of that: rhy
 | `opts singer1 {"words":"hello there"}` | whatever a module keeps that isn't a knob |
 
 A value is a number in the knob's own unit, an option's name, or `40%` = how far it is turned. `#` starts a comment. A mistake stops with the line and what would have been right.
-`room.read(code)` turns a save code from the studio into this text, `room.code(text)` turns text into a save code that a person can paste under SAVE CODE.
+`room.read(code)` turns a save code from the studio into this text, `room.code(text)` turns text into a save code that a person can paste under SAVE / LOAD.
 
 ## Rendering
 

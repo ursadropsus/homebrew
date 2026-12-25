@@ -64,7 +64,7 @@ export function createCinema({ studio, backdrop, pull, els, rack, wrap, view, ca
   try { free = localStorage.getItem(key) !== '0'; } catch {}
   const press = () => button?.setAttribute('aria-pressed', free); press();
   button?.addEventListener('click', () => { free = !free; press(); try { localStorage.setItem(key, free ? '1' : '0'); } catch {} });
-  const muted = id => !!studio.channelOf(id)?.p.mute.value;
+  const muted = id => studio.silent(id);
   // hot = what can be heard or plays somebody, by id
   const warm = (id, v = 1) => { if (roam && studio.inst.has(id = id.split(':')[0]) && els.has(id)) roam.heat.set(id, Math.max(roam.heat.get(id) ?? 0, v)); };
   studio.addEventListener('sent', e => { if (roam) { warm(e.detail.from); roam.notes++; } });

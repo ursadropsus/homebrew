@@ -12,6 +12,7 @@ export class Channel extends Device {
         fmt: v => (Math.abs(v) < 0.02 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100)) },
       { id: 'send', label: 'reverb', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
       { id: 'mute', label: 'mute', options: ['off', 'on'], default: 0 },
+      { id: 'solo', label: 'solo', options: ['off', 'on'], default: 0 },
     ];
   }
   constructor(host, p, opts) {
@@ -32,7 +33,7 @@ export class Channel extends Device {
     this.watch();
   }
   apply() {
-    const { p } = this, on = !p.mute.value;
+    const { p } = this, on = !(this.host.hushed ? this.host.hushed(p) : p.mute.value);      // a studio also knows who is on SOLO
     this.to(this.lvl.gain, on ? p.level.value ** 2 : 0, 0.04);
     this.to(this.pan.pan, p.pan.value, 0.05);
     this.to(this.sendG.gain, p.send.value, 0.05);

@@ -99,6 +99,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
   SAVE CODE (`code.js`): the rack doc minus everything at its default, deflated, as text. So never change a param's default, and a new key
   in a device's `opts` that isn't a number or boolean must be added to `OPTS` there, or codes drop it. Codes come from strangers: `rebuild()` checks all of it.
+  SAVE / LOAD (`project.js`): the same rack as a file with its recordings and clips (`.homebrew`; ctrl+S, or dropped on the page). It goes through `slim()` and `rebuild()` of `code.js`, so what is said above counts for files too;
+  a recording with a new kind of field needs it in `checked()`, or files drop it. REC (top bar) = the mix as a WAV, all in memory, 20 minutes at most.
   DEMOS (`demo.js` = the list and what conducts them, one file each in `demos/`): a rack plus a score that plays itself, picked from the list under the DEMOS key. New ones go in `DEMOS`; one written around a film goes in `FILMS` (grouped last, marked with a green V).
   Undead Orchestra, Flower, Flicker, Samiya and Astra are written around clips (`demos/undead.mp4`, `demos/flower.mp4`, `demos/flicker.mp4`, `demos/samiya.mp4`, `demos/astra.mp4`), the project author's own work and not under 0BSD (`demos/README.md`). `demos/clip.js` reads the clip into memory
   and hands it to the VIDEO; `roll`, `halt` and `cuts` in a score start, stop and cut a VIDEO exactly on the beat. `notes` play an instrument directly, for long notes (a SEQUENCER starts them again on every step).
@@ -130,7 +132,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `make.py -- <name> --only thumb` (also after changing how a module looks; with `--variant 0` if it has variants), and its ink drawing for the manual: `--only sketch`.
   ICONS (`devices/bodies/icons.py`, `make.py -- <name> --only icon` → `icon.webp`): a close-up of the one thing you know a module by, for the module list, which shows pictures without names (`lab/list.html` compares them with the thumbs).
   One function per module: light its screen with what the page really draws there, but bolder (`glow`, `pixels`, `haze`), then `icon(at, span, side, top, roll)`. It has to read at 60 px next to its neighbours, in grey too; some of the ground should show round the body, for the group's tint. A new module needs one.
-  The list (`renderBrowser` in main.js + `shelf.js`): three icons in a row, no names. `shelf.js` has the card beside it (name, maker, words, price), the find field (Enter adds the `.best` one; typing there plays no notes) and `aim()`:
+  The list (`renderBrowser` in main.js + `shelf.js`): three icons in a row, no names. `shelf.js` has the card beside it (name, maker, words, price), the find field (Enter adds the `.best` one; typing there plays no notes; `ALSO` = what musicians call things: a new module gets its words there; `/` or the lens on the folded list goes there, `seek()` in main.js) and `aim()`:
   what the manual asks for is scrolled into sight and its card opens by itself, so a text can say "click DRONE in the list". The card lies inside `#browser`, so it hides with it. For sale (career): grey, half lit when sold here, colour and a green lamp when it can be paid (`offer`, `saleWords`).
   The list groups by what modules do (`GROUPS` in faces.js, each with its tint, which a tile keeps when sorted by maker) or by who makes them (`makers.json`, in its order); it folds to a tab; in a career ALL / YOURS shows the modules for sale or only your own (`listing.show`); all of it is kept in
   `homebrew.studio.shelf`. HIDE ALL (scene plate) fades the whole page but the scene and a small Vantis remote (`view()` in main.js; esc comes back).
@@ -139,6 +141,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   moves its layers by depth. The rack itself is modelled too (`devices/bodies/rack`, `--only extras`): `rails` repeats every 480 px (`loop`), and a rail runs through the last of every four rows (`onRail`), where all loose hardware hangs. A transformed rack can't have the `castlight` over it (its gaps would turn black), so that goes out first.
   Switch sounds (`clicks.js`): computed, in an audio context of their own, so never in a recording. It listens to presses on any button; things that
   play something themselves are in `SILENT`. Stepped knobs send `hb-notch`, `cables.js` sends `hb-cable`. On or off: `homebrew.studio.clicks`.
+  SOLO: a channel's setting like MUTE; with any on, only those are heard, a muted one too. Whatever counts only when heard asks `studio.silent(id)` or `studio.hushed(ch.p)`, never MUTE itself.
 - `devices/bodies/` the modelled body of every studio module. Shared: `make.py` (Blender; `make.py -- drive` writes that
   module's `body.webp` + `shapes.glb`; needs `C:\Users\ursad\Tools\blender-5.2.6`), `body.js` (`makeBody(type, size, { extra, mount })`
   = picture, live parts, HTML knobs, sockets, footswitch), `bodies.css` (one class per maker). Per module: `<name>/layout.json`

@@ -273,6 +273,7 @@
 .modelled .push[aria-pressed="true"] { transform: translate(var(--low)); } .modelled .push:active { transform: translate(var(--down)); }
 .modelled .push i { display: block; font: 8px/1 var(--letters); color: #23211d; text-transform: uppercase; text-align: center; }
 .modelled .push[aria-pressed="true"]::before { content: ""; position: absolute; inset: 0; border-radius: 3px; background: radial-gradient(circle, #ffb09a, #ff4b26 70%); box-shadow: 0 0 12px 2px #ff4b26; } .modelled .push[aria-pressed="true"] i { position: relative; color: #3a0c02; }
+.modelled .push[data-toggle$=".solo"][aria-pressed="true"]::before { background: radial-gradient(circle, #fff0b0, #ffc21f 70%); box-shadow: 0 0 12px 2px #ffb400; } .modelled .push[data-toggle$=".solo"][aria-pressed="true"] i { color: #3a2602; }
 .modelled .push:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 2px; }
 .modelled[data-draw="flat"] .push::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px; background: #e6dcc3; }
 
@@ -317,8 +318,8 @@
 /* JAR: fireflies in the glass, a paper label, a lid that opens it */
 .lumen .fireflies { position: absolute; border-radius: 22px 22px 30px 30px; overflow: hidden; pointer-events: none; } .lumen .fireflies canvas { display: block; width: 100%; height: 100%; }
 .lumen .lidopen { position: absolute; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
-.lumen .lidopen span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 3px; background: #1d0a10d9; color: #ffc54a; font: 10px/1 var(--letters); text-transform: uppercase; opacity: 0; transition: opacity .15s; }
-.lumen .lidopen:is(:hover, :focus-visible) span { opacity: 1; } .lumen .lidopen:focus-visible { outline: 2px dashed #ffd23f; outline-offset: -4px; }
+.lumen .lidopen span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 3px; background: #1d0a10d9; color: #ffc54a; font: 10px/1 var(--letters); text-transform: uppercase; transition: background-color .15s, color .15s; }
+.lumen .lidopen:is(:hover, :focus-visible) span { background: #ffc54a; color: #1d0a10; } .lumen .lidopen:focus-visible { outline: 2px dashed #ffd23f; outline-offset: -4px; }
 .lumen .jarlabel { position: absolute; box-sizing: border-box; display: grid; place-content: center; gap: 3px; padding: 4px 6px; border-radius: 2px; background: linear-gradient(170deg, #f6ecd2, #e6d6b0); box-shadow: 0 1px 3px #0005;
   transform: rotate(-2.5deg); color: #3a1620; text-align: center; pointer-events: auto; cursor: default; }
 .lumen .jarlabel b { font: 12px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; } .lumen .jarlabel i { font: italic 9.5px/1.1 var(--sans); color: #5a3a2a; }

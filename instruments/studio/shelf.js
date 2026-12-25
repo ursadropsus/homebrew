@@ -2,6 +2,18 @@
 // main.js (renderBrowser) draws the list itself and hands over the pieces each time.
 // The card stands still for whatever the mouse or the keyboard is on. With neither, it stays with the module the manual asks for, so its name and picture are learned together.
 
+// What musicians call things, where neither name nor description says it: only for the field, never shown. Say what a module really does
+const ALSO = {
+  drums: 'drum machine kick snare hihat hat clap tom 808 909 beatbox pump sidechain ducking percussion', house: '4x4 techno edm kick snare hat clap 909 drum machine', tinydrums: 'kick snare hat drum machine', tabla: 'percussion hand drum',
+  blip: 'oscillator vco synth ambient sustained tone', melody: 'mono monosynth keyboard oscillator', poly: 'polyphonic synthesizer keyboard oscillator', bass: 'sub 303 acid synth', robot: 'dubstep neuro growl talkbox', air: 'wind white pink hiss', sprout: 'atmosphere ambient soundscape',
+  puff: 'cutoff resonance lowpass vcf wah sweep', ensemble: 'flanger detune stereo width', nebula: 'hall room shimmer space ambience', delay: 'dub echo repeats', drive: 'overdrive saturation fuzz distortion clipper', eq: 'equalizer equaliser tone', comp: 'compressor limiter glue dynamics',
+  zap: 'multi effects bitcrusher bit crusher ring mod modulator flanger auto-pan', pitch: 'octave harmony harmonizer transpose', freeze: 'sustain hold infinite granular', repeat: 'stutter looper glitch', cross: 'crossfade dj fader blend', wreck: 'glitch chop', trem: 'autopan panning gate',
+  lfo: 'modulation modulator oscillator automation', env: 'adsr attack decay release modulation sidechain ducking', follow: 'envelope follower sidechain ducking modulation', drawpad: 'xy pad kaoss automation modulation',
+  seq: 'sequencer step pattern notes', arp: 'arpeggio', chords: 'harmony progression', chance: 'random probability generative', marbles: 'random generative physics', ants: 'random generative', loom: 'generative arpeggio pattern', phrase: 'humanize humanise legato',
+  sampler: 'record sampling', tape: 'mic microphone vocal looper sampler', dub: 'mic microphone vocal', band: 'mic microphone vocal', singer: 'vocal speech synthesis text to speech tts lyrics', captive: 'vocoder vocal', polyp: 'vocal',
+  orchestra: 'violin viola cello brass horn trumpet woodwind harp timpani strings', pianos: 'keyboard keys steinway', piano: 'keyboard keys', bansuri: 'wind woodwind', strike: 'percussion physical modelling modeling mallet', space: 'theremin ambient', combine: 'mixer sum merge', split: 'mult multiple send', tapper: 'bpm tap tempo',
+};
+
 // tell(type) → { type, name, maker, tint, blurb, foot } (foot = html: price and place, or "click to add")
 export function createShelf({ tell, picture }) {
   let box, list, card, find, query = '', on = null, aimed = null;
@@ -30,7 +42,7 @@ export function createShelf({ tell, picture }) {
     for (const g of list.querySelectorAll('.group')) {
       let n = 0;
       for (const it of g.querySelectorAll('.item')) {
-        const t = tell(it.dataset.type), text = `${t.name} ${t.maker} ${t.blurb}`.toLowerCase();
+        const t = tell(it.dataset.type), text = `${t.name} ${t.maker} ${t.blurb} ${ALSO[t.type] ?? ''}`.toLowerCase();
         it.hidden = !words.every(w => text.includes(w));
         if (!it.hidden) n++;
       }
@@ -38,8 +50,8 @@ export function createShelf({ tell, picture }) {
     }
     box.classList.toggle('sifting', !!words.length);
     list.querySelector('.nothing').hidden = !!hits || !words.length;
-    // the best of them, which Enter adds: a name that starts with the words, then a name with them, then whoever mentions them soonest
-    const fit = it => { const t = tell(it.dataset.type), n = t.name.toLowerCase().indexOf(words[0]); return n === 0 ? 0 : n > 0 ? 1 : 2 + (t.blurb.toLowerCase().indexOf(words[0]) + 1 || 999); };
+    // the best of them, which Enter adds: a name that starts with the words, then a name with them, then what musicians call it, then whoever mentions them soonest
+    const fit = it => { const t = tell(it.dataset.type), n = t.name.toLowerCase().indexOf(words[0]); return n === 0 ? 0 : n > 0 ? 1 : ALSO[t.type]?.includes(words[0]) ? 1.5 : 2 + (t.blurb.toLowerCase().indexOf(words[0]) + 1 || 999); };
     const all = words.length ? [...list.querySelectorAll('.item:not([hidden])')].map(it => [fit(it), it]).sort((a, b) => a[0] - b[0]) : [];
     list.querySelector('.item.best')?.classList.remove('best');
     all[0]?.[1].classList.add('best');

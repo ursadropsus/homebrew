@@ -103,7 +103,7 @@ body:not(.staged, .moving) .case > .dev.away { content-visibility: auto; }
 .mixer .console { display: flex; flex-wrap: wrap; row-gap: 6px; width: 450px; } .mixer .busses { padding-top: 6px; }
 .mixer .strip { position: relative; flex: 0 0 auto; width: 64px; height: 353px; color: var(--ink); } .mixer .strip.plate { width: 450px; height: 154px; } .mixer .strip[data-bus="space"] { height: 52px; }
 .strip.selected-target .front { outline: 2px dashed #ffd23f; outline-offset: 2px; border-radius: 6px; }
-.strip.unfed .front { opacity: .55; }
+.strip:is(.unfed, .hushed) .front { opacity: .55; }
 /* the names: printed tape. Four fit; the rest shows while you point at it */
 .strip .name { display: flex; flex-direction: column; gap: 1px; padding: 2px; box-sizing: border-box; overflow: hidden; }
 .strip .chip { flex: 0 0 auto; height: 10px; padding: 0 2px; border: 0; border-radius: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; cursor: pointer;
@@ -276,7 +276,10 @@ svg.cables .spark .tail { fill: currentColor; opacity: .7; }
 svg.cables .spark .core { fill: #fff; }
 
 
-/* save code */
+/* over the light and the cables (.flare is 31, .remote 40), under what the page says on top */
+.studio .overlay { z-index: 45; }
+/* save and load */
+.codecard .files { display: flex; gap: 14px; margin: 12px 0 4px; } .codecard #filewhy { color: #b3261e; }
 .codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .codecard label { margin-top: 10px; font-weight: 700; } .codecard label span { font-weight: 400; opacity: .6; margin-left: 8px; }
 .codecard textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #0003; border-radius: 6px; background: #fff; color: #222; font: 12px/1.45 ui-monospace, Consolas, monospace; word-break: break-all; resize: vertical; }

@@ -21,7 +21,7 @@ python tools/serve.py
 3. Open http://127.0.0.1:8420/instruments/studio/
 
 Opening the files directly doesn't work: browsers only load ES modules and AudioWorklets over http. The server uses only Python's
-standard library. Racks are kept by your browser for each address, so to bring one over from the web page, copy its SAVE CODE.
+standard library. Racks are kept by your browser for each address, so to bring one over from the web page, press SAVE / LOAD there and save it to a file.
 
 ## Making music with an AI
 

@@ -40,6 +40,7 @@
 :is(.bar, .scenebar, .codecard, .browser, .start, .shop) .key:hover::before { filter: brightness(1.07); }
 .codecard .key:disabled { opacity: .5; cursor: default; }
 .bar #power { --cap: url(../../devices/bodies/key/body-1.webp); color: #fff3e6; padding: 0 13px; }
+.bar #rec[aria-pressed="true"] { --cap: url(../../devices/bodies/key/body-1.webp); color: #fff3e6; } .bar #rec span:last-child { min-width: 24px; text-align: center; }
 .bar #power kbd { color: inherit; border-color: rgba(255, 255, 255, .35); opacity: .8; }
 .bar #clear { min-width: 87px; justify-content: center; }      /* it says UNDO after clearing; its neighbours stay put */
 .bar .log b { font: inherit; }
@@ -99,7 +100,7 @@ hb-knob.beacon { border-radius: 50%; }
 .browser .shelfhead .key { height: 26px; padding: 0 9px; font-size: 10px; }
 .browser .shelfhead .fold { margin-left: auto; padding: 0 10px; font-size: 15px; }
 .browser .shelfhead .fold i { display: none; }
-.browser .find { order: 4; flex: 1 1 60px; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 7px; border: 0; border-radius: 3px; background: #0d0d10; color: #ffd9a0; font: 12px/1 var(--sans);
+.browser .find { order: 4; flex: 1 1 110px; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 7px; border: 0; border-radius: 3px; background: #0d0d10; color: #ffd9a0; font: 12px/1 var(--sans);
   box-shadow: inset 0 1px 4px #000, 0 0 0 1px rgba(255, 255, 255, .13); }
 .browser .find::placeholder { color: #8f8a80; }
 .browser .find:focus-visible { outline: 2px solid #ffd23f; outline-offset: 1px; }
@@ -140,6 +141,12 @@ hb-knob.beacon { border-radius: 50%; }
 .shelf-folded .browser .shelfhead .fold { writing-mode: vertical-rl; height: auto; padding: 12px 0; width: 28px; justify-content: center; gap: 6px; margin: 0; }
 .shelf-folded .browser .shelfhead .fold span { transform: rotate(90deg) scaleX(-1); }
 .shelf-folded .browser .shelfhead .fold i { display: inline; font: 10px/1 "grundwerk label", var(--sans); font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+/* open only to find something: over the rack, which stays where it is */
+body.studio.peek { grid-template-columns: 44px minmax(0, 1fr) 470px; }
+body.studio.peek .browser { width: 250px; z-index: 41; background: #17161b; box-shadow: 6px 0 20px rgba(0, 0, 0, .6); }
+.browser .seek { display: none; }
+.shelf-folded .browser .shelfhead { flex-direction: column; align-items: flex-start; }
+.shelf-folded .browser .shelfhead .seek { display: grid; place-items: center; order: -1; width: 28px; height: 30px; padding: 0; }
 /* what's still locked: a blank front, screwed shut */
 .browser .crate { position: relative; margin: 14px 0 9px; padding: 10px 26px; color: #b9b5a8; text-align: center; border: 0 solid transparent;
   border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
@@ -265,3 +272,4 @@ hb-knob.beacon { border-radius: 50%; }
 }
 @media (max-width: 1660px) { .bar .till .pot em { display: none; } .bar .till .pot b { grid-row: 1 / 3; } }
 @media (max-width: 1580px) { .bar .log > span:not(.led) { display: none; } .bar hb-display { min-width: 80px; } .bar .till { padding: 0 7px; gap: 6px; margin-left: 0; } .bar .till .pot { column-gap: 3px; } .bar .till .pot b { font-size: 11px; } }
+@media (max-width: 1400px) { .bar.section, .bar .presets { gap: 6px; } .bar.section { padding-right: 10px; } .bar hb-display { min-width: 60px; } .bar .key { padding: 0 5px; } .bar .dial.modelled { width: 80px; } }

@@ -32,16 +32,16 @@ If you say nothing about a thing, the AI should ask or tell you what it assumed.
 
 ## Passing songs to each other
 
-**An AI that works in this folder** (Claude Code or the like): start the server (see the [README](../README.md)), press SAVE CODE in the studio and paste the code into the chat.
+**An AI that works in this folder** (Claude Code or the like): start the server (see the [README](../README.md)), press SAVE / LOAD in the studio and paste the code into the chat.
 The AI reads and renders it in the listening room, and gives you a code back.
 
 **An AI you only chat with** can't open the studio, so you carry things between them:
 
-1. Press SAVE CODE in the studio and copy the code.
+1. Press SAVE / LOAD in the studio and copy the code.
 2. Open the [listening room](https://ursadropsus.github.io/homebrew/lab/room.html) (nothing to install) and its console (F12), and turn the code into text: `copy(await room.read('HB1…'))`. It's now on your clipboard.
 3. Give the AI that text, this page and `listening-room.md`. If it wants to use a module, give it what `room.about('BASS')` says, so that it doesn't have to guess the knobs.
 4. Paste the text it writes into the page and press Listen. You can play it there. Copy the description under the picture back to the AI: that is how it hears.
-5. When you like it, get a code: ``copy(await room.code(`…the text…`))``. Paste that under SAVE CODE in the studio.
+5. When you like it, get a code: ``copy(await room.code(`…the text…`))``. Paste that under SAVE / LOAD in the studio.
 
 Save your own rack first: a code replaces what is on the rack. Coming back from text, modules may stand in other places, and knobs are rounded to five digits.
 

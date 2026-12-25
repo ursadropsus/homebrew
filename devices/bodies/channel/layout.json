@@ -10,7 +10,7 @@
   "knobs": [{"id": "send", "label": "reverb", "x": 30, "y": 62, "kind": "small", "color": "purple"}, {"id": "pan", "label": "pan", "x": 30, "y": 111, "kind": "small", "color": "dark"}, {"id": "level", "label": "level", "x": 20, "y": 224, "kind": "fader", "color": "steel"}],
   "kinds": {"small": {"r": 13, "h": 15, "style": "knurled"}, "fader": {"r": 11, "h": 17, "style": "fader", "travel": 84, "long": 24}},
   "finish": {"steel": [0.3, 1, 0], "dark": [0.36, 0, 0.3], "purple": [0.36, 0, 0.3], "cream": [0.45, 0, 0.2]},
-  "pushes": [{"id": "mute", "label": "mute", "x": 30, "y": 155, "w": 40, "h": 17, "up": 8, "low": 3.5, "down": 1.5, "color": "cream"}],
+  "pushes": [{"id": "mute", "label": "mute", "x": 16, "y": 155, "w": 25, "h": 17, "up": 8, "low": 3.5, "down": 1.5, "color": "cream"}, {"id": "solo", "label": "solo", "x": 45, "y": 155, "w": 25, "h": 17, "up": 8, "low": 3.5, "down": 1.5, "color": "cream"}],
   "meter": {"x": 43, "y": 176, "w": 10, "h": 96},
   "tape": {"x": 4, "y": 296, "w": 53, "h": 47},
   "jacks": [{"id": "row", "x": 21, "y": 22, "label": [46, 17]}],

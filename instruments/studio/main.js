@@ -37,6 +37,7 @@ import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
+import { toFile, fromFile, download, ENDING } from './project.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
@@ -605,7 +606,7 @@ function beacon() {
   beaconOn?.classList.remove('beacon');
   el?.classList.add('beacon');
   beaconOn = el;
-  if (el?.matches('.item') ? listing.folded : !listing.chosen && listing.folded !== tight()) foldShelf(el?.matches('.item') ? false : undefined);
+  if (el?.matches('.item') ? listing.folded : !peeking && !listing.chosen && listing.folded !== tight()) foldShelf(el?.matches('.item') ? false : undefined);
   shelfside.aim(el?.matches('.item') ? el : null);
 }
 // stages of the page: hidden things fade in as the path reaches them
@@ -636,27 +637,39 @@ const picture = (type, name) => new URL(`../../devices/bodies/${type}/${name}.we
 const tintOf = type => GROUPS.find(g => g[1].includes(type))?.[2] ?? '#5c626b';      // what a module does, also when sorted by maker
 const shelfside = createShelf({ picture, tell: type => ({ type, name: FACES[type].model, blurb: FACES[type].blurb, tint: tintOf(type), maker: MAKERS?.find(m => m[3].includes(type))?.[0] ?? '',
   foot: unlocked().has(type) ? '<em>click to add</em>' : saleWords(type) }) });
-function foldShelf(folded = listing.chosen ? listing.folded : tight()) {
-  listing.folded = folded; if (listing.chosen) keepShelf();
+let peeking = false;      // a folded list that is open only to find something (seek): it lies over the rack and folds again afterwards
+function foldShelf(folded = peeking ? false : listing.chosen ? listing.folded : tight()) {
+  if (!peeking) { listing.folded = folded; if (listing.chosen) keepShelf(); }
   document.body.classList.toggle('shelf-folded', folded);
   $('shelffold').setAttribute('aria-expanded', !folded);
   $('shelffold').title = folded ? 'show the module list' : 'fold the module list away';
   dispatchEvent(new Event('resize'));
   shelfside.rest();
 }
+// to the field that finds a module, from anywhere
+const LENS = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.8 1.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM10.4 10.4 14.4 14.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function seek() {
+  if (document.body.classList.contains('veil-shelf') || viewing) return;
+  if (listing.folded && !peeking) { peeking = true; document.body.classList.add('peek'); foldShelf(false); }
+  const f = $('browser').querySelector('.find'); f.focus(); f.select();
+}
+function unseek() { if (!peeking) return; peeking = false; document.body.classList.remove('peek'); foldShelf(true); }
+addEventListener('pointerdown', e => { if (peeking && !e.target.closest('#browser')) unseek(); }, true);
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
   let sealed = 0;
   const top = b.querySelector('.shelflist')?.scrollTop ?? 0;
   b.innerHTML = `<div class="shelfhead"><span class="sort" role="group" aria-label="group the modules by">${['type', 'maker'].map(k => `<button class="key" data-by="${k}" aria-pressed="${listing.by === k}">by ${k}</button>`).join('')}</span>`
-    + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button>`
+    + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button><button class="key seek" id="seek" title="find a module: type lfo, drum, reverb… ( / )" aria-label="find a module">${LENS}</button>`
     + (MODE === 'career' ? `<span class="sort show" role="group" aria-label="which modules to show">${[['all', 'all', 'every module: yours, and the ones for sale with their price and shop'], ['mine', 'yours', 'only the modules you have']].map(([k, w, tip]) => `<button class="key" data-show="${k}" aria-pressed="${listing.show === k}" title="${tip}">${w}</button>`).join('')}</span>` : '')
-    + `<input class="find" type="search" placeholder="find" aria-label="find a module: Enter adds the first one" spellcheck="false" autocomplete="off"></div>`
+    + `<input class="find" type="search" placeholder="find a module: lfo…" title="type what you're looking for · Enter adds the first one · / brings you here" aria-label="find a module: Enter adds the first one" spellcheck="false" autocomplete="off"></div>`
     + `<nav class="strip" aria-label="groups of modules"></nav><div class="shelflist"></div><div class="modulecard" aria-hidden="true" hidden></div>`;
   const list = b.querySelector('.shelflist'), strip = b.querySelector('.strip');
   for (const k of b.querySelectorAll('[data-show]')) k.addEventListener('click', () => { listing.show = k.dataset.show; keepShelf(); renderBrowser(); });
   for (const k of b.querySelectorAll('[data-by]')) k.addEventListener('click', () => { listing.by = k.dataset.by; keepShelf(); renderBrowser(); });
-  $('shelffold').addEventListener('click', () => { listing.chosen = true; foldShelf(!listing.folded); });
+  $('seek').addEventListener('click', seek);
+  b.querySelector('.find').addEventListener('keydown', e => { if (e.code === 'Escape') unseek(); });
+  $('shelffold').addEventListener('click', () => { if (peeking) { unseek(); return; } listing.chosen = true; foldShelf(!listing.folded); });
   sealed = GROUPS.flatMap(g => g[1]).filter(t => !open.has(t)).length;
   const career = MODE === 'career', selling = career && listing.show !== 'mine';
   for (const { title, line, accent, types } of shelfGroups()) {
@@ -670,7 +683,7 @@ function renderBrowser() {
       const it = tile(type);
       if (freshTypes.has(type)) it.classList.add('fresh');
       for (const e of ['pointerenter', 'focus']) it.addEventListener(e, () => getReady([type]), { once: true });
-      it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); });
+      it.addEventListener('click', () => { freshTypes.delete(type); it.classList.remove('fresh'); addDevice(type); unseek(); });
       tiles.append(it);
     }
     group.append(tiles); list.append(group);
@@ -825,7 +838,7 @@ async function setPower(on) {
   if (!on && demo) { endDemo(false); return; }
   wanted = on;
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
-  else studio.stop();
+  else { studio.stop(); setTimeout(() => { if (!studio.running) stopRec(); }, 350); }      // after the fade
   if (on) arrival.wake();
   document.body.classList.toggle('powered', on);
   $('rpower').setAttribute('aria-pressed', on);
@@ -875,8 +888,10 @@ addEventListener('keydown', e => {
     say(redo ? 'redo' : 'undo', ok ? '✓ ' + kindOf(ok) : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
     return;
   }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); if (!e.repeat && !$('codekey').hidden) saveFile(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const c = e.code;
+  if (e.key === '/') { e.preventDefault(); seek(); return; }
   if (c === 'Space') { if (e.target.closest?.('button')) return; e.preventDefault(); if (!e.repeat) setPower(!studio.running); return; }
   if (c === 'Delete' || c === 'Backspace') { if (selected?.kind === 'dev') { e.preventDefault(); removeDevice(selected.id); } return; }
   if (c === 'Escape') { select(null); for (const i of studio.inst.values()) i.dev?.allNotesOff?.(); return; }
@@ -910,6 +925,7 @@ addEventListener('drop', e => {
   const f = e.dataTransfer?.files[0];
   if (!f) return;
   e.preventDefault();
+  if (f.name.endsWith(ENDING)) { if ($('codekey').hidden) say('not here', 'files open in SANDBOX', 2500); else loadFile(f).catch(err => say("can't open this", err.message, 3500)); return; }
   if (!f.type.startsWith('video/')) { say('not a video', 'drop a video file here', 2500); return; }
   if (!unlocked().has('video')) { say('not yet', 'VIDEO unlocks with the tutorial', 2500); return; }
   const there = studio.inst.get(e.target.closest?.('.dev')?.dataset.id);
@@ -941,7 +957,7 @@ function replaceRack(doc) {
 }
 function clearKey() {
   const empty = !studio.inst.size;
-  $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = !!goalNow();
+  $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = $('rec').hidden = !!goalNow();
   if (MODE === 'career') {
     $('codekey').hidden = true;                  // codes are for SANDBOX (a career will take them as loans)
     $('jarkey').hidden ||= !progress.owned?.includes('jar');      // INTO A JAR is the JAR's: bought at NEON COAST
@@ -1124,20 +1140,65 @@ caseEl.addEventListener('hb-open', e => {
 const codeBox = $('codebox'), codeIn = $('codein');
 async function openCode() {
   codeBox.hidden = false;
-  codeIn.value = $('codewhy').textContent = ''; $('codeload').disabled = true;
+  codeIn.value = $('codewhy').textContent = $('filewhy').textContent = ''; $('codeload').disabled = true;
   const code = await toCode(studio), files = [...studio.inst.values()].filter(i => recordingsOf(i.opts).length).map(nameOf);
   $('codeout').value = code; $('codesize').textContent = `${code.length} characters`;
   $('codenote').textContent = files.length ? `Not in the code: what ${files.join(', ')} recorded or loaded. Sound and video are too big for text. The settings and cues are in it, and the names of video files.` : '';
-  $('codeout').focus(); $('codeout').select(); $('codeout').scrollTop = 0;
+  $('codeout').scrollTop = 0; $('filesave').focus();
 }
 function closeCode() { codeBox.hidden = true; $('codekey').focus(); }
-async function loadCode(text) {
-  const doc = await fromCode(text, studio);
+async function loadCode(text) { await bring(await fromCode(text, studio)); }
+async function bring(doc) {
   replaceRack(doc);
   const gone = await missing(studio), first = gone[0] && studio.inst.get(gone[0].id);
   if (first) say(`${nameOf(first)} needs its ${first.type === 'video' ? 'video' : 'recording'}`, gone[0].wants ? `open ${gone[0].wants}` : 'it is not on this computer', 5000);
   else say('rack loaded', 'ctrl+z brings yours back', 2600);
 }
+// the same rack as a file, with its recordings (project.js)
+let saving = false;
+async function saveFile() {
+  if (saving) return;
+  if (demo) { say('not now', 'stop the demo first: this saves your own rack', 2600); return; }
+  saving = true; say('saving…', '', 4000);
+  try {
+    const { blob, lost } = await toFile(studio);
+    download(blob, ENDING);
+    say('saved', lost ? `${lost} recording${lost === 1 ? ' was' : 's were'} not on this computer` : `in your downloads · ${blob.size > 1e6 ? (blob.size / 1e6).toFixed(1) + ' MB' : Math.ceil(blob.size / 1e3) + ' KB'}`, 3200);
+  } catch (err) { console.warn(err); say('not saved', 'it is too big for this browser', 3200); }
+  saving = false;
+}
+async function loadFile(f) { say('opening…', f.name, 4000); await bring(await fromFile(f, studio)); }
+$('filesave').addEventListener('click', saveFile);
+$('fileopen').addEventListener('click', () => $('filein').click());
+$('filein').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { await loadFile(f); closeCode(); } catch (err) { $('filewhy').textContent = `Can't open this: ${err.message}.`; }
+});
+
+// ---------- REC: what is heard, as a WAV ----------
+const recKey = $('rec'), LONGEST_TAKE = 20 * 60;      // s: it is all kept in memory
+let taking = 0;      // the timer that shows how long it has been
+async function rec() {
+  if (taking) { stopRec(); return; }
+  if (!studio.running) await setPower(true);
+  if (!studio.running || taking) return;
+  studio.recorder.start(); recKey.setAttribute('aria-pressed', true);
+  const show = () => { const s = Math.floor(studio.recorder.seconds); recKey.children[1].textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s >= LONGEST_TAKE) stopRec(); };
+  taking = setInterval(show, 250); show();
+  say('recording', 'press again to stop', 2000);
+}
+async function stopRec() {
+  if (!taking) return;
+  clearInterval(taking); taking = 0;
+  const long = recKey.children[1].textContent;
+  recKey.setAttribute('aria-pressed', false); recKey.children[1].textContent = 'rec';
+  download(await studio.recorder.stop(), '.wav');
+  say('recorded', `${long} · a WAV in your downloads`, 3200);
+}
+recKey.addEventListener('click', rec);
+addEventListener('beforeunload', e => { if (taking) e.preventDefault(); });
+
 $('codekey').addEventListener('click', openCode);
 $('codecopy').addEventListener('click', async () => {
   $('codeout').select();
@@ -1361,7 +1422,7 @@ function newMachine() {
 // the mode's key on the top bar goes back to the opening screen (start.js), where another mode can be picked or one started over
 $('modekey').querySelector('span:last-child').textContent = MODES[MODE].name;
 $('modekey').addEventListener('click', () => { endDemo(); save(); location.reload(); });
-addEventListener('resize', () => { if (!listing.chosen && listing.folded !== tight() && $('shelffold')) foldShelf(); });
+addEventListener('resize', () => { if (!peeking && !listing.chosen && listing.folded !== tight() && $('shelffold')) foldShelf(); });
 createFit({ wrap: $('rackwrap'), rack: caseEl, changed: () => { if (studio.inst.size) layoutAll(); } });
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));

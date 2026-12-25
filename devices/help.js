@@ -198,7 +198,7 @@ export const HELP = {
   eq: { low: 'More or less bass', mid: 'More or less of the middle', midhz: 'Where the middle band sits', high: 'More or less treble' },
   comp: { threshold: 'Anything louder than this gets turned down', ratio: 'How strongly it is turned down', attack: 'How quickly it reacts', release: 'How quickly it lets go', gain: 'Output level afterwards' },
   zap: { type: 'Which effect it is', mix: 'How much of the effect you hear', motion: 'How fast the effect moves', tone: 'Darker to brighter' },
-  channel: { mute: 'Silences this channel', level: 'How loud this channel is', pan: 'Left or right', send: 'How much goes to the reverb bus' },
+  channel: { mute: 'Silences this channel', solo: 'Only this channel is heard, and any others on SOLO', level: 'How loud this channel is', pan: 'Left or right', send: 'How much goes to the reverb bus' },
   master: { tone: 'The whole mix: darker or brighter', volume: 'Overall volume' },
   top: { key: 'The note the lead, textures and toms are tuned to', tempo: 'Speed of drums, sequencers and delays', swing: 'Delays every second step for a looser, shuffled beat',
     'scene.level': 'How loud the place behind the rack is; it is never in your recordings',

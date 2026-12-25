@@ -128,7 +128,7 @@ export const PHENOMENA = [
 // what the detectors look at: a plain snapshot of the rack
 export function snapshotRack(studio) {
   const insts = [...studio.inst.values()], fed = id => studio.upstream(id).some(a => isSource(studio.inst.get(a).type));
-  const audible = id => studio.rowsOf(id).some(c => !c.p.mute.value);
+  const audible = id => studio.rowsOf(id).some(c => !studio.hushed(c.p));
   const fedFx = id => !!studio.busOf(id) || fed(id);
   // how many effects in a row lead up to (and include) this one
   const depth = id => (isEffect(studio.inst.get(id).type) ? (isSource(studio.inst.get(id).type) ? 0 : 1) + Math.max(0, ...studio.insOf(id).map(depth)) : 0);
