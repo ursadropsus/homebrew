@@ -3,6 +3,7 @@
 // ?mode=… in the URL skips this screen.
 import { MODES, mode, pick, started, reset, moveOldSaves } from './modes.js';
 import { warmCode, warmMode } from './warm.js';
+import { onPhone, showPhone } from './phone.js';
 
 moveOldSaves();
 const el = document.getElementById('start'), list = document.getElementById('modes');
@@ -56,8 +57,8 @@ function keys(e) {
 // until it is there the page stays dark (arrive.js brings it up)
 function load() { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('arriving', 'dark', 'landing'); warmCode(); import('./main.js').catch(err => { console.error(err); document.body.classList.remove('arriving', 'dark', 'landing'); document.body.insertAdjacentHTML('beforeend', `<p class="broken">the studio didn't load: ${err.message}</p>`); }); }
 
-if (MODES[new URLSearchParams(location.search).get('mode')]) load();
-else {
+function begin() {
+  if (MODES[new URLSearchParams(location.search).get('mode')]) return load();
   const last = mode();
   // each way to play is a whole sheet of paper with its own ink drawing (the modules' sketch.webp, laid out by DRAWN)
   const draw = () => {
@@ -98,3 +99,4 @@ else {
   el.hidden = false;
   list.querySelector(`[data-go="${last}"]`)?.focus({ preventScroll: true });      // the sheets are still sliding in: scrolling to one would leave the screen shifted
 }
+if (onPhone()) showPhone(begin); else begin();      // a phone is told first that this needs a computer
