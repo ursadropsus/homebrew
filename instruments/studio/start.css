@@ -76,7 +76,8 @@
 .pickmode .over.sure { color: #c03a2b; text-decoration: none; animation: start-sure 1s ease-in-out infinite alternate; }
 
 /* the slime in its jar (GOO in start.js): sits on the glass's floor, wobbles when its sheet is picked up */
-.pickmode .goo { position: absolute; left: 33%; bottom: 40%; width: 34%; overflow: visible; transform-origin: 50% 100%; }
+.pickmode .goo { position: absolute; left: 33%; bottom: 37.5%; width: 34%; overflow: visible; transform-origin: 50% 100%; }
+.pickmode .goo .under { fill: #2a241c; opacity: .16; }      /* its shadow on the floor of the glass */
 .pickmode .goo .body { fill: var(--ink2); fill-opacity: .35; stroke: #2a241c; stroke-width: 2.2; stroke-linejoin: round; mix-blend-mode: multiply; }
 .pickmode .goo .shade, .pickmode .goo .mouth { fill: none; stroke: #2a241c; stroke-width: 1.4; stroke-linecap: round; opacity: .7; }
 .pickmode .goo circle { fill: #2a241c; } .pickmode .goo .shine { fill: #f1e9d5; }

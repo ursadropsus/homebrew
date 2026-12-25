@@ -10,8 +10,8 @@ const el = document.getElementById('start'), list = document.getElementById('mod
 const sketch = t => new URL(`../../devices/bodies/${t}/sketch.webp`, import.meta.url).href;
 // [module, left %, bottom %, width % of the drawing's box, turn]. Side by side, never overlapping: the ink is see-through
 // the sketch's glass is empty: a slime drawn into it in the same ink, tinted with the sheet's second colour
-const GOO = `<svg class="goo" viewBox="0 0 120 70"><path class="body" d="M8 64C4 50 14 40 24 36C28 20 46 10 62 14C78 8 98 18 100 34C112 38 118 52 112 64Z"/>
-  <path class="shade" d="M20 58L30 48M30 60L42 46M44 61L54 50M88 60L98 49M98 61L106 52"/><circle cx="50" cy="38" r="4.5"/><circle cx="72" cy="38" r="4.5"/><circle class="shine" cx="51.5" cy="36.5" r="1.4"/><circle class="shine" cx="73.5" cy="36.5" r="1.4"/>
+const GOO = `<svg class="goo" viewBox="0 0 120 82"><ellipse class="under" cx="62" cy="68" rx="56" ry="10.5"/><path class="body" d="M7 60C5 48 14 40 24 36C28 20 46 10 62 14C78 8 98 18 100 34C111 38 116 49 113 60C111 70 88 75.5 60 75.5C32 75.5 9 70 7 60Z"/>
+  <path class="shade" d="M17 62L27 51M27 66L38 54M39 69L48 59M76 70L87 58M88 67L99 54M99 63L107 53M20 69Q36 74 58 74"/><circle cx="50" cy="38" r="4.5"/><circle cx="72" cy="38" r="4.5"/><circle class="shine" cx="51.5" cy="36.5" r="1.4"/><circle class="shine" cx="73.5" cy="36.5" r="1.4"/>
   <path class="mouth" d="M55 48Q61 53 67 48"/></svg>`;
 const DRAWN = {
   tutorial: [['blip', 6, 4, 28, -2], ['puff', 40, 4, 56, 3]],
