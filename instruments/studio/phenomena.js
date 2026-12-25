@@ -195,11 +195,11 @@ const KEY = modeKey('homebrew.discoveries');
 export const readFound = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 // live readings for the objective card: id → { near 0..1, held 0..1 (of the hold time) }
 export const sensing = {};
-export function watchPhenomena(studio, onFind) {
+export function watchPhenomena(studio, onFind, resting = () => false) {
   const found = readFound(), since = {};
   setInterval(() => {
-    // what the demo does is not the player's find
-    if (!studio.running || studio.conductor || document.hidden) { for (const k in since) delete since[k]; for (const k in sensing) delete sensing[k]; return; }
+    // what the demo does is not the player's find, nor what its rack does while it still waits for a film or recordings (`resting`)
+    if (!studio.running || studio.conductor || resting() || document.hidden) { for (const k in since) delete since[k]; for (const k in sensing) delete sensing[k]; return; }
     const rack = snapshotRack(studio), now = performance.now();
     for (const ph of PHENOMENA) {
       if (found[ph.id]) continue;

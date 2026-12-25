@@ -118,11 +118,11 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   }
   const area = () => [innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio));
   // a tall rack can be scrolled a long way: the place moves less and less, and never runs out of picture
-  const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]] } }) });
+  const scrolled = () => worker?.postMessage({ scroll: 1 - Math.exp(-scroller.scrollTop / 1400), ...(where && { room: { rack: [where[0], where[1] - scroller.scrollTop * zoom, where[2], where[3]] } }) });
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
   let relief = true;                                                                  // real light on the fronts whose shape is known (relief.webp); off = as it was
-  let turned = [], wasFilmed = false;      // filmed: the camera (cinema.js) has the rack: { x, w, h } = how far it reaches, in its own px
+  let turned = [], wasFilmed = false, wasSmall = false;      // filmed: the camera (cinema.js) has the rack: { x, w, h } = how far it reaches, in its own px
   let near = 1;                                                                       // the camera is close to the rack (dolly)
   let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
   const lit = () => { const on = bright.value > 0; for (const c of [cast, flare, gleam]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
@@ -140,17 +140,17 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
       echoed = !!echo;
     }
     const small = document.body.classList.contains('staged');                         // standing in the place, small (pullback.js)
-    if (!where || now - lookAt > 400 || small !== (zoom !== 1) || filmed || wasFilmed) {                                                           // the window's layout changes rarely
+    if (!where || now - lookAt > 400 || small !== wasSmall || filmed || wasFilmed) {                                                           // the window's layout changes rarely
       lookAt = now;
       const r = rack.getBoundingClientRect();
-      zoom = small ? Math.min(.999, r.width / rack.offsetWidth) : 1;
-      where = [r.left, r.top + scroller.scrollTop, r.width, r.height];
-      if (filmed) { zoom = r.width / rack.offsetWidth; where = [r.left + filmed.x * zoom, r.top + scroller.scrollTop, filmed.w * zoom, filmed.h * zoom]; }
+      zoom = Math.min(small ? .999 : 1, Math.round(r.width / rack.offsetWidth * 1000) / 1000); wasSmall = small;      // on the page it is smaller in a narrow window (fit.js)
+      where = [r.left, r.top + scroller.scrollTop * zoom, r.width, r.height];
+      if (filmed) { zoom = r.width / rack.offsetWidth; where = [r.left + filmed.x * zoom, r.top + scroller.scrollTop * zoom, filmed.w * zoom, filmed.h * zoom]; }
       if (filmed || wasFilmed) for (const c of [cast, gleam]) Object.assign(c.style, filmed ? { left: filmed.x + 'px', width: filmed.w + 'px', height: filmed.h + 'px' } : { left: '', width: '', height: '' });
       wasFilmed = !!filmed;
       walls = filmed ? [] : covers.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
     }
-    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop, where[2], where[3]], covers: walls, boxes, zoom, maps, turns, relief, filmed: !!filmed }, text = JSON.stringify([room.size, room.rack, walls, zoom, relief, !!filmed]) + boxes.join() + maps.join(), moved = turns.length !== turned.length || turns.some((v, i) => v?.[1] !== turned[i]?.[1]);
+    const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop * zoom, where[2], where[3]], covers: walls, boxes, zoom, maps, turns, relief, filmed: !!filmed, away: small && !filmed }, text = JSON.stringify([room.size, room.rack, walls, zoom, relief, !!filmed, small]) + boxes.join() + maps.join(), moved = turns.length !== turned.length || turns.some((v, i) => v?.[1] !== turned[i]?.[1]);
     if (text !== told || moved) { told = text; turned = turns; worker.postMessage({ room }); }
   }
   // from the sound's clock to the worker's: when something comes out of the speakers

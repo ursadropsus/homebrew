@@ -232,10 +232,10 @@ export function createLight(cast, flare, gleam, arrived) {      // arrived: a re
   const rack = painter(cast, [[BOX_V, BODY_F], [BOX_V, HALO_F], [BOX_V, RELIEF_F], [TURN_V, TURN_F]], false, arrived), shine = gleam && painter(gleam, [[BOX_V, GLEAM_F], [TURN_V, TURN_F]], true, arrived), lens = painter(flare, [[FULL_V, FLARE_F]]);
   const near = new Float32Array(COPIES * 4), over = new Float32Array(COPIES * 4);      // the echoes, on the rack and in the window
   let kept = null, shone = false, seen = 0, wave = [0, 0, 0, 0], hit = 0, first = true;
-  // room: { size: window, rack: [x, y, w, h] in it (zoom: drawn that much smaller than its boxes say), covers: boxes nothing shines through, boxes: Float32Array } in CSS px
+  // room: { size: window, rack: [x, y, w, h] in it (zoom: drawn that much smaller than its boxes say; away: out in the place), covers: boxes nothing shines through, boxes: Float32Array } in CSS px
   // lamp: { x, y: in the window, c: colour, power, reach: share of the window's width, flare: how strong in the lens, shade }
   return (dt, t, room, lamp, music, mood, amount, mouse, { rings, ringing }, frost, echo) => {
-    const { size: [W, H], rack: [rx, ry, sw, sh], boxes, zoom = 1, maps = [], turns = [], relief = true, filmed = false } = room, z = filmed ? zoom : 1, rw = sw / z, rh = sh / z, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
+    const { size: [W, H], rack: [rx, ry, sw, sh], boxes, zoom = 1, maps = [], turns = [], relief = true, filmed = false, away = false } = room, z = away ? 1 : zoom, rw = sw / z, rh = sh / z, n = boxes.length / EACH, L = [lamp.x * W, lamp.y * H], shared = { music, mood, t, rings, ringing, frost, copying: 0, dim: [1, 1, 1] };
     if (echo.set) {
       const { tone } = echo.set;
       for (let k = 0; k < COPIES; k++) {
@@ -246,7 +246,7 @@ export function createLight(cast, flare, gleam, arrived) {      // arrived: a re
     }
     if (music[3] > hit + 0.2) wave = [0, music[3], 0, 0]; hit = music[3];
     wave[0] += dt * 950; wave[1] *= Math.exp(-dt * 1.5);
-    if (rw > 0 && rh > 0 && (zoom === 1 || filmed)) {      // a rack that stands in the place (pullback.js) has its light from there
+    if (rw > 0 && rh > 0 && !away) {      // a rack that stands in the place (pullback.js) has its light from there
       const real = relief && shine && maps.some(Boolean), k = (real ? Math.min(1, 4000 / rh) : Math.min(0.75, 2048 / rh)) * Math.min(1, 2 ** (Math.ceil(Math.log2(z * 1.4) * 4) / 4)); rack.size(rw * k, rh * k, filmed);
       const seen_ = i => { const y = ry + boxes[i * EACH + 1] * z, m = filmed ? 60 : 500, x = rx + boxes[i * EACH] * z; return y < H + m && y + boxes[i * EACH + 3] * z > -m && (!filmed || (x < W + m && x + boxes[i * EACH + 2] * z > -m)); };      // only what is in the window, or nearly
       const at = [(L[0] - rx) / z, (L[1] - ry) / z, lamp.reach * W / Math.sqrt(Math.min(1, z)), lamp.power], box = i => boxes.subarray(i * EACH, i * EACH + EACH);

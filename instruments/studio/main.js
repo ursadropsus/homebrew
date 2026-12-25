@@ -4,6 +4,8 @@ import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText, textWidt
 import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo, noBus, handsOn } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createPullback } from './pullback.js';
+import { fit, createFit } from './fit.js';
+import { STARTER } from './starter.js';
 import { raf } from '../../kit/frames.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
@@ -273,7 +275,7 @@ function bindDrag(el, inst) {
     el.setPointerCapture(e.pointerId);
     const move = ev => {
       last = ev;
-      const dx = ev.clientX - start.x, dy = ev.clientY - start.y + wrap.scrollTop - start.scroll;
+      const dx = (ev.clientX - start.x) / fit.k, dy = (ev.clientY - start.y) / fit.k + wrap.scrollTop - start.scroll;
       if (!moved && Math.hypot(dx, dy) < 5) return;
       if (!moved) { moved = true; el.classList.add('dragging'); ghost = document.createElement('div'); ghost.className = 'ghost'; caseEl.append(ghost); edge = requestAnimationFrame(near); }
       const [w, h] = sizeOf(inst);
@@ -603,6 +605,7 @@ function beacon() {
   beaconOn?.classList.remove('beacon');
   el?.classList.add('beacon');
   beaconOn = el;
+  if (el?.matches('.item') ? listing.folded : !listing.chosen && listing.folded !== tight()) foldShelf(el?.matches('.item') ? false : undefined);
   shelfside.aim(el?.matches('.item') ? el : null);
 }
 // stages of the page: hidden things fade in as the path reaches them
@@ -613,8 +616,10 @@ function stage() {
   document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
 }
 // the module list: pictures without names (icon.webp), grouped by what they do or by who makes them; the card, the field and the strip are shelf.js. It folds away to see the scene
-const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false, show: 'all' };      // show: in a career, 'all' or only 'mine'
+const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false, chosen: false, show: 'all' };      // show: in a career, 'all' or only 'mine' · chosen: the player folded or opened it
 try { Object.assign(listing, JSON.parse(localStorage.getItem(SHELF))); } catch {}
+if (listing.folded) listing.chosen = true;      // from before there was `chosen`: it was only ever folded by hand
+const NARROW = 1700, tight = () => innerWidth < NARROW && !beaconOn?.matches('.item');      // a narrow window: the list starts folded, so the rack stays large. It opens when the manual points into it
 const keepShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(listing)); } catch {} };
 let MAKERS = null;      // [name, line, accent, types], in the order of makers.json
 const readMakers = () => fetch(new URL('../../devices/makers/makers.json', import.meta.url)).then(r => r.json()).then(madeToo).then(m => {
@@ -631,8 +636,8 @@ const picture = (type, name) => new URL(`../../devices/bodies/${type}/${name}.we
 const tintOf = type => GROUPS.find(g => g[1].includes(type))?.[2] ?? '#5c626b';      // what a module does, also when sorted by maker
 const shelfside = createShelf({ picture, tell: type => ({ type, name: FACES[type].model, blurb: FACES[type].blurb, tint: tintOf(type), maker: MAKERS?.find(m => m[3].includes(type))?.[0] ?? '',
   foot: unlocked().has(type) ? '<em>click to add</em>' : saleWords(type) }) });
-function foldShelf(folded) {
-  listing.folded = folded; keepShelf();
+function foldShelf(folded = listing.chosen ? listing.folded : tight()) {
+  listing.folded = folded; if (listing.chosen) keepShelf();
   document.body.classList.toggle('shelf-folded', folded);
   $('shelffold').setAttribute('aria-expanded', !folded);
   $('shelffold').title = folded ? 'show the module list' : 'fold the module list away';
@@ -651,7 +656,7 @@ function renderBrowser() {
   const list = b.querySelector('.shelflist'), strip = b.querySelector('.strip');
   for (const k of b.querySelectorAll('[data-show]')) k.addEventListener('click', () => { listing.show = k.dataset.show; keepShelf(); renderBrowser(); });
   for (const k of b.querySelectorAll('[data-by]')) k.addEventListener('click', () => { listing.by = k.dataset.by; keepShelf(); renderBrowser(); });
-  $('shelffold').addEventListener('click', () => foldShelf(!listing.folded));
+  $('shelffold').addEventListener('click', () => { listing.chosen = true; foldShelf(!listing.folded); });
   sealed = GROUPS.flatMap(g => g[1]).filter(t => !open.has(t)).length;
   const career = MODE === 'career', selling = career && listing.show !== 'mine';
   for (const { title, line, accent, types } of shelfGroups()) {
@@ -681,7 +686,7 @@ function renderBrowser() {
   shelfside.take(b);
   list.scrollTop = top;
   markPrices();
-  foldShelf(listing.folded);
+  foldShelf();
   document.querySelectorAll('.beacon').forEach(e => e.classList.remove('beacon'));
   beaconOn = null; beacon();
 }
@@ -1306,7 +1311,7 @@ function discover(ph) {
   stage();
   renderQuest();
 }
-found = watchPhenomena(studio, discover);
+found = watchPhenomena(studio, discover, () => !!demo);
 renderLog();
 
 // ---------- pacing: one goal at a time ----------
@@ -1347,6 +1352,7 @@ function newMachine() {
   const drone = { id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } };
   // a career starts with a DRONE plugged into a SLIME: press start, and points come in from the first second
   if (MODE === 'career') load({ devices: [drone, { id: 'slime1', type: 'slime', n: 1, opts: { on: 1, seed: 0 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: ['slime1'] }] });
+  else if (MODE === 'sandbox') load(STARTER);
   else load({ devices: [drone], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
   if (MODE === 'career' && origin?.heirloom && TYPES[origin.heirloom]) { addDevice(origin.heirloom); freshTypes.add(origin.heirloom); }      // the heirloom is on the rack, next to them
   lastGoal = null;
@@ -1355,6 +1361,8 @@ function newMachine() {
 // the mode's key on the top bar goes back to the opening screen (start.js), where another mode can be picked or one started over
 $('modekey').querySelector('span:last-child').textContent = MODES[MODE].name;
 $('modekey').addEventListener('click', () => { endDemo(); save(); location.reload(); });
+addEventListener('resize', () => { if (!listing.chosen && listing.folded !== tight() && $('shelffold')) foldShelf(); });
+createFit({ wrap: $('rackwrap'), rack: caseEl, changed: () => { if (studio.inst.size) layoutAll(); } });
 try {
   const saved = JSON.parse(localStorage.getItem(CURRENT));
   if (!firstRun && saved?.devices) {
@@ -1370,4 +1378,7 @@ clearKey();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
 arrival.first();
+// HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
+const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
+if (asked) { delete document.body.dataset.demo; startDemo(asked); }
 window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };

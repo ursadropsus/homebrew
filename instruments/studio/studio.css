@@ -3,15 +3,17 @@
 html, body { height: 100%; }
 body.studio {
   margin: 0; overflow: hidden; background: #141417;
-  display: grid; grid-template: 64px 1fr / 250px 1fr 470px; gap: 0;
+  display: grid; grid-template: 64px 1fr / 250px minmax(0, 1fr) 470px; gap: 0;
 }
-body.studio.shelf-folded { grid-template-columns: 44px 1fr 470px; }
+body.studio.shelf-folded { grid-template-columns: 44px minmax(0, 1fr) 470px; }
 
 /* the top bar, its keys and the module list: bar.css */
 .caption { font: 700 9px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 
 /* ---------- the rack: steel rails and holes, showing wherever no device sits ---------- */
-.rackwrap { overflow-y: auto; overflow-x: hidden; padding: 10px 0 36px; }
+.rackwrap { overflow-y: auto; overflow-x: hidden; padding: 10px 0 36px; zoom: var(--fit, 1); }      /* fit.js */
+.staged .rackwrap { zoom: 1; }      /* the camera (pullback.js) starts from that size itself */
+.sideways .rackwrap { overflow-x: auto; }
 .case {
   position: relative; width: calc(var(--G) * var(--cols)); margin: 0 auto; min-height: 100%;
   padding: 0; border-radius: 6px;

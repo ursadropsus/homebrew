@@ -8,6 +8,7 @@
 // window that is seen, scroll: how far down the rack }. The lens works on rack, cables and place alike.
 import { framed } from '../../scenes/project.js';
 import { slower, raf } from '../../kit/frames.js';
+import { fit } from './fit.js';
 
 const OUT = 3.6, BACK = 2.2, DIM = 0.28;       // seconds: the way out, the way back, and the lights on the rack going down before it
 const LEG = 40, SHAPE = 2048 / 1296;           // legs under the rack, in its px · every place's picture is this wide for its height
@@ -74,11 +75,11 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     if (bays?.sig !== sigOf()) plan();         // also when a demo ends meanwhile, or the window changes
     const W = innerWidth, H = innerHeight, f = framed([W, H], SHAPE), left = wrap.offsetLeft + rack.offsetLeft, top = wrap.offsetTop + rack.offsetTop, w = rack.offsetWidth, { h, far } = bays;
     // moving away at an even pace makes things small quickly at first: size = 1 / distance. Everything else follows from the size
-    const e = t * t * t * (t * (6 * t - 15) + 10), k = 1 / (1 + (1 / far - 1) * e), near = far < 1 ? (k - far) / (1 - far) : 1 - e;
+    const e = t * t * t * (t * (6 * t - 15) + 10), K = fit.k, k = 1 / (1 / K + (1 / far - 1 / K) * e), near = far < K ? (k - far) / (K - far) : 1 - e;      // K: the size it has on the page
     const half = far * (bays.cuts.length * (w + GAP) - GAP) / 2 / W, mid = Math.max(s.room[0] + half, Math.min(s.room[1] - half, (s.at[0] - f.x) / f.cw));
-    const x = ((mid - mouse[0] * s.depth * .012 / f.cw) * W - far * (left + w / 2)) * (1 - near);
+    const x = (1 - K) * wrap.offsetLeft * near + ((mid - mouse[0] * s.depth * .012 / f.cw) * W - far * (left + w / 2)) * (1 - near);
     const low = s.at[1] + Math.min(2, bays.cuts.length - 1) * (s.step ?? 0);                  // several stand a little closer
-    const y = ((low - f.y - mouse[1] * s.depth * .004) / f.ch * H - far * (top - scroll + h + LEG)) * (1 - near);
+    const y = (1 - K) * wrap.offsetTop * near + ((low - f.y - mouse[1] * s.depth * .004) / f.ch * H - far * (top - scroll + h + LEG)) * (1 - near);
     { const low_ = (low - f.y) / f.ch; stood = [mid - half, low_ - far * (h + LEG) / H, mid + half, low_]; }
     const z = lens[2]; cam = { x: (x - (lens[0] - z / 2) * W) / z, y: (y - (lens[1] - z / 2) * H) / z, k: k / z };
     rack.style.transformOrigin = `${-left}px ${-top}px`;             // the window's corner
@@ -167,7 +168,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     back() {
       if (!on) { if (body.classList.contains('staged')) clear(); return; }
       on = false; clearTimeout(timer);
-      if (cam && dir) { from = { lens, scroll, to: Math.max(0, Math.min(scroll, rack.offsetHeight - (innerHeight - wrap.offsetTop))) }; back = 0; }
+      if (cam && dir) { from = { lens, scroll, to: Math.max(0, Math.min(scroll, rack.offsetHeight - (innerHeight - wrap.offsetTop) / fit.k)) }; back = 0; }
       if (!cam || calm.matches) clear(); else run();
     },
     // another place while everything is hidden: the rack is there, or it isn't

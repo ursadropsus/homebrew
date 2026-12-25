@@ -13,6 +13,7 @@
 //   notes                                        a cable more each time: one SEQUENCER plays as many instruments as you like
 //   drop on nothing                              unplug (a sound then gets its own mixer channel)
 //   click a socket, then click the other end     the same without dragging (Enter works too); Esc cancels
+import { fit } from './fit.js';
 import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
 import { isMover, isPlayable, isEffect, isSource, hasTwo, hasOuts, SOCKETS, isPlayer, splitId, TYPES } from './studio.js';
@@ -307,7 +308,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     return { x: k0 * a.x + k1 * p.x + k2 * q.x + k3 * b.x, y: k0 * a.y + k1 * p.y + k2 * q.y + k3 * b.y };
   };
   // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
-  const spot = (x, y, dx = 0, dy = 0, fine = false) => { const c = cam(), round = fine ? v => v : Math.round; return c ? { x: round((x - c.x) / c.k + dx), y: round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx), y: Math.round(y + dy) }; };
+  const spot = (x, y, dx = 0, dy = 0, fine = false) => { const c = cam(), round = fine ? v => v : Math.round; return c ? { x: round((x - c.x) / c.k + dx), y: round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx * fit.k), y: Math.round(y + dy * fit.k) }; };
   // where something is. Inside a module that rests out of sight (.away) measuring would wake it: where it is on its module is kept for a second
   const kept = new WeakMap();
   const rectOf = el => {
@@ -441,14 +442,14 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     // where shadows can fall: the modules and the mixer
     const small = cam();
     if (small || drag || now - solidAt > 300 || inHand.length) solidAt = 0;
-    const box = wrap.getBoundingClientRect(), at = { x: wrap.scrollLeft, y: wrap.scrollTop }, shift = scrolled && !small ? { x: scrolled.x - at.x, y: scrolled.y - at.y } : { x: 0, y: 0 };
+    const box = wrap.getBoundingClientRect(), at = { x: wrap.scrollLeft, y: wrap.scrollTop }, shift = scrolled && !small ? { x: (scrolled.x - at.x) * fit.k, y: (scrolled.y - at.y) * fit.k } : { x: 0, y: 0 };
     scrolled = at;
     const rest = small && still();
     if (!rest || solidFor?.key !== rest.key || now - solidFor.at > 1000) {
       solidFor = rest ? { key: rest.key, at: now, y: rest.scroll } : null;
       if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
     } else if (solidFor.y !== rest.scroll) { const d = solidFor.y - rest.scroll; solid = solid.map(r => [r[0], r[1] + d, r[2], r[3]]); solidFor.y = rest.scroll; }
-    cords.draw({ list: [...drawn.values()], dt, cam: small, lamp: small ? null : lamp(), solid, clip: [box.x, box.y, box.x + wrap.clientWidth, box.bottom], top: 64, shift, sparks: sparks.filter(s => s.run >= 0 || s.ring >= 0) });
+    cords.draw({ list: [...drawn.values()], dt, cam: small, lamp: small ? null : lamp(), solid, clip: [box.x, box.y, box.x + wrap.clientWidth * fit.k, box.bottom], top: 64, shift, sparks: sparks.filter(s => s.run >= 0 || s.ring >= 0) });
   }
   function style(modern) {
     if (modern === !!cords) return !!cords;

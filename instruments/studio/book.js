@@ -112,7 +112,8 @@ export class Book {
     const over = (r, s) => r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom;
     if (!t.width || !over(t, b)) return;
     const rack = this.rack ?? { left: 250, top: 64 }, w = b.width, h = b.height;
-    const x = { east: innerWidth - 490 - w, west: rack.left + 20 }, y = { south: innerHeight - 22 - h, north: rack.top + 26 };
+    const aside = innerWidth < 1700 && document.body.classList.contains('veil-mixer');      // book.css
+    const x = { east: innerWidth - (aside ? 24 : 490) - w, west: rack.left + 20 }, y = { south: innerHeight - (aside ? 84 : 22) - h, north: rack.top + 26 };
     for (const [we, no] of [[false, false], [true, false], [false, true], [true, true]]) {
       const left = we ? x.west : x.east, top = no ? y.north : y.south;
       if (!over(t, { left, right: left + w, top, bottom: top + h })) {

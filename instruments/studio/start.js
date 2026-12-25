@@ -36,6 +36,14 @@ const go = m => {
   setTimeout(() => { el.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
   load();
 };
+// HEAR IT PLAY: a demo in the mode played last (nobody's rack is touched: it comes back afterwards), or in a new sandbox
+const HEARD = 'Late Shift', listen = document.getElementById('listen');
+listen.addEventListener('click', () => {
+  if (el.classList.contains('leaving')) return;
+  const m = started(mode()) ? mode() : 'sandbox';
+  document.body.dataset.demo = HEARD;      // main.js starts it
+  go(m);
+});
 function keys(e) {
   if (e.key === 'Enter' && !e.target.closest?.('button, a')) { e.preventDefault(); go(mode()); }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {      // from sheet to sheet
