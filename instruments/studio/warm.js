@@ -29,6 +29,7 @@ export async function warmMode(m) {
   const rack = read(m, 'homebrew.studio.current')?.devices?.map(d => d.type) ?? (m === 'career' ? ['blip', 'slime'] : m === 'sandbox' ? STARTER.devices.map(d => d.type) : ['blip']);
   const id = read(m, 'homebrew.studio.scene')?.scene, scene = SCENES.find(s => s.id === id) ?? SCENES[1];
   Promise.all([getReady(rack), preloadDesk(), preloadDials()]).catch(() => {});
+  if (rack.includes('guitar')) for (const f of ['guitars.json', 'guitar-nylon.ogg']) fetchLater(here(`../../devices/recordings/${f}`));      // large, and silent until it's there (the starter has two)
   if (!scene.folder) return;
   const base = new URL(`../../scenes/${scene.folder}`, import.meta.url).href;
   for (const f of WORKER) fetchLater(here(`../../scenes/${f}`));
