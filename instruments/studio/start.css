@@ -75,6 +75,11 @@
 .pickmode .over:hover { color: #1f1b16; }
 .pickmode .over.sure { color: #c03a2b; text-decoration: none; animation: start-sure 1s ease-in-out infinite alternate; }
 
+/* a tag floating over the middle of a sheet (TAGS in start.js): a slip of yellow paper, its shadow well below it */
+.pickmode .floattag { position: absolute; left: 50%; top: 50%; z-index: 2; padding: 11px 20px 9px; border-radius: 2px; background: #ffd24a; color: #1f1b16; font: 700 clamp(15px, 1.15vw, 20px)/1 Bainsley, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  pointer-events: none; box-shadow: 0 1px 1px rgba(31, 27, 22, .35), 0 14px 18px -6px rgba(31, 27, 22, .4); transform: translate(-50%, -50%) rotate(-4deg); animation: start-float 4.5s ease-in-out infinite; }
+@keyframes start-float { 50% { transform: translate(-50%, calc(-50% - 7px)) rotate(-3deg); } }
+
 /* the slime in its jar (GOO in start.js): sits on the glass's floor, wobbles when its sheet is picked up */
 .pickmode .goo { position: absolute; left: 33%; bottom: 37.5%; width: 34%; overflow: visible; transform-origin: 50% 100%; }
 .pickmode .goo .under { fill: #2a241c; opacity: .16; }      /* its shadow on the floor of the glass */
@@ -96,7 +101,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pickmode, .pickmode h2, .pickmode h2::before, .pickmode .drawn img { animation: none; transition: none; }
   .pickmode:is(:hover, :focus-within) h2 { transform: none; } .pickmode:is(:hover, :focus-within) .drawn img { transform: rotate(var(--turn)); }
-  .start.leaving, .pickmode .over.sure, .pickmode .goo, .start .home .smoke { animation: none !important; }
+  .start.leaving, .pickmode .over.sure, .pickmode .goo, .pickmode .floattag, .start .home .smoke { animation: none !important; }
   .start .listen svg, .start .listen .cast img { transition: none; transform: none !important; }
   .start .home svg { transition: none; } .start .home:hover svg { transform: none; }
 }

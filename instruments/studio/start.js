@@ -18,6 +18,7 @@ const DRAWN = {
   career: [['slime', 7, 6, 86, -1.5]],
   sandbox: [['drums', 1, 54, 47, -3], ['poly', 52, 56, 47, 2.5], ['delay', 10, 3, 26, -2], ['seq', 46, 4, 49, 2]],
 };
+const TAGS = { tutorial: 'work in progress' };      // a tag floating over the middle of a sheet
 const go = m => {
   // a career that hasn't begun begins with the will (will.js): the opening screen gives way to it, and signing starts the studio
   if (m === 'career' && !started('career')) {
@@ -68,6 +69,7 @@ function begin() {
         <h2 data-ink="${name}">${name}</h2>
         <p>${short}</p>
         <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img src="${sketch(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}</div>
+        ${TAGS[m] ? `<span class="floattag">${TAGS[m]}</span>` : ''}
         <footer>${m === last && started(m) ? '<span class="stamp">last played</span>' : `<small>${started(m) ? 'in progress' : 'new'}</small>`}
         ${started(m) ? `<button class="over" data-over="${m}" title="clears this mode's rack, finds, points and place">start over</button>` : ''}</footer>
       </div>`).join('');
