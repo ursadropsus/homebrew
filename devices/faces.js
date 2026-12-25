@@ -79,6 +79,7 @@ import tinybassBody from './bodies/tinybass.js';
 import tinynoiseBody from './bodies/tinynoise.js';
 import tinygameBody from './bodies/tinygame.js';
 import tapperBody from './bodies/tapper.js';
+import worldPanel from './bodies/world.js';
 import foodBody from './bodies/food.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
@@ -301,6 +302,12 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'tap along with anything and the whole rack takes that tempo',
     ...tapperBody,
+  },
+  world: {
+    family: 'tool', label: 'track world', model: 'TRACK WORLD', icon: 'steps', jp: '音の国', deco: 'dots',
+    theme: () => 'comp',
+    blurb: 'your track as a place you can walk about in: it has gone quiet, every sound stands somewhere as a tower, and climbing one wakes it',
+    ...worldPanel,
   },
   wreck: {
     family: 'effect', label: 'wrecker', model: 'WRECKER', icon: 'wave', jp: 'スクラップ', deco: 'dots',
@@ -602,3 +609,5 @@ export const GROUPS = [
   ['gadgets', ['combine', 'split', 'tapper'], '#76704f'],
   ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];
+// TRACK WORLD is a rough version without a body: only listed where the studio is being worked on, until it's finished
+if (['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)) GROUPS.find(g => g[0] === 'gadgets')[1].push('world');
