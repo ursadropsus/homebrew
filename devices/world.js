@@ -1,8 +1,7 @@
 // TRACK WORLD: the rack's own track as a place to walk about in (the picture and the hands: bodies/world.view.js, the panel: bodies/world.js).
-// Every sound stands somewhere as a tower and is asleep: quiet, dull, and from its own direction. Climb it and it wakes; with all awake the whole track plays.
-// What the tower gives to climb is the sound itself. notes: each pitch owns some of the steps round it, there only while (and a little after) that pitch sounds;
-// beat: pads that throw whoever stands on them at each kick; lift: a drone carries you up by itself.
-// No settings, and nothing of the rack is changed: distance is heard through nodes spliced into the cables (`Ears`), taken out again by close().
+// A shallow lake at night. Every sound is its module, huge, sunk in the water and asleep: quiet, dull, and from its own side.
+// There is only walking and looking (the user, 2026-12-26: no jumping, nothing to climb). One hears what one looks at; walk up to a sleeper, keep looking at it, and it rises and wakes. With all awake the whole track plays.
+// No settings, and nothing of the rack is changed: distance and gaze are heard through nodes spliced into the cables (`Ears`), taken out again by close().
 // No DOM here. World.tick(dt, hands) is the whole game, so it can be run without a picture.
 import { Device } from '../kit/device.js';
 
@@ -12,9 +11,9 @@ export class TrackWorld extends Device {
   static params() { return []; }
 }
 
-export const STEPS = 10, RISE = 1.15, ROUND = 4.4, STEP = 1.15, CORE = 2, CROWN = 2.8, TOP = STEPS * RISE + 1.1;
-const PADS = 4, PAD = 1.7, PADRISE = 3.4, PADROUND = 5, THROW = 12.4, APART = 36, CLEAR = 24;
-const WALK = 6.5, RUN = 10, JUMP = 7.6, FALL = 18, GLIDE = 2.3, BODY = 0.35;
+// NEAR: from how far a look wakes; LONG: how long it takes from close by (s)
+export const NEAR = 24, LONG = 4.5, EYES = 1.7;
+const APART = 38, CLEAR = 26, WALK = 5, BRISK = 8.5, STRIDE = 2.1;
 const BEATS = ['drums', 'house', 'tabla', 'tinydrums', 'riddim', 'ethio', 'chicha', 'industrial', 'pinball', 'giftc'];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -73,30 +72,17 @@ class Ears {
 
 // ---------- the game ----------
 export class World {
-  // on(what, place): 'wake', 'done', 'throw', 'land'
+  // on(what, place, value): 'note' (value = the note), 'hit', 'step', 'wake', 'done'
   constructor(studio, places, { on = () => {}, calm = false } = {}) {
     Object.assign(this, { studio, places, on, calm, time: 0, rings: [], queue: [], tone: null, done: false });
-    this.edge = Math.max(46, ...places.map(p => Math.hypot(p.x, p.z) + 26));
-    places.forEach((p, i) => Object.assign(p, { i, y: this.hill(p.x, p.z), turn: Math.atan2(-p.z, -p.x), awake: false, glow: 0, level: 0, heard: false, pitches: new Map(), last: -99, kick: -99, kicks: -99, floor: 0, note: null }));
-    for (const p of places) p.steps = this.stepsOf(p);
-    const near = [...places].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], look = near ? Math.atan2(near.x, near.z) : 0;
-    this.me = { x: 0, y: this.ground(0, 0), z: 0, vx: 0, vy: 0, vz: 0, look, tilt: 0.06, on: null, air: 0, want: 9, glide: false };
+    this.edge = Math.max(52, ...places.map(p => Math.hypot(p.x, p.z) + 24));
+    places.forEach((p, i) => Object.assign(p, { i, wide: 5, face: Math.atan2(-p.x, -p.z), awake: false, rise: 0, gaze: 0, near: 0, level: 0, heard: false, last: -99, kick: -99, kicks: -99, floor: 0 }));
+    const first = [...places].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
+    this.me = { x: 0, z: 0, vx: 0, vz: 0, look: first ? Math.atan2(first.x, first.z) + 0.35 : 0, tilt: 0.02, gone: 0, pace: WALK };
     this.ears = new Ears(studio, places); this.listen();
   }
   get awake() { return this.places.filter(p => p.awake).length; }
   get count() { return this.places.filter(p => p.heard || p.awake).length; }
-
-  // ---------- the land ----------
-  hill(x, z) { return Math.sin(x * 0.045 + 1) * Math.cos(z * 0.038) * 1.3 + Math.sin(x * 0.11 + z * 0.07) * 0.35; }
-  wave(x, z) { if (this.calm) return 0; let h = 0; for (const r of this.rings) { const a = this.time - r.at; if (a > 0 && a < 3) { const d = (Math.hypot(x - r.x, z - r.z) - a * 22) / 2.6; h += Math.exp(-d * d - a * 1.3) * r.k * 0.55; } } return h; }
-  ground(x, z) { return this.hill(x, z) + this.wave(x, z); }
-  stepsOf(p) {
-    const at = (a, r, y, w, i) => ({ p, i, a, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, y: p.y + y, r: w, until: -1, lit: 0, own: null });
-    if (p.kind === 'beat') return Array.from({ length: PADS }, (_, i) => at(p.turn + i * 1.2, PADROUND, 0.35 + i * PADRISE, PAD, i));
-    if (p.kind === 'lift') return [at(p.turn, ROUND, 0.3, 1.8, 0)];
-    return Array.from({ length: STEPS }, (_, i) => at(p.turn + i * 0.62, ROUND, (i + 1) * RISE, STEP, i));
-  }
-  solid(s) { return s.p.awake || s.p.kind !== 'notes' || this.time < s.until; }
 
   // ---------- what is playing ----------
   // notes are read off as the players hand them out, with their exact time; whatever has no notes to read is heard (`hear`)
@@ -109,7 +95,7 @@ export class World {
   }
   hear(p, dt) {
     p.tap.getFloatTimeDomainData(p.wave); let s = 0; for (const v of p.wave) s += v * v; const rms = Math.sqrt(s / p.wave.length), up = rms > p.floor * 1.5 + 0.0015;
-    // level: 0..1 against the loudest it has been lately, so a quiet rack's towers move as much as a loud one's
+    // level: 0..1 against the loudest it has been lately, so a quiet rack moves as much as a loud one
     p.peak = Math.max(rms, 0.002, (p.peak ?? 0) * Math.exp(-dt * 0.04)); const q = rms / p.peak; p.level += (q - p.level) * (1 - Math.exp(-dt * (q > p.level ? 30 : 6))); p.floor += (rms - p.floor) * (1 - Math.exp(-dt * 5)); if (rms > 0.0008) p.heard = true;
     if (up && this.time - (p.rose ?? -9) > 0.14) { p.rose = this.time; if (this.time - p.read > 3 || p.read == null) p.kind === 'beat' ? this.hit(p, 'any') : this.sounded(p, this.pitchIn(p)); }
   }
@@ -118,74 +104,47 @@ export class World {
     for (let i = Math.ceil(70 / per); i < 1800 / per; i++) { const v = p.bins[i] - 4 * Math.log2(i * per / 200); if (v > best) { best = v; hz = i * per; } } return hz;
   }
   hit(p, track) {
-    if (track === 'kick') p.kicks = this.time; else if (this.time - p.kicks < 4) return;      // with a kick, only the kick throws
-    if (this.time - p.kick < 0.4) return; p.kick = this.time; this.ring(p, 1); for (const s of p.steps) s.lit = 1;
-    const { me } = this; if (me.on?.p === p && me.on.r === PAD) { me.vy = THROW; me.on = null; me.air = 1; me.thrown = true; this.on('throw', p); }
+    if (track === 'kick') p.kicks = this.time; else if (this.time - p.kicks < 4) return;      // with a kick, only the kick makes waves
+    if (this.time - p.kick < 0.2) return; p.kick = this.time; this.ring(p.x, p.z, 0.4 + 0.6 * p.rise, 8, p); this.on('hit', p);
   }
-  ring(p, k) { this.rings.unshift({ x: p.x, z: p.z, p, at: this.time, k }); this.rings.length = Math.min(this.rings.length, 12); }
-  sounded(p, hz) {
-    const n = Math.round(69 + 12 * Math.log2(hz / 440)), had = p.pitches.get(n);
-    if (this.time - p.last > 0.25) this.ring(p, 0.28); p.last = this.time; p.note = n; this.tone = n % 12;
-    p.pitches.set(n, { last: this.time }); for (const [k, v] of p.pitches) if (this.time - v.last > 14) p.pitches.delete(k);
-    if (p.kind !== 'notes') return; this.share(p, !had);
-    // a pitch without steps of its own (a tune with many) lights those of the nearest that has some. They stay until it is likely to come again
-    const near = p.steps.reduce((m, q) => (q.own != null && Math.abs(q.own - n) < Math.abs(m - n) ? q.own : m), 1e3);
-    for (const q of p.steps) if (q.own === near) { const wait = this.time - (q.last ?? this.time - 3); if (wait > 0.3) q.gap = (q.gap ?? 3) + (Math.min(wait, 12) - (q.gap ?? 3)) * 0.4; q.last = this.time; q.hold = clamp((q.gap ?? 3) * 0.9 + 0.9, 2.4, 10); q.until = Math.max(q.until, this.time + q.hold); q.lit = 1; }
-  }
-  // which pitch has which steps: low to high, again and again up the tower. While somebody is climbing only steps whose pitch is gone change hands
-  share(p, fresh) {
-    const live = [...p.pitches.keys()].sort((a, b) => p.pitches.get(b).last - p.pitches.get(a).last).slice(0, 5).sort((a, b) => a - b), { me } = this, busy = Math.hypot(me.x - p.x, me.z - p.z) < 8 && me.y > p.y + 0.9;
-    p.steps.forEach((s, i) => { const gone = !p.pitches.has(s.own); if (gone || (fresh && !busy)) s.own = live[i % live.length]; });
-  }
+  sounded(p, hz) { const n = Math.round(69 + 12 * Math.log2(hz / 440)); if (this.time - p.last > 0.12) this.ring(p.x, p.z, 0.22 + 0.3 * p.rise, 5, p); p.last = this.time; this.tone = n % 12; this.on('note', p, n); }
+  // a ring on the water: how strong, how fast it runs (m/s), whose colour
+  ring(x, z, k, v, p = null) { this.rings.unshift({ x, z, k, v, p, at: this.time }); this.rings.length = Math.min(this.rings.length, 20); }
 
   // ---------- a moment ----------
-  // hands: { x, z (-1..1: right, forward), jump (held), run }
+  // hands: { x, z } (-1..1: right, forward)
   tick(dt, hands) {
     const { ac } = this.studio; this.time += dt; const now = ac.currentTime - (ac.outputLatency || 0);
-    this.queue = this.queue.filter(e => { if (e.t > now) return true; if (now - e.t < 0.5) { e.p.read = this.time; if (e.hit) { if (e.p.kind === 'beat') this.hit(e.p, e.hit); } else this.sounded(e.p, e.hz); } return false; });
-    for (const p of this.places) this.live(p, dt);
-    for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 1 / 120) this.move(Math.min(left, 1 / 120), hands);
-    this.mix(); const c = this.chord(); if (c != null) this.tone = c;
-  }
-  live(p, dt) {
-    this.hear(p, dt); p.glow += ((p.awake ? 1 : 0) - p.glow) * (1 - Math.exp(-dt * 1.4));
-    // something sustained or unreadable that should have steps: they come by themselves, one after the other
-    if (p.kind === 'notes' && !p.awake && p.heard && p.level > 0.05 && this.time - p.last > 6) { const i = Math.floor(this.time / 0.8) % (STEPS + 2); if (p.steps[i] && p.auto !== i) { p.steps[i].until = this.time + 2.8; p.steps[i].hold = 2.8; p.steps[i].lit = 1; } p.auto = i; }
-    for (const s of p.steps) s.lit *= Math.exp(-dt * 3);
-    if (p.kind === 'lift') {      // up, a rest, down, a rest: once round the tower on the way
-      const s = p.steps[0], q = (this.time / 20 + p.i * 0.37) % 1, k = clamp(q < 0.5 ? (q - 0.08) / 0.34 : (0.92 - q) / 0.34), e = k * k * (3 - 2 * k), a = p.turn + e * Math.PI * 2, x = p.x + Math.cos(a) * ROUND, z = p.z + Math.sin(a) * ROUND, y = p.y + 0.3 + e * (TOP - 0.5), { me } = this;
-      if (me.on === s) { me.x += x - s.x; me.z += z - s.z; me.y = y; } Object.assign(s, { x, y, z, a, lit: 0.3 + p.level * 0.5 });
-    }
+    this.queue = this.queue.filter(e => { if (e.t > now) return true; if (now - e.t < 0.5) { e.p.read = this.time; if (!e.hit) this.sounded(e.p, e.hz); else if (e.p.kind === 'beat') this.hit(e.p, e.hit); } return false; });
+    this.move(dt, hands); for (const p of this.places) { this.hear(p, dt); this.look(p, dt); } this.mix(); const c = this.chord(); if (c != null) this.tone = c;
   }
   move(dt, h) {
-    const { me } = this, speed = h.run ? RUN : WALK, len = Math.max(1, Math.hypot(h.x, h.z)), sn = Math.sin(me.look), cs = Math.cos(me.look), tx = (sn * h.z - cs * h.x) / len * speed, tz = (cs * h.z + sn * h.x) / len * speed, k = 1 - Math.exp(-dt * (me.on ? 14 : 5));
-    me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k; me.want = h.jump && !me.held ? 0 : me.want + dt; me.held = h.jump; me.air = me.on ? 0 : me.air + dt;
-    if (me.on && me.on !== true && me.on.i != null && !this.solid(me.on)) me.on = null;      // the note is over
-    if (me.want < 0.13 && (me.on || me.air < 0.12) && !me.thrown) { me.vy = JUMP; me.on = null; me.air = 1; me.want = 9; }
-    if (!me.on) { me.vy -= FALL * dt; me.glide = h.jump && me.vy < -GLIDE; if (me.glide) me.vy += (-GLIDE - me.vy) * (1 - Math.exp(-dt * 9)); } else me.glide = false;
-    const was = me.y; me.x += me.vx * dt; me.z += me.vz * dt; if (!me.on) me.y += me.vy * dt;
-    const r = Math.hypot(me.x, me.z), far = this.edge - 2; if (r > far) { me.x *= far / r; me.z *= far / r; }
-    let floor = this.ground(me.x, me.z), on = true;
-    for (const p of this.places) {
-      const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz), top = p.y + TOP; if (d > 9) continue;
-      if (d < CORE + BODY && me.y < top - 0.3) { const o = (CORE + BODY) / (d || 1); me.x = p.x + dx * o; me.z = p.z + dz * o; }
-      const lands = (x, z, y, w, s) => { if (Math.hypot(me.x - x, me.z - z) < w + 0.2 && was >= y - 0.12 && me.y <= y + 0.02 && me.vy <= 0.01 && y > floor) { floor = y; on = s; } };
-      for (const s of p.steps) if (this.solid(s)) lands(s.x, s.z, s.y, s.r, s); lands(p.x, p.z, top, CROWN, { p, crown: true });
+    const { me } = this, len = Math.max(1, Math.hypot(h.x, h.z)), sn = Math.sin(me.look), cs = Math.cos(me.look), going = h.x || h.z, k = 1 - Math.exp(-dt * 6);
+    me.pace += ((going ? BRISK : WALK) - me.pace) * (1 - Math.exp(-dt * (going ? 0.55 : 4)));      // whoever keeps walking gets faster by themselves: no key for it
+    const tx = (sn * h.z - cs * h.x) / len * me.pace, tz = (cs * h.z + sn * h.x) / len * me.pace; me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k; me.x += me.vx * dt; me.z += me.vz * dt;
+    for (const p of this.places) {      // round a module: a wall as wide as it is
+      const c = Math.cos(p.face), s = Math.sin(p.face), dx = me.x - p.x, dz = me.z - p.z, along = clamp(dx * c - dz * s, -p.wide, p.wide), ox = dx - along * c, oz = dz + along * s, d = Math.hypot(ox, oz) || 1e-3; if (d < 2.6) { me.x += ox / d * (2.6 - d); me.z += oz / d * (2.6 - d); }
     }
-    if (me.vy <= 0.01 && (me.y <= floor + 0.001 || (me.on === true && on === true && me.y - floor < 0.35))) {
-      const hard = -me.vy; if (!me.on && hard > 4) this.on('land', null, hard); me.y = floor; me.vy = 0; me.on = on === true ? true : on.crown && me.on?.crown && me.on.p === on.p ? me.on : on; me.thrown = false; if (on.crown) this.wake(on.p);
-    } else me.on = null;
+    const r = Math.hypot(me.x, me.z); if (r > this.edge) { me.x *= this.edge / r; me.z *= this.edge / r; }
+    const was = me.gone; me.gone += Math.hypot(me.vx, me.vz) * dt; if (Math.floor(me.gone / STRIDE) !== Math.floor(was / STRIDE)) { const side = Math.floor(me.gone / STRIDE) % 2 ? 0.16 : -0.16; this.ring(me.x - cs * side, me.z + sn * side, 0.16, 2.2); this.on('step'); }
+  }
+  // how much one looks at it (gaze) and how close it is; both together wake it. What is won stays when one looks away
+  look(p, dt) {
+    const { me } = this, dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz) || 1, ahead = (Math.sin(me.look) * dx + Math.cos(me.look) * dz) / d, off = Math.acos(clamp(ahead, -1, 1)), half = Math.atan2(p.wide, d), seen = clamp(1 - (off - half * 0.7) / 0.3) * clamp(1.6 - Math.abs(me.tilt) * 1.2);
+    p.far = d; p.near = 1 / (1 + (Math.max(0, d - 5) / 10) ** 1.7); p.gaze += (seen - p.gaze) * (1 - Math.exp(-dt * 5));
+    let turn = Math.atan2(-dx, -dz) - p.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); p.face += turn * (1 - Math.exp(-dt * (0.25 + 0.5 * p.rise)));      // it slowly turns to whoever is there
+    if (p.awake || !p.heard || p.gaze < 0.5 || d > NEAR) return; p.rise = Math.min(1, p.rise + dt / LONG * (0.45 + 0.55 * clamp((NEAR - d) / (NEAR - 9)))); if (p.rise >= 1) this.wake(p);
   }
   wake(p) {
-    if (p.awake) return; p.awake = p.heard = true; this.ring(p, 1.6); this.on('wake', p);
+    p.awake = true; this.ring(p.x, p.z, 1.4, 9, p); this.on('wake', p);
     if (this.places.every(q => q.awake || !q.heard)) { this.done = true; this.on('done', p); }
   }
-  // the ones asleep: only near them really there. The ones awake: always there. All of them: the track as it is, whichever way one looks
+  // asleep: a whisper, clearer near it and where one looks. Awake: always there. All awake: the track as it is, whichever way one looks
   mix() {
     const { me } = this;
     for (const p of this.places) {
-      const dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz), near = 1 / (1 + (Math.max(0, d - 4) / 9) ** 1.7), right = (-Math.cos(me.look) * dx + Math.sin(me.look) * dz) / (d || 1), side = right * (1 - near) * (p.awake ? 0.45 : 0.85);
-      if (this.done) this.ears.set(p, 1, 0, 20000, 0.8); else if (p.awake) this.ears.set(p, 0.6 + 0.4 * near, side, 20000, 0.3); else this.ears.set(p, 0.05 + 0.75 * near, side, 500 + 9000 * near ** 0.8);
+      const dx = p.x - me.x, dz = p.z - me.z, right = (-Math.cos(me.look) * dx + Math.sin(me.look) * dz) / (p.far || 1), side = right * (1 - p.near) * 0.85, ear = clamp(p.near * 0.8 + p.gaze * (0.18 + 0.3 * p.near) + p.rise * 0.25);
+      if (this.done) this.ears.set(p, 1, 0, 20000, 0.8); else if (p.awake) this.ears.set(p, 0.62 + 0.38 * Math.max(p.near, p.gaze), side * 0.5, 20000, 0.3); else this.ears.set(p, 0.05 + 0.75 * ear, side, 420 + 9500 * ear ** 1.2, 0.12);
     }
   }
   chord() { try { const c = this.studio.chordFor(null, this.studio.heardStep())?.chord; return c?.length ? ((c[0] % 12) + 12) % 12 : null; } catch { return null; } }

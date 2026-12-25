@@ -437,8 +437,9 @@ if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pi
         for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
     x0, y0, x1, y1 = -2, -2, W + D * L['view']['side'] + 4, H + 4
     SCALE, SS = 2 * min(THUMB[0] / (x1 - x0), THUMB[1] / (y1 - y0)), 3
-    out(*L.get('thumb', [])); see(*objs); save('thumb', shoot(x0, y0, x1, y1))
-    if '--large' in sys.argv: SCALE, SS = 1000 / (x1 - x0), 1; save('thumb-large', shoot(x0, y0, x1, y1))      # for a present being unwrapped (instruments/studio/tree.js)
+    out(*L.get('thumb', [])); see(*objs)
+    if '--bare' not in sys.argv: save('thumb', shoot(x0, y0, x1, y1))
+    if '--large' in sys.argv: SCALE, SS = 1000 / (x1 - x0), 1; save('thumb-large', shoot(x0, y0, x1, y1))      # for a present being unwrapped (instruments/studio/tree.js) and for the monuments of TRACK WORLD; with --bare only this one
 if 'body' in ONLY:
     out(); see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', feather(shoot(*FULL)))
 wall.hide_render = True

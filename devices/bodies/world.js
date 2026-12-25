@@ -1,4 +1,4 @@
-// TRACK WORLD's panel, a stand-in until its modelled body: a small window with a tower for every sound that would stand there, and the key that opens it (world.view.js, through main.js: `hb-world`)
+// TRACK WORLD's panel, a stand-in until its modelled body: a small window with a mark for every sound that stands there, and the key that opens it (world.view.js, through main.js: `hb-world`)
 import { TYPES } from '../../instruments/studio/studio.js';
 const sounds = host => [...host.inst.values()].filter(i => ['voice', 'instrument'].includes(TYPES[i.type].family) && i.p.on?.value !== 0 && !host.silent(i.id));
 export default {
