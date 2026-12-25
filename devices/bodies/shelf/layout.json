@@ -1,0 +1,19 @@
+{
+  "about": "The shelf that filled jars stand on (instruments/studio/jars.js): a walnut plank by Casa Lumen on brass brackets, and one small jar to stand on it. Only pictures, all of them extras. The page stretches the plank's middle (its ends are 60 px). 1 unit = 1 CSS pixel; x right, y down; the plank's face is z = 0 and it reaches back from there. Read by ../make.py.",
+  "size": [1000, 120],
+  "depth": 96,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 0, "top": 0, "right": 0, "bottom": 0},
+  "sweep": [-135, 270],
+  "maker": "lumen",
+  "knobs": [], "kinds": {}, "jacks": [], "print": [],
+  "title": {"text": "JAR", "cap": 10, "at": [500, 60]},
+  "corner": 4,
+  "colors": {"paint": "#6d1f35", "metal": "#d8b36a"},
+  "plank": {"y": 74, "h": 20, "deep": 94},
+  "jar": {"x": 60, "y": 90, "z": -44, "r": 38, "neck": 31, "high": 74, "glass": 1.8},
+  "extras": [
+    {"file": "plank", "rect": [-4, 50, 1034, 118], "show": ["plank", "brackets"], "alone": 1},
+    {"file": "jar", "rect": [20, 0, 124, 100], "show": ["glass", "moss", "lid"], "alone": 1}
+  ]
+}

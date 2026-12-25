@@ -584,7 +584,7 @@ export const FACES = {
 export const getReady = types => Promise.all([...new Set(types)].map(t => FACES[t]?.preload?.()));
 
 // what a device is called everywhere: DRONE 1, FILTER 2 …
-export const nameOf = inst => `${FACES[inst.type].model} ${inst.n}${inst.part ? (inst.type === 'split' ? inst.label : ': ' + inst.label) : ''}`;
+export const nameOf = inst => inst.type === 'jar' && inst.opts.name ? inst.opts.name : `${FACES[inst.type].model} ${inst.n}${inst.part ? (inst.type === 'split' ? inst.label : ': ' + inst.label) : ''}`;
 
 // what the list on the left offers, in this order
 // name, modules, the tint behind their pictures

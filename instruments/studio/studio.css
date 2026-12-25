@@ -139,6 +139,7 @@ body:not(.staged, .moving) .case > .dev.away { content-visibility: auto; }
 }
 @keyframes hb-sweep { to { background-position: 200% 0; opacity: 0; } }
 .rackwrap { position: relative; }
+.browser { grid-area: 2 / 1; } .rackwrap { grid-area: 2 / 2; } .side { grid-area: 2 / 3; }
 .catalogue { width: min(760px, 90vw); max-height: 80vh; overflow-y: auto; }
 .catalogue h2 small { font: 600 12px "Yu Gothic UI", "Meiryo", sans-serif; opacity: .5; margin-left: 8px; }
 .catalogue ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -278,6 +279,34 @@ svg.cables .spark .core { fill: #fff; }
 
 /* over the light and the cables (.flare is 31, .remote 40), under what the page says on top */
 .studio .overlay { z-index: 45; }
+/* the jar shelf (jars.js): over the bottom of the rack, over its light and cables */
+.jarshelf { grid-area: 2 / 2; align-self: end; position: relative; z-index: 29; height: 158px; min-width: 0; margin: 0 14px 4px 2px; }
+.jarshelf[hidden] { display: none; } .jars-out .rackwrap { padding-bottom: 190px; scroll-padding-bottom: 170px; }
+.jarshelf::before { content: ""; position: absolute; inset: 2px 0 0; border-radius: 8px; background: linear-gradient(rgba(12, 10, 14, .78), rgba(12, 10, 14, .92)); box-shadow: 0 -4px 18px rgba(0, 0, 0, .45); }
+.jarshelf .plank { position: absolute; left: 0; right: 0; bottom: 6px; height: 68px; box-sizing: border-box; border: 0 solid transparent; border-image: none 0 158 0 104 fill / 0 79px 0 52px; pointer-events: none; }
+.jarshelf .jarrow { position: absolute; left: 34px; right: 40px; top: 0; bottom: 0; z-index: 1; display: flex; overflow: auto hidden; scrollbar-width: none; }
+.jarshelf .full { display: flex; }
+.shelfjar { position: relative; flex: 0 0 104px; height: 158px; }
+.shelfjar img { position: absolute; left: 0; top: 0; width: 104px; height: 100px; pointer-events: none; }
+.shelfjar.newjar { flex-basis: 232px; margin-right: 10px; } .shelfjar.newjar img { top: 12px; }
+.shelfjar .take { position: absolute; left: 0; top: 12px; width: 104px; height: 100px; padding: 0; border: 0; background: none; cursor: grab; transition: transform .14s; }
+.shelfjar .take::before { content: ""; position: absolute; left: 14px; right: 6px; bottom: 5px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .65), transparent); }
+.shelfjar .take:is(:hover, :focus-visible) { transform: translateY(-5px); outline: 0; } .shelfjar .take:focus-visible img { outline: 2px dashed #ffd23f; border-radius: 10px; }
+.shelfjar.lifted .take { visibility: hidden; }
+:is(.shelfjar, .jarhand) i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in oklab, var(--c), #fff 35%); box-shadow: 0 0 6px 2px color-mix(in oklab, var(--c), #fff 15%); }
+:is(.shelfjar.out, .jarhand) i { box-shadow: 0 0 9px 4px color-mix(in oklab, var(--c), #fff 25%); animation: hb-fly 3.4s ease-in-out var(--d) infinite alternate; }
+@keyframes hb-fly { from { transform: translate(-4px, 3px); } to { transform: translate(5px, -6px); } }
+.shelfjar input { position: absolute; left: 6px; bottom: 21px; width: 92px; height: 18px; box-sizing: border-box; padding: 0 3px; border: 0; border-radius: 1px; background: linear-gradient(170deg, #f6ecd2, #e6d6b0); color: #2a160e; text-align: center; font: 11px/17px "lumen label", var(--sans); text-transform: uppercase; box-shadow: 0 1px 3px #000a; cursor: text; }
+.shelfjar input:focus { outline: 2px solid #ffd23f; }
+.shelfjar small { position: absolute; left: -4px; right: -4px; bottom: 6px; text-align: center; white-space: nowrap; font: 600 9px/12px var(--sans); color: #f4e3bd; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.shelfjar .off { position: absolute; right: 0; top: 14px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #1d0a10e0; color: #ffc54a; font: 700 14px/1 var(--sans); cursor: pointer; opacity: 0; } .shelfjar:hover .off, .shelfjar .off:focus-visible { opacity: 1; }
+.shelfjar.landing .take { animation: hb-land .5s cubic-bezier(.3, 1.5, .5, 1); } @keyframes hb-land { from { transform: translateY(-46px); opacity: 0; } }
+.shelfjar.gone { flex-basis: auto; display: grid; place-items: center; padding: 0 10px; }
+.shelfjar.newjar .glowing { position: absolute; left: 17px; width: 72px; bottom: 53px; height: calc(var(--fill, 0) * 60px); border-radius: 6px 6px 12px 12px; background: linear-gradient(rgba(255, 224, 120, .75), rgba(255, 190, 60, .4)); box-shadow: 0 0 18px rgba(255, 200, 80, .6); display: none; } .shelfjar.filling .glowing { display: block; }
+.shelfjar .filler { position: absolute; left: 106px; top: 20px; display: grid; gap: 7px; justify-items: start; } .filler b { font: 11px/1 "lumen label", var(--sans); text-transform: uppercase; color: #ffd98f; white-space: nowrap; }
+.filler .lengths { display: flex; gap: 7px; } .filler .lengths .key { min-width: 25px; padding: 0 5px; justify-content: center; } .jarshelf .key[hidden] { display: none; } .jarshelf .key:disabled { opacity: .45; }
+.jarhand { position: fixed; left: 0; top: 0; z-index: 60; width: 104px; height: 100px; padding: 0; border: 0; background: none; pointer-events: none; opacity: .75; } .jarhand img { width: 104px; height: 100px; } .jarhand.fits { opacity: 1; filter: drop-shadow(0 0 8px #ffd23f); }
+@media (prefers-reduced-motion: reduce) { .shelfjar i, .jarhand i, .shelfjar.landing .take { animation: none !important; } .shelfjar .take { transition: none; } }
 /* save and load */
 .codecard .files { display: flex; gap: 14px; margin: 12px 0 4px; } .codecard #filewhy { color: #b3261e; }
 .codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -300,8 +329,8 @@ svg.cables .spark .core { fill: #fff; }
 @keyframes hb-gone { to { opacity: 0; } }
 
 /* ---------- hide all: the page fades, the scene stays, a small glass remote (Vantis Orbital) brings it back ---------- */
-.bar, .browser, .rackwrap, .side, svg.cables, .cords { transition: opacity .9s ease; }
-.viewing :is(.bar, .browser, .side, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, svg.cables, .cabletag) { pointer-events: none; }
+.bar, .browser, .rackwrap, .side, .jarshelf, svg.cables, .cords { transition: opacity .9s ease; }
+.viewing :is(.bar, .browser, .side, .jarshelf, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; } .viewing :is(.bar, .browser, .rackwrap, .rackwrap *, .side, .jarshelf, .jarshelf *, svg.cables, .cabletag) { pointer-events: none; }
 /* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first: scaled, it would cover the gaps */
 :is(.castlight, .gleam) { transition: opacity .28s; } .pulling :is(.castlight, .gleam) { opacity: 0 !important; } .staged :is(.castlight, .gleam) { display: none; }
 /* a demo with a camera (cinema.js): the light stays on the rack, wherever the camera is; two bars make it a film */

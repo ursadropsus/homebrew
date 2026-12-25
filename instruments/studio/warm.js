@@ -6,7 +6,7 @@ import { STARTER } from './starter.js';
 
 // main.js and the files that look up the picked mode as they load are only fetched here, never run
 const FETCHED = ['main.js', 'progress.js', 'phenomena.js', 'till.js', 'book.js', 'thrills.js'];
-const RUN = ['studio.js', 'cables.js', 'pullback.js', 'desk.js', 'bar.js', 'clicks.js', 'shelf.js', 'shop.js', 'travel.js', 'tree.js', 'ribbons.js', 'lessons.js', 'code.js', 'project.js', 'demo.js', 'projector.js', 'arrive.js', 'fit.js',
+const RUN = ['studio.js', 'cables.js', 'pullback.js', 'desk.js', 'bar.js', 'clicks.js', 'shelf.js', 'shop.js', 'travel.js', 'tree.js', 'ribbons.js', 'lessons.js', 'code.js', 'project.js', 'jars.js', 'demo.js', 'projector.js', 'arrive.js', 'fit.js',
   '../../devices/faces.js', '../../devices/help.js', '../../devices/dress.js', '../../devices/gifts.js', '../../devices/bodies/tinygame.build.js', '../../scenes/scenes.js'];
 const WORKER = ['stage-worker.js', 'light.js', 'replay.js', 'hold.js', 'brush.js', 'glitch.js', 'project.js'];
 const here = f => new URL(f, import.meta.url).href, fetchLater = url => fetch(url, { priority: 'low' }).then(r => r.blob()).catch(() => {});

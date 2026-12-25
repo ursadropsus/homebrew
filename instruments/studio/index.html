@@ -36,7 +36,7 @@
   <button class="key rhythm" id="cables" title="show or hide the cables (C)"><span class="led"></span>cables</button>
   <button class="key log" id="logkey" title="what you have discovered so far"><span class="led"></span><span>discoveries</span><b id="logcount">0/0</b></button>
   <div class="till" id="till" aria-label="points made by creatures"></div>
-  <button class="jar" id="jarkey" hidden popovertarget="jars" title="record the whole rack for a few bars and keep it in a jar: one loop instead of all these modules · OPEN on the jar brings them back"><span class="glass" aria-hidden="true"><span class="light"></span><i></i><i></i><i></i><span class="lid"></span></span><span class="say">into a jar</span></button>
+  <button class="jar" id="jarkey" hidden aria-pressed="false" title="the jar shelf: record your rack into a jar, collect them, and put them on the rack together · OPEN on a jar brings back what it was made of"><span class="glass" aria-hidden="true"><span class="light"></span><i></i><i></i><i></i><span class="lid"></span></span><span class="say">jars</span></button>
   <div class="presets">
     <button class="key" id="demo" popovertarget="demos" aria-pressed="false" title="tracks the studio plays by itself: pick one · your own rack comes back afterwards"><span class="led"></span>demos</button>
     <button class="key" id="lessons" hidden title="short lessons to pick from: beats, playing, cables, sampling, effects, mixing">lessons</button>
@@ -54,11 +54,11 @@
 <main class="rackwrap" id="rackwrap">
   <div class="case rack" id="case"></div>
 </main>
+<section class="jarshelf" id="jarshelf" hidden aria-label="jar shelf"></section>
 
 
 
 <div class="demos" id="demos" popover aria-label="demos"></div>
-<div class="demos" id="jars" popover aria-label="how long the jar's loop is"></div>
 
 <div class="overlay" id="log" hidden>
   <div class="card catalogue" role="dialog" aria-label="discoveries">

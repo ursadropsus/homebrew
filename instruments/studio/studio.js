@@ -473,10 +473,10 @@ export class Studio extends EventTarget {
     return { at, len, done, cancel: () => take.cancel() };
   }
   // a rack holding only a jar of `recipe` (a rack doc): one flat channel, so it sounds as the rack did
-  jarDoc(recipe, { sample, bars, bpm, phase }) {
+  jarDoc(recipe, { sample, bars, bpm, phase, name }) {
     return {
       format: RACK_FORMAT, version: 2, instrument: 'studio',
-      devices: [{ id: 'jar1', type: 'jar', n: 1, opts: { sample, recipe: plain(recipe), bars, bpm, phase }, params: {} }],
+      devices: [{ id: 'jar1', type: 'jar', n: 1, opts: { sample, recipe: plain(recipe), bars, bpm, phase, ...(name && { name }) }, params: {} }],
       channels: [{ id: 'ch1', params: { level: 1, pan: 0, send: 0, mute: 0 } }],
       wires: [['jar1', 'ch1']], spaceFx: [], masterFx: [],
       master: { ...recipe.master }, panel: { ...recipe.panel },

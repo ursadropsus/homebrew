@@ -19,9 +19,9 @@ export default await makeBody('jar', [9, 10], {
     el.addEventListener('dblclick', e => { if (!e.target.closest('hb-knob, button')) open(); });
     const label = () => {
       const held = opts.recipe?.devices?.length ?? 0;
-      $('.jarlabel b').textContent = `jar no. ${inst.n}`;
-      $('.jarlabel i').textContent = !opts.sample ? 'empty' : `${opts.bars} bars · ${Math.round(opts.bpm)} bpm · ${held} module${held === 1 ? '' : 's'}`;
-      $('.jarlabel').title = held ? 'in it: ' + [...new Set(opts.recipe.devices.map(d => d.type))].join(', ') : '';
+      $('.jarlabel b').textContent = opts.name ?? `jar no. ${inst.n}`;
+      $('.jarlabel i').textContent = !opts.sample ? 'empty' : `${opts.bars} bars · ${Math.round(opts.bpm)} bpm`;
+      $('.jarlabel').title = held ? `${held} module${held === 1 ? '' : 's'} in it: ` + [...new Set(opts.recipe.devices.map(d => d.type))].join(', ') : '';
     };
     label();
     fireflies($('.fireflies canvas'), inst);

@@ -76,6 +76,7 @@ const numbers = o => Object.fromEntries(Object.entries(o && typeof o === 'object
 const OPTS = {
   sample: v => typeof v === 'string' && /^[\w]{1,40}$/.test(v),
   wants: v => typeof v === 'string' && v.length <= 120,
+  name: v => typeof v === 'string' && v.length <= 24 && !/[<>&"'`]/.test(v),        // what a player calls a JAR; no letters that mean something in HTML, since names are shown all over the page
   target: v => v === 'none' || PART.test(v),
   also: v => Array.isArray(v) && v.length <= 60 && v.every(x => typeof x === 'string' && PART.test(x)),
   links: v => Array.isArray(v) && v.length <= 8 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),

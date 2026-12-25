@@ -320,9 +320,9 @@
 .lumen .lidopen { position: absolute; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
 .lumen .lidopen span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 3px; background: #1d0a10d9; color: #ffc54a; font: 10px/1 var(--letters); text-transform: uppercase; transition: background-color .15s, color .15s; }
 .lumen .lidopen:is(:hover, :focus-visible) span { background: #ffc54a; color: #1d0a10; } .lumen .lidopen:focus-visible { outline: 2px dashed #ffd23f; outline-offset: -4px; }
-.lumen .jarlabel { position: absolute; box-sizing: border-box; display: grid; place-content: center; gap: 3px; padding: 4px 6px; border-radius: 2px; background: linear-gradient(170deg, #f6ecd2, #e6d6b0); box-shadow: 0 1px 3px #0005;
+.lumen .jarlabel { position: absolute; box-sizing: border-box; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); text-align: center; gap: 3px; padding: 4px 6px; border-radius: 2px; background: linear-gradient(170deg, #f6ecd2, #e6d6b0); box-shadow: 0 1px 3px #0005;
   transform: rotate(-2.5deg); color: #3a1620; text-align: center; pointer-events: auto; cursor: default; }
-.lumen .jarlabel b { font: 12px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; } .lumen .jarlabel i { font: italic 9.5px/1.1 var(--sans); color: #5a3a2a; }
+.lumen .jarlabel b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font: 12px/1.1 var(--letters); text-transform: uppercase; letter-spacing: .04em; } .lumen .jarlabel i { font: italic 9.5px/1.1 var(--sans); color: #5a3a2a; }
 
 /* TANPURA by Saaz Ghar: tun wood, bone letters, strings drawn live */
 .dev.saaz { border-radius: 14px; --ink: #f1e6cc; --muted: #d9bf95; --letters: "saaz label", var(--sans); }

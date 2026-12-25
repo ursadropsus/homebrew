@@ -19,7 +19,7 @@ import { dress } from '../../devices/dress.js';
 import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
-import { mode, modeKey, racks, MODES } from './modes.js';
+import { mode, modeKey, racks, shelved, MODES } from './modes.js';
 import { FIRST, ALWAYS, GIFTS, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShelf } from './shelf.js';
 import { createShop } from './shop.js';
@@ -37,11 +37,12 @@ import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
+import { createJars } from './jars.js';
 import { toFile, fromFile, download, ENDING } from './project.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
-import { LENGTHS, recordingsOf, samplesOf } from '../../devices/jar.js';
+import { recordingsOf, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createCinema } from './cinema.js';
 import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
@@ -962,7 +963,7 @@ function clearKey() {
     $('codekey').hidden = true;                  // codes are for SANDBOX (a career will take them as loans)
     $('jarkey').hidden ||= !progress.owned?.includes('jar');      // INTO A JAR is the JAR's: bought at NEON COAST
   }
-  $('jarkey').disabled = empty;
+  jars.state();
   $('clear').disabled = $('clearcover').disabled = empty && !history.canUndo;
   $('clear').textContent = empty && history.canUndo ? 'undo' : 'clear rack';
   const g = $('clearguard');
@@ -1081,52 +1082,64 @@ renderDemos();
 
 // ---------- jars: the whole rack recorded into one loop, kept with the rack it came from (devices/jar.js) ----------
 let filling = null;
-const jarKey = $('jarkey'), jarSay = jarKey.querySelector('.say'), jarList = $('jars');
-const bpmNow = () => studio.tempo.value, barSec = () => 240 / bpmNow();
-function renderJars() {
-  jarList.innerHTML = filling ? '<button data-bars="stop" class="stop"><b>stop filling</b><small>the rack stays as it is</small></button>'
-    : LENGTHS.map(n => `<button data-bars="${n}"><b>${n} bars</b><i>${Math.round(n * barSec())} s</i><small>${n === 4 ? 'a good start' : n === 16 ? 'long, for things that change slowly' : n === 2 ? 'short and tight' : 'room for a phrase to turn'}</small></button>`).join('')
-      + '<button disabled><small>It records from the next bar, then the rack becomes one JAR that loops it. OPEN on the jar brings everything back; so does ctrl+z.</small></button>';
-}
-jarList.addEventListener('beforetoggle', e => {
-  if (e.newState !== 'open') return;
-  renderJars();
-  const r = jarKey.getBoundingClientRect();
-  jarList.style.left = `${Math.max(8, Math.min(innerWidth - 328, r.left))}px`; jarList.style.top = `${r.bottom + 14}px`;
-});
-jarList.addEventListener('click', e => {
-  const pick = e.target.closest('button')?.dataset.bars;
-  if (!pick) return;
-  jarList.hidePopover();
-  fillJar(pick === 'stop' ? 0 : +pick);
-});
-function jarDone() { jarSay.textContent = 'into a jar'; jarKey.classList.remove('filling'); jarKey.style.removeProperty('--fill'); }
-async function fillJar(bars) {
-  if (filling) { filling.cancel(); filling = null; jarDone(); say('jar', 'not filled', 1800); return; }
-  if (demo || !bars || !studio.inst.size) return;
+const jarKey = $('jarkey'), jarSay = jarKey.querySelector('.say');
+function jarDone() { jarSay.textContent = 'jars'; jarKey.classList.remove('filling'); jarKey.style.removeProperty('--fill'); jars.progress(null); }
+function stopFilling() { if (!filling) return; filling.cancel(); filling = null; jarDone(); say('jar', 'not filled', 1800); }
+// records the rack → what the shelf keeps (jars.js), or null. swap: the jar takes the rack's place at once
+async function fillJar(bars, { swap, name }) {
+  if (filling) return null;
+  if (demo) { say('not now', 'stop the demo first: a jar holds your own rack', 2600); return null; }
+  if (!studio.inst.size) return null;
   const warm = !studio.running;
   if (warm) { await setPower(true); await new Promise(r => setTimeout(r, 250)); }
-  if (!studio.running) return;
+  if (!studio.running || filling) return null;
   const take = (filling = studio.fill(bars, { warm }));
   // the glass fills with light as the bars go in
   jarKey.classList.add('filling');
-  const tick = setInterval(() => {
-    const now = studio.ac.currentTime, left = take.at + take.len - now;
-    jarSay.textContent = now < take.at ? 'waiting for the bar' : `filling · ${Math.ceil(left)} s`;
-    jarKey.style.setProperty('--fill', Math.max(0, Math.min(1, (now - take.at) / take.len)).toFixed(3));
-  }, 100);
+  const show = () => {
+    const now = studio.ac.currentTime, k = Math.max(0, Math.min(1, (now - take.at) / take.len)).toFixed(3), left = `${Math.max(0, Math.ceil(take.at + take.len - now))} s`;
+    jarSay.textContent = now < take.at ? 'waiting for the bar' : `filling · ${left}`;
+    jarKey.style.setProperty('--fill', k); jars.progress(k, now < take.at ? 'from the next bar' : left);
+  };
+  const tick = setInterval(show, 100); show();
   say('jar', `${bars} bars from the next one · keep playing`, 2400);
   const got = await take.done;
   clearInterval(tick);
-  if (filling !== take) return;
+  if (filling !== take) return null;
   filling = null;
   jarDone();
-  if (!got) { say('jar', 'nothing was heard: is something playing?', 2800); return; }
-  const sample = 'jar' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  try { await studio.samples.put(sample, { l: got.l, r: got.r, rate: got.rate, body: got.body }); } catch { say('jar', 'not filled: the browser has no room left', 2800); return; }
-  replaceRack(studio.jarDoc(studio.doc(), { sample, bars, bpm: got.bpm, phase: got.phase }));
-  say('JAR 1', 'the whole rack is in it · OPEN brings it back', 3200);
+  if (!got) { say('jar', 'nothing was heard: is something playing?', 2800); return null; }
+  const sample = 'jar' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), recipe = studio.doc(), jar = { sample, bars, bpm: got.bpm, phase: got.phase };
+  try { await studio.samples.put(sample, { l: got.l, r: got.r, rate: got.rate, body: got.body }); } catch { say('jar', 'not filled: the browser has no room left', 2800); return null; }
+  if (swap) replaceRack(studio.jarDoc(recipe, { ...jar, name }));
+  return { ...jar, recipe };
 }
+// a jar from the shelf onto the rack: at a spot, or where there is room. On a channel as flat as in jarDoc, so it sounds as its rack did;
+// the first thing on an empty rack brings its tempo and key along
+function putJar({ sample, bars, bpm, phase, name, recipe }, spot) {
+  if (demo) { say('not now', 'stop the demo first', 2200); return; }
+  const first = !studio.inst.size;
+  adding = true;
+  let inst;
+  try {
+    if (first) { const { key, tempo, swing } = recipe.panel; studio.keyHz.set(key); studio.tempo.set(tempo); studio.swing.set(swing); }
+    inst = studio.add('jar', { opts: { sample, recipe, bars, bpm, phase, name } });
+  } finally { adding = false; }
+  const row = studio.channelOf(inst.id); for (const [k, v] of Object.entries({ level: 1, send: 0, pan: 0 })) row?.p[k].set(v);
+  if (spot) { Object.assign(inst, beside(inst, spot.x, spot.y)); resolve(inst); layoutAll(); edited(); }      // where it's dropped it stays; what is under it makes room
+  select({ kind: 'dev', id: inst.id });
+  const el = els.get(inst.id); el?.classList.add('arriving'); setTimeout(() => el?.classList.remove('arriving'), 900);
+  el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const off = !first && Math.abs(bpm - studio.tempo.value) > 0.5;
+  say(name, off ? `made at ${Math.round(bpm)} bpm: it keeps that speed, and starts again on the bar` : 'on the rack · OPEN brings back what it was made of', off ? 4200 : 2600);
+}
+const jars = createJars({ studio, el: $('jarshelf'), key: modeKey('homebrew.studio.jars'), button: jarKey, say, fill: fillJar, stop: stopFilling, put: putJar, tint: tintOf,
+  note: hz => fmt.note(hz).replace(/-?\d+$/, ''),
+  rackAt: (x, y) => {      // the spot whose middle is under the hand
+    const w = $('rackwrap').getBoundingClientRect(), r = caseEl.getBoundingClientRect(), [cols, rows] = FACES.jar.size;
+    if (x < Math.max(w.left, r.left) || x > r.right || y < w.top || y > w.bottom) return null;
+    return { x: Math.max(0, Math.min(COLS - cols, Math.round((x - r.left) / fit.k / G - cols / 2))), y: Math.max(0, Math.round((y - r.top) / fit.k / G - rows / 2)) };
+  } });
 // OPEN on a jar (devices/bodies/jar.js): what it holds comes back where the jar stood; whatever it covers moves down
 caseEl.addEventListener('hb-open', e => {
   const jar = studio.inst.get(e.detail);
@@ -1430,7 +1443,7 @@ try {
     load(saved);
     say('studio', 'rack restored');
     // recordings this rack no longer uses are forgotten (only here: never after a failed load)
-    studio.samples.keepOnly(racks().flatMap(r => samplesOf(r))).catch(() => {});      // any mode's rack keeps its recordings
+    studio.samples.keepOnly([...racks().flatMap(r => samplesOf(r)), ...shelved()]).catch(() => {});      // any mode's rack and shelf keep their recordings
   } else newMachine();
 } catch { newMachine(); }
 saveProgress();      // so the opening screen knows this mode has begun
