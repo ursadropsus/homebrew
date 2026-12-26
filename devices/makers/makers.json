@@ -131,7 +131,7 @@
     "line": "sad songs mended here",
     "idea": "A mother and three daughters who mend instruments on a porch by a wide brown river. Weathered boards in flaking blue paint, black tin, nickel, leather. Letters like wooden type on a dance hall bill: heavy, square, a little uneven.",
     "colors": {"body": "#3d5a62", "deep": "#1d2c31", "ink": "#f1e4c4", "accent": "#d8963a"},
-    "devices": ["delta", "guitar"],
+    "devices": ["delta", "guitar", "fiddle", "banjo"],
     "label": {"w": 0.62, "weight": 0.19, "corner": 0.1, "steps": 1, "space": 0.18, "wobble": 0.012},
     "display": {"w": 0.86, "weight": 0.27, "thin": 0.2, "corner": 0.12, "steps": 1, "space": 0.13, "wobble": 0.015}
   },

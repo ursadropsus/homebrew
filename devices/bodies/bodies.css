@@ -537,6 +537,10 @@
 .levee .cap { display: grid; place-items: center; border: 0; padding: 0; border-radius: 4px; background: none; color: #1b1411; font: 10.5px/1 var(--letters); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; cursor: pointer; transform: translate(var(--up)); }
 .levee .cap.k-own[aria-pressed="false"] { background: rgba(18, 14, 11, .66); color: #f1e4c4; } .levee .cap:hover { background: rgba(255, 255, 255, .18); } .levee .cap:active, .levee .cap.busy { background: rgba(255, 255, 255, .5); } .levee :is(.fretneck, .tapper, .blower, .cap):focus-visible { outline: 2px dashed #f0ab4c; outline-offset: 2px; }
 
+/* FIDDLE and BANJO: the bow, the skin */
+.levee .fdbow { position: absolute; pointer-events: none; transform-origin: 48% 50%; filter: drop-shadow(5px 9px 4px rgba(10, 18, 10, .5)); } .levee .fdraw { cursor: ew-resize; } .levee[data-type="fiddle"] .wires circle, .levee[data-type="banjo"] .wires circle { fill: #dba27c; } .levee[data-type="banjo"] .wires path, .levee[data-type="fiddle"] .wires path { stroke: #dcd7ca; } .levee[data-type="banjo"] .wires path:nth-child(4), .levee[data-type="fiddle"] .wires path:first-child { stroke: #c8a878; }
+.levee .bjskin { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; transform: translate(var(--up)); background: radial-gradient(circle at 70% 50%, rgba(255, 214, 140, .5), rgba(255, 190, 110, .12) 34%, transparent 62%); }
+
 /* Dead Shift: a steelworks after closing time */
 .dev.deadshift { border-radius: 3px; --ink: #1c1b1a; --muted: #3a3835; --letters: "deadshift label", var(--sans); }
 .dev.deadshift hb-knob .tick { stroke: #1c1b1a; stroke-opacity: .5; } .dev.deadshift hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.deadshift hb-knob .fill { stroke: #e0461f; } .dev.deadshift hb-knob .glow { display: none; } .dev.deadshift hb-knob .val { background: #141312; color: #ffb08a; }

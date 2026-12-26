@@ -83,3 +83,20 @@ export function recordBroken(ac, port) {
   if (!beats.has(ac)) beats.set(ac, load().catch(err => { beats.delete(ac); console.warn('no recording: broken-beat', err.message); return null; }));
   return beats.get(ac).then(m => { if (m) port.postMessage(m); return !!m; });
 }
+
+// the fiddle or the banjo for their worklets (made by tools/hoedown-recordings.py), shared the same way
+const players = new WeakMap(); let porch = null;
+export function recordHoedown(ac, name, port) {
+  if (!players.has(ac)) players.set(ac, new Map());
+  const here = players.get(ac), get = async f => { const r = await fetch(new URL(f, HERE)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  if (!here.has(name)) here.set(name, (async () => {
+    if (again(port, name)) return true;
+    const book = (await (porch ??= get('hoedown.json').then(r => r.json()).catch(err => { porch = null; throw err; })))[name];
+    const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await (await get(`${name}.ogg`)).arrayBuffer()), from = sound.getChannelData(0), x = new Int16Array(from.length);
+    if (Math.abs(sound.duration - book.seconds) > 0.1) throw new Error(`${name}.ogg has another length than its list says`);
+    for (let i = 0; i < x.length; i++) x[i] = Math.max(-32767, Math.min(32767, from[i] * 32767));
+    hand(port, name, { tape: name, rate: RATE, x, ...book }, [x]);
+    return true;
+  })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));
+  return here.get(name);
+}

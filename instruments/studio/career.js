@@ -26,7 +26,7 @@ const P = (s = 0, l = 0, w = 0) => Object.fromEntries([['slime', s], ['light', l
 export const PRICES = {
   // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon, Levee & Daughters' porch
   // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
-  puff: P(3), sprout: P(6), chance: P(10), loom: P(40, 60, 40), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), khuur: P(50, 40, 30), delta: P(70, 50, 100), guitar: P(50, 20, 40), pinball: P(300, 200, 150),
+  puff: P(3), sprout: P(6), chance: P(10), loom: P(40, 60, 40), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), khuur: P(50, 40, 30), delta: P(70, 50, 100), guitar: P(50, 20, 40), fiddle: P(50, 20, 30), banjo: P(50, 30, 20), pinball: P(300, 200, 150),
   // CITY BALCONY: Pokko, Depot 44
   air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), chords: P(30, 60), glitch: P(60, 80), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
@@ -76,6 +76,8 @@ export const TRY = {
   tabla: 'turn DENSITY up, then try another TAAL',
   bansuri: 'play it with the keyboard; MEEND slides between notes',
   sitar: 'play it with the keyboard; raise SYMPATHETIC to hear the strings answer',
+  fiddle: 'plug a SEQUENCER into it, or turn TUNE to jig; then draw the bow yourself',
+  banjo: 'plug CHORDS into it and it rolls, or set it to roll along with a FIDDLE',
   khuur: 'plug a LOOM into it, or press on its neck and slide; then turn BOWING to gallop',
   pinball: 'let it play itself, then take the flippers',
   air: 'plug it into a FILTER and sweep it',

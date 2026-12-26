@@ -342,6 +342,11 @@ No buttons on the body: it is played by mouse or keyboard. The assembly: a spark
 The morin khuur of the steppe, by Tenger, made to stand beside a LOOM and be bowed by it. Two fiddles on a switch: HERDER (a skin over the box, a grainy bow) and CONCERT (wood, a lighter bow). Both were picked from three sketches; the third, recorded cello and violin notes put through the fiddle's box, "sounds off".
 There are no free recordings of the instrument's single notes, so it is worked out live: a bow that holds the string and lets it slip. The lower string sounds along as a DRONE on the KEY or on what fits the chord. GALLOP among its bowings is the rhythm the instrument is known for; a scene seen from the saddle, paced by it, is noted in the ROADMAP.
 
+## FIDDLE and BANJO (2026-12-26)
+Two instruments for a hootenanny, Irish or bluegrass, by Levee & Daughters. The user's wish: modules that stand on their own and take notes from any cable, not a band in a box; a few built-in tunes are an extra. So TUNE begins at "as sent", and notes from a cable or the keyboard always come before a tune.
+Both are real recordings, after computed ones all sounded "a bit odd": a violin (strokes and held notes) and a Windsor five-string from the 1920s. The fiddle has both bowings the user liked on a switch: singing (preferred) and bouncing. The banjo rolls through a held chord, or with ROLL ALONG through whatever chords the rack is on, a FIDDLE's tune too.
+Next in the same spirit, each a module of its own: an upright bass, hand claps, beer mugs.
+
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
 - Feedback loops (TAPE LOOP, SPRING, the model in STRINGS & BARS): a soft clipper and flat filters, then 20 s at maximum.

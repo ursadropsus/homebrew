@@ -213,6 +213,14 @@ def guitar():                           # the hole with its mosaic, strings acro
     n = L['neck']
     for i in range(6): y = n['y'] + (i - 2.5) * n['gap']; tube((n['nut'], y, 19), (n['nut'] + n['scale'], y, 21), .7 + i * .1, M['ivory'] if i < 3 else M['nickel'])
     icon((632, 152), 262, -12, 20, -24, hide=('steel',))
+def fiddle():                           # the f-holes, the bridge and the bow across the strings
+    s = L['string']; X = L['fiddle']['x']
+    for i in range(4): tube((X + (i - 1.5) * s['gap'][0], s['nut'], 34), (X + (i - 1.5) * s['gap'][1], s['bridge'], s['z']), 1.1 - i * .15, M['silver'])
+    icon((100, 296), 190, -14, 18, 18, bright=1.15)
+def banjo():                            # the skin in its hoop, five strings over the bridge
+    n = L['neck']
+    for i in range(5): y = n['y'] + (i - 2) * n['gap']; tube((n['nut'], y, 23), (n['nut'] + n['scale'], y, n['top']), 1, M['nickel'])
+    icon((500, 134), 252, -12, 20, -16)
 def industrial():
     q = L['gauge']; x, y, R = q['x'], q['y'], q['r'] - 6; P = lambda t, r: (x + r * math.sin((t - .5) * 4.6), y - r * math.cos((t - .5) * 4.6))
     for i in range(13): glow([P(i / 12, R - 14), P(i / 12, R - 4)], 1.8, '#23201c' if i < 9 else '#d8342a', 10, 1)
@@ -419,5 +427,5 @@ def giftd():
     for i in range(46): a, h, z = d.random() * math.tau, d.random(), -132 + (d.random() - .5) * 150; r = 98 * math.sqrt(1 - (h * 1.1 - .45) ** 2) * d.random() ** .5; ball_((182 + r * math.cos(a), 212 - h * 170, z), 2.4 + 2 * d.random(), lit('#ffffff', 1.5), 8)
     icon((182, 140), 270, -10, 8, 0, z=-132, bright=1.1)
 def gifte(): icon((232, 196), 226, -20, 24, -10, bright=1.1)
-ICONS = dict(broken=broken, roll=roll, lfo=lfo, env=env, follow=follow, pitch=pitch, zap=zap, freeze=freeze, tanpura=tanpura, sitar=sitar, khuur=khuur, strike=strike, blip=blip, sprout=sprout, air=air, melody=melody, bass=bass, poly=poly, piano=piano, pianos=pianos, singer=singer, captive=captive, robot=robot, riddim=riddim, ethio=ethio, chicha=chicha, delta=delta, guitar=guitar, industrial=industrial, space=space, band=band, bansuri=bansuri, orchestra=orchestra, drums=drums, house=house, tabla=tabla, pinball=pinball, tape=tape, cassette=cassette, chatter=chatter, dub=dub, sampler=sampler, video=video, disc=disc, seq=seq, chords=chords, arp=arp, chance=chance, phrase=phrase, marbles=marbles, loom=loom, ants=ants, drawpad=drawpad, nebula=nebula, delay=delay, ripples=ripples, repeat=repeat, puff=puff, ensemble=ensemble, trem=trem, drive=drive, wreck=wreck, glitch=glitch, cross=cross, eq=eq, comp=comp, tinydrums=tinydrums, tinybass=tinybass, tinytune=tinytune, tinynoise=tinynoise, tinyfx=tinyfx, combine=combine, split=split, tapper=tapper, world=track, slime=slime, fireflies=fireflies, polyp=polyp, food=food, gifta=gifta, giftb=giftb, giftc=giftc, giftd=giftd, gifte=gifte)
+ICONS = dict(fiddle=fiddle, banjo=banjo, broken=broken, roll=roll, lfo=lfo, env=env, follow=follow, pitch=pitch, zap=zap, freeze=freeze, tanpura=tanpura, sitar=sitar, khuur=khuur, strike=strike, blip=blip, sprout=sprout, air=air, melody=melody, bass=bass, poly=poly, piano=piano, pianos=pianos, singer=singer, captive=captive, robot=robot, riddim=riddim, ethio=ethio, chicha=chicha, delta=delta, guitar=guitar, industrial=industrial, space=space, band=band, bansuri=bansuri, orchestra=orchestra, drums=drums, house=house, tabla=tabla, pinball=pinball, tape=tape, cassette=cassette, chatter=chatter, dub=dub, sampler=sampler, video=video, disc=disc, seq=seq, chords=chords, arp=arp, chance=chance, phrase=phrase, marbles=marbles, loom=loom, ants=ants, drawpad=drawpad, nebula=nebula, delay=delay, ripples=ripples, repeat=repeat, puff=puff, ensemble=ensemble, trem=trem, drive=drive, wreck=wreck, glitch=glitch, cross=cross, eq=eq, comp=comp, tinydrums=tinydrums, tinybass=tinybass, tinytune=tinytune, tinynoise=tinynoise, tinyfx=tinyfx, combine=combine, split=split, tapper=tapper, world=track, slime=slime, fireflies=fireflies, polyp=polyp, food=food, gifta=gifta, giftb=giftb, giftc=giftc, giftd=giftd, gifte=gifte)
 ICONS[HERE.name]()

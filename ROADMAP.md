@@ -154,6 +154,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] RIDE next: a barrel roll (double A or D) that smashes a wall, forks (drum route or melody route), more tracks (open sky, storm)
 - [x] HORSEHEAD FIDDLE by Tenger: two bowed fiddles on a switch, herder and concert, both picked by the user from sketches; a LOOM plays it in long bows (2026-12-26)
 - [x] STEPPE, a scene: a night camp with a fire, a horse at its stall and riders thundering past in the distance (2026-12-26; instead of the view from the saddle)
+- [x] FIDDLE and BANJO by Levee & Daughters: real recordings, notes from any cable, four original tunes to play by themselves (2026-12-26)
+- [ ] For the same hootenanny, each a module of its own that takes notes or beats: upright bass, hand claps, beer mugs
 - [ ] HORSEHEAD FIDDLE: make GALLOP in BOWING clearly audible (the user hears little difference, 2026-12-26)
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`

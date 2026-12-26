@@ -11,6 +11,10 @@ PIANO's `piano-upright.ogg` (a Yamaha upright) and `piano-concert.ogg` (a Steinw
 https://github.com/sgossner/VCSL, also dedicated to the public domain (CC0 1.0). Thank you! `pianos.json` says where each note is; all three are made by
 `tools/piano-recordings.py`.
 
+FIDDLE's `fiddle.ogg` is cut from two violins: the short strokes from **VSCO 2 Community Edition** (above, CC0 1.0), the held notes from the **University of Iowa Musical Instrument Samples**
+(violin: Leonid Iogansen, 2011), https://theremin.music.uiowa.edu/MISviolin2012.html, "freely available" and free to use "for any projects, without restrictions". BANJO's `banjo.ogg` is a **Windsor five-string from about 1920 to 1930**,
+recorded and put in the public domain by Clive Nelson, https://www.polyphone.io/en/soundfonts/plucked-strings/444-windsor-banjo-c1920-1930. Thank you, all three! `hoedown.json` says where each note is; all of it is made by `tools/hoedown-recordings.py`.
+
 BROKEN BEAT's `broken-beat.ogg` is no recording at all: `tools/broken-beat-sounds.py` works its drum sounds out from tones and noise. They are ours, under the project's own licence (0BSD).
 
 `index.json` says where each note is in its file. Both are made by `tools/orchestra-recordings.py`.
