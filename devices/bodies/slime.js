@@ -3,6 +3,7 @@
 // and its eyes follow the mouse.
 import { makeBody } from './body.js';
 import { creatureFace } from './creatures.js';
+import { SUGARS } from '../sugars.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -33,6 +34,13 @@ export default await makeBody('slime', [11, 12], {
     const droop = held ? 0 : bliss > 0.1 ? 1 : tk?.phase === 'bliss' ? 0.55 : tk?.phase === 'spent' ? 0.3 : Math.max(s.duck > 0.15 ? 1 : 0, 0.5 * s.melt);
     ease('droop', droop, s.duck > 0.15 ? 16 : 5);
     const k6 = Math.max(look.shut, s.droop) * (held ? 0 : 1);
-    return [s.sq + pose, s.lean, s.hitK ?? 0, b?.vowel ?? 1.3, p.size.value, p.goo.value, k6, look.eyes, look.colour, since, look.level, Math.min(1, look.awake * 1.4), s.shiver, s.hot, s.jelly, s.wide];
+    // sugar (sugars.js): a cube held near it and it opens wide; what it ate dissolves in it, and its colour spreads. f[0] = colour and how much, f[1] = moon, iron, pink, gape, f[2] = the cube's colour, seconds since the bite
+    ease('gape', inst.offer ?? 0, 14); const felt = d?.felt ?? 1, tint = [0, 0, 0]; let much = 0; const ate = d?.ate, bite = ate ? (performance.now() - ate.t) / 1000 : 99, mixed = (list, to) => { let a = 0; for (const [i, n] of list) { SUGARS[i].tint.forEach((v, j) => { to[j] += v * n; }); a += n; } return a; };
+    much = mixed([...SUGARS.flatMap((q, i) => (q.sound && p[q.sound].value ? [[i, p[q.sound].value * felt]] : [])), ...[...d?.colours ?? []].map(([i, n]) => [i, n * Math.min(1, (d.rush ?? 0) / 64)])], tint);
+    s.tint ??= [0, 0, 0]; if (much) tint.forEach((v, j) => { s.tint[j] += (v / much - s.tint[j]) * (s.much > 0.02 ? Math.min(1, dt * 1.2) : 1); }); ease('much', Math.min(1, much), much > (s.much ?? 0) ? 0.9 : 3); ease('moon', p.moon.value * felt, 1.2); ease('iron', p.iron.value * felt, 1.2); ease('pink', p.pink.value * felt, 1.2);
+    const cube = [0, 0, 0]; if (bite < 6) { const a = mixed(ate.mix, cube); cube.forEach((v, j) => { cube[j] = v / a; }); }
+    const chew = bite < 1.6 ? Math.exp(-bite * 2) * Math.abs(Math.sin(bite * 8)) : 0, open = Math.max(s.gape, chew), awake = s.gape > 0.05 || bite < 3 ? 0 : 1;
+    const f = Float32Array.of(...s.tint, s.much, s.moon, s.iron, s.pink, open, ...cube, Math.min(bite, 99));
+    return { f, k: [s.sq + pose - 0.25 * s.gape, s.lean, s.hitK ?? 0, (b?.vowel ?? 1.3) * (1 - open) + 2 * open, p.size.value, p.goo.value, k6 * awake, look.eyes, look.colour, since, look.level, Math.min(1, look.awake * 1.4), s.shiver, s.hot, s.jelly, Math.max(s.wide, s.gape)] };
   }),
 });

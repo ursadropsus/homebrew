@@ -20,7 +20,9 @@ import { celebrate } from '../../devices/painters.js';
 import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, shelved, MODES } from './modes.js';
-import { FIRST, ALWAYS, GIFTS, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
+import { createPantry } from './pantry.js';
+import { UNDER, under } from '../../devices/sugar.js';
+import { FIRST, ALWAYS, GIFTS, WITH, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShelf } from './shelf.js';
 import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
@@ -61,6 +63,7 @@ mountKit();
 const display = $('display'), caseEl = $('case'), mixerEl = $('mixer');
 const say = (a, b, ms = 1400) => display.show(a, b, null, ms);
 studio.say = say;
+studio.place = () => backdrop.scene.id; studio.pantry = createPantry({ quiet: () => !!demo });      // the sugar: which kind the ants find here, and what the player has
 studio.nameOf = nameOf;
 const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
@@ -83,6 +86,11 @@ function fits(box, skip) {
   if (box.x < 0 || box.x + box.w > COLS || box.y < 0) return false;
   for (const o of studio.inst.values()) if (o !== skip && o.x != null && overlaps(box, boxOf(o))) return false;
   return true;
+}
+// a SUGAR JAR's place below an ANT FARM that hasn't got one: { x, y }, if it is free and no further than `far` cells from x, y
+function belowAnts(inst, x, y, far = 2) {
+  if (inst.type !== 'sugar') return null; const [w, h] = sizeOf(inst), all = [...studio.inst.values()], open = all.filter(f => f.type === 'ants' && f.x != null && !all.some(j => j !== inst && j.type === 'sugar' && under(f, j)));
+  const at = open.map(f => ({ x: f.x + UNDER[0], y: f.y + UNDER[1], w, h })).filter(q => (x == null || Math.abs(q.x - x) <= far && Math.abs(q.y - y) <= far) && fits(q, inst)); return at[0] ?? null;
 }
 const ribbons = createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits, settled: () => gameComes() });
 // TINY GAME isn't in the list: it puts itself together beside the five TINY boxes when the last one clicks in, and comes apart when their row does.
@@ -130,6 +138,7 @@ function kin(inst) {
 // What is on the rack already never moves for it; with no gap left, it goes below.
 function placeNear(inst) {
   const [w, h] = sizeOf(inst), wrap = $('rackwrap');
+  const hook = belowAnts(inst); if (hook) { inst.x = hook.x; inst.y = hook.y; return; }
   const placed = [...studio.inst.values()].filter(o => o !== inst && o.x != null);
   if (!placed.length) return autoPlace(inst);
   let near = kin(inst); if (!near.length && ribbons.isTiny(inst)) near = placed.filter(ribbons.isTiny);
@@ -290,7 +299,7 @@ function bindDrag(el, inst) {
       el.style.left = start.ix * G + dx + 'px'; el.style.top = start.iy * G + dy + 'px';
       inst.dropX = Math.max(0, Math.min(COLS - w, Math.round(start.ix + dx / G)));
       inst.dropY = Math.max(0, Math.round(start.iy + dy / G));
-      const joins = ribbons.near(inst, inst.dropX, inst.dropY, COLS), spot = joins ?? beside(inst, inst.dropX, inst.dropY); inst.dropX = spot.x; inst.dropY = spot.y; ghost.classList.toggle('joins', !!joins);
+      const joins = ribbons.near(inst, inst.dropX, inst.dropY, COLS) ?? belowAnts(inst, inst.dropX, inst.dropY), spot = joins ?? beside(inst, inst.dropX, inst.dropY); inst.dropX = spot.x; inst.dropY = spot.y; ghost.classList.toggle('joins', !!joins);
       Object.assign(ghost.style, { left: inst.dropX * G + 'px', top: inst.dropY * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' });
       // room below to drag into
       const need = (inst.dropY + h + 5) * G;
@@ -314,8 +323,11 @@ function bindDrag(el, inst) {
       if (!moved) { select({ kind: 'dev', id: inst.id }); return; }
       el.classList.remove('dragging');
       ghost.remove();
-      const were = ribbons.pairs(); inst.x = inst.dropX; inst.y = inst.dropY;
+      const were = ribbons.pairs(), jars = [...studio.inst.values()].filter(j => j.type === 'sugar'), mine = inst.type === 'ants' && jars.find(j => under(inst, j)), hung = f => [...studio.inst.values()].some(a => a.type === 'ants' && under(a, f)), was = inst.type === 'sugar' && hung(inst); inst.x = inst.dropX; inst.y = inst.dropY;
+      // an ANT FARM takes its SUGAR JAR along, if there is room for it
+      if (mine) { const [w, h] = sizeOf(mine), q = { x: inst.x + UNDER[0], y: inst.y + UNDER[1], w, h }; if (q.x + w <= COLS && fits(q, mine)) { mine.x = q.x; mine.y = q.y; } else say('the SUGAR JAR stays behind', 'no room for it below the ants there', 2600); }
       resolve(inst);
+      if (inst.type === 'sugar' && hung(inst) !== was) { document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: !was, x: innerWidth / 2 } })); say(was ? 'the jar is off' : 'the jar hangs under the ants', was ? 'no sugar falls into it here' : 'set to CARRY, they fill it', 2600); }
       layoutAll();
       ribbons.moved(were, inst.id);
       edited();
@@ -356,7 +368,7 @@ function addOne(type) {
     // CHORDS, LOOM, ANT FARM and PIANO ROLL (a piano first): rather something that plays several notes at once (CHORDS: and the BASS as well)
     const full = ['chords', 'loom', 'ants', 'roll'].includes(type) && ([...(type === 'roll' ? ['pianos', 'piano'] : []), 'poly', 'pianos', 'guitar', 'banjo', 'piano', 'orchestra', 'strike', 'sampler'].map(k => leads.find(l => l.type === k && !busy.has(l.id))).find(Boolean));
     const lead = leads.find(l => l.id === selected?.id) ?? (full || leads.find(l => !busy.has(l.id) && !all.some(i => i.type === 'chords' && studio.seqTargets(i.id).includes(l))) || leads.find(l => !busy.has(l.id)));
-    opts = { target: lead ? part(lead).id : 'none' };
+    opts = { target: lead && (type !== 'sugar' || lead.id === selected?.id) ? part(lead).id : 'none' };      // a SUGAR JAR plays nobody unasked
     const low = lead && type === 'chords' && leads.find(l => ['bass', 'robot', 'upright'].includes(l.type) && l !== lead && !busy.has(l.id));
     if (low) opts.also = [low.id];
     // CHANCE and PHRASING go between a player and all it plays: the selected one, the one that plays what is selected, or the newest
@@ -390,7 +402,7 @@ function addOne(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'sugar' ? ([...studio.inst.values()].some(f => f.type === 'ants' && under(f, inst)) ? 'it hangs under the ants: set them to CARRY' : 'drag it to the middle, right below an ANT FARM') : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -420,7 +432,7 @@ studio.addEventListener('links', () => { keepGame(); edited(); });
 
 // ---------- browser ----------
 // in a career: what has been bought (and given); elsewhere what the tutorial has opened, or everything
-const unlocked = () => (MODE === 'career' ? new Set([...(progress.owned ?? OWNED_FIRST), ...ALWAYS, ...unwrapped()]) : new Set([...unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)), ...unwrapped()]));
+const unlocked = () => (MODE === 'career' ? new Set([...(progress.owned ?? OWNED_FIRST), ...Object.keys(WITH).filter(t => progress.owned?.includes(WITH[t])), ...ALWAYS, ...unwrapped()]) : new Set([...unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)), ...unwrapped()]));
 let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
@@ -725,7 +737,8 @@ function forSale(type) {
   it.classList.add('forsale');
   it.addEventListener('click', () => {
     const at = soldAt(type);
-    if (gift) say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200);
+    if (WITH[type]) say(face.model.toLowerCase(), `comes along with the ${FACES[WITH[type]].model}`, 2400);
+    else if (gift) say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200);
     else if (at?.scene === backdrop.scene.id) shop.show(type);
     else if (at) say(face.model.toLowerCase(), `sold by ${at.name} at ${placeName(at.scene)}`, 2600);
   });
@@ -741,6 +754,7 @@ function offer(type) {
 // what the card says about one that isn't yours yet
 function saleWords(type) {
   const gift = giftOf(type), o = offer(type);
+  if (WITH[type]) return `<em class="gift">free</em> it comes along with the ${FACES[WITH[type]].model}`;
   if (gift) return `<em class="gift">a gift</em> after your ${['first', 'second', 'third', 'fourth', 'fifth'][gift.after - 1]} purchase: ${gift.why}`;
   if (!o) return '';
   if (o.free) return '<em>free</em><span class="where yes">your first one here is on the house</span>';
@@ -767,7 +781,7 @@ function buy(type) {
   const free = freeHere(type);
   if (!free && !till.spend(price)) return { ok: false, text: 'not yet', more: `${face.model}: ${sayPrice(short(till.wallet, price))} to go` };
   if (free) (progress.welcomed ??= []).push(at.scene);
-  own(type);
+  own(type); for (const t in WITH) if (WITH[t] === type) freshTypes.add(t);
   progress.bought = (progress.bought ?? 0) + 1;
   const gifts = GIFTS.filter(g => progress.bought >= g.after && !progress.owned.includes(g.type));
   gifts.forEach(g => own(g.type));

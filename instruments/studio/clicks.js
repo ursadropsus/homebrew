@@ -13,6 +13,9 @@ const SOUNDS = {
   unplug: { vol: 0.42, body: [240, 12, 0.8], ring: [[2100, 10, 0.2]], snap: [1.2, 0.4] },
   coin:   { vol: 0.16, body: [880, 2, 0.25], ring: [[3700, 14, 0.5], [5550, 9, 0.28]], snap: [0.3, 0.15] },      // a point paid (career.js)
   stamp:  { vol: 0.75, body: [92, 34, 1],    ring: [[640, 8, 0.25], [1500, 4, 0.1]], snap: [3, 0.55], twice: 0.009 },
+  grain:  { vol: 0.07, body: [2600, 2, 0.3], ring: [[5200, 3, 0.4], [7900, 2, 0.3]], snap: [2.5, 0.5] },      // sugar (devices/bodies/sugar.js): a load lands, a cube is pressed, a cube is eaten
+  crunch: { vol: 0.4,  body: [180, 24, 0.6], ring: [[2100, 6, 0.2], [4300, 5, 0.2]], snap: [34, 0.6], twice: 0.05 },
+  gulp:   { vol: 0.55, body: [150, 55, 1],   ring: [[310, 30, 0.35]], snap: [2, 0.1], twice: 0.09 },
   whoosh: { vol: 0.3,  body: [70, 60, 0.4],  ring: [[260, 40, 0.15]], snap: [55, 0.5] },
 };
 export function compute(name, sr) {
@@ -60,6 +63,7 @@ export function createClicks({ key, button }) {
   addEventListener('pointercancel', () => { held = null; }, true);
   addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { const b = find(e); if (b) play(kind(b), at(b)); } }, true);
   addEventListener('hb-cable', e => play(e.detail.on ? 'plug' : 'unplug', e.detail.x), true);
+  document.addEventListener('hb-small', e => play(e.detail.type, e.detail.x));
   addEventListener('hb-notch', e => { if (e.timeStamp - last > 24) { last = e.timeStamp; play('notch', at(e.target)); } }, true);
   button.addEventListener('click', () => { on = !on; try { localStorage.setItem(key, on ? 'on' : 'off'); } catch {} show(); if (on) play('up', at(button)); });
   show();

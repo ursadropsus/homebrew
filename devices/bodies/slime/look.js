@@ -3,6 +3,7 @@
 // makes the vowel it sings. Its squash is the worklet's spring, so it moves exactly as it sounds.
 //   k: 0 squash (-1 tall .. 1 wide), 1 how far it leans over (- left, + right), 2 a hit (1, falls), 3 the vowel (0 u, 1 o, 2 a, 3 e, 4 i), 4 size, 5 goo,
 //      6 eyes shut (0..1), 7 where it looks (-1..1), 8 colour (0..1), 9 seconds since the hit, 10 how loud it is, 11 a second lump (0..1),
+//      f: 0 the sugar's colour, how much of it; 1 moon, iron, pink, mouth wide open; 2 the cube it swallowed, seconds since (sugars.js)
 //      12 shivering, 13 how excited (blush), 14 turned to jelly, 15 eyes wide open (all 0..1; devices/tickle.js)
 export const frag = `
 const vec3 C = vec3(147., -207.5, -106.);
@@ -37,8 +38,8 @@ float face(vec3 p, out float which) {
   vec3 er = vec3(R * .14, R * .17 * sh, R * .1) * (1. + .4 * k[15]);
   float e = min(ellipsoid(p - eye(-1.), er), ellipsoid(p - eye(1.), er));
   // the mouth: its width and height follow the vowel (u small and round, a open, e and i wide and flat)
-  float v = k[3], open = (.35 + .65 * clamp(k[10] * 2., 0., 1.)) * (1. - k[6] * .8 * (1. - k[14])) * (1. + .5 * k[14]);
-  vec2 m = mix(mix(mix(vec2(.05, .05), vec2(.08, .09), clamp(v, 0., 1.)), vec2(.13, .1), clamp(v - 1., 0., 1.)), mix(vec2(.15, .05), vec2(.14, .025), clamp(v - 3., 0., 1.)), clamp(v - 2., 0., 1.));
+  float v = k[3], open = (.35 + .65 * clamp(k[10] * 2., 0., 1.)) * (1. - k[6] * .8 * (1. - k[14])) * (1. + .5 * k[14]); open = mix(open, 1., f[1].w);
+  vec2 m = mix(mix(mix(vec2(.05, .05), vec2(.08, .09), clamp(v, 0., 1.)), vec2(.13, .1), clamp(v - 1., 0., 1.)), mix(vec2(.15, .05), vec2(.14, .025), clamp(v - 3., 0., 1.)), clamp(v - 2., 0., 1.)) * (1. + vec2(.75, 1.5) * f[1].w);
   float mo = ellipsoid(p - onFront(vec3(k[7] * .08, .1, .99)), vec3(m.x * R, m.y * R * open + .6, R * .06));
   which = e < mo ? 1. : 2.;
   return min(e, mo);
@@ -52,6 +53,7 @@ void main() {
   RX = R * (1. + .25 * SQ); RY = R * .86 * (1. - .35 * SQ);
   // its colour: lime by default; others come with the seed
   goo = mix(vec3(.45, .86, .18), hue(k[8]) * vec3(.9, .95, .8) + .1, step(.001, k[8]) * .85);
+  goo = mix(goo, f[0].rgb, f[0].a * .88);
   vec3 rd = look(), ro = front() - rd * 160.;
   float px = rect.z / res.x, d = 1e9, near = 1e9, s = 0., end = 0.;
   // march only where the slime can be: inside a ball round it (the second lump included)
@@ -61,6 +63,7 @@ void main() {
   if (d < 1.) for (int i = 0; i < 3; i++) { d = map(ro + rd * s); s += d; }       // settle onto the surface: stopping short leaves rings
   vec3 p = ro + rd * s;
   float cover = clamp(.5 - near / px, 0., 1.);
+  cover = mix(cover, min(1., cover * 2.), f[0].a);                               // plain it lets half of what is behind it through; sugar makes it denser
   // what lies below on the dish: its shadow, and green light that comes through it
   float floorAt = (C.y - ro.y) / rd.y; vec3 fp = ro + rd * floorAt;
   vec2 off = fp.xz - (C.xz + vec2(RX * .3, -RX * .25));
@@ -68,7 +71,7 @@ void main() {
   float caustic = exp(-dot(off, off) / (RX * RX * .5)) * (.15 + .5 * awake + .6 * hit) * on;
   vec4 under = vec4(goo * caustic * .5, shade * .35);
   if (d > 1. && cover <= 0.) { o = under; return; }
-  float which; float f = face(p, which); bool isFace = f < lump(p) + .05 && d < 1.;
+  float which; float fd = face(p, which); bool isFace = fd < lump(p) + .05 && d < 1.;
   vec3 n = normal(p), v = -rd, col;
   float fres = pow(1. - max(dot(n, v), 0.), 4.);
   if (isFace) {
@@ -92,6 +95,16 @@ void main() {
       float r = R * (.05 + .06 * hash(vec2(fb, 11.))), dl = length(cross(c - p, rd));
       if (lump(c) < -r) col += goo * .6 * smoothstep(r * .55, r, dl) * step(dl, r) + vec3(1) * .5 * smoothstep(r * .5, 0., length(cross(c + vec3(-r, r, 0) * .35 - p, rd)));
     }
+    // a sugar cube on its way down, smaller and smaller, and its colour that spreads from there
+    if (f[2].w < 5.) {
+      float a = f[2].w, sunk = smoothstep(0., 1.4, a); vec3 c = C + vec3(k[1] * RX * .4, RY * mix(1.05, .5, sunk), RX * mix(.75, .1, sunk)), q = cross(c - p, rd);
+      float cs = cos(a * 1.7), sn = sin(a * 1.7), big = R * .17 * (1. - smoothstep(.8, 5., a)); vec2 e = mat2(cs, sn, -sn, cs) * vec2(dot(q, vec3(0, 1, 0)), dot(q, vec3(1, 0, 0)));
+      float inside = smoothstep(big + 1.5, big - 1.5, max(abs(e.x), abs(e.y))) * step(.5, big);
+      col = mix(col, (f[2].rgb * .8 + .35) * (.75 + .25 * sign(e.x)), inside * .75); col += f[2].rgb * .7 * exp(-dot(q, q) / (R * R * (.05 + .25 * a))) * exp(-a * .7);
+    }
+    // moon: stars in it; iron: it shines like metal; pink: sugar crystals
+    if (f[1].x > .01 || f[1].z > .01) { vec3 g = (upright(p) - C) * .16; float tw = hash3(floor(g)); vec3 h = fract(g) - .5; col += (vec3(.8, .9, 1.) * f[1].x + vec3(1., .85, .93) * f[1].z * .7) * step(.86, tw) * exp(-dot(h, h) * 22.) * (.6 + .6 * sin(t * (1. + tw * 3.) + tw * 50.)) * on; }
+    if (f[1].y > .01) col = mix(col, goo * .5 + room(reflect(rd, n)) * 1.5, f[1].y * .55);
     // fed, it glows from inside; a hit lights it up
     col += goo * (.18 * awake + .55 * hit * on) * through;
     // tickled, it blushes under its eyes; at the very top it glows

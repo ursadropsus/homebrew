@@ -29,6 +29,7 @@ import { Envelope } from '../../devices/envelope.js';
 import { Arpeggiator } from '../../devices/arp.js';
 import { ChordKeys } from '../../devices/chordkeys.js';
 import { Ants } from '../../devices/ants.js';
+import { SugarJar, under } from '../../devices/sugar.js';
 import { Roll } from '../../devices/roll.js';
 import { Loom } from '../../devices/loom.js';
 import { Chance } from '../../devices/chance.js';
@@ -96,7 +97,7 @@ import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, roll: Roll, broken: Broken, trem: Tremolo,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
   poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
@@ -300,6 +301,8 @@ export class Studio extends EventTarget {
   // is this sound heard through that effect?
   through(id, fx) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const bus = this.busOf(fx), row = this.channelOf(id); return bus ? !(row && this.hushed(row.p)) && (bus === 'master' || (row?.p.send?.value ?? 1) > 0.01) : this.upstream(fx).includes(id); }
   // a MARBLES or PINBALL hit something at x, y (0..1) at time t, and this device sounds: RIPPLES start their ring there
+  // an ant came home with a crumb: the SUGAR JAR below its farm gets it. `pantry` (pantry.js) and `place` (the scene's id) are given by the page
+  brought(id, t, loud) { const farm = this.inst.get(id), jar = farm && [...this.inst.values()].find(i => i.type === 'sugar' && i.dev && under(farm, i)); jar?.dev.caught(t, loud); }
   landed(ids, x, y, t) { for (const i of this.inst.values()) if (i.type === 'ripples' && i.dev && ids.some(id => this.through(id, i.id))) i.dev.landed(x, y, t); }
   // a BEAT REPEAT plays its slice again (or stops): for the light. Only what can be heard counts
   repeated(dev, m) {

@@ -1,0 +1,31 @@
+{
+  "about": "SUGAR JAR by Casa Lumen, 154 x 320: a glass jar with a copper pipe on a walnut base. It hangs under an ANT FARM (sizes in cells: 6 across, right below, 6 in from the farm's left), so the pipe ends at the farm's lower edge, below its hole. The sugar is drawn live between the body's picture and the glass (../sugar.js); `heap` and `cubes` are only for the pictures in the list and the manual. 1 unit = 1 CSS pixel; x right, y down from the top left of the front.",
+  "size": [154, 320],
+  "depth": 120,
+  "corner": 10,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 30, "top": 40, "right": 90, "bottom": 80},
+  "sweep": [-135, 270],
+  "plug": 33,
+  "maker": "lumen",
+  "base": {"y": 168, "h": 152},
+  "jar": {"x": 58, "z": -60, "r": 52, "h": 116, "glass": 2.4, "pipe": 9, "top": 185},
+  "inside": {"x": 73.6, "floor": 154, "r": 48, "high": 82, "mouth": 46, "rect": [6, -30, 150, 180]},
+  "tray": {"x": 14, "y": 180, "w": 126, "h": 32},
+  "buttons": [{"id": "press", "label": "press", "x": 14, "y": 272, "w": 48, "h": 22, "lift": 7, "color": "white"}],
+  "knobs": [
+    {"id": "plays", "x": 32, "y": 236, "kind": "small", "color": "white"},
+    {"id": "fall", "x": 77, "y": 236, "kind": "small", "color": "white"},
+    {"id": "oct", "x": 122, "y": 236, "kind": "small", "color": "white"}
+  ],
+  "kinds": {"small": {"r": 12, "h": 12, "style": "dial"}},
+  "toggles": [{"id": "on", "label": "on", "x": 95, "y": 280, "tip": "on: every load of sugar that lands sends a note out of NOTES. Off: it only collects"}],
+  "jacks": [{"id": "play", "x": 130, "y": 280, "label": [130, 305]}],
+  "extras": [{"file": "glass", "clear": true, "show": ["jar"], "rect": [0, -30, 156, 180]}],
+  "thumb": ["jar", "heap", "cubes0", "cubes1", "cubes2"],
+  "sketch": ["jar", "heap", "cubes0", "cubes1", "cubes2"],
+  "print": [],
+  "title": {"text": "SUGAR JAR", "cap": 7.4, "at": [14, 310]},
+  "colors": {"paint": "#5a2338", "metal": "#d8b36a", "white": "#efe4c8", "copper": "#c9774a", "s0": "#7d3a12", "s1": "#a9c4e8", "s2": "#ff9ac4", "s3": "#fff6ea"},
+  "finish": {"white": [0.3, 0, 0.5]}
+}

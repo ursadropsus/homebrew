@@ -143,7 +143,7 @@ export class Ants extends Player {
     const { host, p, now: { s, t, long } } = this, all = host.seqTargets(this.id).filter(to => to.dev), many = all.some(to => host.behind(to)?.dev?.many), to = host.seqTarget(this.id), semis = tuned(to ? host.tuning(to).scale.option : 'minor pent', p.follow.value ? host.chordFor?.(this.id, s)?.chord ?? null : null, 32);
     const base = host.home() * 2 ** ((to ? host.tuning(to).oct.value : 0) + p.oct.value), said = new Set();
     for (const h of this.hits) {
-      this.log.push({ t, ...h }); const i = clamp(h.rung, 0, 31); if (said.has(i) || (!many && said.size)) continue;      // one voice: the first ant's
+      this.log.push({ t, ...h }); if (h.kind === 'home' && p.mode.value === 1) host.brought?.(this.id, t, h.loud); const i = clamp(h.rung, 0, 31); if (said.has(i) || (!many && said.size)) continue;      // one voice: the first ant's
       said.add(i); this.ring(base * 2 ** (semis[i] / 12), t, t + Math.max(0.04, long * p.length.value), clamp(h.loud, 0.05, 1));
     }
   }

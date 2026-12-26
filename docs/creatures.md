@@ -7,7 +7,7 @@ open where it says so. `CLAUDE.md` has the working rules, `ROADMAP.md` what exis
 - **The loop:** plug creatures in, they turn sound into points of several kinds, points buy new modules in a shop.
   You don't buy creatures: they are the audience, the converters from sound to currency. No gigs or concerts to earn.
 - **Creatures are free**, from the start. The economy's basics (points, a wallet, a counter) come in while they are built; the shop later.
-- **No feeding by hand:** the sound itself is the diet.
+- **No feeding by hand:** the sound itself is the diet. Since 2026-12-27 there is one treat: sugar cubes for SLIME (SUGAR JAR). It doesn't replace the sound: without it a creature still sleeps and makes nothing.
 - **They live only on the rack**, as modules (less to draw).
 - **They earn only while plugged in and the rack runs.** Nothing while away.
 - **First three:** SLIME, FIREFLIES, POLYP. **Built the same day** (see `CLAUDE.md` for where the code is): the till counts SLIME, LIGHT and WARMTH; no shop yet.

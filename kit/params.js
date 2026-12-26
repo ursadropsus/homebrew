@@ -75,7 +75,7 @@ export class Param {
     this._v = v;
     if (this.span) this._e = this.moved();
     this.subs.forEach(fn => fn(this.value, this, source));
-    bus.dispatchEvent(new CustomEvent('change', { detail: this }));
+    if (source !== 'quiet') bus.dispatchEvent(new CustomEvent('change', { detail: this }));      // quiet: something that wears off by itself, no step for undo
   }
   setNorm(n, source) { this.set(this.fromNorm(n), source); }
   reset() { this.set(this.default, 'reset'); }

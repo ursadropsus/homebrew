@@ -46,7 +46,7 @@ export function creatureFace(type, own, { outs } = {}) {
       // what it's doing, in words, under the mouse
       const say = () => {
         const b = inst.dev?.belly;
-        const what = !host.running ? 'asleep: the rack is stopped' : !inst.p.on.value ? 'switched off' : !host.fed?.(inst) ? `asleep: ${C.hungry}` : inst.dev.tickle?.says ? inst.dev.tickle.says : b.full > 0.5 ? 'full of the same: something new wakes it up' : b.appetite > 0.25 ? 'eating' : 'awake, waiting for food';
+        const what = !host.running ? 'asleep: the rack is stopped' : !inst.p.on.value ? 'switched off' : !host.fed?.(inst) ? `asleep: ${C.hungry}` : inst.dev.tickle?.says ? inst.dev.tickle.says : inst.dev.rush ? 'full of sugar: twice the points' : b.full > 0.5 ? 'full of the same: something new wakes it up' : b.appetite > 0.25 ? 'eating' : 'awake, waiting for food';
         const now = inst.dev?.turned ? C.turned : C;
         box.title = `${now.eats} · makes ${KINDS[now.kind].label.toUpperCase()}\nnow: ${what}`;
       };

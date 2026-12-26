@@ -43,6 +43,8 @@ export const FIRST = ['blip', 'slime'];
 // yours in every career, also one started before it existed: never sold, never in the owned list
 // (food is for testing, while the studio is being built: take it out here and in faces.js GROUPS before a real release)
 export const ALWAYS = ['disc', 'food'];
+// what comes along with something bought, never sold by itself: { type: what it comes with }
+export const WITH = { sugar: 'ants' };
 export const GIFTS = [
   { type: 'fireflies', after: 2, why: 'it makes LIGHT, which pays for journeys' },
   { type: 'polyp', after: 4, why: 'it makes WARMTH' },

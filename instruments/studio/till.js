@@ -66,9 +66,9 @@ export function createTill({ studio, els, till, quiet, boost = () => 1 }) {
         if (d.treat) { d.belly.full = 0; d.belly.appetite = 1; d.belly.fed = Math.min(1, d.belly.fed + dt); }      // wide awake
         // halfway turned it makes half as much, whichever way it is going
         const part = C.turned ? (d.turned ? d.share : 1 - d.share) : 1;
-        if (!hush && got * part > 0) earn(kind, got * part * boost(kind) * (k?.times ?? 1), inst);
+        if (!hush && got * part > 0) earn(kind, got * part * boost(kind) * (k?.times ?? 1) * (d.rush ? 2 : 1), inst);
       } else { d.taste.rest(dt); d.belly.rest(dt); d.tickle?.rest(dt); }
-      if (d.tickle?.times > 1 && !hush) twice.add(C.kind);
+      if ((d.tickle?.times > 1 || (d.rush && studio.running)) && !hush) twice.add(C.kind);
     }
     for (const k of known(wallet)) till.querySelector(`[data-kind="${k}"]`).classList.toggle('twice', twice.has(k));
   }

@@ -19,6 +19,7 @@ import melodyBody from './bodies/melody.js';
 import arpBody from './bodies/arp.js';
 import chordsBody from './bodies/chords.js';
 import antsBody from './bodies/ants.js';
+import sugarBody from './bodies/sugar.js';
 import rollBody from './bodies/roll.js';
 import loomBody from './bodies/loom.js';
 import chanceBody from './bodies/chance.js';
@@ -230,6 +231,12 @@ export const FACES = {
     theme: () => 'arp',
     blurb: 'ants that find a tune: they follow scent from crumb to crumb, carry crumbs home, or dig a nest that plays',
     ...antsBody,
+  },
+  sugar: {
+    family: 'player', label: 'sugar jar', model: 'SUGAR JAR', icon: 'arp', jp: '砂糖つぼ', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'hangs under an ANT FARM: the sugar its ants carry home falls in, on the beat, as notes. Every place has another sugar; pressed into cubes, a SLIME eats it and changes',
+    ...sugarBody,
   },
   loom: {
     family: 'player', label: 'loom', model: 'LOOM', icon: 'arp', jp: '織機', deco: 'dots',
@@ -655,6 +662,6 @@ export const GROUPS = [
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
-  ['gadgets', ['combine', 'split', 'tapper', 'world'], '#76704f'],
+  ['gadgets', ['combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],
   ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];
