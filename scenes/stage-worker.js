@@ -20,6 +20,8 @@ import { Ice, Echo, COPIES } from './hold.js';
 import { Brush } from './brush.js';
 import { Glitch } from './glitch.js';
 import { Film } from './film.js';
+import { Pieces } from './pieces.js';
+import { GROUNDS } from './grounds.js';
 import { framed } from './project.js';
 
 const FPS = 30, WIDEST = 1920;
@@ -111,7 +113,7 @@ async function hire() {
   const got = await Promise.all(Object.entries(look.files).map(async ([k, f]) => { const r = await fetch(folder + f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return [k, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })]; }));
   painter = look.painter(gl, Object.fromEntries(got), place); for (const [, p] of got) p.close();
 }
-let folder = '', worn = 0, order = Promise.resolve(), laid = null, wears = {};
+let sceneId = '', folder = '', worn = 0, order = Promise.resolve(), laid = null, wears = {};
 async function wear(n, pics) {
   const files = look.sets?.[n]; if (!files || n === worn) return;
   const names = Object.keys(look.pictures), got = await Promise.all(Object.entries(files).map(async ([k, f]) => { const r = await fetch(`${folder}${f}.webp`); if (!r.ok) throw new Error(`${f}: ${r.status}`); return [names.indexOf(k), f, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })]; }));
@@ -146,7 +148,7 @@ function fill(prog, values) {
 }
 // where a DRAWPAD's square hangs in the picture, unless the scene's look says (look.paint): its middle, width, how far away
 const PAINTS = { x: 0.5, y: 0.36, w: 0.26, depth: 0.6 };
-const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), film = new Film(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
+const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), pieces = new Pieces(piece => postMessage({ piece })), film = new Film(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
@@ -178,6 +180,8 @@ function draw(dt) {
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
   fill(main, values);
+  const stood = () => { if (!pieces.busy) return; const zoom = d => 1 - near * DOLLY * d; pieces.draw(gl, { W: canvas.width, H: canvas.height, dt: still ? 0 : dt, time: when, id: sceneId, seenAt, tall: d => canvas.height / ch / lens[2] / zoom(d), lamp, frost: ice.frost, level: m.level, back: (X, Y, d) => { const s = [(X - .5) * lens[2] + lens[0], (Y - .5) * lens[2] + lens[1]], k = zoom(d); return [.5 + (s[0] * cw + x + at[1] * d * .012 - .5) * k, vanish + (s[1] * ch + y + at[0] * d * .085 + at[2] * d * .004 - vanish) * k]; } }); };
+  const { over } = GROUNDS[sceneId] ?? {}; if (!over) stood();
   gl.enable(gl.BLEND);
   if (list.length) {
     // dots are given in the picture: { x, y, depth, size (share of the picture's width), c: [r, g, b] }
@@ -192,6 +196,7 @@ function draw(dt) {
     gl.drawArrays(gl.POINTS, 0, list.length);
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
+  if (over) stood();
   if (!still && glitch.busy) { glitch.step(when); glitch.draw(gl, buf[0], when); }      // a GLITCHER, over all of it
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
   const [lx, ly] = seenAt(lamp.x, lamp.y, lamp.depth);
@@ -221,18 +226,19 @@ const fit = () => { const k = Math.min(1, WIDEST / size[0]); canvas.width = Math
 onmessage = async ({ data: m }) => {
   try {
     if (m.canvas) {
-      canvas = m.canvas; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; screen = m.screen ?? null; fit();
+      canvas = m.canvas; sceneId = m.id; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; screen = m.screen ?? null; fit();
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
       const pics = laid = await load(folder = m.base); build(pics); await hire(); for (const w of waiting) { if (w.set != null) await wear(w.set, pics).catch(err => console.warn('the scene:', err.message)); scene.tell?.(w); }
       try { shine = createLight(m.cast, m.flare, m.gleam, () => { if (still && ready) draw(0); }); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
-      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; pieces.lost(); });
       canvas.addEventListener('webglcontextrestored', async () => { try { build(pics); await hire(); ready = true; } catch (err) { postMessage({ error: err.message }); } });
       ready = true; time = 40; scene.beat?.(beat);
       if (still) draw(0); else requestAnimationFrame(loop);
       postMessage({ ready: true });
     }
     if (m.coat) { coat(m.coat); if (still && ready) draw(0); }
+    if (m.piece) { pieces.tell(m.piece); if (still && ready) draw(0); }
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && !resting) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.near != null) { nearGoal = m.near; if (m.now || still) near = m.near; if (still && ready) draw(0); }

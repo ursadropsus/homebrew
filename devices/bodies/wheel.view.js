@@ -6,6 +6,7 @@ import * as THREE from '../../kit/three/three.module.js';
 import { COLS, EACH, Hand, MARKS, PAINTS, ROOM, ROW, SIZES, Strokes, marks, read, sizeCode, tint } from '../paintwork.js';
 import { DABS, FINISHES, HANDS, MOST, SHAPES, STAMPS, TOOLS, TURNS, WAYS, Wheel, cut } from '../wheel.js';
 import { build, hex, turned } from './wheel.parts.js';
+import { LIGHT } from './wheel.light.js';
 
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const WETFOR = 900;      // s that are counted for wet paint
@@ -97,28 +98,11 @@ function* again(presses, coats, parts) { for (const press of presses) {
   const run = runs(press, coats, parts); if (!run.none) while (!run.next()) yield { s: null }; } }
 
 // ---------- what it looks like ----------
-const LIGHT = `
-uniform sampler2D place; uniform vec3 lampAt, lampC, eye; uniform float inside; const float PI = 3.14159265;
-vec3 lin(vec3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
-vec3 out_(vec3 c) { c *= 1.05; c = clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.); return mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-// the place all round: the picture of it, folded round to the side one looks from
-vec3 around(vec3 d, float blur) { vec2 u = .5 + .5 * d.xy / (1. + .35 * abs(d.z)); return lin(textureLod(place, clamp(u, .02, .98), blur).rgb) * mix(1., .72, smoothstep(-.2, .8, d.z)); }
-vec3 lit(vec3 w, vec3 n, vec3 smoothN, vec3 base, float rough, float metal, float coat, float ao) {
-  vec3 v = normalize(eye - w), l = lampAt - w; float far = length(l); l /= far; float near = 1. / (1. + far * far * .035);
-  vec3 key = normalize(vec3(-.55, .75, .62)), sum = vec3(0.), f0 = mix(vec3(.04), base, metal), dif = base * (1. - metal);
-  float nv = max(dot(n, v), .02), a = rough * rough, a2 = a * a;
-  for (int i = 0; i < 2; i++) { vec3 L = i == 0 ? l : key, C = i == 0 ? lampC * near : vec3(1., .95, .88) * .62, h = normalize(L + v); float nl = dot(n, L), wrap = max(0., (nl + .22) / 1.22) * smoothstep(-.35, .25, dot(smoothN, L)), nh = max(dot(n, h), 0.), vh = max(dot(v, h), 0.), d = nh * nh * (a2 - 1.) + 1.;
-    vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.); nl = max(nl, 0.); float g = .5 / (mix(2. * nl * nv, nl + nv, a) + 1e-4); sum += C * (dif * wrap + F * min(a2 / (PI * d * d) * g * PI, 24.) * nl);
-    if (coat > 0.) { float ch = max(dot(smoothN, h), 0.), c2 = .0022, cd = ch * ch * (c2 - 1.) + 1., cl = max(dot(smoothN, L), 0.); sum += C * coat * .04 * min(c2 / (PI * cd * cd), 90.) * cl; } }
-  vec3 sky = around(n, 4.5) * 1.05 + around(vec3(0., 1., 0.), 5.) * .35 * (n.y * .5 + .5) + .035; sum += dif * sky * ao;
-  vec3 F = f0 + (max(vec3(1. - rough), f0) - f0) * pow(1. - nv, 5.); sum += around(reflect(-v, n), rough * 5.5) * F * ao * mix(1.4, 2.2, metal);
-  if (coat > 0.) { float cv = max(dot(smoothN, v), 0.), Fc = .04 + .96 * pow(1. - cv, 5.); sum = sum * (1. - coat * Fc * .7) + around(reflect(-v, smoothN), .6) * Fc * coat * 2.2 * ao; }
-  return sum; }`;
+// for a sheet (scenes/pieces.js) the shaders give what they know instead of what it looks like, one thing at a time
+const SHEET = `uniform float dump; vec3 sheet(vec3 c, vec3 n, float rough, float metal, float coat, float ao, vec3 own) { return dump < 1.5 ? clamp(c, 0., 1.) : dump < 2.5 ? normalize(n) * .5 + .5 : dump < 3.5 ? vec3(rough, metal, coat) : dump < 4.5 ? pow(clamp(own / 1.6, 0., 1.), vec3(1. / 2.2)) : vec3(1., clamp(ao, 0., 1.), 0.); }`;
 const POT = { v: `attribute float round, down, wide; attribute vec3 tangent3, side3; varying vec2 u; varying vec3 w, n, t, b, own; varying float wd;
 void main() { u = vec2(round, down); own = position; wd = wide; mat3 m = mat3(modelMatrix); n = m * normal; t = m * tangent3; b = m * side3; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
-f: `varying vec2 u; varying vec3 w, n, t, b, own; varying float wd; ${LIGHT}
+f: `varying vec2 u; varying vec3 w, n, t, b, own; varying float wd; ${LIGHT} ${SHEET}
 uniform sampler2D color, high, stuff; uniform vec3 clay; uniform vec2 strip; uniform sampler2D board; uniform float glaze, now, glow, inner, alone, boards, swell; uniform vec4 aim; uniform vec3 aimC;
 float up(vec2 p) { return texture2D(high, p).r; }
 void main() {
@@ -134,13 +118,14 @@ void main() {
     rough = mix(rough, .13, f.b * .9); coat = max(coat, f.b * .75);      // runny paint stays glossy
     float dark = dot(textureLod(place, vec2(.5, .5), 6.).rgb, vec3(.3, .5, .2)), near = textureLod(stuff, u, 5.).g * .55 + textureLod(stuff, u, 6.5).g * .6; if (near + f.g > .004) { vec4 z = textureLod(color, u, 5.5); vec3 halo = lin(z.rgb / max(z.a, .02)); shine += (lin(clamp(p.rgb / max(p.a, .02), 0., 1.)) * f.g * 1.5 + halo * near * .42 * (1. - f.g * .7)) * mix(1.7, .7, smoothstep(.05, .5, dark)) * (.85 + .3 * swell); }
   } else { ao *= mix(.25, 1., smoothstep(-1.2, 0., own.y - strip.y)); rough = .7; }
+  if (dump > .5) { if (glow > 0.) shine += lin(clamp(c, 0., 1.)) * vec3(1., .66, .34) * glow * thin * (.55 + .75 * exp(-pow((own.y - .85) * 1.7, 2.))); gl_FragColor = vec4(sheet(c, N, rough, metal, coat, ao, shine), 1.); return; }
   vec3 L = lit(w, N, S, lin(clamp(c, 0., 1.)), rough, metal, coat, ao) + shine;
   if (glow > 0.) L += lin(clamp(c, 0., 1.)) * vec3(1., .66, .34) * glow * thin * (.55 + .75 * exp(-pow((own.y - .85) * 1.7, 2.)));
   // where the brush will be: a thin ring, and its shadow
   if (inner < .5 && aim.z > 0. && alone < .5) { vec2 o = vec2(abs(fract(u.x - aim.x + .5) - .5) * strip.x / wd, (u.y - aim.y) * strip.y); float r = length(o); L *= 1. - .3 * smoothstep(aim.z * 1.5, 0., r) * aim.w; L = mix(L, vec3(1.), smoothstep(1.5, .4, abs(r - aim.z)) * .38); }
   gl_FragColor = vec4(out_(L), 1.); }` };
 const THING = { v: `varying vec3 w, n, own; void main() { own = position; n = mat3(modelMatrix) * normal; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
-f: `varying vec3 w, n, own; ${LIGHT} uniform vec3 base, tone; uniform float rough, metal, kind, foot, studs, pulse, front, swell;
+f: `varying vec3 w, n, own; ${LIGHT} ${SHEET} uniform vec3 base, tone; uniform float rough, metal, kind, foot, studs, pulse, front, swell;
 void main() { vec3 N = normalize(n), c = lin(base); float r = rough, m = metal, ao = 1.; vec3 add = vec3(0.);
   if (kind > .5 && kind < 1.5) {      // the wheel: turned oak, brass studs on its edge that say how a time round is cut up
     float d = length(own.xz), a = atan(own.x, own.z), g = noise(vec2(own.x * 2.2, own.z * 26.)), grain = noise(vec2(own.x * 5. + g, own.z * 70.)); c = mix(lin(vec3(.50, .33, .19)), lin(vec3(.27, .16, .09)), g * .6 + grain * .5); r = .5 - .12 * g;
@@ -152,13 +137,14 @@ void main() { vec3 N = normalize(n), c = lin(base); float r = rough, m = metal, 
   } else if (kind > 1.5 && kind < 2.5) { c *= .75 + .5 * noise(w.xy * vec2(3., 40.)); ao = smoothstep(-2.6, -.1, w.y) * .8 + .1; }
   else if (kind > 3.5) { add = lin(vec3(1., .66, .30)) * (.34 + .26 * swell) * (.35 + .9 * noise(own.xy * 2.6 + w.xy * 1.3) + .5 * smoothstep(.45, -.4, own.y)); r = .15; }      // a window with a lamp behind it
   else if (kind > 2.5) { float y = own.y; float hair = noise(vec2(atan(own.x, own.z) * 14., y * 3.)); c *= .72 + .56 * hair; }      // bristles
+  if (dump > .5) { gl_FragColor = vec4(sheet(pow(c, vec3(1. / 2.2)), N, r, m, 0., ao, add), 1.); return; }
   gl_FragColor = vec4(out_(lit(w, normalize(N), normalize(n), c, r, m, 0., ao) + add), 1.); }` };
 
 // a hard edge: the place twice
 const hard = pts => pts.flatMap((p, i) => { if (!i || i === pts.length - 1) return [p]; const a = pts[i - 1], b = pts[i + 1], q = (to, k) => { const d = Math.hypot(to[0] - p[0], to[1] - p[1]), e = Math.min(k, d * .3); return [p[0] + (to[0] - p[0]) / d * e, p[1] + (to[1] - p[1]) / d * e]; }; return [q(a, .012), q(b, .012)]; });
 
 // ---------- the room ----------
-export function createWheel({ studio, backdrop, palette, pots, say: outside, power, rest, kept }) {
+export function createWheel({ studio, backdrop, palette, pots, outside: outside_, say: outside, power, rest, kept }) {
   let show = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function open({ paint = 1, size = 1 } = {}, back = null) {
@@ -180,7 +166,7 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
     // ---- the scene
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 60), ray = new THREE.Raycaster(), V = (...a) => new THREE.Vector3(...a);
     const view = document.createElement('canvas'); view.width = 64; view.height = 32; const vx = view.getContext('2d'), place = new THREE.CanvasTexture(view); place.generateMipmaps = true; place.minFilter = THREE.LinearMipmapLinearFilter; place.wrapS = place.wrapT = THREE.ClampToEdgeWrapping; vx.fillStyle = '#2a2530'; vx.fillRect(0, 0, 64, 32);
-    const shared = { place: { value: place }, lampAt: { value: V(-4, 4, 5) }, lampC: { value: V(0, 0, 0) }, eye: { value: cam.position }, inside: { value: 0 } };
+    const shared = { place: { value: place }, lampAt: { value: V(-4, 4, 5) }, lampC: { value: V(0, 0, 0) }, eye: { value: cam.position }, inside: { value: 0 }, keyC: { value: V(1, .95, .88).multiplyScalar(.62) }, dump: { value: 0 } };
     const potU = { ...shared, color: { value: null }, high: { value: null }, clay: { value: V(1, 1, 1) }, strip: { value: new THREE.Vector2(1, 1) }, glaze: { value: 0 }, now: { value: 0 }, glow: { value: 0 }, inner: { value: 0 }, alone: { value: 0 }, swell: { value: 0 }, boards: { value: 0 }, board: { value: null }, aim: { value: new THREE.Vector4() }, aimC: { value: V(1, 1, 1) } };
     const within = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: POT.v, fragmentShader: POT.f, uniforms: { ...potU, inner: { value: 1 }, strip: { value: new THREE.Vector2(1, 1) } }, side: THREE.DoubleSide }));
     let skins = [], props = [];      // the parts that take paint · what stands with them and doesn't
@@ -294,7 +280,7 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
       let s = 0; if (studio.running && studio.analyser) { studio.analyser.getFloatTimeDomainData(level); for (const x of level) s += x * x; s = clamp((20 * Math.log10(Math.sqrt(s / 256) + 1e-6) + 42) / 36); } swell += (s - swell) * (1 - Math.exp(-dt * (s > swell ? 9 : 2.5))); bright += ((shape.of.light ? 1 : 0) - bright) * (1 - Math.exp(-dt * 3)); potU.glow.value = bright * (.62 + .3 * swell); kick *= Math.exp(-dt * 5); wheelU.pulse.value = kick; wheelU.swell.value = potU.swell.value = swell;
     }
     function draw(now) {
-      frame = requestAnimationFrame(draw); const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; if (dt === 0) return;
+      frame = requestAnimationFrame(draw); if (out) { last = now; return; } const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; if (dt === 0) return;
       wheel.turn = set.turn; wheel.way = set.way; const [to, d] = clock(dt), quiet = job?.watch; if (quiet) { const r = wheel.rot; advance(to, d, dt); wheel.rot = r; watch(d); } else advance(to, d, dt);
       if (job && !job.watch) { const t0 = performance.now(); let end = false; while (performance.now() - t0 < 10) if (job.it.next().done) { end = true; break; } if (end) { job.g.flush(); use(job.g); job = null; if (relit) { relit = false; shine(); } } }
       if (running && !job) { ranAt += dt; while (running && ranAt > .035) { ranAt -= .035; if (running.next()) running = null; } }
@@ -308,9 +294,55 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
       const out = document.createElement('canvas'); out.width = w; out.height = h; const x = out.getContext('2d'), im = x.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(data.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(im, 0, 0); return out.toDataURL('image/webp', .86);
     }
 
+    // ---- out in the place: a piece as a sheet (scenes/pieces.js), seen from as far above as it is seen there
+    const pegs = new THREE.Group(); for (const x of [-.8, .8]) { const m = slab(.13, .30, 1.0, '#6b4225', .5, 0); m.position.set(x, .15, .05); pegs.add(m); } pegs.visible = false; scene.add(pegs);      // what a plate leans on
+    function sheet({ u, up }, turn) {
+      const plate = shape.kind === 'plate', door = !!shape.still, tilt = 1.3, R = (plate ? .75 : shape.most) + .06, wide = plate ? shape.most + .06 : door ? 1.45 : R, tall = plate ? 2 * shape.most * Math.sin(tilt) + .05 : shape.top + (door ? .22 : .06), s = Math.sin(up), c = Math.cos(up), frame = [-wide, wide, -R * s - .06, tall * c + R * s + .06], k = clamp(u * 1246 * 1.7, 24, 700 / (frame[3] - frame[2])), w = Math.ceil(wide * 2 * k), h = Math.ceil((frame[3] - frame[2]) * k);
+      const from = new THREE.OrthographicCamera(frame[0], frame[1], frame[3], frame[2], .1, 60), t = new THREE.WebGLRenderTarget(w, h, { samples: 4 }), hidden = [disc, stand, brush, ...props.filter(m => m.deep)].map(o => [o, o.visible]), was = [body.rotation.y, potU.now.value, potU.glow.value, potU.swell.value]; from.position.set(0, s * 20, c * 20); from.lookAt(0, 0, 0);
+      for (const [o] of hidden) o.visible = false; pegs.visible = plate; body.rotation.set(plate ? tilt : 0, turn * TAU, 0); body.position.y = plate ? shape.most * Math.sin(tilt) + .04 : door ? .2 : 0; shared.eye.value = from.position; potU.alone.value = 1; potU.now.value = 1; potU.swell.value = .4; potU.glow.value = shape.of.light ? .8 : 0; body.updateMatrixWorld(true);
+      const out = document.createElement('canvas'), data = new Uint8Array(w * h * 4); out.width = w * 5; out.height = h; const x = out.getContext('2d'); renderer.setRenderTarget(t); renderer.setClearColor(0, 0);
+      for (let i = 0; i < 5; i++) { shared.dump.value = i + 1; renderer.setRenderTarget(t); renderer.clear(); renderer.render(scene, from); renderer.readRenderTargetPixels(t, 0, 0, w, h, data); const im = x.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(data.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let j = 3; j < im.data.length; j += 4) im.data[j] = 255; x.putImageData(im, i * w, 0); }
+      shared.dump.value = 0; renderer.setRenderTarget(null); t.dispose(); for (const [o, v] of hidden) o.visible = v; pegs.visible = false; body.rotation.set(0, was[0], 0); body.position.y = 0; shared.eye.value = cam.position; potU.alone.value = 0; [, potU.now.value, potU.glow.value, potU.swell.value] = was;
+      return { canvas: out, box: frame, foot: plate ? .95 : door ? 1.35 : shape.foot };
+    }
+    const file = c => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
+    let out = null, repainted = false;      // out: { at: [x, y] in the window, hold: is one in the hand, back: the kept piece it was, turn, spot, shown: the spot its sheet was made for, hot }
+    // what stands outside and was painted on since looks like it again
+    async function renew() { if (!repainted) return; repainted = false; if (!pot.id || !pot.p.length) return; finish(); settle(); const p = [...pot.p]; await Promise.all(outside_.of(pot.id).map(async r => { const { canvas: c, box: b, foot } = sheet(r, r.turn); await outside_.keep({ ...r, s: pot.s, g: pot.g, p, box: b, foot, sheet: await file(c) }); })).catch(() => {}); }
+    const HOW = 'click sets it down · the mouse wheel turns it · right click takes it in';
+    async function goOut() {
+      if (out) return; if (!backdrop.picture || !backdrop.grounds) return say('no place to put it', 'choose one with SCENE first', 2600); if (mouse.down) up(); finish(); settle(); if (saving || (pot.p.length && !pot.id)) await save(true); await renew(); if (over || out) return;
+      out = { at: [mouse.x / innerWidth, mouse.y / innerHeight], hold: false, back: null, turn: (rot() % 1 + 1) % 1 }; if (!mouse.on) out.at = [.5, .8]; pal.el.hidden = true; box.classList.add('placing'); backdrop.placed(heard); grab(); say(SHAPES[pot.s].name, HOW, 5000); box.focus({ preventScroll: true });
+    }
+    function grab(back = null) { out.hold = true; out.back = back; out.shown = null; out.hot = null; if (back) out.turn = back.turn; outWords(); aim(); }
+    const aim = () => { if (!out) return; backdrop.stand(out.hold ? { id: 'hand', win: out.at, door: shape.kind === 'door' } : { probe: out.at }); };
+    const hold = () => { if (!out?.hold || !out.spot || job) return; const { canvas: c, box: b, foot } = sheet(out.spot, out.turn); out.shown = { ...out.spot, turn: out.turn }; createImageBitmap(c).then(pic => { if (out?.hold) backdrop.stand({ id: 'hand', pic, box: b, foot }, [pic]); else pic.close(); }); };
+    function heard(m) { if (!out) return; if (m.hot !== undefined) { out.hot = m.hot; box.classList.toggle('hot', !!m.hot); } if (m.hand && out.hold) { out.spot = m.hand; const { shown: o } = out; if (!o || Math.abs(o.up - m.hand.up) > .035 || Math.abs(Math.log(o.u / m.hand.u)) > .2) hold(); } }
+    const free = () => { backdrop.stand({ id: 'hand', gone: true }); out.hold = false; out.back = null; out.spot = null; outWords(); aim(); };
+    async function touch() {      // set it down, or pick one up
+      if (out.busy) return; if (out.hold) {
+        if (!out.spot || job) return; const scene = backdrop.scene.id, { back, spot: at, turn } = out; if (!back && outside_.in(scene).length >= outside_.ROOM) return say('this place is full', 'take one in first', 2400);
+        out.busy = true; const { canvas: c, box: b, foot } = sheet(at, turn); try { const r = { id: back?.id ?? `out:${Date.now().toString(36)}`, scene, s: pot.s, g: pot.g, p: [...pot.p], of: pot.id, turn, ...at, box: b, foot, sheet: await file(c), d: Date.now() }; await outside_.keep(r, { fell: true }); if (out) { free(); box.dispatchEvent(new CustomEvent('hb-notch', { bubbles: true })); say('there it stands', 'click it to pick it up again', 2400); } } catch { say('it was not kept', 'the browser has no room left', 2600); } if (out) out.busy = false; return; }
+      const r = out.hot && outside_.get(out.hot); if (!r) return; out.busy = true; try { if (r.of !== pot.id || !pot.id) await swap({ s: r.s, g: r.g, p: r.p, id: shelf.some(s => s.id === r.of) ? r.of : null }); finish(); settle(); if (out) { backdrop.stand({ id: r.id, gone: true }); backdrop.stand({ probe: null }); grab(r); } } finally { if (out) out.busy = false; }
+    }
+    async function takeIn() { if (!out || out.busy) return; const r = out.hold ? out.back : outside_.get(out.hot); if (r) await outside_.take(r.id).catch(() => {}); if (out?.hold) free(); if (r) say('taken in', pot.id || shelf.some(s => s.id === r.of) ? 'it is on the shelf' : '', 1800); }
+    function letGo() { if (out.back) { const r = out.back; free(); outside_.keep(r).catch(() => {}); } else free(); }      // back to where it stood
+    function comeIn() { if (!out) return; if (out.hold) letGo(); backdrop.stand({ probe: null }); backdrop.placed(null); out = null; box.classList.remove('placing', 'hot'); pal.el.hidden = bare; last = performance.now(); buttons(); }
+    const outBar = document.createElement('div'); outBar.className = 'potout'; outBar.innerHTML = '<span></span><button data-out="in" title="take it in again (delete)">take it in</button><button data-out="done" title="back to the wheel (esc)">done</button>'; box.append(outBar);
+    function outWords() { outBar.firstChild.textContent = out.hold ? HOW : 'click a piece to pick it up · right click takes it in'; outBar.children[1].hidden = !out.hold; }
+    outBar.addEventListener('click', e => { const { out: k } = e.target.dataset; if (k === 'in') takeIn(); if (k === 'done') comeIn(); });
+    function outKey(e) {
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code], turn = { BracketLeft: -1, BracketRight: 1 }[e.code]; if (e.code === 'Escape') { if (out.back) letGo(); else comeIn(); return true; }
+      if (step) { const k = e.shiftKey ? .002 : .012; out.at = [clamp(out.at[0] + step[0] * k), clamp(out.at[1] + step[1] * k * 1.6)]; aim(); return true; } if (turn) { spinBy(turn); return true; } if (e.code === 'Delete' || e.code === 'Backspace') { takeIn(); return true; } if (e.code === 'Enter' && !e.target.closest?.('button')) { touch(); return true; } return false;
+    }
+    const spinBy = n => { if (!out.hold) return; out.turn = (out.turn + n / 24 + 1) % 1; hold(); };
+    box.addEventListener('pointermove', e => { if (out) { out.at = [e.clientX / innerWidth, e.clientY / innerHeight]; aim(); } });
+    box.addEventListener('pointerdown', e => { if (!out || e.target !== box) return; e.preventDefault(); out.at = [e.clientX / innerWidth, e.clientY / innerHeight]; if (e.button === 0) touch(); else if (e.button === 2) takeIn(); });
+    box.addEventListener('contextmenu', e => { if (out) e.preventDefault(); }); box.addEventListener('wheel', e => { if (!out) return; e.preventDefault(); spinBy((e.deltaY || e.deltaX) < 0 ? 1 : -1); }, { passive: false });
+
     // ---- keeping: a pot with paint on it is on the shelf by itself
     let relit = false, saving = 0;
-    function changed() { buttons(); clearTimeout(saving); saving = setTimeout(save, 700); }
+    function changed() { repainted = true; buttons(); clearTimeout(saving); saving = setTimeout(save, 700); }
     async function save(hurry = false) {
       clearTimeout(saving); saving = 0; if (running) { if (!over && !hurry) { saving = setTimeout(save, 700); return; } settle(); } if (job && !job.watch) finish();
       if (!pot.p.length) { if (pot.id) { const id = pot.id; pot.id = null; shelf = shelf.filter(s => s.id !== id); shine(); await pots.dropPot(id).catch(() => {}); } return; }
@@ -318,7 +350,7 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
       pot.id ??= `pot${Date.now().toString(36)}`; const old = shelf.find(s => s.id === pot.id), kept = { id: pot.id, s: pot.s, g: pot.g, p: [...pot.p], t: portrait(), d: old?.d ?? Date.now() }; if (old) shelf[shelf.indexOf(old)] = kept; else shelf.push(kept); if (!over) shine();
       try { await pots.keepPot(kept); } catch { say('the pot was not kept', 'the browser has no room left', 2600); }
     }
-    const swap = async p => { if (mouse.down) up(); if (saving || (pot.p.length && !pot.id)) await save(true); put(p); };
+    const swap = async p => { if (mouse.down) up(); if (saving || (pot.p.length && !pot.id)) await save(true); await renew(); put(p); };
 
     // ---- dials and keys
     const dials = {};
@@ -341,12 +373,12 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
       dial('tool', 'tool', TOOLS.map(f => f[1]), set.tool, 'the brush, a comb or a stamp. A stamp goes on once for each press, on every beat (BRUSH), or side by side as you move', v => { if (hand) lift(); set.tool = v; store(); say(TOOLS[v][1], TOOLS[v][2], 2200); }));
     group(dial('shape', 'shape', SHAPES.map(s => s.name), 0, 'what stands on the wheel · pots, kettle and mug keep the paint when you change between them; a plate or a door starts bare', v => { if (mouse.down) up(); if (pot.p.length && (SHAPES[v].kind ?? 'round') !== shape.kind) { say(SHAPES[v].name, 'a bare one: the painted one is on the shelf', 2400); swap({ s: v, g: pot.g, p: [] }); return; } pot.s = v; const had = pot.p.length; running = null; if (job && job.g !== glaze) job.g.dispose(); job = null; form(v); use(new Coats(press, shape.parts)); if (had) { relay(); changed(); } }),
       dial('glaze', 'glaze', ['none', ...Array.from({ length: 7 }, (_, i) => `${Math.round((i + 1) / 8 * 100)}%`), 'full'], 2, 'a layer of glass over it all: how much it shines', v => { pot.g = v / 8; potU.glaze.value = pot.g; if (pot.p.length) changed(); }));
-    const keys = document.createElement('div'); keys.className = 'potkeys'; keys.innerHTML = `<button data-do="play" title="start or stop the rack (space)">start</button><button data-do="undo" title="take the last stroke off (ctrl+Z)">undo</button><button data-do="watch" title="watch it being painted again, in time with the rack">watch</button><button data-do="new" title="a bare one · this one stays on the shelf">new one</button><button data-do="hide" title="only the wheel, for filming · esc or a click on EXIT brings the rest back">hide all</button>`; plate.append(keys);
+    const keys = document.createElement('div'); keys.className = 'potkeys'; keys.innerHTML = `<button data-do="play" title="start or stop the rack (space)">start</button><button data-do="undo" title="take the last stroke off (ctrl+Z)">undo</button><button data-do="watch" title="watch it being painted again, in time with the rack">watch</button><button data-do="new" title="a bare one · this one stays on the shelf">new one</button><button data-do="hide" title="only the wheel, for filming · esc or a click on EXIT brings the rest back">hide all</button><button data-do="out" title="set this one down in the place behind it, where it stays">set it out</button>`; plate.append(keys);
     const key = k => keys.querySelector(`[data-do=${k}]`); let ran = null; function swellKey() { if (ran !== studio.running) { ran = studio.running; key('play').textContent = ran ? 'stop' : 'start'; } }
     function buttons() { const none = !pot.p.length; key('undo').disabled = none; key('watch').disabled = none; key('watch').textContent = job?.watch ? 'stop it' : 'watch'; }
     const undo = () => { if (job?.watch) finish(); if (mouse.down) up(); if (!pot.p.length) return; letters -= pot.p.pop().length; relay(); changed(); };
     const hide = on => { bare = on; box.classList.toggle('bare', on); pal.el.hidden = on; $('.potback').textContent = on ? 'exit' : 'back'; };
-    const act = { play: () => power(!studio.running), undo, watch: () => { if (job?.watch) finish(); else if (pot.p.length) { if (saving) save(true); relay(true); } buttons(); }, new: () => swap({ s: pot.s, g: pot.g, p: [] }), hide: () => hide(true) };
+    const act = { play: () => power(!studio.running), undo, watch: () => { if (job?.watch) finish(); else if (pot.p.length) { if (saving) save(true); relay(true); } buttons(); }, new: () => swap({ s: pot.s, g: pot.g, p: [] }), hide: () => hide(true), out: goOut };
     keys.addEventListener('click', e => { const b = e.target.closest('button'); if (b) act[b.dataset.do](); });
     $('.potback').addEventListener('click', () => (bare ? hide(false) : close()));
     const pal = palette({ paint: pick.paint, size: pick.size, say, done: () => close(), pick: p => Object.assign(pick, p) }); pal.el.classList.add('onwheel'); box.append(pal.el);
@@ -357,6 +389,7 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
 
     // ---- keys: the ones that play notes and the space bar go through to the studio, everything else stops here
     const typed = e => {
+      if (out) { if (outKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); } else if (!/^(Key[^B]|Space|Tab|Enter)$/.test(e.code) || e.ctrlKey || e.metaKey) e.stopImmediatePropagation(); return; }
       const mod = e.ctrlKey || e.metaKey; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (job?.watch) finish(); else if (bare) hide(false); else close(); return; }
       if (mod && e.code === 'KeyZ') { e.preventDefault(); e.stopImmediatePropagation(); undo(); return; } if (e.code === 'BracketLeft' || e.code === 'BracketRight') { pal.set({ size: ROW[clamp(ROW.indexOf(pick.size) + (e.code === 'BracketLeft' ? -1 : 1), 0, ROW.length - 1)] }); e.stopImmediatePropagation(); return; }
       if (e.code === 'Tab' || e.target.closest?.('.potdial, button') && ['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)) return;
@@ -366,10 +399,10 @@ export function createWheel({ studio, backdrop, palette, pots, say: outside, pow
     box.addEventListener('keydown', e => { if (e.code !== 'Tab') return; const all = [...box.querySelectorAll('button, [tabindex="0"]')].filter(x => !x.disabled && x.checkVisibility()), i = all.indexOf(document.activeElement); if (!all.length) return; e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus(); });
     const away = () => up(); addEventListener('keydown', typed, true); addEventListener('blur', away); addEventListener('resize', see);
     function close() {
-      if (over) return; up(); if (job) finish(); const late = saving || (pot.p.length && !pot.id) ? save(true) : null; over = true; cancelAnimationFrame(frame); clearTimeout(saving); try { localStorage.setItem(kept + '.pot', pot.id ?? ''); } catch {} removeEventListener('keydown', typed, true); removeEventListener('blur', away); removeEventListener('resize', see); studio.removeEventListener('struck', struck); studio.removeEventListener('sent', sent);
+      if (over) return; comeIn(); up(); if (job) finish(); settle(); if (repainted && pot.id) renew(); const late = saving || (pot.p.length && !pot.id) ? save(true) : null; over = true; cancelAnimationFrame(frame); clearTimeout(saving); try { localStorage.setItem(kept + '.pot', pot.id ?? ''); } catch {} removeEventListener('keydown', typed, true); removeEventListener('blur', away); removeEventListener('resize', see); studio.removeEventListener('struck', struck); studio.removeEventListener('sent', sent);
       if (job && job.g !== glaze) job.g.dispose(); glaze?.dispose(); shape.parts.forEach(p => p.board?.dispose()); press.dispose(); scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); place.dispose(); renderer.dispose(); renderer.forceContextLoss(); box.remove(); backdrop.dolly(1); rest(false); show = null; back?.(pick); void late;
     }
-    show = { close, wheel, set, dials, get pot() { return pot; }, get job() { return job; }, get shelf() { return shelf; }, get pos() { return pos; }, draw, renderer, cam, under, get glaze() { return glaze; } };
+    show = { close, wheel, set, dials, get pot() { return pot; }, get job() { return job; }, get shelf() { return shelf; }, get pos() { return pos; }, draw, renderer, cam, under, get glaze() { return glaze; }, get out() { return out; }, goOut };
     put({ s: 0, g: .25, p: [] }); frame = requestAnimationFrame(t => { last = t; draw(t + 1); });
     pots.allPots().then(all => { if (over) return; shelf = [...all, ...shelf.filter(s => !all.some(a => a.id === s.id))]; const was = shelf.find(s => s.id === localStorage.getItem(kept + '.pot')); if (was && !pot.p.length && !mouse.down) put(was); else shine(); }).catch(() => {});
   }

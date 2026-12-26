@@ -81,7 +81,7 @@ function doorway({ thing, slab }) {
   const all = [], add = (m, x, y, z, rx = 0) => { m.position.set(x, y, z); m.rotation.x = rx; all.push(m); return m; }, WOOD = '#d8d0c0', BRASS = '#c9973f';
   for (const x of [-1.05, 1.05]) add(slab(.18, 4.98, .3, WOOD, .5, 0), x, 2.49, -.03); add(slab(1.92, .1, .26, WOOD, .5, 0), 0, 4.06, -.03); add(slab(2.5, .2, .42, WOOD, .5, 0), 0, 5.06, -.01);
   for (let i = 0; i < 4; i++) add(slab(.42, .78, .03, '#4a2c12', .2, 0, 4), -.69 + i * .46, 4.53, -.06); for (let i = 0; i < 3; i++) add(slab(.045, .84, .1, WOOD, .5, 0), -.46 + i * .46, 4.53, -.04);
-  add(slab(2.7, .2, 1.1, '#8b857c', .85, 0), 0, -.1, .22); add(slab(3.3, 4, 1.7, '#7a756d', .9, 0), 0, -2.2, .4);
+  add(slab(2.7, .2, 1.1, '#8b857c', .85, 0), 0, -.1, .22); add(slab(3.3, 4, 1.7, '#7a756d', .9, 0), 0, -2.2, .4).deep = true;      // out in a place that one is under the ground
   const q = Math.PI / 2; add(thing([[0, .2], [.075, .19], [.1, .14], [.075, .085], [.035, .06], [.035, .02], [.09, .015], [.09, 0]], BRASS, .22, 1), .8, 1.82, 0, q);
   add(thing([[0, .035], [.085, .03], [.1, 0]], BRASS, .25, 1), 0, 2.95, 0, q); const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .02, 12, 40), all.at(-1).material); add(ring, 0, 2.83, .045); ring.shared = true;
   add(slab(.52, .15, .03, BRASS, .28, 1), 0, 1.82, .012); add(slab(.4, .045, .012, '#6d4c18', .3, 1), 0, 1.82, .03);

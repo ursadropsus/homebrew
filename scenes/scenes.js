@@ -4,6 +4,7 @@
 // and sound.js. The drawing is in stage-worker.js.
 import { define, fmt } from '../kit/params.js';
 import { Ear } from './ear.js';
+import { GROUNDS } from './grounds.js';
 import { campfire } from './campfire/sound.js';
 import { balcony } from './balcony/sound.js';
 import { beach } from './beach/sound.js';
@@ -119,10 +120,12 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
         if (m.glow) light.style.opacity = Math.round(m.glow * 50) / 50 * 0.8;
         if (m.lamp) me.lamp = m.lamp;
         if (m.cost) api.measured?.(m);
+        if (m.piece) onPiece?.(m.piece);
       };
       const [off, a, b, c] = [canvas, cast, flare, gleam].map(c => c.transferControlToOffscreen());
-      worker.postMessage({ canvas: off, cast: a, flare: b, gleam: c, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), screen: scene.stand?.screen, base: new URL(scene.folder, import.meta.url).href }, [off, a, b, c]);
+      worker.postMessage({ canvas: off, cast: a, flare: b, gleam: c, size: area(), still: calm.matches, id: scene.id, near: near * (scene.stand?.pull ?? 0), screen: scene.stand?.screen, base: new URL(scene.folder, import.meta.url).href }, [off, a, b, c]);
       for (const c of coated()) worker.postMessage({ coat: c });                   // paint on the modules (paint.js)
+      if (piecesHidden) worker.postMessage({ piece: { hide: true } }); standing();
       told = ''; holds = 'null'; beatAt = -1e4; scrolled(); lit(); if (news) worker.postMessage({ tell: news });
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
@@ -132,7 +135,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
 
   // ---------- light in front: what the worker needs to know about the rack and the music ----------
   let relief = true;                                                                  // real light on the fronts whose shape is known (relief.webp); off = as it was
-  let coated = () => [];
+  let coated = () => [], standing = () => {}, onPiece = null, piecesHidden = false;      // standing: whoever keeps the painted pieces sets them down again (outside.js)
   let turned = [], wasFilmed = false, wasSmall = false;      // filmed: the camera (cinema.js) has the rack: { x, w, h } = how far it reaches, in its own px
   let near = 1;                                                                       // the camera is close to the rack (dolly)
   let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
@@ -218,6 +221,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     get scene() { return scene; },
     get picture() { return up?.ready ? up.els[0] : null; },                              // what it looks like right now, to copy from (window.js)
     coat(c) { worker?.postMessage({ coat: c }); }, coated(f) { coated = f; for (const c of f()) worker?.postMessage({ coat: c }); },      // a painted module's relief, or a part of it · all of them, for a new scene
+    // painted pieces that stand here (pieces.js): what to tell the worker · where what it answers goes · who sets them down when a place comes up · can one stand here at all
+    stand(m, give = []) { if (m.hide != null) piecesHidden = m.hide; worker?.postMessage({ piece: m }, give); }, placed(f) { onPiece = f; }, stands(f) { standing = f; f(); }, get grounds() { return GROUNDS[scene.id]; },
     light, repeat, glitch, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
     // what lights the place, in px of the window, for things the page draws itself (the cables): null without a scene or with LIGHT at 0
     get lamp() { const l = up?.ready && up.lamp, k = Math.min(1.2, bright.value * 1.5); return l && k > 0 ? { x: l.at[0] * innerWidth, y: l.at[1] * innerHeight, reach: l.reach * innerWidth * 1.4, power: l.power * k, c: l.c } : null; },

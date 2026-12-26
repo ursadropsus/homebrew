@@ -42,6 +42,7 @@ import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
 import { createPaint, palette } from './paint.js';
 import * as pots from './pots.js';
+import { createOutside, ROOM } from './outside.js';
 import { toFile, fromFile, download, ENDING } from './project.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
@@ -832,8 +833,9 @@ studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
 // for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
 let paint = null;      // the brush (paint.js)
 // the pottery wheel (devices/bodies/wheel.view.js): over the window, in front of the place, while the rack plays on; loaded when WHEEL on the palette is first pressed
+const outside = createOutside({ backdrop, pots });      // painted pieces that stand in the places
 let pottery = null; const toWheel = async p => {
-  const w = await (pottery ??= import('../../devices/bodies/wheel.view.js').then(({ createWheel }) => createWheel({ studio, backdrop, palette, pots, say, power: setPower, kept: storeKey('homebrew.studio.wheel'), rest: on => { riding = on; document.body.classList.toggle('potting', on); restScreens(on); } }))).catch(() => { pottery = null; say('the wheel did not load', 'try again in a moment', 2500); });
+  const w = await (pottery ??= import('../../devices/bodies/wheel.view.js').then(({ createWheel }) => createWheel({ studio, backdrop, palette, pots, outside: { ...outside, ROOM }, say, power: setPower, kept: storeKey('homebrew.studio.wheel'), rest: on => { riding = on; document.body.classList.toggle('potting', on); restScreens(on); } }))).catch(() => { pottery = null; say('the wheel did not load', 'try again in a moment', 2500); });
   if (!w || viewing || riding) return; paint.show(false); if (window.studio) window.studio.wheel = w; w.open(p, q => { paint.show(true); paint.pick(q); });
 };
 const screens = new WeakMap(); let reliefs = [], turns = [];      // turns: which of its parts stand turned (body.js), as [id, list]; reliefs: the address of each one's relief.webp, in the same order
@@ -1333,7 +1335,7 @@ const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: 
     const wrap = $('rackwrap');
     backdrop.dolly(on ? 1 : 0);                      // the stands are where the whole place is seen from
     if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
-    document.body.classList.toggle('shopping', !on);
+    document.body.classList.toggle('shopping', !on); backdrop.stand({ hide: !on });
   } });
 $('shopkey').addEventListener('click', () => shop.show());
 // the snowy clearing: up to the tree, and what is under it (tree.js). What was unwrapped joins the studio while it runs
@@ -1344,7 +1346,7 @@ const tree = createTree({ el: $('tree'), backdrop, clicks: { play: (...a) => cli
   shown: on => {
     const wrap = $('rackwrap'); backdrop.dolly(on ? 1 : 0);
     if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
-    document.body.classList.toggle('shopping', !on);
+    document.body.classList.toggle('shopping', !on); backdrop.stand({ hide: !on });
   } });
 $('treekey').addEventListener('click', () => tree.show());
 function showScene() {

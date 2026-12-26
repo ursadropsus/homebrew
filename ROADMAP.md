@@ -143,6 +143,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] Painted pieces stand in the places: a pot on the balcony, the door in the Paris street
 - [ ] The Salon in PARIS hangs whatever is brought to it, with a brass plate (title, date, what was playing); nothing is judged
 - [x] New dials PAINT (metal, glow, runny) and TOOL (comb, five stamps) on the wheel (2026-12-27, waiting for the user's hands: which of them are free and which the shop sells is still open)
+- [x] SET IT OUT: painted pieces stand in all ten places, lit by their fire, lamps and sun (2026-12-27, waiting for the user's hands)
 - [ ] More paints and tools: watercolour, glitter, beetle's back, chalk, enamel; sponge, splatter, scraper, gold leaf (the user, 2026-12-27: the palette "feels limited", the shop is where it grows)
 - [ ] A paint seller in PARIS, who trades sugar, paintings and what ants dig for special tubes of paint: not modules, not points. Minerals could give a paint its colour and sugar its behaviour
 - [x] ANT FARM by Casa Lumen: ants that find a tune, three ways (the user wanted all three sketches): TRAIL settles into one round, CARRY plays runs on the way home, DIG grows a nest of notes. Crumbs and stones to move, trails to wipe away (2026-12-23). To be heard by the user
