@@ -79,6 +79,7 @@ takes no points, only **sugar cubes**: pressed in the SUGAR JAR from what the an
 | comb | 1 cube of plain sugar | CITY BALCONY |
 | star, flower, bird, wave | half a cube each: steppe, violet, pink, sea | STEPPE, PARIS, NEON COAST, BEACH |
 
+At 84 BPM a new farm brings about 5 loads a minute, one with all its ants about 8 (short measurements, 2026-12-27): a cube (64) in some 12 or 8 minutes, faster with a higher tempo.
 Plain paint, all colours, the brushes, every shape and the leaf stamp are free from the start. A cube of several sugars counts for each of them; only the one asked for is taken out of it.
 
 ## A present on the first visit
@@ -93,7 +94,7 @@ journey (10 LIGHT) pays for itself in the next place's present.
 A new career opens on a letter from a relative who is never named (2026-12-22, `will.js`). Over it, an ink drawing of
 their workshop (`will/make.py` → `workshop.webp` + `workshop.json`, where the choices stand). The letter has three blanks;
 what fills them pops out of the drawing in colour:
-- an heirloom, one module whatever it costs (`HEIRLOOMS`: PINBALL, ORCHESTRA, FELT PIANO, VIDEO, SITAR), on the bench, owned and on the rack;
+- an heirloom, one module whatever it costs (`HEIRLOOMS`: PINBALL, ORCHESTRA, FELT PIANO, VIDEO, SITAR, ANT FARM), on the bench, owned and on the rack. The ANT FARM (the user, 2026-12-27) is for those who know its use: it comes with its SUGAR JAR, so sugar for the paint seller can be gathered from the first minute;
 - a knack for the whole career (`KNACKS`): one kind of point comes twice as fast (SLIME, LIGHT, WARMTH), or INFOMORPH: journeys cost nothing;
 - the place to start, a postcard on the pegboard.
 Signing stores `progress.origin` = { heirloom, knack, place }. Every career starts with no points.

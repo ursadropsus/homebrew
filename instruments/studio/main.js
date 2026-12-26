@@ -1478,7 +1478,7 @@ function newMachine() {
   if (MODE === 'career') load({ devices: [drone, { id: 'slime1', type: 'slime', n: 1, opts: { on: 1, seed: 0 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: ['slime1'] }] });
   else if (MODE === 'sandbox') load(STARTER);
   else load({ devices: [drone], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
-  if (MODE === 'career' && origin?.heirloom && TYPES[origin.heirloom]) { addDevice(origin.heirloom); freshTypes.add(origin.heirloom); }      // the heirloom is on the rack, next to them
+  if (MODE === 'career' && origin?.heirloom && TYPES[origin.heirloom]) for (const type of [origin.heirloom, ...Object.keys(WITH).filter(t => WITH[t] === origin.heirloom)]) { addDevice(type); freshTypes.add(type); }      // the heirloom is on the rack, next to them, with what belongs to it (the ANT FARM's SUGAR JAR)
   lastGoal = null;
   history.reset();
 }

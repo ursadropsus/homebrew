@@ -162,6 +162,7 @@ export const HEIRLOOMS = [
   { type: 'piano', what: 'felt piano', why: 'the little upright everyone learned on, felt and all' },
   { type: 'video', what: 'projector', why: 'and the films nobody else has seen' },
   { type: 'sitar', what: 'sitar', why: 'strung again every winter, whether it needed it or not' },
+  { type: 'ants', what: 'ant farm', why: 'most people only see ants. Look at what they carry home, and keep it' },
 ];
 // knack: for the whole career. double = a kind of point that comes twice as fast; free journeys for the infomorph
 export const KNACKS = [
