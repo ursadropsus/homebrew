@@ -1,0 +1,327 @@
+// THE POTTERY WHEEL (the shapes, the wheel and its numbers: ../wheel.js; kept pots: instruments/studio/pots.js): a pot turning in time with the rack, in front of the place, and the brush of paint.js to paint it with.
+// Opened with WHEEL on the palette. The page is hidden (body.potting), the place stays and the rack plays on; the notes keys still play. close() puts everything back.
+// Paint: `Glaze` lays the dabs of paintwork.js round the pot, into two pictures on the graphics card (colour; how thick and when), so nothing is ever copied back. A pot is only its strokes: undo, another shape and WATCH lay them anew.
+// Everything is worked out for exact moments: a frame is cut in pieces where a beat or a hit falls (`advance`), so a dab lands where the pot was then and not where the screen showed it.
+import * as THREE from '../../kit/three/three.module.js';
+import { COLS, EACH, Hand, MARKS, PAINTS, ROOM, SIZES, Strokes, marks, read } from '../paintwork.js';
+import { DABS, HANDS, MOST, ROUND, SHAPES, TURNS, WAYS, Wheel, meet, profile, wider } from '../wheel.js';
+
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+const FINE = 2, WETFOR = 900;      // dots of the pictures for one px of the strip · s that are counted for wet paint
+
+// ---------- paint round a pot ----------
+const DAB = { v: `in vec2 c; in vec4 a, b, d; uniform vec2 whole; out vec2 q; flat out vec4 A, B, D;
+void main() { float over = 1. + abs(b.y) * a.w / b.x * .7; q = vec2(c.x, c.y * over); vec2 p = vec2(q.x * a.w, q.y * b.x); float s = sin(a.z), o = cos(a.z);
+  p = a.xy + vec2((p.x * o - p.y * s) * d.w, p.x * s + p.y * o); A = a; B = b; D = d; gl_Position = vec4(p / whole * 2. - 1., 0., 1.); }`,
+f: `precision highp float; in vec2 q; flat in vec4 A, B, D; uniform sampler2D marks; uniform float when; layout(location = 0) out vec4 color; layout(location = 1) out vec4 high;
+vec4 mark(vec2 p) { p.y -= B.y * A.w / B.x * (p.x * p.x - .33); vec2 u = (p + 1.) * .5; if (min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) return vec4(0.);
+  u = clamp(u, .012, .988); return texture(marks, (vec2(mod(B.z, ${COLS}.), floor(B.z / ${COLS}.)) + u) / vec2(${COLS}., ${MARKS / COLS}.)); }
+void main() { vec4 m = mark(q); float al = m.r; if (al < .004) discard; vec2 l = vec2(-.62, -.78) * 1.1; float s = sin(A.z), c = cos(A.z); l = vec2(l.x * c + l.y * s, l.y * c - l.x * s) / vec2(A.w, B.x);
+  float shade = clamp(1. + (m.g - mark(q + l).g) * .4 * B.w, .8, 1.2); color = vec4(clamp(D.rgb * (1. + .22 * (m.b - .5)) * shade, 0., 1.) * al, al); high = vec4(vec3(m.g * B.w / 1.2, when, 0.) * al, al); }` };
+class Press {
+  constructor(renderer) {
+    this.r = renderer; const m = marks(), t = this.marks = new THREE.DataTexture(new Uint8Array(m.out), m.W, m.H); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    renderer.initTexture(t); const gl = renderer.getContext(); gl.bindTexture(gl.TEXTURE_2D, renderer.properties.get(t).__webglTexture); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 2); renderer.resetState();
+    this.list = new Float32Array(ROOM * 3 * EACH); this.buffer = new THREE.InstancedInterleavedBuffer(this.list, EACH); this.buffer.setUsage(THREE.DynamicDrawUsage);
+    const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('c', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 2, 1, 3]);
+    ['a', 'b', 'd'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buffer, 4, i * 4)));
+    const make = wipe => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;\n' + DAB.v, fragmentShader: DAB.f, uniforms: this.u, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: wipe ? THREE.ZeroFactor : THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    this.u = { marks: { value: t }, whole: { value: new THREE.Vector2() }, when: { value: 0 } }; this.lays = make(false); this.wipes = make(true);
+    this.mesh = new THREE.Mesh(g, this.lays); this.mesh.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(this.mesh); this.cam = new THREE.Camera();
+  }
+  // n dabs of `from` into a target; what reaches over the seam is there twice
+  lay(target, g, n, from, wipe, when) {
+    let m = 0; const { list } = this, put = (i, dx) => { list.set(from.subarray(i * EACH, i * EACH + EACH), m * EACH); list[m * EACH] += dx; m++; };
+    for (let i = 0; i < n; i++) { const x = from[i * EACH], reach = 42 * from[i * EACH + 11]; put(i, 0); if (x < reach) put(i, g.w); if (x > g.w - reach) put(i, -g.w); }
+    this.buffer.clearUpdateRanges(); this.buffer.addUpdateRange(0, m * EACH); this.buffer.needsUpdate = true; this.g.instanceCount = m; this.mesh.material = wipe ? this.wipes : this.lays; this.u.whole.value.set(g.w, g.h); this.u.when.value = when;
+    const { r } = this; r.setRenderTarget(target); r.render(this.scene, this.cam); r.setRenderTarget(null);
+  }
+  dispose() { this.g.dispose(); this.lays.dispose(); this.wipes.dispose(); this.marks.dispose(); }
+}
+class Glaze extends Strokes {
+  constructor(press, g) {
+    super(g); this.press = press; const t = this.target = new THREE.WebGLRenderTarget(g.w * FINE, Math.round(g.h * FINE), { count: 2, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    for (const x of t.textures) { x.wrapS = THREE.RepeatWrapping; x.anisotropy = 8; } const { r } = press; r.setRenderTarget(t); r.setClearColor(0, 0); r.clear(); r.setRenderTarget(null);
+  }
+  flush() { if (!this.n) return; this.press.lay(this.target, this.g, this.n, this.list, this.wipes, this.when ?? 1); this.n = 0; this.box = null; }
+  dispose() { this.target.dispose(); }
+}
+// one stroke by `n` hands spread evenly round the pot; all of them share one row of dabs, so laid again they lie over each other the same way
+class Lay {
+  constructor(glaze, paint, size, dice, x, y, n) { this.g = glaze; this.open = Array.from({ length: n }, (_, i) => { glaze.start(paint, size, dice, x + i * ROUND / n, y); return glaze.open; }); this.n = n; }
+  go(x, y) { this.open.forEach((o, i) => { this.g.open = o; this.g.go(x + i * ROUND / this.n, y); }); }
+  end() { for (const o of this.open) { this.g.open = o; this.g.end(); } }
+}
+// everything on a pot again, a place at a time
+function* again(presses, glaze) { for (const press of presses) for (const t of press.split(' ')) { const s = read(t.slice(1)), tell = { s }; const lay = new Lay(glaze, s.paint, s.size, s.dice, ...s.places[0], +t[0]); for (let i = 1; i < s.places.length; i++) { lay.go(...s.places[i]); tell.at = s.places[i]; yield tell; } lay.end(); tell.at = s.places.at(-1); yield tell; } }
+
+// ---------- what it looks like ----------
+const LIGHT = `
+uniform sampler2D place; uniform vec3 lampAt, lampC, eye; uniform float inside; const float PI = 3.14159265;
+vec3 lin(vec3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
+vec3 out_(vec3 c) { c *= 1.05; c = clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.); return mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+// the place all round: the picture of it, folded round to the side one looks from
+vec3 around(vec3 d, float blur) { vec2 u = .5 + .5 * d.xy / (1. + .35 * abs(d.z)); return lin(textureLod(place, clamp(u, .02, .98), blur).rgb) * mix(1., .72, smoothstep(-.2, .8, d.z)); }
+vec3 lit(vec3 w, vec3 n, vec3 smoothN, vec3 base, float rough, float metal, float coat, float ao) {
+  vec3 v = normalize(eye - w), l = lampAt - w; float far = length(l); l /= far; float near = 1. / (1. + far * far * .035);
+  vec3 key = normalize(vec3(-.55, .75, .62)), sum = vec3(0.), f0 = mix(vec3(.04), base, metal), dif = base * (1. - metal);
+  float nv = max(dot(n, v), .02), a = rough * rough, a2 = a * a;
+  for (int i = 0; i < 2; i++) { vec3 L = i == 0 ? l : key, C = i == 0 ? lampC * near : vec3(1., .95, .88) * .62, h = normalize(L + v); float nl = dot(n, L), wrap = max(0., (nl + .22) / 1.22) * smoothstep(-.35, .25, dot(smoothN, L)), nh = max(dot(n, h), 0.), vh = max(dot(v, h), 0.), d = nh * nh * (a2 - 1.) + 1.;
+    vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.); nl = max(nl, 0.); float g = .5 / (mix(2. * nl * nv, nl + nv, a) + 1e-4); sum += C * (dif * wrap + F * min(a2 / (PI * d * d) * g * PI, 24.) * nl);
+    if (coat > 0.) { float ch = max(dot(smoothN, h), 0.), c2 = .0022, cd = ch * ch * (c2 - 1.) + 1., cl = max(dot(smoothN, L), 0.); sum += C * coat * .04 * min(c2 / (PI * cd * cd), 90.) * cl; } }
+  vec3 sky = around(n, 4.5) * 1.05 + around(vec3(0., 1., 0.), 5.) * .35 * (n.y * .5 + .5) + .035; sum += dif * sky * ao;
+  vec3 F = f0 + (max(vec3(1. - rough), f0) - f0) * pow(1. - nv, 5.); sum += around(reflect(-v, n), rough * 5.5) * F * ao * mix(1.4, 2.2, metal);
+  if (coat > 0.) { float cv = max(dot(smoothN, v), 0.), Fc = .04 + .96 * pow(1. - cv, 5.); sum = sum * (1. - coat * Fc * .7) + around(reflect(-v, smoothN), .6) * Fc * coat * 2.2 * ao; }
+  return sum; }`;
+const POT = { v: `attribute float round, down, wide; attribute vec3 tangent3, side3; varying vec2 u; varying vec3 w, n, t, b, own; varying float wd;
+void main() { u = vec2(round, down); own = position; wd = wide; mat3 m = mat3(modelMatrix); n = m * normal; t = m * tangent3; b = m * side3; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+f: `varying vec2 u; varying vec3 w, n, t, b, own; varying float wd; ${LIGHT}
+uniform sampler2D color, high; uniform vec3 clay; uniform vec2 strip; uniform float glaze, now, glow, inner, alone; uniform vec4 aim; uniform vec3 aimC;
+float up(vec2 p) { return texture2D(high, p).r; }
+void main() {
+  vec3 N = normalize(n); if (!gl_FrontFacing) N = -N; vec3 S = N; float ground = smoothstep(0., .5, w.y), ao = mix(mix(.45, 1., ground), 1., clamp(N.y, 0., 1.) * .7), rings = noise(vec2(own.y * 46., atan(own.x, own.z) * .7)) - .5, spots = smoothstep(.86, .95, noise(vec2(own.y * 52., atan(own.x, own.z) * 44.)));
+  vec3 c = clay * (1. + .10 * rings + .10 * (noise(own.xz * 5. + own.y * 4.) - .5)); c = mix(c, clay * .66, spots * .22); N = normalize(N + normalize(b) * rings * .05); float rough = .82, coat = glaze * .9, thin = 1.;
+  if (inner < .5) {
+    vec4 p = texture2D(color, u), h = texture2D(high, u); vec2 e = 1. / strip;
+    float x = (up(u + vec2(e.x, 0.)) - up(u - vec2(e.x, 0.))) * wd, y = up(u + vec2(0., e.y)) - up(u - vec2(0., e.y)), soft = textureLod(high, u, 4.).r, wet = h.a > .01 ? exp(-max(0., now - h.g / h.a) * ${WETFOR}. / 14.) * smoothstep(1., .96, now) : 0.;
+    N = normalize(N - (normalize(t) * x + normalize(b) * y) * 1.15); c = c * (1. - p.a) + p.rgb; rough = mix(rough, mix(.52, .2, wet), p.a); ao *= clamp(1. - (soft - h.r) * .9, .55, 1.12); thin = 1. - .34 * p.a * (.5 + .5 * h.r); S = normalize(mix(S, N, .22));
+  } else { ao *= mix(.25, 1., smoothstep(-1.2, 0., own.y - strip.y)); rough = .7; }
+  vec3 L = lit(w, N, S, lin(clamp(c, 0., 1.)), rough, 0., coat, ao);
+  if (glow > 0.) L += lin(clamp(c, 0., 1.)) * vec3(1., .66, .34) * glow * thin * (.55 + .75 * exp(-pow((own.y - .85) * 1.7, 2.)));
+  // where the brush will be: a thin ring, and its shadow
+  if (inner < .5 && aim.z > 0. && alone < .5) { vec2 o = vec2(abs(fract(u.x - aim.x + .5) - .5) * strip.x / wd, (u.y - aim.y) * strip.y); float r = length(o); L *= 1. - .3 * smoothstep(aim.z * 1.5, 0., r) * aim.w; L = mix(L, vec3(1.), smoothstep(1.5, .4, abs(r - aim.z)) * .38); }
+  gl_FragColor = vec4(out_(L), 1.); }` };
+const THING = { v: `varying vec3 w, n, own; void main() { own = position; n = mat3(modelMatrix) * normal; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+f: `varying vec3 w, n, own; ${LIGHT} uniform vec3 base, tone; uniform float rough, metal, kind, foot, studs, pulse, front;
+void main() { vec3 N = normalize(n), c = lin(base); float r = rough, m = metal, ao = 1.; vec3 add = vec3(0.);
+  if (kind > .5 && kind < 1.5) {      // the wheel: turned oak, brass studs on its edge that say how a time round is cut up
+    float d = length(own.xz), a = atan(own.x, own.z), g = noise(vec2(own.x * 2.2, own.z * 26.)), grain = noise(vec2(own.x * 5. + g, own.z * 70.)); c = mix(lin(vec3(.50, .33, .19)), lin(vec3(.27, .16, .09)), g * .6 + grain * .5); r = .5 - .12 * g;
+    float cut = fract(d * 9.); if (N.y > .5) { N = normalize(N + vec3(own.x, 0., own.z) / max(d, .01) * (smoothstep(.0, .07, cut) - smoothstep(.07, .14, cut)) * .0 ); c *= 1. - .5 * smoothstep(.05, .0, abs(cut - .5)) * step(d, 1.42); ao = 1. - .82 * exp(-max(0., d - foot) * 5.5); }
+    float k = a / (2. * PI) * studs, i = floor(k + .5), at = (k - i) / studs * 2. * PI * d, y = N.y > .5 ? d - 1.60 : (own.y + .085) * 1.6, big = mod(i, 4.) < .5 ? 1. : .62, s = length(vec2(at, y)) / (.047 * big);
+    if (s < 1.) { c = lin(vec3(.86, .63, .30)); m = .55; r = .3; ao = 1.; vec3 o = N.y > .5 ? normalize(vec3(sin(a) * y - 0., 0., cos(a) * y) + vec3(cos(a), 0., -sin(a)) * at + vec3(0., 1e-4, 0.)) : vec3(0.); N = normalize(N + o * s * .7);
+      float wa = atan(w.x, w.z); add = tone * (1.6 * exp(-wa * wa * 90.) * big + .10 * pulse); }
+    else if (s < 1.35) c *= .4;
+  } else if (kind > 1.5 && kind < 2.5) { c *= .75 + .5 * noise(w.xy * vec2(3., 40.)); ao = smoothstep(-2.6, -.1, w.y) * .8 + .1; }
+  else if (kind > 2.5) { float y = own.y; float hair = noise(vec2(atan(own.x, own.z) * 14., y * 3.)); c *= .72 + .56 * hair; }      // bristles
+  gl_FragColor = vec4(out_(lit(w, normalize(N), normalize(n), c, r, m, 0., ao) + add), 1.); }` };
+
+// something turned: line = [[r, y], ...], seen from outside when it goes down
+function turned(line, seg = 96, more = null) {
+  const n = line.length, P = [], N = [], I = [], round = [], down = [], wide = [], T = [], S = [];
+  for (let i = 0; i < n; i++) { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(n - 1, i + 1)]], dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1;
+    for (let j = 0; j <= seg; j++) { const u = j / seg, s = Math.sin(u * TAU), c = Math.cos(u * TAU), [r, y] = line[i]; P.push(r * s, y, r * c); N.push(-dy / l * s, dr / l, -dy / l * c); T.push(c, 0, -s); S.push(dr / l * s, dy / l, dr / l * c); round.push(u); down.push(more ? more.at[i] : 0); wide.push(more ? Math.min(6, more.most / Math.max(.05, r)) : 1); } }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(), set = (k, v, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); set('position', P, 3); set('normal', N, 3); g.setIndex(I); if (more) { set('tangent3', T, 3); set('side3', S, 3); set('round', round, 1); set('down', down, 1); set('wide', wide, 1); } return g;
+}
+// a hard edge: the place twice
+const hard = pts => pts.flatMap((p, i) => { if (!i || i === pts.length - 1) return [p]; const a = pts[i - 1], b = pts[i + 1], q = (to, k) => { const d = Math.hypot(to[0] - p[0], to[1] - p[1]), e = Math.min(k, d * .3); return [p[0] + (to[0] - p[0]) / d * e, p[1] + (to[1] - p[1]) / d * e]; }; return [q(a, .012), q(b, .012)]; });
+
+// ---------- the room ----------
+export function createWheel({ studio, backdrop, palette, pots, say: outside, power, rest, kept }) {
+  let show = null;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function open({ paint = 1, size = 1 } = {}, back = null) {
+    if (show) return;
+    const box = document.createElement('section'); box.className = 'pottery'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'pottery wheel');
+    box.innerHTML = `<canvas class="potview" aria-hidden="true"></canvas><div class="potdials"></div><aside class="potshelf" aria-label="painted pots"><b>shelf</b><div></div></aside><p class="potsays" role="status"></p><button class="potback" title="back to the studio (esc)">back</button>`;
+    const $ = q => box.querySelector(q), canvas = $('.potview'); document.body.append(box);
+    let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { box.remove(); outside('the wheel did not open', 'the browser has no WebGL', 2500); return; }
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.setClearColor(0, 0);
+    rest(true); backdrop.dolly(0); box.focus({ preventScroll: true });
+
+    let hush = 0; const say = (a, b = '', ms = 1600) => { const p = $('.potsays'); p.innerHTML = `<b>${a}</b> ${b}`; p.classList.add('on'); clearTimeout(hush); hush = setTimeout(() => p.classList.remove('on'), ms); };
+    // ---- settings: how the wheel was left
+    const set = { turn: calm.matches ? 0 : 3, way: 0, dab: 0, hands: 0, ...(() => { try { return JSON.parse(localStorage.getItem(kept)) ?? {}; } catch { return {}; } })() };
+    for (const [k, l] of [['turn', TURNS], ['way', WAYS], ['dab', DABS], ['hands', HANDS]]) if (!Number.isInteger(set[k]) || !l[set[k]]) set[k] = 0;
+    const wheel = new Wheel(), born = performance.now(), press = new Press(renderer);
+    let pot = { s: 0, g: .25, p: [], id: null }, shape = null, glaze = null, job = null, over = false, frame = 0, shelf = [], letters = 0, bare = false;
+
+    // ---- the scene
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 60), ray = new THREE.Raycaster(), V = (...a) => new THREE.Vector3(...a);
+    const view = document.createElement('canvas'); view.width = 64; view.height = 32; const vx = view.getContext('2d'), place = new THREE.CanvasTexture(view); place.generateMipmaps = true; place.minFilter = THREE.LinearMipmapLinearFilter; place.wrapS = place.wrapT = THREE.ClampToEdgeWrapping; vx.fillStyle = '#2a2530'; vx.fillRect(0, 0, 64, 32);
+    const shared = { place: { value: place }, lampAt: { value: V(-4, 4, 5) }, lampC: { value: V(0, 0, 0) }, eye: { value: cam.position }, inside: { value: 0 } };
+    const potU = { ...shared, color: { value: null }, high: { value: null }, clay: { value: V(1, 1, 1) }, strip: { value: new THREE.Vector2(1, 1) }, glaze: { value: 0 }, now: { value: 0 }, glow: { value: 0 }, inner: { value: 0 }, alone: { value: 0 }, aim: { value: new THREE.Vector4() }, aimC: { value: V(1, 1, 1) } };
+    const outer = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: POT.v, fragmentShader: POT.f, uniforms: potU, side: THREE.DoubleSide })), within = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: POT.v, fragmentShader: POT.f, uniforms: { ...potU, inner: { value: 1 }, strip: { value: new THREE.Vector2(1, 1) } }, side: THREE.DoubleSide }));
+    const body = new THREE.Group(); body.add(outer, within); scene.add(body);
+    const tone = V(1, .62, .25), wheelU = { foot: { value: .6 }, studs: { value: 32 }, pulse: { value: 0 }, front: { value: 0 }, tone: { value: tone } };
+    const thing = (line, base, rough, metal, kind = 0, seg = 64) => new THREE.Mesh(turned(line, seg), new THREE.ShaderMaterial({ vertexShader: THING.v, fragmentShader: THING.f, side: THREE.DoubleSide, uniforms: { ...shared, ...wheelU, base: { value: V(...hex(base)) }, rough: { value: rough }, metal: { value: metal }, kind: { value: kind } } }));
+    const disc = thing(hard([[0, 0], [1.72, 0], [1.74, -.02], [1.74, -.16], [1.66, -.2], [.4, -.2]]), '#7a5230', .5, 0, 1, 160), stand = new THREE.Group(); body.add(disc);
+    stand.add(thing(hard([[.62, -.2], [.62, -.3], [.30, -.36], [.24, -.6], [.24, -4]]), '#2b2a30', .38, .8, 2), thing(hard([[.25, -.62], [.34, -.64], [.34, -.74], [.25, -.76]]), '#c8944a', .25, 1)); scene.add(stand);
+    // the brush: its tip is at 0, it goes up
+    const brush = new THREE.Group(), hair = thing([[0, 0], [.35, .12], [.72, .5], [.92, 1.2], [.80, 2.6]], '#d8b27a', .55, 0, 3, 32), cloth = thing([[0, -.1], [.8, .1], [1.15, .6], [.9, 1.2], [.35, 1.6], [.5, 2.1], [.0, 2.2]], '#e9e1d0', .95, 0, 3, 24), grip = new THREE.Group();
+    grip.add(thing(hard([[.86, 2.4], [.92, 2.42], [.84, 3.8], [.62, 4.1]]), '#c9a35e', .22, 1, 0, 32), thing([[.60, 4], [.76, 5.4], [.62, 8], [.40, 12], [.33, 17], [.42, 18.6], [.28, 19.3], [0, 19.4]], '#5a1720', .16, 0, 0, 32)); brush.add(hair, grip, cloth); scene.add(brush);
+
+    // ---- a pot on the wheel
+    function groundOf(p, clay) {      // what a painter sees: the clay, lighter towards the lip, so that DUSK and SUN go from dark to light
+      const n = 24, o = new Float32Array(n * 3), c = hex(clay); for (let i = 0; i < n; i++) { const k = 1.06 - .62 * i / (n - 1); for (let j = 0; j < 3; j++) o[i * 3 + j] = c[j] * k; } const level = { q: 1, r: n, s: p.high / n, o }, m = k => Math.sqrt((c[0] + c[1] + c[2]) / 3 * k);
+      const g = { w: ROUND, h: p.high, levels: [level, level, level], need: new Float32Array([.24]), way: new Float32Array(1), eq: 1, er: 1, lo: m(.44), span: Math.max(.25, m(1.06) - m(.44)), wrap: true, wide: wider(p) }; return g;
+    }
+    function form(s) {
+      shape = profile(SHAPES[s]); shape.of = SHAPES[s]; shape.g = groundOf(shape, shape.of.clay); const { line, most, top, wall } = shape, L = line.map(q => [q.r, q.y]);
+      outer.geometry.dispose(); outer.geometry = turned(L, 160, { most, at: line.map(q => q.at / shape.high) });
+      const ins = [[L[0][0], L[0][1]], [L[0][0] - wall * .3, top + wall * .32], [L[0][0] - wall * .8, top + wall * .22], [L[0][0] - wall, top - wall * .2]]; for (const [r, y] of L) if (y < top - wall * .5 && y > (shape.of.light ? 0 : wall * 1.6)) ins.push([Math.max(.02, r - wall), y]); if (!shape.of.light) ins.push([Math.max(.02, ins.at(-1)[0] - .04), wall * 1.2], [0, wall * 1.2]);
+      within.geometry.dispose(); within.geometry = turned(ins, 128, { most, at: ins.map(() => 0) }); within.material.uniforms.strip.value.set(1, top);
+      const clay = V(...hex(shape.of.clay)); potU.clay.value.copy(clay); potU.strip.value.set(ROUND, shape.high); wheelU.foot.value = L.at(-1)[0]; see();
+    }
+    function see() { const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, Math.sqrt(3.2e6 / (W * H))); renderer.setPixelRatio(k); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+    const lens = { far: 9, at: 1, up: .2, side: 0, zoom: 1 };
+    function look(dt) {
+      const hi = shape.top + (bare ? .42 : .55), lo = -.75 - (bare ? 0 : .55), need = Math.max((hi - lo) / 2 / Math.tan(cam.fov * Math.PI / 360), 2.3 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect), t = (performance.now() - born) / 1000, move = job?.watch && !calm.matches, e = 1 - Math.exp(-dt * 1.6);
+      lens.far += (need * (move ? .97 + .05 * Math.sin(t * .23) : 1) - lens.far) * e; lens.at += ((hi + lo) / 2 + (move ? .12 * Math.sin(t * .31) : 0) - lens.at) * e; lens.up += ((move ? .24 + .14 * Math.sin(t * .19) : .2) - lens.up) * e; lens.side += ((move ? .16 * Math.sin(t * .27) : 0) - lens.side) * e;
+      cam.position.set(Math.sin(lens.side) * Math.cos(lens.up) * lens.far, lens.at + Math.sin(lens.up) * lens.far, Math.cos(lens.side) * Math.cos(lens.up) * lens.far); cam.lookAt(0, lens.at, 0); cam.updateMatrixWorld();
+    }
+    const use = g => { if (glaze !== g) glaze?.dispose(); glaze = g; potU.color.value = g.target.textures[0]; potU.high.value = g.target.textures[1]; };
+    // everything laid anew: hidden until it's all there (undo, another shape), or to be watched
+    function relay(watch = false) {
+      if (job && job.g !== glaze) job.g.dispose(); const g = new Glaze(press, shape.g); g.when = watch ? null : 0; let places = 0; for (const p of pot.p) for (const s of p.split(' ')) places += Math.max(1, (s.split('.')[0].length - 8) / 2 + 1);
+      job = { g, it: again(pot.p, g), watch, places, done: 0, from: Math.ceil(pos / 4) * 4, long: places < 1500 ? 64 : places < 6000 ? 128 : 256, at: null }; if (watch) { g.when = age(); use(g); }
+    }
+    const finish = () => { if (!job) return; const j = job; job = null; for (const _ of j.it); j.g.flush(); use(j.g); buttons(); };
+    function put(p, keep = true) { pot = { s: p.s, g: p.g ?? .25, p: [...p.p], id: p.id ?? null }; letters = pot.p.join('').length; dials.shape.set(pot.s, false); dials.glaze.set(Math.round(pot.g * 8), false); potU.glaze.value = pot.g; form(pot.s); if (job && job.g !== glaze) job.g.dispose(); job = null; use(new Glaze(press, shape.g)); if (pot.p.length) relay(); shine(); if (!keep) return; buttons(); }
+
+    // ---- time: the rack's 16ths while it runs, else its tempo goes on by itself
+    let pos = 0, queue = [], kick = 0;
+    const age = () => Math.min(1, (performance.now() - born) / 1000 / WETFOR), heardNow = () => studio.ac.currentTime - (studio.ac.outputLatency || 0);
+    function clock(dt) {
+      const dur = 15 / studio.tempo.value, on = pos + dt / dur; if (!studio.running || !studio.ac) return [on, dt / dur];
+      const t = heardNow(), e = studio.beat.heard.filter(h => h.s % 2 === 0 && h.t <= t).at(-1); if (!e) return [on, dt / dur]; const want = e.s + (t - e.t) / dur, off = want - on;
+      if (Math.abs(off) > 1.5) { pos = want - dt / dur; return [want, dt / dur]; }      // the beat was moved
+      const d = Math.max(0, dt / dur + off * .15); return [pos + d, d];
+    }
+    const struck = e => queue.push({ t: e.detail.t, kind: 'hits' }), sent = e => queue.push({ t: e.detail.t, kind: 'notes' }); studio.addEventListener('struck', struck); studio.addEventListener('sent', sent);
+
+    // ---- the hand
+    const mouse = { x: innerWidth / 2, y: innerHeight / 2, px: 0, py: 0, on: false, down: false, wipe: false, hit: null }, pick = { paint: paint === 1 ? 2 : paint, size };      // clay in its own colours says little: DUSK first
+    let hand = null, lay = null, text = null, base = 0;
+    const under = (x, y) => { ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); const { origin: o, direction: d } = ray.ray; return meet(shape, [o.x, o.y, o.z], [d.x, d.y, d.z]); };
+    const raw = h => ROUND * (h.turn - wheel.rot), colorNow = () => (mouse.wipe ? 0 : pick.paint), into = x => ((x % ROUND) + ROUND) % ROUND;
+    const note = t => { text.push(t); letters += t.length + 1; };
+    function begin(h) { const r = raw(h); base = into(r) - r; hand = new Hand(colorNow(), pick.size, r + base, h.y); lay = new Lay(glaze, colorNow(), pick.size, hand.text.charCodeAt(2) ? read(hand.text).dice : 0, hand.x, hand.y, HANDS[set.hands]); }
+    function lift() { if (!hand) return; lay.end(); note(HANDS[set.hands] + hand.text); hand = lay = null; }
+    function drag(h) { if (!hand) return begin(h); for (const p of hand.move(raw(h) + base, h.y)) lay.go(...p); if (hand.full) { lift(); begin(h); } }
+    // a dab: the brush goes once round in a tiny circle, so it's round like a petal
+    function tap(h) { if (!h) return; begin(h); const { x, y } = hand, r = SIZES[pick.size] * .42, a0 = letters % 7, wide = shape.g.wide(y), n = Math.max(7, Math.ceil(r * TAU / 5)); for (let i = 1; i <= n; i++) { const a = a0 + i / n * TAU * 1.1; for (const p of hand.move(x + Math.cos(a) * r * wide, y + Math.sin(a) * r)) lay.go(...p); } lift(); }
+    const full = () => { if (letters < MOST) return false; say('this pot is full', 'the rag makes no room: UNDO does, or take a new one', 2600); return true; };
+    function down(e) { if (job?.watch) { finish(); return; } if (e.button > 2 || e.button === 1) return; if (job) finish(); if (full()) return; const h = under(e.clientX, e.clientY); e.preventDefault(); canvas.setPointerCapture(e.pointerId); Object.assign(mouse, { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, down: true, wipe: e.button === 2, since: performance.now() }); text = []; glaze.when = age(); if (h && DABS[set.dab][0] === 0) begin(h); }
+    function up() { if (!mouse.down) return; lift(); const [grid] = DABS[set.dab], held = performance.now() - mouse.since;
+      if (!text.length && grid) { if (held < 400) tap(under(mouse.x, mouse.y)); else if (typeof grid === 'string' && held > 1200) say(grid === 'hits' ? 'no drums right now' : 'no notes right now', `this brush waits for ${grid === 'hits' ? 'drum hits' : 'notes'} from the rack`, 2600); }      // a click is one dab, whatever the brush waits for
+      mouse.down = mouse.wipe = false; if (text.length) { pot.p.push(text.join(' ')); changed(); } text = null; }
+    const move = e => { mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; };
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up); canvas.addEventListener('pointerleave', () => { if (!mouse.down) mouse.on = false; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('wheel', e => { e.preventDefault(); dials.turn.by((e.deltaY || e.deltaX) < 0 ? 1 : -1); }, { passive: false });
+
+    // the time of one frame, cut where something falls
+    function advance(to, d, secs) {
+      const from = to - d, dur = 15 / studio.tempo.value, cuts = [], [grid] = DABS[set.dab], now = studio.ac ? heardNow() : 0;
+      if (typeof grid === 'number' && grid) for (let k = Math.floor(from / grid) + 1; k * grid <= to; k++) cuts.push({ at: k * grid, dab: true });
+      queue = queue.filter(q => { const at = to + ((q.t || now) - now) / dur; if (at > to) return true; if (at > to - 4) cuts.push({ at: Math.max(from, at), dab: q.kind === grid, hit: q.kind === 'hits' }); return false; });
+      cuts.sort((a, b) => a.at - b.at); let p = from; const go = q => { const k = q - p; if (k > 0) wheel.go(p, k, secs * k / Math.max(d, 1e-9)); p = q; }, held = mouse.down && !job;
+      let last = -1; for (const c of cuts) { go(Math.min(to, c.at)); if (c.hit) { wheel.hit(); kick = 1; } if (c.dab && held && c.at - last > .2) { last = c.at; const f = d ? clamp((c.at - from) / d) : 1; if (letters < MOST) tap(under(mouse.px + (mouse.x - mouse.px) * f, mouse.py + (mouse.y - mouse.py) * f)); } } go(to);
+      if (held && grid === 0) { const h = under(mouse.x, mouse.y); if (!h || letters + (hand?.text.length ?? 0) > MOST) lift(); else drag(h); }
+      mouse.px = mouse.x; mouse.py = mouse.y; pos = to;
+    }
+
+    // ---- WATCH: the strokes again in the order they were made, over some bars; the wheel turns so that the brush is in front
+    function watch(d) {
+      const j = job, want = clamp((pos - j.from) / j.long); if (pos < j.from - 8 || pos > j.from + j.long + 64) j.from = pos; j.g.when = age(); const n = Math.floor(want * j.places); let end = false; const t0 = performance.now(); while (j.done < n && performance.now() - t0 < 9) { const v = j.it.next(); if (v.done) { end = true; break; } j.at = v.value; j.done++; } j.g.flush();
+      if (j.at) { const goal = .04 - j.at.at[0] / ROUND, diff = goal - wheel.rot, off = diff - Math.round(diff); wheel.rot += clamp(off * .22, -.05, .05); }
+      if (end || want >= 1) { for (const _ of j.it); j.g.flush(); job = null; buttons(); }
+    }
+
+    // ---- the picture
+    const dirUp = V(0, 1, 0), q = new THREE.Quaternion(), tip = V(), lean = V(), level = new Float32Array(256); let last = performance.now(), seenAt = 0, swell = 0, hover = 1, bright = 0;
+    function brushTo(dt) {
+      let h = null, R = SIZES[pick.size], color = colorNow(), on = mouse.on || mouse.down; if (job?.watch) { const a = job.at; on = !!a; if (a) { let turn = a.at[0] / ROUND + wheel.rot; turn -= Math.round(turn); if (Math.abs(turn) < .27) h = { turn, y: clamp(a.at[1], 0, shape.high - 1) }; else on = false; R = SIZES[a.s.size]; color = a.s.paint; } } else if (on) h = under(mouse.x, mouse.y);
+      brush.visible = on; hover += ((mouse.down || job?.watch ? 0 : 1) - hover) * (1 - Math.exp(-dt * 16)); potU.aim.value.set(0, 0, 0, 0); if (!on) return; const s = (R * .72 + 4) / shape.k * .8; brush.scale.setScalar(s); hair.visible = grip.visible = color !== 0; cloth.visible = color === 0;
+      if (h) { let i = shape.line.findIndex(p => p.at >= h.y); i = Math.max(1, i < 0 ? shape.line.length - 1 : i); const a = shape.line[i - 1], b = shape.line[i], f = clamp((h.y - a.at) / Math.max(1e-6, b.at - a.at)), r = a.r + (b.r - a.r) * f, y = a.y + (b.y - a.y) * f, l = Math.hypot(b.r - a.r, b.y - a.y) || 1, sn = Math.sin(h.turn * TAU), cs = Math.cos(h.turn * TAU), nr = (a.y - b.y) / l, ny = (b.r - a.r) / l;
+        lean.set(nr * sn, ny, nr * cs); tip.set(r * sn, y, r * cs).addScaledVector(lean, s * (hover * .9 - .25)); lean.multiplyScalar(.5).add(V(.78, .85, .12)).normalize(); potU.aim.value.set(h.turn - wheel.rot, h.y / shape.high, job?.watch ? 0 : R, 1 - hover * .6);
+      } else { ray.setFromCamera({ x: mouse.x / innerWidth * 2 - 1, y: 1 - mouse.y / innerHeight * 2 }, cam); const { origin: o, direction: e } = ray.ray, t = (.7 - o.z) / e.z; tip.set(o.x + e.x * t, o.y + e.y * t, .7); lean.set(.55, .72, .42).normalize(); }
+      brush.position.copy(tip); q.setFromUnitVectors(dirUp, lean); brush.quaternion.slerp(q, 1 - Math.exp(-dt * 18));
+      const P = PAINTS[color], c = P.show ? hex(P.show[1]) : P.ramp?.[2] ?? [.9, .88, .8]; hair.material.uniforms.base.value.set(...c);
+    }
+    function light(now, dt) {
+      const from = backdrop.picture; if (from && now - seenAt > 90) { seenAt = now; try { vx.globalAlpha = .35; vx.drawImage(from, 0, 0, 64, 32); place.needsUpdate = true; } catch {} }      // it may just be changing
+      const l = backdrop.lamp, k = 1 - Math.exp(-dt * 6), a = shared.lampAt.value, c = shared.lampC.value; if (l) { const m = Math.max(1e-3, ...l.c); a.lerp(V((l.x / innerWidth - .5) * 9, lens.at + (.5 - l.y / innerHeight) * 6 + .6, 3.4), k); c.lerp(V(...l.c.map(x => (x / m) ** 1.6)).multiplyScalar(clamp(l.power, 0, 1.6) * 1.9), k); } else c.lerp(V(0, 0, 0), k);
+      let s = 0; if (studio.running && studio.analyser) { studio.analyser.getFloatTimeDomainData(level); for (const x of level) s += x * x; s = clamp((20 * Math.log10(Math.sqrt(s / 256) + 1e-6) + 42) / 36); } swell += (s - swell) * (1 - Math.exp(-dt * (s > swell ? 9 : 2.5))); bright += ((shape.of.light ? 1 : 0) - bright) * (1 - Math.exp(-dt * 3)); potU.glow.value = bright * (.62 + .3 * swell); kick *= Math.exp(-dt * 5); wheelU.pulse.value = kick;
+    }
+    function draw(now) {
+      frame = requestAnimationFrame(draw); const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; if (dt === 0) return;
+      wheel.turn = set.turn; wheel.way = set.way; const [to, d] = clock(dt), quiet = job?.watch; if (quiet) { const r = wheel.rot; advance(to, d, dt); wheel.rot = r; watch(d); } else advance(to, d, dt);
+      if (job && !job.watch) { const t0 = performance.now(); let end = false; while (performance.now() - t0 < 10) if (job.it.next().done) { end = true; break; } if (end) { job.g.flush(); use(job.g); job = null; if (relit) { relit = false; shine(); } } }
+      glaze.flush(); look(dt); body.rotation.y = wheel.rot * TAU; const long = TURNS[set.turn][0]; wheelU.studs.value = long ? (long > 32 ? long / 4 : long) : 16; potU.now.value = age(); brushTo(dt); light(now, dt);
+      renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); swellKey();
+    }
+    // a small picture of it, for the shelf
+    function portrait() {
+      const w = 200, h = 240, t = new THREE.WebGLRenderTarget(w, h, { samples: 4 }), c = new THREE.PerspectiveCamera(20, w / h, .1, 60), all = [disc, stand, brush].map(o => [o, o.visible]), hi = shape.top + .1, far = Math.max((hi + .1) / 2 / Math.tan(10 * Math.PI / 180), (shape.most + .1) / Math.tan(10 * Math.PI / 180) / (w / h)) * 1.06; c.position.set(0, hi / 2 + Math.sin(.2) * far, Math.cos(.2) * far); c.lookAt(0, hi / 2, 0);
+      for (const [o] of all) o.visible = false; const old = shared.eye.value; for (const m of [outer, within]) m.material.uniforms.eye.value = c.position; potU.alone.value = 1; renderer.setRenderTarget(t); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, c); const data = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(t, 0, 0, w, h, data); renderer.setRenderTarget(null); t.dispose(); for (const [o, v] of all) o.visible = v; shared.eye.value = old; for (const m of [outer, within]) m.material.uniforms.eye.value = old; potU.alone.value = 0;
+      const out = document.createElement('canvas'); out.width = w; out.height = h; const x = out.getContext('2d'), im = x.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(data.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(im, 0, 0); return out.toDataURL('image/webp', .86);
+    }
+
+    // ---- keeping: a pot with paint on it is on the shelf by itself
+    let relit = false, saving = 0;
+    function changed() { buttons(); clearTimeout(saving); saving = setTimeout(save, 700); }
+    async function save() {
+      clearTimeout(saving); saving = 0; if (job && !job.watch) finish();
+      if (!pot.p.length) { if (pot.id) { const id = pot.id; pot.id = null; shelf = shelf.filter(s => s.id !== id); shine(); await pots.dropPot(id).catch(() => {}); } return; }
+      if (!pot.id && shelf.length >= pots.MOST) { say('the shelf is full', 'throw one away to keep this one', 2600); return; }
+      pot.id ??= `pot${Date.now().toString(36)}`; const old = shelf.find(s => s.id === pot.id), kept = { id: pot.id, s: pot.s, g: pot.g, p: [...pot.p], t: portrait(), d: old?.d ?? Date.now() }; if (old) shelf[shelf.indexOf(old)] = kept; else shelf.push(kept); if (!over) shine();
+      try { await pots.keepPot(kept); } catch { say('the pot was not kept', 'the browser has no room left', 2600); }
+    }
+    const swap = async p => { if (mouse.down) up(); if (saving || (pot.p.length && !pot.id)) await save(); put(p); };
+
+    // ---- dials and keys
+    const dials = {};
+    function dial(id, label, words, at, tip, on) {
+      const el = document.createElement('div'); el.className = 'potdial'; el.innerHTML = `<div class="potknob" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${words.length - 1}" title="${tip}"><svg viewBox="0 0 80 80" aria-hidden="true">${words.map((_, i) => { const a = (-135 + 270 * i / (words.length - 1)) * Math.PI / 180, p = r => `${(40 + Math.sin(a) * r).toFixed(1)} ${(40 - Math.cos(a) * r).toFixed(1)}`; return `<path d="M${p(33)}L${p(38)}"/>`; }).join('')}</svg><i><u></u></i></div><b>${label}</b><span></span>`;
+      const knob = el.firstElementChild, i = knob.querySelector('i'), word = el.lastElementChild, marks = [...knob.querySelectorAll('path')]; let v = at, held = null;
+      const api = dials[id] = { el, get v() { return v; }, set(n, tell = true) { n = clamp(Math.round(n), 0, words.length - 1); const same = n === v && word.textContent; v = n; i.style.transform = `rotate(${-135 + 270 * n / (words.length - 1)}deg)`; word.textContent = words[n]; knob.setAttribute('aria-valuenow', n); knob.setAttribute('aria-valuetext', words[n]); marks.forEach((m, k) => m.classList.toggle('on', k === n)); if (tell && !same) { on(n); knob.dispatchEvent(new CustomEvent('hb-notch', { bubbles: true })); } }, by(n) { api.set(v + n); } };
+      knob.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); knob.focus({ preventScroll: true, focusVisible: false }); knob.setPointerCapture(e.pointerId); held = { y: e.clientY, x: e.clientX, v, moved: false }; });
+      knob.addEventListener('pointermove', e => { if (!held) return; const m = held.y - e.clientY + (e.clientX - held.x); if (Math.abs(m) > 4) held.moved = true; if (held.moved) api.set(held.v + m / Math.max(12, 150 / words.length)); });
+      const end = e => { if (held && !held.moved && e.type === 'pointerup') api.set(v === words.length - 1 ? 0 : v + 1); held = null; }; knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);      // a click = the next one
+      knob.addEventListener('wheel', e => { e.preventDefault(); api.by((e.deltaY || e.deltaX) < 0 ? 1 : -1); }, { passive: false }); knob.addEventListener('keydown', e => { const n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -99, End: 99 }[e.key]; if (n) { e.preventDefault(); e.stopPropagation(); api.by(n); } });
+      api.set(at, false); return el;
+    }
+    const store = () => { try { localStorage.setItem(kept, JSON.stringify(set)); } catch {} }, plate = $('.potdials'), group = (...els) => { const g = document.createElement('div'); g.className = 'potgroup'; g.append(...els); plate.append(g); return g; };
+    group(dial('turn', 'turn', TURNS.map(t => t[1]), set.turn, 'how long the wheel takes for one time round, in bars and beats of the rack · the mouse wheel over the pot turns this too', v => { set.turn = v; store(); }),
+      dial('way', 'move', WAYS.map(w => w[0]), set.way, WAYS.map(w => `${w[0]}: ${w[1]}`).join(' · '), v => { set.way = v; store(); if (v === 3) say('pushed', WAYS[3][1], 1800); }));
+    group(dial('dab', 'brush', DABS.map(w => w[1]), set.dab, 'what the brush does while you hold the button: a line, or a dab on every beat, drum hit or note', v => { if (hand) lift(); set.dab = v; store(); }),
+      dial('hands', 'hands', HANDS.map(n => `${n}`), set.hands, 'how many hands paint the same thing, spread evenly round the pot', v => { if (hand) lift(); set.hands = v; store(); }));
+    group(dial('shape', 'shape', SHAPES.map(s => s.name), 0, 'what stands on the wheel · the paint stays on when you change it', v => { if (mouse.down) up(); pot.s = v; const had = pot.p.length; if (job && job.g !== glaze) job.g.dispose(); job = null; form(v); use(new Glaze(press, shape.g)); if (had) { relay(); changed(); } }),
+      dial('glaze', 'glaze', ['none', ...Array.from({ length: 7 }, (_, i) => `${Math.round((i + 1) / 8 * 100)}%`), 'full'], 2, 'a layer of glass over it all: how much it shines', v => { pot.g = v / 8; potU.glaze.value = pot.g; if (pot.p.length) changed(); }));
+    const keys = document.createElement('div'); keys.className = 'potkeys'; keys.innerHTML = `<button data-do="play" title="start or stop the rack (space)">start</button><button data-do="undo" title="take the last stroke off (ctrl+Z)">undo</button><button data-do="watch" title="watch it being painted again, in time with the rack">watch</button><button data-do="new" title="a bare one · this one stays on the shelf">new pot</button><button data-do="hide" title="only the wheel, for filming · esc or a click on EXIT brings the rest back">hide all</button>`; plate.append(keys);
+    const key = k => keys.querySelector(`[data-do=${k}]`); let ran = null; function swellKey() { if (ran !== studio.running) { ran = studio.running; key('play').textContent = ran ? 'stop' : 'start'; } }
+    function buttons() { const none = !pot.p.length; key('undo').disabled = none; key('watch').disabled = none; key('watch').textContent = job?.watch ? 'stop it' : 'watch'; }
+    const undo = () => { if (job?.watch) finish(); if (mouse.down) up(); if (!pot.p.length) return; letters -= pot.p.pop().length; relay(); changed(); };
+    const hide = on => { bare = on; box.classList.toggle('bare', on); pal.el.hidden = on; $('.potback').textContent = on ? 'exit' : 'back'; };
+    const act = { play: () => power(!studio.running), undo, watch: () => { if (job?.watch) finish(); else if (pot.p.length) { if (saving) save(); relay(true); } buttons(); }, new: () => swap({ s: pot.s, g: pot.g, p: [] }), hide: () => hide(true) };
+    keys.addEventListener('click', e => { const b = e.target.closest('button'); if (b) act[b.dataset.do](); });
+    $('.potback').addEventListener('click', () => (bare ? hide(false) : close()));
+    const pal = palette({ paint: pick.paint, size: pick.size, say, done: () => close(), pick: p => Object.assign(pick, p) }); pal.el.classList.add('onwheel'); box.append(pal.el);
+    const board = $('.potshelf div'); let sure = null;
+    function shine() { board.replaceChildren(...[...shelf].reverse().map(p => { const b = document.createElement('span'); b.className = 'potkept'; b.innerHTML = `<button data-id="${p.id}" aria-pressed="${p.id === pot.id}" title="put it back on the wheel"><img alt="${SHAPES[p.s].name}" src="${p.t ?? ''}" draggable="false"></button><button class="potgone" data-gone="${p.id}" title="throw it away" aria-label="throw it away">${sure === p.id ? 'sure?' : '×'}</button>`; return b; })); $('.potshelf').hidden = !shelf.length; }
+    board.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const { id, gone } = b.dataset; if (id) { sure = null; if (id !== pot.id) { const p = shelf.find(s => s.id === id); await swap(p); } return; }
+      if (sure !== gone) { sure = gone; shine(); setTimeout(() => { if (sure === gone) { sure = null; if (!over) shine(); } }, 2500); return; } sure = null; shelf = shelf.filter(s => s.id !== gone); await pots.dropPot(gone).catch(() => {}); if (pot.id === gone) { clearTimeout(saving); saving = 0; put({ s: pot.s, g: pot.g, p: [] }); } else shine(); });
+
+    // ---- keys: the ones that play notes and the space bar go through to the studio, everything else stops here
+    const typed = e => {
+      const mod = e.ctrlKey || e.metaKey; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (job?.watch) finish(); else if (bare) hide(false); else close(); return; }
+      if (mod && e.code === 'KeyZ') { e.preventDefault(); e.stopImmediatePropagation(); undo(); return; } if (e.code === 'BracketLeft' || e.code === 'BracketRight') { pal.set({ size: clamp(pick.size + (e.code === 'BracketLeft' ? -1 : 1), 0, SIZES.length - 1) }); e.stopImmediatePropagation(); return; }
+      if (e.code === 'Tab' || e.target.closest?.('.potdial, button') && ['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)) return;
+      if (mod || e.shiftKey || e.altKey || !/^(Key[^B]|Space|Comma|Period|Semicolon)$/.test(e.code)) { e.stopImmediatePropagation(); if (mod && /^Key[SYO]$/.test(e.code)) e.preventDefault(); }
+    };
+    // tab stays in the room
+    box.addEventListener('keydown', e => { if (e.code !== 'Tab') return; const all = [...box.querySelectorAll('button, [tabindex="0"]')].filter(x => !x.disabled && x.checkVisibility()), i = all.indexOf(document.activeElement); if (!all.length) return; e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus(); });
+    const away = () => up(); addEventListener('keydown', typed, true); addEventListener('blur', away); addEventListener('resize', see);
+    function close() {
+      if (over) return; up(); if (job) finish(); const late = saving || (pot.p.length && !pot.id) ? save() : null; over = true; cancelAnimationFrame(frame); clearTimeout(saving); try { localStorage.setItem(kept + '.pot', pot.id ?? ''); } catch {} removeEventListener('keydown', typed, true); removeEventListener('blur', away); removeEventListener('resize', see); studio.removeEventListener('struck', struck); studio.removeEventListener('sent', sent);
+      glaze?.dispose(); press.dispose(); scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); place.dispose(); renderer.dispose(); renderer.forceContextLoss(); box.remove(); backdrop.dolly(1); rest(false); show = null; back?.(pick); void late;
+    }
+    show = { close, wheel, set, dials, get pot() { return pot; }, get job() { return job; }, get shelf() { return shelf; }, get pos() { return pos; }, draw, renderer, cam, under, get glaze() { return glaze; } };
+    put({ s: 0, g: .25, p: [] }); frame = requestAnimationFrame(t => { last = t; draw(t + 1); });
+    pots.allPots().then(all => { if (over) return; shelf = [...all, ...shelf.filter(s => !all.some(a => a.id === s.id))]; const was = shelf.find(s => s.id === localStorage.getItem(kept + '.pot')); if (was && !pot.p.length && !mouse.down) put(was); else shine(); }).catch(() => {});
+  }
+  return { open, get show() { return show; }, close: () => show?.close() };
+}

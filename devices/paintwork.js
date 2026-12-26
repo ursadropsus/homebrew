@@ -56,8 +56,9 @@ export function read(s) {
 // ---------- the brushes: 48 marks, each with its bristles (red = where there's paint, green = how thick, blue = lighter and darker hairs) ----------
 const roll = seed => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const MARKS = 48, NU = 96, NV = 40, COLS = 8, THICK = 1.9;
-function marks() {
+export const MARKS = 48, COLS = 8;
+const NU = 96, NV = 40, THICK = 1.9;
+export function marks() {
   const r = roll(3), gauss = () => (r() + r() + r() + r() - 2) * 1.73, W = NU * COLS, H = NV * MARKS / COLS, out = new Uint8Array(W * H * 4);
   const line = (n, m, f = r) => { const q = Array.from({ length: n }, f); return Array.from({ length: m }, (_, i) => { const x = i / (m - 1) * (n - 1), k = Math.min(n - 2, Math.floor(x)); return q[k] + (q[k + 1] - q[k]) * (x - k); }); };
   for (let n = 0; n < MARKS; n++) {
@@ -73,7 +74,8 @@ function marks() {
 }
 
 // ---------- the hidden canvas that draws dabs ----------
-const EACH = 12, MOST = 6000, ROOM = 1000;      // numbers per dab: x, y, angle, half length · half width, bend, which mark, thickness · r, g, b, how much
+export const EACH = 12, ROOM = 1000;      // ROOM: dabs before they have to be drawn
+const MOST = 6000;      // numbers per dab: x, y, angle, half length · half width, bend, which mark, thickness · r, g, b, how much (on something round instead: how much wider it is drawn, Strokes)
 const V = `#version 300 es
 in vec2 c; in vec4 a, b, d; uniform vec4 part; uniform vec2 whole; uniform float k; out vec2 q; out vec2 at; flat out vec4 A, B, D;
 void main() { float over = 1. + abs(b.y) * a.w / b.x * .7; q = vec2(c.x, c.y * over); vec2 p = vec2(q.x * a.w, q.y * b.x); float s = sin(a.z), o = cos(a.z);
@@ -159,38 +161,45 @@ function mixed(g, paint, level, x, y) {      // the colour a dab gets there → 
 // broad dabs at the hand, finer ones a few places behind it: half width, half length, how close, behind (places), thickness, level
 const LAYERS = [[8.5, 25, .74, 0, 1.15, 2], [5, 17, .8, 5, 1, 1], [2.7, 9.5, .85, 8, .85, 0], [1.35, 4.8, .95, 10, .5, 0]], LAST = 10;
 const REACH = 40;      // no dab reaches further from its middle
-export class Coat {
-  constructor(g, read = false) {
-    this.g = g; this.done = []; const make = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
-    [this.canvas, this.color] = make(g.W, g.H, { willReadFrequently: read }); [this.thick, this.high] = make(Math.round(g.w), Math.round(g.h), { willReadFrequently: true });
-    this.n = 0; this.wipes = false; this.box = null; this.news = null; this.open = null;
-  }
+// Strokes = from the places of a hand to dabs in `list`; whoever extends it draws them (flush). Coat: on canvases, flat. The pottery wheel: round a pot (bodies/wheel.view.js), where
+// g.wrap = the front goes round and x may be anything, g.wide(y) = how much wider things have to be drawn there, since a neck is thinner than a belly
+export class Strokes {
+  constructor(g) { this.g = g; this.n = 0; this.wipes = false; this.box = null; this.open = null; }
+  get ready() { return true; }
   // ---- a stroke, place by place
   start(paint, size, dice, x, y, far = false) { this.open = { far, paint: PAINTS[paint], wipe: paint === 0, R: SIZES[size], r: roll(dice * 97 + paint * 7 + size + Math.round(x * 3 + y * 5)), places: [[x, y]], way: null, ways: [], at: 0 }; }
-  go(x, y) { const o = this.open, [px, py] = o.places.at(-1), w = Math.atan2(y - py, x - px); if (o.way == null) o.way = w; else { const d = Math.atan2(Math.sin(w - o.way), Math.cos(w - o.way)); o.way += d * .4; } o.places.push([x, y]); o.ways.push(o.way); this.dabs(o.at++); }
+  go(x, y) { const o = this.open, [px, py] = o.places.at(-1), w = Math.atan2(y - py, (x - px) / (this.g.wide?.(y) ?? 1)); if (o.way == null) o.way = w; else { const d = Math.atan2(Math.sin(w - o.way), Math.cos(w - o.way)); o.way += d * .4; } o.places.push([x, y]); o.ways.push(o.way); this.dabs(o.at++); }
   end() { const o = this.open; if (!o) return; if (!o.ways.length) { const w = o.r() * 6.28; for (let i = 0; i < 3; i++) o.places.push([...o.places[0]]), o.ways.push(w); } while (o.at < o.ways.length + LAST) this.dabs(o.at++); this.open = null; this.flush(); this.list = null; }
   dabs(i) {
-    const o = this.open, { g } = this, r = o.r; if (!getPress()) return; const list = this.list ??= new Float32Array(ROOM * EACH);      // its own: one movement paints several things at once
+    const o = this.open, { g } = this, r = o.r; if (!this.ready) return; const list = this.list ??= new Float32Array(ROOM * EACH);      // its own: one movement paints several things at once
     if (o.wipe !== this.wipes) { this.flush(); this.wipes = o.wipe; }
     if (o.far) { const [x, y] = o.places[Math.max(0, i - LAST)], [X, Y] = o.places[Math.min(i, o.places.length - 1)], m = o.R + REACH + 60; if (Math.max(x, X) < -m || Math.max(y, Y) < -m || Math.min(x, X) > g.w + m || Math.min(y, Y) > g.h + m) return; }      // a small part far from the hand
     const small = Math.min(1, o.R / 17), dry = 1 - .55 * smooth(90, 260, i);      // a brush runs out of paint after a while
     for (const [n, [w0, l0, close, behind, thick, level]] of LAYERS.entries()) {
       const at = i - behind; if (at < 0 || at >= o.ways.length || (o.wipe && n > 0)) continue;
       const [x, y] = o.places[at], way = o.ways[at], w = w0 * (n < 2 ? small : 1) * (n ? 1 : o.R > 30 ? 1.2 : 1), l = l0 * (n < 2 ? small : 1), many = 2 * o.R * STEP / (w * close) ** 2 * (n ? 1 : dry); let c = Math.floor(many) + (r() < many % 1 ? 1 : 0);
-      const s = Math.sin(way), k = Math.cos(way), room = Math.max(1, o.R - w * .6);
+      const s = Math.sin(way), k = Math.cos(way), room = Math.max(1, o.R - w * .6), wide = g.wide?.(y) ?? 1;
       while (c--) {
-        const a = (r() - .5) * STEP * 2, b = (r() * 2 - 1) * room, X = x + k * a - s * b, Y = y + s * a + k * b, p1 = r(), p2 = r(), p3 = r(), p4 = r(), p5 = r(), p6 = r(), p7 = r(), p8 = r();
-        if (X < 0 || Y < 0 || X >= g.w || Y >= g.h) continue;
-        const e = Math.min(g.er - 1, Math.floor(Y / 4)) * g.eq + Math.min(g.eq - 1, Math.floor(X / 4)), need = g.need[e];
+        const a = (r() - .5) * STEP * 2, b = (r() * 2 - 1) * room, X = x + (k * a - s * b) * wide, Y = y + s * a + k * b, p1 = r(), p2 = r(), p3 = r(), p4 = r(), p5 = r(), p6 = r(), p7 = r(), p8 = r();
+        if (Y < 0 || Y >= g.h || (!g.wrap && (X < 0 || X >= g.w))) continue; const at = g.wrap ? ((X % g.w) + g.w) % g.w : X;
+        const e = Math.min(g.er - 1, Math.floor(Y / 4)) * g.eq + Math.min(g.eq - 1, Math.floor(at / 4)), need = g.need[e];
         if (n && p1 > (n === 1 ? .16 + .5 * need : n === 2 ? .015 + .95 * smooth(.12, .7, need) : .85 * smooth(.35, .85, need))) continue;
         let turn = way + (p2 + p3 - 1) * .62 + noise(X / 46, Y / 46, 3) * .75; if (n && need > .25) { const d = Math.atan2(Math.sin(2 * (g.way[e] - turn)), Math.cos(2 * (g.way[e] - turn))) / 2; turn += d * Math.min(1, need * 1.5) * (n === 1 ? .6 : 1); } if (p4 < .5) turn += Math.PI;
         if (o.wipe) C[0] = C[1] = C[2] = 1; else { mixed(g, o.paint, level, X, Y); const m = (C[0] + C[1] + C[2]) / 3, v = 1 + (p5 + p6 - 1) * .2, t = (p7 + p8 - 1) * .24; C[0] = C[0] * v + t * (.25 + m * .6); C[1] = C[1] * v + (p2 - p5) * .05; C[2] = C[2] * v - t * 1.1 * (.25 + m * .6); }      // broken colour: warmer and cooler side by side
-        const L = l * (.65 + .6 * p6), q = this.n * EACH; list[q] = X; list[q + 1] = Y; list[q + 2] = turn; list[q + 3] = L; list[q + 4] = w * (.75 + .45 * p7); list[q + 5] = (p3 - p8) * .2; list[q + 6] = Math.floor(p5 * MARKS); list[q + 7] = thick; list[q + 8] = Math.max(0, C[0]); list[q + 9] = Math.max(0, C[1]); list[q + 10] = Math.max(0, C[2]); list[q + 11] = 1;
-        const B = this.box ??= [X, Y, X, Y]; B[0] = Math.min(B[0], X); B[1] = Math.min(B[1], Y); B[2] = Math.max(B[2], X); B[3] = Math.max(B[3], Y);
+        const L = l * (.65 + .6 * p6), q = this.n * EACH; list[q] = at; list[q + 1] = Y; list[q + 2] = turn; list[q + 3] = L; list[q + 4] = w * (.75 + .45 * p7); list[q + 5] = (p3 - p8) * .2; list[q + 6] = Math.floor(p5 * MARKS); list[q + 7] = thick; list[q + 8] = Math.max(0, C[0]); list[q + 9] = Math.max(0, C[1]); list[q + 10] = Math.max(0, C[2]); list[q + 11] = wide;
+        const B = this.box ??= [at, Y, at, Y]; B[0] = Math.min(B[0], at); B[1] = Math.min(B[1], Y); B[2] = Math.max(B[2], at); B[3] = Math.max(B[3], Y);
         if (++this.n === ROOM) this.flush();
       }
     }
   }
+}
+export class Coat extends Strokes {
+  constructor(g, read = false) {
+    super(g); this.done = []; const make = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
+    [this.canvas, this.color] = make(g.W, g.H, { willReadFrequently: read }); [this.thick, this.high] = make(Math.round(g.w), Math.round(g.h), { willReadFrequently: true });
+    this.news = null;
+  }
+  get ready() { return !!getPress(); }
   flush() {
     if (!this.n) return; const { g } = this, x = Math.max(0, Math.floor(this.box[0] - REACH)), y = Math.max(0, Math.floor(this.box[1] - REACH)), X = Math.min(Math.round(g.w), Math.ceil(this.box[2] + REACH)), Y = Math.min(Math.round(g.h), Math.ceil(this.box[3] + REACH));
     getPress()?.lay(this.n, g, [x, y, X - x, Y - y], this.color, this.high, this.wipes, this.list); this.n = 0; this.box = null;

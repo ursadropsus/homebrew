@@ -40,7 +40,8 @@ import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
-import { createPaint } from './paint.js';
+import { createPaint, palette } from './paint.js';
+import * as pots from './pots.js';
 import { toFile, fromFile, download, ENDING } from './project.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
@@ -830,6 +831,11 @@ studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
 studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
 // for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
 let paint = null;      // the brush (paint.js)
+// the pottery wheel (devices/bodies/wheel.view.js): over the window, in front of the place, while the rack plays on; loaded when WHEEL on the palette is first pressed
+let pottery = null; const toWheel = async p => {
+  const w = await (pottery ??= import('../../devices/bodies/wheel.view.js').then(({ createWheel }) => createWheel({ studio, backdrop, palette, pots, say, power: setPower, kept: storeKey('homebrew.studio.wheel'), rest: on => { riding = on; document.body.classList.toggle('potting', on); restScreens(on); } }))).catch(() => { pottery = null; say('the wheel did not load', 'try again in a moment', 2500); });
+  if (!w || viewing || riding) return; paint.show(false); if (window.studio) window.studio.wheel = w; w.open(p, q => { paint.show(true); paint.pick(q); });
+};
 const screens = new WeakMap(); let reliefs = [], turns = [];      // turns: which of its parts stand turned (body.js), as [id, list]; reliefs: the address of each one's relief.webp, in the same order
 function lamps() {
   const list = new Float32Array(els.size * 12);
@@ -1293,7 +1299,7 @@ function view(on) {
 function wake() { still = performance.now(); document.body.classList.remove('still'); }
 $('viewkey').addEventListener('click', () => { paint.show(false); view(true); });
 createWindow({ key: $('viewkey'), studio, backdrop, sizeOf, tint: tintOf, busy: () => viewing || riding, calm: matchMedia('(prefers-reduced-motion: reduce)') });
-paint = createPaint({ studio, els, rack: caseEl, backdrop, button: $('paintkey'), say, fit, busy: () => !!demo || !!borrowed || document.body.classList.contains('arriving') });
+paint = createPaint({ studio, els, rack: caseEl, backdrop, button: $('paintkey'), say, fit, wheel: toWheel, dials: el => mountDials(el, studio), busy: () => !!demo || !!borrowed || document.body.classList.contains('arriving') });
 // the films the music mixes (not over a demo that has a film or a camera of its own)
 const visuals = createVisuals({ studio, backdrop, remote: $('remote'), key: storeKey('homebrew.studio.visuals'), allowed: () => !demo?.which.beam && !demo?.which.camera, calm: matchMedia('(prefers-reduced-motion: reduce)') });
 $('rback').addEventListener('click', () => view(false));

@@ -1,4 +1,4 @@
-// The brush: painting the studio by hand. BRUSH on the scene plate takes out a palette; then the mouse is a brush (right button: the rag)
+// The brush: painting the studio by hand. PAINT on the scene plate takes out a palette; then the mouse is a brush (right button: the rag)
 // until it is put away. The paint itself is devices/paintwork.js. What a module wears is opts.paint, a list of strokes as text, so undo,
 // saving, codes and files carry it; the pictures here are only ever made from that list.
 // Whatever else can be painted (mixer strips, their covers, keys and knobs of the top bar, the rails) is a THING too, its strokes are in studio.paint.
@@ -8,9 +8,26 @@ import { PAINTS, SIZES, ALL, FULL, Hand, Coat, ground, plain, blob, canPaint, re
 const LOOSE = '.cellbars, .fdbow, .bcthing > img, .khfront, .khhead, .khbow, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap, .lambcharm > img';      // pictures that lie on a body
 const art = f => new URL(`../../devices/bodies/${f}.webp`, import.meta.url).href, STEEL = 480, LONGBAR = 1900;      // px: how often the rails repeat · how far a stroke's numbers reach
 const GLASS = 'hb-screen, hb-ribbon, hb-grid, textarea';      // stays clean: you couldn't read or play it any more
-export function createPaint({ studio, els, rack, backdrop, button, say, fit, busy }) {
+const tintOf = p => PAINTS[p].show?.[1] ?? (PAINTS[p].ramp ? `rgb(${PAINTS[p].ramp[2].map(v => Math.round(v * 255))})` : '#fff');
+// the palette, for the brush here and for the pottery wheel: el, set({ paint, size }); wheel = a key that goes there, and the PAINT knob (how much of the paint is heard)
+export function palette({ paint = 1, size = 1, say, pick, done, wheel = null }) {
+  const box = document.createElement('section'); box.className = 'paintbox'; box.setAttribute('aria-label', 'palette');
+  const spot = i => { const a = Math.PI * (1.02 + (i - 1) / (PAINTS.length - 2) * 1.12); return `left:${(190 + Math.cos(a) * 138).toFixed(0)}px;top:${(110 + Math.sin(a) * 68).toFixed(0)}px`; };
+  box.innerHTML = `<i class="wood"></i><i class="hole"></i>${PAINTS.map((p, i) => (i ? `<button class="dab" data-paint="${i}" aria-label="${p.name}" title="${p.name}${p.tip ? ': ' + p.tip : ''}" style="${spot(i)}"><canvas width="104" height="96"></canvas></button>` : '')).join('')}
+    <div class="brushes">${SIZES.map((r, i) => `<button data-size="${i}" aria-label="${['small', 'middle', 'large'][i]} brush" title="${['small', 'middle', 'large'][i]} brush ([ and ])"><i style="--r:${[6, 11, 17][i]}px"></i></button>`).join('')}</div>
+    <button class="rag" data-paint="0" title="${PAINTS[0].tip}">rag</button>${wheel ? '<button class="towheel" title="a pottery wheel that turns with the beat: paint a pot, a vase, a lamp">wheel</button><div class="paintheard" data-knob="paint.sound"></div>' : ''}<button class="done" title="put the brush away (esc)">done</button>`;
+  const set = p => { paint = p.paint ?? paint; size = p.size ?? size; for (const b of box.querySelectorAll('[data-paint]')) b.setAttribute('aria-pressed', +b.dataset.paint === paint); for (const b of box.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', +b.dataset.size === size); pick({ paint, size }); };
+  box.querySelectorAll('.dab').forEach(b => blob(b.firstElementChild, +b.dataset.paint)); queueMicrotask(() => set({}));
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.paint) { set({ paint: +b.dataset.paint }); say('paint', PAINTS[paint].name, 1200); } else if (b.dataset.size) set({ size: +b.dataset.size }); else if (b.classList.contains('towheel')) wheel({ paint, size }); else done(); });
+  // the palette is held where you like it
+  box.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button, .paintheard')) return; const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; box.setPointerCapture(e.pointerId);
+    const move = q => Object.assign(box.style, { left: Math.max(-60, Math.min(innerWidth - 120, q.clientX - dx)) + 'px', top: Math.max(60, Math.min(innerHeight - 80, q.clientY - dy)) + 'px', right: 'auto', bottom: 'auto' }), up = () => { box.removeEventListener('pointermove', move); };
+    box.addEventListener('pointermove', move); box.addEventListener('pointerup', up, { once: true }); box.addEventListener('pointercancel', up, { once: true }); });
+  return { el: box, set };
+}
+export function createPaint({ studio, els, rack, backdrop, button, say, fit, busy, wheel, dials }) {
   const coats = new Map(), grounds = new Map(), reliefs = new Map();      // by module · by picture · by address
-  let on = false, box = null, ring = null, paint = 1, size = 1, hands = null, last = null, frame = 0;
+  let on = false, pal = null, box = null, ring = null, paint = 1, size = 1, hands = null, last = null, frame = 0;
 
   // ---------- things: { id, el, inst (a module), kind, z } ----------
   const shellOf = el => el?.querySelector(':scope > .shell'), bar = document.querySelector('.bar'), plate = document.querySelector('.scenebar'), mixer = document.querySelector('#mixer'), wrap = rack.parentElement;
@@ -286,7 +303,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
     click(e) { if (onRack(e)) eat(e); }, dblclick(e) { if (onRack(e)) eat(e); }, contextmenu(e) { if (onRack(e)) eat(e); },
     keydown(e) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input, textarea')) return;
-      if (e.code === 'Escape') { eat(e); show(false); } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { eat(e); pick({ size: Math.max(0, Math.min(SIZES.length - 1, size + (e.code === 'BracketRight' ? 1 : -1))) }); }
+      if (e.code === 'Escape') { eat(e); show(false); } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { eat(e); pal.set({ size: Math.max(0, Math.min(SIZES.length - 1, size + (e.code === 'BracketRight' ? 1 : -1))) }); }
     },
   };
   // double-click with the rag: all of it
@@ -297,24 +314,8 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
 
   // ---------- palette and brush ----------
   function follow(e) { const there = onRack(e) || hands, z = e.target.closest?.('.bar, .scenebar, #mixer') ? 1 : fit.k, R = SIZES[size] * z; ring.hidden = !there; if (ring.wide !== R) { ring.wide = R; ring.style.width = ring.style.height = R * 2 + 'px'; } ring.style.transform = `translate(${e.clientX - R}px, ${e.clientY - R}px)`; ring.classList.toggle('wipes', (hands ? hands.with : paint) === 0 || !!(e.buttons & 2)); }
-  function pick({ paint: p = paint, size: s = size }) {
-    paint = p; size = s; ring.style.setProperty('--paint', PAINTS[paint].show?.[1] ?? (PAINTS[paint].ramp ? `rgb(${PAINTS[paint].ramp[2].map(v => Math.round(v * 255))})` : '#fff'));
-    for (const b of box.querySelectorAll('[data-paint]')) b.setAttribute('aria-pressed', +b.dataset.paint === paint); for (const b of box.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', +b.dataset.size === size);
-  }
-  function build() {
-    box = document.createElement('section'); box.className = 'paintbox'; box.setAttribute('aria-label', 'palette');
-    const spot = i => { const a = Math.PI * (1.02 + (i - 1) / (PAINTS.length - 2) * 1.12); return `left:${(190 + Math.cos(a) * 138).toFixed(0)}px;top:${(110 + Math.sin(a) * 68).toFixed(0)}px`; };
-    box.innerHTML = `<i class="wood"></i><i class="hole"></i>${PAINTS.map((p, i) => (i ? `<button class="dab" data-paint="${i}" aria-label="${p.name}" title="${p.name}${p.tip ? ': ' + p.tip : ''}" style="${spot(i)}"><canvas width="104" height="96"></canvas></button>` : '')).join('')}
-      <div class="brushes">${SIZES.map((r, i) => `<button data-size="${i}" aria-label="${['small', 'middle', 'large'][i]} brush" title="${['small', 'middle', 'large'][i]} brush ([ and ])"><i style="--r:${[6, 11, 17][i]}px"></i></button>`).join('')}</div>
-      <button class="rag" data-paint="0" title="${PAINTS[0].tip}">rag</button><button class="done" title="put the brush away (esc)">done</button>`;
-    ring = document.createElement('div'); ring.className = 'paintring'; ring.hidden = true; document.body.append(box, ring);
-    box.querySelectorAll('.dab').forEach(b => blob(b.firstElementChild, +b.dataset.paint));
-    box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.paint) { pick({ paint: +b.dataset.paint }); say('paint', PAINTS[paint].name, 1200); } else if (b.dataset.size) pick({ size: +b.dataset.size }); else show(false); });
-    // the palette is held where you like it
-    box.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; box.setPointerCapture(e.pointerId);
-      const move = q => Object.assign(box.style, { left: Math.max(-60, Math.min(innerWidth - 120, q.clientX - dx)) + 'px', top: Math.max(60, Math.min(innerHeight - 80, q.clientY - dy)) + 'px', right: 'auto', bottom: 'auto' }), up = () => { box.removeEventListener('pointermove', move); };
-      box.addEventListener('pointermove', move); box.addEventListener('pointerup', up, { once: true }); box.addEventListener('pointercancel', up, { once: true }); });
-  }
+  function pick(p = {}) { paint = p.paint ?? paint; size = p.size ?? size; ring.style.setProperty('--paint', tintOf(paint)); }
+  function build() { pal = palette({ paint, size, say, done: () => show(false), pick, wheel }); box = pal.el; ring = document.createElement('div'); ring.className = 'paintring'; ring.hidden = true; document.body.append(box, ring); dials(box); }
   // everything is looked at beforehand, one thing at a time, so the first touch doesn't wait
   async function ready() { for (const t of [...things().values()]) { if (!on) return; if (!t.el.isConnected || t.el.classList.contains('coming') || !t.el.offsetWidth) continue; const p = placeOf(t); await new Promise(r => setTimeout(r, grounds.has(p.src) ? 0 : 30)); await Promise.all([groundOf(t, p), t.inst && p.front?.dataset.relief && reliefOf(p.front.dataset.relief), partsOf(t, p)]).catch(() => {}); } }
   function show(want = !on) {
@@ -322,11 +323,11 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
     document.body.classList.toggle('painting', on); box.hidden = !on; ring.hidden = true; button.setAttribute('aria-pressed', on); pick({});
     for (const [k, f] of Object.entries(events)) (on ? addEventListener : removeEventListener)(k, f, { capture: true });
     if (on) ready();
-    if (on) say('the brush', 'paint on anything', 2000); else button.focus({ preventScroll: true });
+    if (on) say('paint', 'paint on anything · or press WHEEL', 2200); else button.focus({ preventScroll: true });
   }
   button.addEventListener('click', () => show());
   queueMicrotask(sync);
-  return { show, sync, coats, get on() { return on; },
+  return { show, sync, pick: p => pal?.set(p), coats, get on() { return on; },
     // the address of a painted module's relief, for the light; a body that has changed is painted again
     relief(id, url) { const c = coats.get(id); if (!c) return url; if (url !== c.url || c.src !== c.p.shell?.src) { queueMicrotask(sync); return url; } return c.base ? c.key : url; } };
 }
