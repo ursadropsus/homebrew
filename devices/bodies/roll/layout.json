@@ -62,12 +62,22 @@
   {
    "id": "start",
    "label": "from the start",
-   "x": 506,
-   "y": 400,
+   "x": 582,
+   "y": 424,
    "w": 84,
    "h": 26,
    "lift": 8,
    "color": "gold"
+  },
+  {
+   "id": "hold",
+   "label": "hold",
+   "x": 506,
+   "y": 424,
+   "w": 66,
+   "h": 26,
+   "lift": 8,
+   "color": "white"
   }
  ],
  "knobs": [
@@ -117,6 +127,20 @@
    "id": "oct",
    "x": 250,
    "y": 414,
+   "kind": "small",
+   "color": "white"
+  },
+  {
+   "id": "bars",
+   "x": 624,
+   "y": 374,
+   "kind": "sel",
+   "color": "white"
+  },
+  {
+   "id": "breath",
+   "x": 539,
+   "y": 374,
    "kind": "small",
    "color": "white"
   }

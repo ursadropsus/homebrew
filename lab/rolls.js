@@ -32,3 +32,15 @@ export function dreams(seeds = [1, 2, 3], many = 40) {
 }
 // some phrases one after the other, for piece() in pianos.js
 export function joined(P, d, seed, many, first = 0) { let t = 0.4; const x = { notes: [], pedal: [], long: 0 }; for (const [, y] of evening(P, d, seed, many, first)) { x.notes.push(...y.notes.map(n => [t + n.t, n.k, n.long, n.v])); x.pedal.push(...y.pedal.map(([a, b]) => [t + a, t + b])); t += y.long; } x.long = t + 4; x.notes = x.notes.filter(n => n[0] >= 0); return x; }
+// ---------- HOLD ----------
+// a roll on a clock of our own: what it sends, with exact times. turns = [[step, r => ...]] while it plays
+import { Roll } from '../devices/roll.js';
+import { Param } from '../kit/params.js';
+export async function dry({ bpm = 120, steps = 288, set = {}, opts = {}, turns = [], swing = 0 } = {}) {
+  const p = Object.fromEntries(Roll.params().map(d => [d.id, new Param(d)])); for (const [k, v] of Object.entries(set)) p[k].set(v, 'restore');
+  const sent = [], feet = [], ac = { currentTime: 0 }, inst = { id: 'x', dev: { many: true } }, host = { ac, running: true, home: () => 440, tuning: () => ({ oct: { value: 0 } }), seqTarget: () => inst, seqTargets: () => [inst], behind: () => inst };
+  const r = Object.create(Roll.prototype); Object.assign(r, { host, p, opts, unsubs: [] }); Object.defineProperty(r, 'ac', { value: ac });
+  Object.assign(r, { sheets: [], pos: 0, upto: null, marks: [], many: 0, said: new Map(), feet: new Set(), done: false, dur: 0.125, drop() {}, later(at, f) { f(); }, strike(n, t, end) { sent.push({ t, k: n.k, tune: n.tune, v: n.v, long: end - t }); }, foot(d, t) { feet.push([t, d]); } });
+  const dur = 15 / bpm; let t = 1; for (let s = 0; s < steps; s++) { const d = dur * (1 + (s % 2 ? -swing : swing)); ac.currentTime = t - 0.15; for (const [at, f] of turns) if (at === s) f(r); r.before(s, t, d); t += d; }
+  return { sent, feet, r, dur };
+}

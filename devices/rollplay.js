@@ -7,21 +7,30 @@ import arabesque from './rolls/arabesque.js';
 
 export const PIECES = [clair, arabesque];          // grows at the END (params store the index)
 const TUNE = 2, BASS = 1, FAR = 3, mod = (a, n) => ((a % n) + n) % n;
+const LINGER = 5.5;      // HOLD: how much longer the end of a round takes at BREATH 100%
 const ROLL = 0.13, LEAD = 0.026, RUB = 0.30, LEAN = 0.24;      // the hand at FREE 100%, in s and as parts of the time
 
 // the notes of phrase i, counted from its start: { s, l, k, who }
 export function cut(piece, i) {
   const [a, L] = piece.phrases[i]; return piece.notes.filter(n => n[0] >= a - 0.01 && n[0] < a + L - 0.01).map(([s, l, k, who, hand]) => ({ s: s - a, l, k, who, hand }));
 }
-// notes → played notes { t, k, long, v, far, tune }, the pedal [[down, up]] and how long it lasts, all in s
-export function play(piece, i, notes, { free = 1, slow = 1, soft = 1, end = 0 } = {}) {
+// bars a to a + many as a phrase of their own, in front of all other places as long as that: what HOLD goes round in (and DREAM finds its tunes there)
+export function held(piece, a, many) {
+  const L = many * piece.bar, at = a * piece.bar, p = piece.phrases.find(([s, l]) => at >= s - 0.01 && at < s + l - 0.01) ?? piece.phrases[0], v = s => p[2] + (p[3] - p[2]) * Math.max(0, Math.min(1, (s - p[0]) / p[1]));
+  return { ...piece, phrases: [[at, L, v(at), v(at + L), p[4], p[5]], ...piece.phrases.filter(q => q[1] >= L - 0.01 && Math.abs(q[0] - at) > 0.01).map(q => [q[0], L, ...q.slice(2)])] };
+}
+// notes → played notes { t, s, k, long, v, far, tune }, the pedal [[down, up]], when each bar begins and how long it lasts, all in s.
+// round = { long, breath }: exactly so long, however it is played; it runs ahead and gives the time back on its last note
+export function play(piece, i, notes, { free = 1, slow = 1, soft = 1, end = 0, round = null } = {}) {
   const [, L, from, to, own] = piece.phrases[i], { beat, bar } = piece, real = notes.filter(n => n.who !== FAR), tune = real.filter(n => n.who === TUNE), third = beat / 3;
   const top = tune.reduce((a, n) => (!a || n.k > a.k || (n.k === a.k && n.l > a.l) ? n : a), null), peak = (top?.s ?? 0) / third, mean = tune.reduce((a, n) => a + n.k, 0) / Math.max(1, tune.length);
   const G = 0.05, M = L / third, N = Math.ceil((M + bar / third) / G) + 1, T = new Float64Array(N + 1), pace = piece.pace * third * slow * (1 + (own - 1) * Math.min(1, free * 2)), lean = LEAN * free;      // time by thirds of a beat
   for (let q = 0; q < N; q++) {
     const x = q * G, u = Math.min(1, x / M), arch = 0.45 * Math.max(0, 1 - u / 0.3) ** 2 + Math.max(0, (u - 0.62) / 0.38) ** 2 - 0.16 * Math.sin(Math.PI * u);
-    const hold = lean * Math.exp(-(((x - peak + 0.45) / 0.55) ** 2)) + 0.5 * lean * Math.exp(-(((x - M + 0.4) / 0.6) ** 2)); T[q + 1] = T[q] + G * pace * (1 + RUB * free * arch + hold + end * free * Math.max(0, (u - 0.45) / 0.55) ** 2);
+    const hold = lean * Math.exp(-(((x - peak + 0.45) / 0.55) ** 2)) + 0.5 * lean * Math.exp(-(((x - M + 0.4) / 0.6) ** 2)); T[q + 1] = T[q] + (round ? G * (1 + 0.6 * hold + LINGER * round.breath * Math.sqrt(L / bar) * Math.max(0, Math.min(1, (x - M + 1.6) / 1.6)) ** 2)
+      : G * pace * (1 + RUB * free * arch + hold + end * free * Math.max(0, (u - 0.45) / 0.55) ** 2));
   }
+  if (round) { const all = T[Math.round(M / G)], by = round.long / all, even = round.long / M; for (let q = 0; q <= N; q++) T[q] = q * G <= M ? T[q] * by : round.long + (q * G - M) * even; }
   const at = s => { const x = Math.max(0, s / third / G), q = Math.min(N - 1, Math.floor(x)); return T[q] + (T[q + 1] - T[q]) * Math.min(1, x - q); }, out = [], groups = new Map();
   for (const n of notes) { const key = Math.round(n.s * 1000); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(n); }
   for (const g of groups.values()) {
@@ -35,7 +44,7 @@ export function play(piece, i, notes, { free = 1, slow = 1, soft = 1, end = 0 } 
         v = (v + 0.06 * (1 - free) + shaped * free) * soft;
       }
       if (n.k > 80) v *= 1 - Math.min(0.42, (n.k - 80) * 0.028) * Math.min(1, free * 2);      // high notes ring out of a quiet piece like glass: softer the higher they are
-      out.push({ t, k: n.k, long, v: Math.max(0.05, Math.min(0.85, v)), far: n.who === FAR, tune: n.who === TUNE });
+      out.push({ t, s: n.s, k: n.k, long, v: Math.max(0.05, Math.min(0.85, v)), far: n.who === FAR, tune: n.who === TUNE });
     });
   }
   // the foot: a new bass on a beat, and every bar. Where the left hand only ripples, whenever the lowest note moves on
@@ -46,7 +55,7 @@ export function play(piece, i, notes, { free = 1, slow = 1, soft = 1, end = 0 } 
     for (let x = b; x < b + bar - 0.01; x += beat) { const now = own.filter(n => n.s >= x - 0.01 && n.s < x + beat - 0.01), l = Math.min(...now.map(n => n.k)); if (low != null && l < 127 && l <= low + 2 && mod(l - low, 12)) turns.add(x); if (l < (low ?? 127) + 3) low = l; }
   }
   const list = [...turns].sort((a, b) => a - b), pedal = list.map((s, j) => [at(s) + 0.13 + LEAD * free, (j + 1 < list.length ? at(list[j + 1]) : at(L)) + 0.03]).filter(([a, b]) => b > a + 0.05);
-  return { notes: out.sort((a, b) => a.t - b.t), pedal, long: at(L), chords: list.map(s => [at(s), chord(real, s, beat)]) };
+  return { notes: out.sort((a, b) => a.t - b.t), pedal, bars: Array.from({ length: Math.round(L / bar) + 1 }, (_, b) => at(b * bar)), long: at(L), chords: list.map(s => [at(s), chord(real, s, beat)]) };
 }
 // the pitch classes that count at a moment, the lowest first: what is held or has just been struck, without the tune's passing notes
 function chord(notes, s, beat) {
