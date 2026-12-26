@@ -280,11 +280,32 @@
    0.8
   ]
  },
+ "charm": {
+  "bar": 27,
+  "x": 199.7,
+  "y": 415
+ },
+ "extras": [
+  {
+   "file": "lamb",
+   "show": [
+    "lamb"
+   ],
+   "rect": [
+    174,
+    376,
+    228,
+    436
+   ]
+  }
+ ],
  "thumb": [
-  "sheet"
+  "sheet",
+  "lamb"
  ],
  "sketch": [
-  "sheet"
+  "sheet",
+  "lamb"
  ],
  "relief": []
 }

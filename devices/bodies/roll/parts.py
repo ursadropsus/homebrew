@@ -23,7 +23,21 @@ def sheet():      # paper from spool to spool, with the holes of some made-up ba
     for y in (top, low): me = lying('wrap', [(-half, R + .4), (half, R + .4)], s['z'], M['sheet']); v = [(a.co.x, a.co.y + (mid(w)[1] - y) * U, a.co.z) for a in me.vertices]; out.append(mesh('wrapped', v, [tuple(q.vertices) for q in me.polygons], M['sheet'], 40))
     return out
 part('sheet', *sheet())
+# the charm at bar 27: a lamb with a wing and a halo, on a pin from the line of phrases. For Lamb, whose "Angelica" lives in that bar; ours, not taken from their pictures
+M['fleece'] = material('fleece', '#f6ecd6', .5, 0, .35); M['enamel'] = material('enamel', '#2c1610', .25, 0, .8)
+def egg(at, r, mat, turn=0, n=28):
+    c, s_ = math.cos(turn), math.sin(turn); return loft('egg', [([(at[0] + r[0] * math.cos(b) * a * c - r[1] * math.cos(b) * q * s_, at[1] + r[0] * math.cos(b) * a * s_ + r[1] * math.cos(b) * q * c) for a, q in circle(1, n)], at[2] + r[2] * math.sin(b)) for b in [math.radians(d) for d in range(-85, 90, 10)]], mat, 60)
+def ring(at, r, thick, mat, flat=1, n=40, m=10):
+    v = [((at[0] + (r + thick * math.cos(b)) * math.cos(a)) * U, (at[1] + (r + thick * math.cos(b)) * math.sin(a) * flat) * U, (at[2] + thick * math.sin(b)) * U) for a in [math.tau * i / n for i in range(n)] for b in [math.tau * j / m for j in range(m)]]
+    return mesh('ring', v, [(i * m + j, (i + 1) % n * m + j, (i + 1) % n * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n) for j in range(m)], mat, 60)
+part('lamb', box('pin', -.9, .9, 14, 37, 1.5, 3.3, M['brass']), ring((0, 13, 3), 2.6, .8, M['brass']),
+     *[egg((x, y, 5), (r, r, r * .8), M['fleece']) for x, y, r in ((0, 0, 8.4), (-7, 1.5, 6), (6.5, 1, 6.2), (-3.5, 5, 5.6), (3.5, 5.4, 5.4), (-10.5, -1.5, 4.4), (-5, -4, 5.4), (4, -4.4, 5.6))],
+     *[box('leg', x - 1.25, x + 1.25, -14.5, -5, 3, 6, M['enamel']) for x in (-8, -4.2, 3.2, 7)],
+     egg((14, 4.6, 7), (5.4, 4.2, 4), M['enamel'], -.45), egg((10.6, 8, 8), (3.6, 1.6, 1.6), M['enamel'], 2.7), egg((9.6, 6.6, 9), (3.4, 2.6, 2.6), M['fleece']), egg((15.2, 5.8, 10.7), (.8, .8, .5), M['fleece']),
+     *[egg((-3 + dx, 5 + dy, 12 + i * .7), (l, 2.5, 1.5), M['brass'], a) for i, (dx, dy, l, a) in enumerate(((-7.5, 7.6, 9.6, 2.36), (-7.4, 4.2, 8.4, 2.62), (-6, 1.2, 6.8, 2.9)))],
+     ring((13.4, 12.8, 8), 4.6, .75, M['brass'], .38))
 def assemble():
     stand(); put('glass', 'glass', *mid(w)); x = p['x'] + half; put('spool1', 'spool', x, s['top']); put('spool2', 'spool', x, s['bottom']); put('bar', 'bar', x, b['y']); put('slots', 'slots', x, b['y']); put('groove', 'groove', *mid(m_))
+    put('lamb', 'lamb', L['charm']['x'], L['charm']['y'])
     for q in L['buttons']: put('b_' + q['id'], 'b_' + q['id'], *mid(q))
     if 'thumb' in ONLY or 'sketch' in ONLY or 'icon' in ONLY: put('sheet', 'sheet', *mid(w))

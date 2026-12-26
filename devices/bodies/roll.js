@@ -6,6 +6,7 @@ import { number, place, plays, raised } from './names.js';
 import { barsIn, holding, phraseOf, resting } from '../roll.js';
 import { PIECES } from '../rollplay.js';
 
+const CHARM = L => { const [x, y, x1, y1] = L.extras[0].rect; return { x, y, w: x1 - x, h: y1 - y }; };
 const TIPS = { start: 'winds the paper back to the first bar', hold: 'the bar that is playing goes round and round, on the beat · again: the piece goes on from there' };
 
 export default await makeBody('roll', [24, 18], {
@@ -13,6 +14,7 @@ export default await makeBody('roll', [24, 18], {
     <button class="rolljump" style="${place(L.map)}" aria-label="where in the piece: left and right go to another phrase" title="the whole piece: click to go to a place"><hb-screen class="rollmap"></hb-screen></button>
     <div class="rollsays" style="${place(L.says)}"><b></b><span></span><span class="rollwho"></span></div>
     ${L.buttons.map(b => `<button class="antkey" data-do="${b.id}" title="${TIPS[b.id]}" ${b.id === 'hold' ? 'aria-pressed="false"' : ''} style="${place(b)};${raised(L, b.lift)}"><span>${b.label}</span></button>`).join('')}
+    <button class="lambcharm" style="${place(CHARM(L))}" aria-label="hold bar 27" title="bar 27, the one that Lamb's Angelica goes round in · a click holds it"><img alt="" draggable="false" src="${new URL('roll/lamb.webp', import.meta.url)}"></button>
     ${number('PIANO ROLL', n, 'left:588px;top:484px')}`,
   mount(el, inst, host, L) {
     const { p } = inst, $ = s => el.querySelector(s), W = L.window, P = L.paper, S = L.spools, B = L.bar, wide = P.w / P.keys, PX = (B.y - S.top) / 4.6, calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -29,6 +31,7 @@ export default await makeBody('roll', [24, 18], {
     jump.addEventListener('click', e => { if (e.detail) p.hold.value ? goBar(barAt(e)) : go(phraseAt(e)); });
     jump.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); p.hold.value ? goBar(first() + d) : go(at() + d); });
     $('[data-do="start"]').addEventListener('click', () => (p.hold.value ? goBar(1) : go(0)));
+    const lamb = $('.lambcharm'), its = () => { lamb.hidden = p.piece.base !== 0; }; lamb.addEventListener('click', () => { if (!p.hold.value) p.hold.set(1); if (p.bars.value !== 1) p.bars.set(1); goBar(L.charm.bar); }); inst.unsubs.push(p.piece.on(its)); its(); let home = false;
     const keep = $('[data-do="hold"]'), lit = () => keep.setAttribute('aria-pressed', !!p.hold.value); keep.addEventListener('click', () => { p.hold.set(p.hold.value ? 0 : 1); host.changed(); }); inst.unsubs.push(p.hold.on(lit)); lit();
 
     // ---------- the paper ----------
@@ -54,6 +57,7 @@ export default await makeBody('roll', [24, 18], {
       cx.restore();
       // round the spools: paper turned away from the light above and below
       for (const [y, up] of [[S.top, 1], [S.bottom, 0]]) { const g = cx.createLinearGradient(0, y - r, 0, y + r); for (const [a, c] of [[0, 'rgba(30,16,4,.62)'], [0.14, 'rgba(60,36,12,.24)'], [0.3, 'rgba(255,250,232,.42)'], [0.5, 'rgba(255,250,232,.06)'], [0.72, up ? 'rgba(90,60,24,0)' : 'rgba(80,50,20,.18)'], [1, up ? 'rgba(90,60,24,0)' : 'rgba(24,12,4,.66)']]) g.addColorStop(a, c); cx.fillStyle = g; cx.fillRect(x0, y - r, P.w, r * 2); }
+      { const q = list.find(q => pos < q.start + q.whole), bar = q ? Math.floor((q.from + Math.min(0.99, Math.max(0, (pos - q.start) / q.long)) * q.units) / piece().bar) + 1 : 0, is = p.piece.base === 0 && bar === L.charm.bar; if (is !== home) { home = is; lamb.classList.toggle('home', is); } }
       const g = cx.createLinearGradient(0, S.top + r, 0, S.top + r + 16); g.addColorStop(0, 'rgba(60,36,12,.20)'); g.addColorStop(1, 'rgba(60,36,12,0)'); cx.fillStyle = g; cx.fillRect(x0, S.top + r, P.w, 16); cx.setTransform(1, 0, 0, 1, 0, 0);
       const now = list.find(q => pos < q.start + q.whole) ?? list.at(-1), T = piece(), bar = now ? Math.floor((now.from + Math.min(0.99, Math.max(0, (pos - now.start) / now.long)) * now.units) / T.bar) + 1 : 1, b0 = now?.held ? Math.round(now.from / T.bar) + 1 : 0, text = `${T.name}|${b0 ? `holds bar ${b0}${now.held > 1 ? ' to ' + (b0 + now.held - 1) : ''} · ${now.steps / 4} beats` : `Debussy, ${T.year} · bar ${bar}`}`; if (text !== shown) { shown = text; const [a, b] = text.split('|'); says.children[0].textContent = a; says.children[1].textContent = b; }
     };

@@ -5,7 +5,7 @@
 // A stroke also paints what is loose on a thing: knobs (which take it along as they turn: live-worker.js) and pictures lying on it (a guitar, a boot, a lid).
 import { PAINTS, SIZES, ALL, FULL, Hand, Coat, ground, plain, blob, canPaint, read, letter } from '../../devices/paintwork.js';
 
-const LOOSE = '.cellbars, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap';      // pictures that lie on a body
+const LOOSE = '.cellbars, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap, .lambcharm > img';      // pictures that lie on a body
 const art = f => new URL(`../../devices/bodies/${f}.webp`, import.meta.url).href, STEEL = 480, LONGBAR = 1900;      // px: how often the rails repeat · how far a stroke's numbers reach
 const GLASS = 'hb-screen, hb-ribbon, hb-grid, textarea';      // stays clean: you couldn't read or play it any more
 export function createPaint({ studio, els, rack, backdrop, button, say, fit, busy }) {
