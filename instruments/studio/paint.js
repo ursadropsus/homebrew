@@ -3,7 +3,7 @@
 // saving, codes and files carry it; the pictures here are only ever made from that list.
 // Whatever else can be painted (mixer strips, their covers, keys and knobs of the top bar, the rails) is a THING too, its strokes are in studio.paint.
 // A stroke also paints what is loose on a thing: knobs (which take it along as they turn: live-worker.js) and pictures lying on it (a guitar, a boot, a lid).
-import { PAINTS, SIZES, ALL, FULL, Hand, Coat, ground, plain, blob, canPaint, read, letter } from '../../devices/paintwork.js';
+import { PAINTS, SIZES, ROW, NAMES, sizeCode, FULL, Hand, Coat, ground, plain, blob, canPaint, read, letter } from '../../devices/paintwork.js';
 
 const LOOSE = '.cellbars, .fdbow, .bcthing > img, .khfront, .khhead, .khbow, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap, .lambcharm > img';      // pictures that lie on a body
 const art = f => new URL(`../../devices/bodies/${f}.webp`, import.meta.url).href, STEEL = 480, LONGBAR = 1900;      // px: how often the rails repeat · how far a stroke's numbers reach
@@ -14,7 +14,7 @@ export function palette({ paint = 1, size = 1, say, pick, done, wheel = null }) 
   const box = document.createElement('section'); box.className = 'paintbox'; box.setAttribute('aria-label', 'palette');
   const spot = i => { const a = Math.PI * (1.02 + (i - 1) / (PAINTS.length - 2) * 1.12); return `left:${(190 + Math.cos(a) * 138).toFixed(0)}px;top:${(110 + Math.sin(a) * 68).toFixed(0)}px`; };
   box.innerHTML = `<i class="wood"></i><i class="hole"></i>${PAINTS.map((p, i) => (i ? `<button class="dab" data-paint="${i}" aria-label="${p.name}" title="${p.name}${p.tip ? ': ' + p.tip : ''}" style="${spot(i)}"><canvas width="104" height="96"></canvas></button>` : '')).join('')}
-    <div class="brushes">${SIZES.map((r, i) => `<button data-size="${i}" aria-label="${['small', 'middle', 'large'][i]} brush" title="${['small', 'middle', 'large'][i]} brush ([ and ])"><i style="--r:${[6, 11, 17][i]}px"></i></button>`).join('')}</div>
+    <div class="brushes">${ROW.map(i => `<button data-size="${i}" aria-label="${NAMES[i]} brush" title="${NAMES[i]} brush ([ and ])"><i style="--r:${[6, 11, 17, 2.5][i]}px"></i></button>`).join('')}</div>
     <button class="rag" data-paint="0" title="${PAINTS[0].tip}">rag</button>${wheel ? '<button class="towheel" title="a pottery wheel that turns with the beat: paint a pot, a vase, a lamp">wheel</button><div class="paintheard" data-knob="paint.sound"></div>' : ''}<button class="done" title="put the brush away (esc)">done</button>`;
   const set = p => { paint = p.paint ?? paint; size = p.size ?? size; for (const b of box.querySelectorAll('[data-paint]')) b.setAttribute('aria-pressed', +b.dataset.paint === paint); for (const b of box.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', +b.dataset.size === size); pick({ paint, size }); };
   box.querySelectorAll('.dab').forEach(b => blob(b.firstElementChild, +b.dataset.paint)); queueMicrotask(() => set({}));
@@ -258,7 +258,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
     if (h.hand?.full) finish(h);
     if (!h.hand) {
       if (listOf(h.t).join('').length + (h.said ?? 0) > FULL && p) { if (!h.told) say('no room left on it', 'the rag takes paint off', 2200); h.told = true; return; }
-      const hand = h.hand = new Hand(p, size + ALL, x, y), s = read(hand.text), r = { left: c.spot.left, top: c.spot.top }; h.dice = s.dice; h.size = s.size;
+      const hand = h.hand = new Hand(p, sizeCode(size, true), x, y), s = read(hand.text), r = { left: c.spot.left, top: c.spot.top }; h.dice = s.dice; h.size = s.size;
       h.loose = c.parts.filter(q => (p || q.coat) && (!q.there || q.there(r, c.spot.zy))).map(q => { const n = Math.round(Math.max(0, Math.min(1, q.value())) * 63); return { q, n, f: q.map(n / 63), on: false }; });      // as far turned as they are now
       c.start(p, h.size, h.dice, ...hand.places[0]); reach(h, hand.places[0]); return;
     }
@@ -303,7 +303,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
     click(e) { if (onRack(e)) eat(e); }, dblclick(e) { if (onRack(e)) eat(e); }, contextmenu(e) { if (onRack(e)) eat(e); },
     keydown(e) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input, textarea')) return;
-      if (e.code === 'Escape') { eat(e); show(false); } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { eat(e); pal.set({ size: Math.max(0, Math.min(SIZES.length - 1, size + (e.code === 'BracketRight' ? 1 : -1))) }); }
+      if (e.code === 'Escape') { eat(e); show(false); } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { eat(e); pal.set({ size: ROW[Math.max(0, Math.min(ROW.length - 1, ROW.indexOf(size) + (e.code === 'BracketRight' ? 1 : -1)))] }); }
     },
   };
   // double-click with the rag: all of it

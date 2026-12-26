@@ -11,6 +11,12 @@ export const SHAPES = [
   { name: 'bowl', side: [[1.30, .98], [1.16, .52, .5], [.62, .14, .22], [.50, .10, .05], [.52, 0]], clay: '#e6ddcf', wall: .06 },
   { name: 'bottle', side: [[.27, 2.62], [.24, 2.42, .05], [.21, 1.86, .3], [.72, 1.34, .34], [.76, .30, .30], [.62, 0]], clay: '#d9cdbb', wall: .05 },
   { name: 'lamp', side: [[.62, 1.62], [1.08, .07, .02], [1.09, 0]], clay: '#f3ead8', wall: .02, light: true },
+  // more = bent tubes that take paint too (path, how thick along it) · shut = one can't look into it · top, reach = with everything on it
+  { name: 'kettle', side: [[.02, 1.99], [.13, 1.95, .05], [.14, 1.83, .04], [.06, 1.77, .03], [.12, 1.70, .04], [.52, 1.61, .10], [.62, 1.55, .02], [.66, 1.52, .03], [1.12, 1.0, .5], [1.18, .32, .28], [1.02, 0]], clay: '#d9dccf', wall: .05, shut: true, top: 2.75, reach: 1.75,
+    more: [{ path: [[1.0, .62, 0], [1.34, .78, 0], [1.52, 1.12, 0], [1.76, 1.42, 0]], thick: [.24, .17, .12, .10] }, { path: [[-.78, 1.36, 0], [-.92, 2.0, 0], [-.52, 2.58, 0], [0, 2.7, 0], [.52, 2.58, 0], [.92, 2.0, 0], [.78, 1.36, 0]], thick: [.045, .05, .085, .09, .085, .05, .045] }], spout: { r: .088, at: [1.757, 1.417, 0], way: [.24, .30, 0] } },
+  { name: 'mug', side: [[.74, 1.5], [.72, .9, .3], [.72, .16, .12], [.62, 0]], clay: '#e6ddcf', wall: .07, reach: 1.25, more: [{ path: [[.70, 1.22, 0], [1.02, 1.28, 0], [1.2, .98, 0], [1.12, .58, 0], [.70, .34, 0]], thick: [.10, .085, .08, .08, .095] }] },
+  { name: 'plate', kind: 'plate', side: [[1.5, .26], [1.45, .25, .03], [1.04, .11, .10], [.92, .065, .08], [0, .06]], clay: '#efe9dc', wall: .03 },
+  { name: 'front door', kind: 'door', clay: '#4f7f79', wall: 0 },
 ];
 // the side as many short pieces, its corners rounded, and how long it is
 export function profile(shape) {
@@ -68,7 +74,9 @@ export class Wheel {
 }
 
 // ---------- a pot as text ----------
-// { s: shape, g: glaze 0..1, p: [press, press, ...] }: a press = what one press of the button painted = strokes, a space between them, each with the number of hands in front
+// { s: shape, g: glaze 0..1, p: [press, press, ...] }: a press = what one press of the button painted = strokes, a space between them, each with the number of hands in front, and behind a ~ which part it is on (none = the first: a handle, a spout are others)
 export const MOST = 48000;      // letters in one pot
-export const isPress = t => typeof t === 'string' && t.length <= MOST && t.split(' ').every(s => /^[1-8]/.test(s) && isStroke(s.slice(1)));
+export const isPress = t => typeof t === 'string' && t.length <= MOST && t.split(' ').every(s => { const c = cut(s); return c && isStroke(c.stroke); });
+// one stroke of a press: how many hands, on which part, the stroke itself
+export const cut = s => { const m = /^([1-8])(?:~(\d))?(.+)$/.exec(s); return m && { hands: +m[1], part: +(m[2] ?? 0), stroke: m[3] }; };
 export const checked = v => { if (!v || !Number.isInteger(v.s) || !SHAPES[v.s] || !Array.isArray(v.p)) return null; const p = v.p.filter(isPress); return p.join('').length > MOST * 1.2 ? null : { s: v.s, g: v.g > 0 ? Math.min(1, +v.g) : 0, p, ...(typeof v.t === 'string' && v.t.startsWith('data:image/') ? { t: v.t } : {}), ...(+v.d ? { d: +v.d } : {}) }; };

@@ -138,9 +138,11 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Less work per frame (needles and level marks drawn in canvases, fast screens capped), HIDE ALL without flicker or pop-in, and a key of its own: a window onto your rack in the place (2026-12-27)
 - [x] Paint that is heard: a painted module's sound breaks into soft strokes, more the more of it is painted. The PAINT knob on the palette sets how much; 0 turns it off (2026-12-26)
 - [x] The pottery wheel: WHEEL on the palette. Five shapes turn in time with the rack in front of the place, with dials for how long a time round takes, how it moves, what the brush does (a line, or dabs on beats, drums or notes) and how many hands paint; WATCH paints it again, every pot stays on a shelf (2026-12-27, waiting for the user's hands)
-- [ ] More things to paint: a front door, a plate, a kettle, a guitar (flat things stand still); then a canvas, blank or with a pencil sketch of the place or the rack
+- [x] A kettle and a mug (spout and handles take paint too), a plate seen from above, a front door that stands in the place, and a fine brush (2026-12-27, waiting for the user's hands)
+- [ ] More things to paint: a guitar, a lantern, a skateboard, a teapot set; then a canvas, blank or with a pencil sketch of the place or the rack
 - [ ] Painted pieces stand in the places: a pot on the balcony, the door in the Paris street
 - [ ] The Salon in PARIS hangs whatever is brought to it, with a brass plate (title, date, what was playing); nothing is judged
+- [ ] New paints and tools, pictures of them first: metal, glow, drips, watercolour, glitter, beetle's back, chalk, enamel; comb, stamps, sponge, splatter, scraper, gold leaf (the user, 2026-12-27: the palette "feels limited", the shop is where it grows)
 - [ ] A paint seller in PARIS, who trades sugar, paintings and what ants dig for special tubes of paint: not modules, not points. Minerals could give a paint its colour and sugar its behaviour
 - [x] ANT FARM by Casa Lumen: ants that find a tune, three ways (the user wanted all three sketches): TRAIL settles into one round, CARRY plays runs on the way home, DIG grows a nest of notes. Crumbs and stones to move, trails to wipe away (2026-12-23). To be heard by the user
 - [x] TAPE PLAYER by Institut K: ten old voices from the Moon back to 1860, each with a card that says who, when and thanks to whom; a reel to turn by hand, phrases to mark, and keys that hand the mark to DUB VOICE, VOICE RECORDER or SAMPLER (2026-12-23). To be heard by the user
