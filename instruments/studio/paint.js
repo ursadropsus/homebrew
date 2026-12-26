@@ -1,4 +1,4 @@
-// The brush: painting the studio by hand. PAINT on the scene plate takes out a palette; then the mouse is a brush (right button: the rag)
+// The brush: painting the studio by hand. BRUSH on the scene plate takes out a palette; then the mouse is a brush (right button: the rag)
 // until it is put away. The paint itself is devices/paintwork.js. What a module wears is opts.paint, a list of strokes as text, so undo,
 // saving, codes and files carry it; the pictures here are only ever made from that list.
 // Whatever else can be painted (mixer strips, their covers, keys and knobs of the top bar, the rails) is a THING too, its strokes are in studio.paint.
@@ -31,7 +31,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
     return all;
   }
   const listOf = t => { const l = t.inst ? t.inst.opts.paint : studio.paint[t.id]; return Array.isArray(l) ? l : []; };
-  const setList = (t, l) => { if (t.inst) { if (l) t.inst.opts.paint = l; else delete t.inst.opts.paint; } else if (l) studio.paint[t.id] = l; else delete studio.paint[t.id]; };
+  const setList = (t, l) => { if (t.inst) { if (l) t.inst.opts.paint = l; else { delete t.inst.opts.paint; delete t.inst.opts.cover; studio.strokes(); } } else if (l) studio.paint[t.id] = l; else delete studio.paint[t.id]; };
 
   // ---------- what a thing needs to be painted ----------
   // where its picture lies (from its element's corner), and what that picture is called: another name, another ground
@@ -187,8 +187,17 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
       } while (again);
     } catch (err) { console.warn('paint:', err); } finally { running = false; }
   }
+  // how much of a module is painted, 0..1: for its sound (studio.strokes)
+  function cover(c) {
+    if (!c.t.inst) return; const k = document.createElement('canvas'), w = k.width = 64, h = k.height = Math.max(8, Math.round(64 * c.p.h / c.p.w)), x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(c.canvas, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, { g } = c; let on = 0, all = 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (g.mask[Math.floor((j + .5) / h * g.H) * g.W + Math.floor((i + .5) / w * g.W)] > 128) { all++; on += d[(j * w + i) * 4 + 3] / 255; }
+    c.cover = all ? +(on / all).toFixed(2) : 0;
+  }
+  // it is written into the rack with the stroke; paint from before there was a sound to it: once the knob is turned up
+  function tell() { if (!studio.heard.base) return; let n = 0; for (const c of coats.values()) if (c.t.inst && c.cover != null && c.t.inst.opts.cover == null) { c.t.inst.opts.cover = c.cover; n++; } if (n) studio.strokes(); }
+  studio.heard.on(tell);
   // the hand is off: everything that is made from the finished paint
-  function dry(c) { names(c); for (const q of c.parts) if (q.coat) { showPart(q); bake(q); } recut(c); if (c.t.kind === 'steel') farSteel(); }
+  function dry(c) { names(c); cover(c); tell(); for (const q of c.parts) if (q.coat) { showPart(q); bake(q); } recut(c); if (c.t.kind === 'steel') farSteel(); }
   studio.addEventListener('change', () => queueMicrotask(sync)); studio.addEventListener('links', () => queueMicrotask(sync));
   // keys come, go and get other words; the bar is as wide as the window
   let soon = 0; const later = () => { if (!Object.keys(studio.paint).length) return; clearTimeout(soon); soon = setTimeout(sync, 60); };
@@ -252,7 +261,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
   }
   function lift(h) {      // let go: now it's part of the rack
     if (h.waits) { h.over = true; return; } if (!h.c) return; finish(h); const { c, t } = h;
-    if (h.new?.length) { const bare = h.mine.with === 0 && c.clean && c.parts.every(q => !q.coat || q.coat.clean); setList(t, bare ? null : [...listOf(t), ...h.new]); h.new = null; if (bare) off(c); else { c.flush(); shine(c); dry(c); } studio.dispatchEvent(new Event('links')); }
+    if (h.new?.length) { const bare = h.mine.with === 0 && c.clean && c.parts.every(q => !q.coat || q.coat.clean); setList(t, bare ? null : [...listOf(t), ...h.new]); h.new = null; if (bare) off(c); else { c.flush(); shine(c); dry(c); if (t.inst) { t.inst.opts.cover = c.cover; studio.strokes(); } } studio.dispatchEvent(new Event('links')); }
     else if (!c.done.length) off(c); else recut(c);
   }
   function release() { if (!hands) return; const all = hands; hands = null; last = null; for (const h of all.values()) lift(h); }

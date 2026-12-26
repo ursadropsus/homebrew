@@ -78,11 +78,14 @@ hb-knob.beacon { border-radius: 50%; }
   border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px;
 }
 /* everything must fit the column, also a career's SHOP key beside a long name: then the name is cut short, never the plate */
-.scenebar .dial { width: 64px; } .scenebar > :not(#scene) { flex: none; } .scenebar #scene { flex: 0 1 auto; min-width: 60px; }
+.scenebar .dial.modelled { width: 60px; } .scenebar [data-knob="paint.sound"].dial.modelled { width: 65px; } .hw .scenebar .dial.modelled hb-knob :is(.lbl, .val) { left: calc(100% + 5px); } .hw .scenebar .dial.modelled hb-knob .val { font-size: 11px; } .scenebar .key { flex: none; padding: 0 7px; gap: 5px; }
+.scenebar > :not(#scene) { flex: none; } .scenebar #scene { flex: 0 1 auto; min-width: 60px; }
+/* BRUSH and HIDE ALL: side by side, or one above the other when a career's key needs the room */
+.scenebar .pair { display: contents; } .scenebar:has(:is(#shopkey, #treekey):not([hidden])) .pair { display: grid; gap: 3px; } .scenebar:has(:is(#shopkey, #treekey):not([hidden])) .pair .key { height: 20px; min-height: 0; padding: 0 6px; font-size: 10px; justify-content: center; }
 /* the scene key: SCENE small above its name, so a long name still fits the column */
 .scenebar #scene { display: inline-grid; justify-items: start; gap: 1px; line-height: 1; padding-top: 0; padding-bottom: 0; }
 .scenebar #scene span { font-size: 8px; opacity: .7; } .scenebar #scene b { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.no-scene .scenebar .dial { display: none; }
+.no-scene .scenebar .dial:not([data-knob="paint.sound"]) { display: none; }
 
 /* ---------- the module list: pictures without names, three in a row, a tint per group; what one is stands on the card beside it (shelf.js) ---------- */
 .browser { overflow: hidden; display: grid; grid-template: auto minmax(0, 1fr) / 32px minmax(0, 1fr); color: #e9e6f2; }

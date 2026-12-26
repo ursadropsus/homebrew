@@ -156,6 +156,8 @@ export class Studio extends EventTarget {
     this.master = { id: 'master', p: declare(PipOut, 'master') };
     // ---- clock: 16th notes, handed out a little ahead of time to every device with step() ----
     this.tempo = define({ id: 'tempo', label: 'tempo', min: 40, max: 200, step: 1, default: 84, fmt: v => v + ' bpm' });
+    this.heard = define({ id: 'paint.sound', label: 'paint', min: 0, max: 1, default: 0, fmt: v => Math.round(v * 100) + '%' });      // how much paint on a module is heard (strokes())
+    this.heard.on(() => this.strokes());
     this.swing = define({ id: 'swing', label: 'swing', min: 0, max: 0.6, default: 0, fmt: v => Math.round(v * 100) + '%' });
     this.beat = { step: 0, next: null, heard: [] };
     this.conductor = null;      // the demo's score (demo.js): gets every step just before the devices do
@@ -711,10 +713,33 @@ export class Studio extends EventTarget {
     return dev;
   }
   build(inst) { inst.dev = this.make(TYPES[inst.type], inst); if (inst.dev.ready) inst.dev.ready(); }
+  // PAINT IS HEARD: a painted module's sound goes through strokes (kit/worklets/strokes.js) right behind its OUT, so cables, meters and recordings all get it.
+  // How much: the PAINT knob, times how much of the module is painted (opts.cover, 0..1, from paint.js). Nothing is put in before it's needed
+  strokes() {
+    if (!this.graph) return;
+    for (const inst of this.inst.values()) {
+      const amount = +(this.heard.value * Math.max(0, Math.min(1, +inst.opts.cover || 0)) ** 0.6).toFixed(3); if (!inst.dev) continue;
+      const devs = [inst.dev, ...[...inst.parts?.values() ?? []].filter(p => amount && this.wires.some(w => w[0] === p.id) || p.dev?.brush).map(p => p.dev)].filter(Boolean);
+      for (const dev of devs) for (const [name, out] of Object.entries(dev.outs)) {
+        if (out.kind !== 'audio' || !(out.node instanceof AudioNode)) continue;
+        if (dev.brush?.[name]) { const b = dev.brush[name]; if (b.amount !== amount) { b.amount = amount; b.node.port.postMessage({ amount }); } continue; }
+        if (!amount) continue;
+        let seed = 7; for (const c of `${inst.id}${dev.id ?? ''}${name}`) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
+        const plain = out.node, node = new AudioWorkletNode(this.ac, 'hb-strokes', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { seed, amount: 0 } });
+        (dev.brush ??= {})[name] = { node, amount }; plain.connect(node); (dev.tracked ??= []).push(node);
+        // it is silent until it runs: only then the cables move over, in one go, and it comes in softly
+        node.port.onmessage = () => {
+          if (this.inst.get(inst.id) !== inst || inst.dev?.outs !== devs[0].outs) return; out.node = node;
+          for (const c of this.graph.cables) if (c.from === dev && c.outName === name && c.g) { node.connect(c.g); plain.disconnect(c.g); }
+          node.port.postMessage({ amount: dev.brush[name].amount });
+        };
+      }
+    }
+  }
 
   async init() {
     const ac = (this.ac = new AudioContext({ latencyHint: 'interactive' }));
-    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'glitch', 'slime', 'trem', 'reel', 'chatter', 'space-band', 'tiny', ...Object.values(TYPES).flatMap(t => t.worklets ?? [])].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'glitch', 'slime', 'trem', 'reel', 'chatter', 'space-band', 'tiny', 'strokes', ...Object.values(TYPES).flatMap(t => t.worklets ?? [])].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
@@ -774,6 +799,7 @@ export class Studio extends EventTarget {
       if (i < 0) this.graph.disconnect(c); else want.splice(i, 1);
     }
     for (const w of want) this.graph.connect(...w);
+    this.strokes();
     for (const i of this.inst.values()) if (i.dev?.split) i.dev.split(new Set(this.wires.map(w => splitId(w[0])).filter(([a, part]) => a === i.id && part).map(q => q[1])));
   }
 
@@ -796,7 +822,7 @@ export class Studio extends EventTarget {
       wires: this.wires.map(w => [...w]),
       spaceFx: [...this.spaceFx], masterFx: [...this.masterFx],   // copies: a doc must survive clearing the rack
       master: vals(this.master.p),
-      panel: { key: this.keyHz.base, tempo: this.tempo.base, swing: this.swing.base },
+      panel: { key: this.keyHz.base, tempo: this.tempo.base, swing: this.swing.base, ...(this.heard.base && { heard: this.heard.base }) },
       ...(Object.keys(this.paint).length && { paint: plain(this.paint) }),      // what isn't a module and is painted (paint.js): mixer, top bar, rails
     };
   }
@@ -849,7 +875,7 @@ export class Studio extends EventTarget {
       for (const i of order) if (i.dev && i.type === 'nebula') { i.dev.wetOnly = !!i.opts.wetOnly; i.dev.apply(); }
       put(this.master.p, doc.master);
       if (doc.panel?.key) this.keyHz.set(doc.panel.key, 'restore');
-      for (const k of ['tempo', 'swing']) this[k].set(doc.panel?.[k] ?? this[k].default, 'restore');
+      for (const k of ['tempo', 'swing', 'heard']) this[k].set(doc.panel?.[k] ?? this[k].default, 'restore');
     });
     this.dispatchEvent(new Event('links'));
   }

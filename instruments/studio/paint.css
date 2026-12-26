@@ -1,6 +1,6 @@
 /* The brush and its palette (paint.js) */
 body.painting :is(.case, #mixer, .bar, .scenebar) { cursor: none; touch-action: none; }
-body.painting :is(.case > .dev, .case > .dev *, #mixer *, .bar *, .scenebar > :not(#paintkey), .scenebar > :not(#paintkey) *) { pointer-events: none !important; }
+body.painting :is(.case > .dev, .case > .dev *, #mixer *, .bar *, .scenebar > :not(.pair), .scenebar > :not(.pair) *, .pair > :not(#paintkey), .pair > :not(#paintkey) *) { pointer-events: none !important; }
 /* paint on what isn't a module: a canvas over the picture, under everything that lies on it */
 .steelwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; } .staged .case > :is(.steelwork, .sheet) { display: none; }
 .sheet { position: absolute; pointer-events: none; } .sheet > .coat, .scenebar > .coat, .key > .coat { position: absolute; pointer-events: none; max-width: none; }

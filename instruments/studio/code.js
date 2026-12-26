@@ -23,7 +23,7 @@ export function slim(studio) {
     }),
     c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
     w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
-    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing].map(round), ...(doc.paint && { b: doc.paint }),
+    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing, ...(doc.panel.heard ? [doc.panel.heard] : [])].map(round), ...(doc.paint && { b: doc.paint }),
   };
 }
 export async function toCode(studio) {
@@ -119,10 +119,10 @@ export function rebuild(s, studio, depth = 0) {
     const [a, b, port] = list(w), [whole, part] = splitId(a), type = known.get(whole), to = channels.some(c => c.id === b) || (known.has(b) && isEffect(known.get(b)) && !bus.has(b));
     if (sounds(type) && (!part || Object.hasOwn(TYPES[type].parts ?? {}, part)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, whole)) wires.push(otherSocket(known.get(b), port) ? [a, b, port] : [a, b]);
   }
-  const [key, tempo, swing] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
+  const [key, tempo, swing, heard] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
   const paint = Object.fromEntries(Object.entries(s.b && typeof s.b === 'object' ? s.b : {}).slice(0, 120).filter(([k, v]) => /^[a-z]{2,8}[\w]{0,30}$/.test(k) && isPaint(v)));
   return { devices, channels, wires, spaceFx, masterFx, ...(Object.keys(paint).length && { paint }), master: { ...base(studio.master.p), ...numbers(s.o) },
-    panel: { key: or(key, studio.keyHz), tempo: or(tempo, studio.tempo), swing: or(swing, studio.swing) } };
+    panel: { key: or(key, studio.keyHz), tempo: or(tempo, studio.tempo), swing: or(swing, studio.swing), ...(num(heard) && { heard: Math.max(0, Math.min(1, heard)) }) } };
 }
 
 // modules whose recording or clip isn't on this computer: [{ id, wants: the file's name, if known }]

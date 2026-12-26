@@ -205,6 +205,7 @@ export const HELP = {
   master: { tone: 'The whole mix: darker or brighter', volume: 'Overall volume' },
   top: { key: 'The note the lead, textures and toms are tuned to', tempo: 'Speed of drums, sequencers and delays', swing: 'Delays every second step for a looser, shuffled beat',
     'scene.level': 'How loud the place behind the rack is; it is never in your recordings',
+    'paint.sound': 'How much the paint on a module is heard: its sound breaks into soft strokes, more the more of it is painted. 0% turns it off. Kept with the rack',
     'scene.light': 'How much light falls on the modules and into the lens. It moves with the music; 0% turns it off' },
 };
 // every section of ORCHESTRA has the same knobs
