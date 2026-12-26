@@ -61,7 +61,7 @@ export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 export function createBackdrop({ host, scroller, rack, covers = [], key, hides = () => false }) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) ?? {}; } catch {}
-  const level = define({ id: LEVEL, label: 'scene sound', mod: false, min: 0, max: 1, default: 0.55, fmt: fmt.pct });
+  const level = define({ id: LEVEL, label: 'sound', mod: false, min: 0, max: 1, default: 0.55, fmt: fmt.pct });
   const bright = define({ id: LIGHT, label: 'light', mod: false, min: 0, max: 1, default: 0.6, fmt: fmt.pct });
   if (saved.light != null) bright.set(saved.light, 'restore');
   if (saved.level != null) level.set(saved.level, 'restore');

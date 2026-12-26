@@ -74,13 +74,14 @@ hb-knob.beacon { border-radius: 50%; }
 
 /* ---------- the scene's plate ---------- */
 .scenebar {
-  flex: 0 0 auto; margin: 6px 14px 12px auto; height: 48px; max-width: calc(100% - 28px); box-sizing: border-box; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 8px; color: #d9d5c8; position: relative; z-index: 2;
+  flex: 0 0 auto; margin: 6px 8px 12px auto; height: 48px; width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; padding: 0 9px 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #d9d5c8; position: relative; z-index: 2;
   border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px;
 }
-.scenebar .dial { width: 88px; } .scenebar .dial + .dial { width: 62px; }
+/* everything must fit the column, also a career's SHOP key beside a long name: then the name is cut short, never the plate */
+.scenebar .dial { width: 64px; } .scenebar > :not(#scene) { flex: none; } .scenebar #scene { flex: 0 1 auto; min-width: 60px; }
 /* the scene key: SCENE small above its name, so a long name still fits the column */
 .scenebar #scene { display: inline-grid; justify-items: start; gap: 1px; line-height: 1; padding-top: 0; padding-bottom: 0; }
-.scenebar #scene span { font-size: 8px; opacity: .7; } .scenebar #scene b { white-space: nowrap; }
+.scenebar #scene span { font-size: 8px; opacity: .7; } .scenebar #scene b { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .no-scene .scenebar .dial { display: none; }
 
 /* ---------- the module list: pictures without names, three in a row, a tint per group; what one is stands on the card beside it (shelf.js) ---------- */
