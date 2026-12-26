@@ -9,8 +9,14 @@ export function meter({ x, y, w, h }, { angle, arc, hot, marks, names, unit, res
     <path d="${marks.map(v => `M${pt(v, r)}L${pt(v, r + 6)}`).join('')}" stroke="#2b2924" stroke-width="1.3"/>
     ${names.map(([v, text]) => { const [a, b] = pt(v, r + 9); return `<text x="${a}" y="${b}"${v > Math.min(...hot) ? ' class="hot"' : ''}>${text}</text>`; }).join('')}
     <text x="${cx}" y="${h - 12}">${unit}</text>
-    <g class="needle" style="transform-origin:${cx}px ${cy}px;transform:rotate(${angle(rest)}deg)"><path d="M${cx + 2.5} ${cy + 2}V${cy - r - 1}" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/><path d="M${cx} ${cy}V${cy - r - 4}" stroke="#1a1916" stroke-width="1.5"/></g>
-  </svg>`;
+  </svg><canvas class="needle" aria-hidden="true" data-w="${w}" data-h="${h}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></canvas>`;
+}
+// It's drawn on a small canvas: turned with CSS it would make the browser sort all layers of the page again, on every frame (3 ms with twelve modules)
+function draw(canvas, turn) {
+  const k = Math.min(3, Math.max(2, devicePixelRatio || 1)), w = +canvas.dataset.w, h = +canvas.dataset.h, cx = w / 2, cy = h + 26, r = h + 6, W = Math.round(w * k), H = Math.round(h * k), g = canvas.getContext('2d');
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); }
+  g.setTransform(k, 0, 0, k, cx * k, cy * k); g.rotate(turn * Math.PI / 180);
+  for (const [color, wide, x, from, to] of [['rgba(0, 0, 0, .22)', 1.6, 2.5, 2, -r - 1], ['#1a1916', 1.5, 0, 0, -r - 4]]) { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(x, from); g.lineTo(x, to); g.stroke(); }
 }
 // the needle has weight: it takes a moment to swing out and falls back more slowly. read() → the value now
 export function swing(el, inst, { angle, rest }, read, out = 0.07, back = 0.28) {
@@ -20,7 +26,7 @@ export function swing(el, inst, { angle, rest }, read, out = 0.07, back = 0.28) 
     const goal = angle(read());
     now += (goal - now) * (1 - Math.exp(-dt / (calm.matches ? 0.6 : Math.abs(goal - home) > Math.abs(now - home) ? out : back)));
     const s = now.toFixed(1);
-    if (s !== shown) { shown = s; needle.style.transform = `rotate(${s}deg)`; }
+    if (s !== shown) { shown = s; draw(needle, now); }
   });
 }
 // f(seconds since the last one) on every picture, for as long as the module is on the rack

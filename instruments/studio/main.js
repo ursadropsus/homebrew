@@ -46,6 +46,7 @@ import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
 import { recordingsOf, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createCinema } from './cinema.js';
+import { createWindow } from './window.js';
 import { createBackdrop, LEVEL, LIGHT, SCENES } from '../../scenes/scenes.js';
 import { createTill } from './till.js';
 import { createArrival } from './arrive.js';
@@ -789,7 +790,7 @@ function renderMixer() { desk.render(); if (selected) select(selected); }
 let outLvl = 0, lastPulse = 0;
 const outBuf = new Float32Array(256), lastQ = new Map();
 function pulse(now) {
-  requestAnimationFrame(pulse);
+  raf(pulse);
   if (riding) return;
   backdrop.paint?.(studio.forPaint());
 }
@@ -837,7 +838,7 @@ function lamps() {
   }
   return list.subarray(0, i * 12);
 }
-requestAnimationFrame(pulse); raf(glow);
+raf(pulse); raf(glow);
 
 // ---------- power ----------
 let wanted = false;             // on or off as last asked for: starting takes a moment
@@ -1269,12 +1270,13 @@ function view(on) {
   viewing = on;
   if (on) { cinema.hidden(true, !demo?.beam); pull.out(); } else { pull.back(); cinema.hidden(false); }
   document.body.classList.toggle('viewing', on);
-  $('remote').hidden = !on; visuals.view(on);
+  $('remote').hidden = $('viewshield').hidden = !on; visuals.view(on);
   if (on) { wake(); $('rback').focus({ preventScroll: true }); } else $('viewkey').focus({ preventScroll: true });
   dispatchEvent(new Event('resize'));
 }
 function wake() { still = performance.now(); document.body.classList.remove('still'); }
 $('viewkey').addEventListener('click', () => { paint.show(false); view(true); });
+createWindow({ key: $('viewkey'), studio, backdrop, sizeOf, tint: tintOf, busy: () => viewing || riding, calm: matchMedia('(prefers-reduced-motion: reduce)') });
 paint = createPaint({ studio, els, rack: caseEl, backdrop, button: $('paintkey'), say, fit, busy: () => !!demo || !!borrowed || document.body.classList.contains('arriving') });
 // the films the music mixes (not over a demo that has a film or a camera of its own)
 const visuals = createVisuals({ studio, backdrop, remote: $('remote'), key: storeKey('homebrew.studio.visuals'), allowed: () => !demo?.which.beam && !demo?.which.camera, calm: matchMedia('(prefers-reduced-motion: reduce)') });

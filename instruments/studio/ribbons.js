@@ -1,6 +1,7 @@
 // TINY boxes (devices/tiny.js) that stand side by side click together: a ribbon between them, which is an ordinary cable from the left one's OUT into the right one's IN.
 // Four fill the width of the rack, so a row can fold: a box right above or below another joins too, if one of them is the row's last and the other a row's first.
 // Only a drop by hand joins or parts them; loading and undo bring the cable along. So a ribbon is drawn wherever two neighbours have that cable.
+import { raf } from '../../kit/frames.js';
 import { TINY, rowOf } from '../../devices/tiny.js';
 
 const isTiny = i => TINY.includes(i.type);
@@ -55,7 +56,7 @@ export function createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits, se
     for (const [key, el] of drawn) if (!seen.has(key)) { el.remove(); drawn.delete(key); }
   }
   // a light runs across with every beat, as bright as what goes through
-  const lamp = () => { requestAnimationFrame(lamp); if (!drawn.size) return; const on = studio.running && !still.matches, at = on ? studio.position(studio.ac.currentTime) / 4 % 1 : 0; for (const el of drawn.values()) { const i = el.firstChild; i.style.opacity = on ? (Math.sin(Math.PI * Math.min(1, at * 1.6)) * Math.min(1, Math.sqrt(studio.level(el.from)) * 1.6)).toFixed(2) : 0; i.style.transform = `translateX(${(Math.min(1, at * 1.6) * 34).toFixed(1)}px)`; } };
+  const lamp = () => { raf(lamp); if (!drawn.size) return; const on = studio.running && !still.matches, at = on ? studio.position(studio.ac.currentTime) / 4 % 1 : 0; for (const el of drawn.values()) { const i = el.firstChild; i.style.opacity = on ? (Math.sin(Math.PI * Math.min(1, at * 1.6)) * Math.min(1, Math.sqrt(studio.level(el.from)) * 1.6)).toFixed(2) : 0; i.style.transform = `translateX(${(Math.min(1, at * 1.6) * 34).toFixed(1)}px)`; } };
   lamp();
   return { pairs, near, moved, render, joined, isTiny };
 }

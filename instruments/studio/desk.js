@@ -11,7 +11,7 @@ import { meter, swing } from '../../devices/bodies/grundwerk.js';
 import { isSource, hasOuts } from './studio.js';
 
 const strip = await makeBody('channel', null, { box: { size: [64, 353], front: [2, 2] },
-  extra: L => `<i class="edge" style="${place(L.meter)}"><b></b></i><div class="name" style="${place(L.tape)}"></div>` });
+  extra: L => `<i class="edge" style="${place(L.meter)}"><canvas></canvas></i><div class="name" style="${place(L.tape)}"></div>` });
 // 0 is where the master limiter starts to work hard
 const LOW = -20, HIGH = 3, angle = v => (Math.min(HIGH + 1.2, Math.max(LOW - 1, v)) - LOW) / (HIGH - LOW) * 84 - 42;
 const VU = { angle, arc: [LOW, 0], hot: [0, HIGH], marks: [-20, -15, -10, -7, -5, -3, 0, 3], names: [[-20, '20'], [-10, '10'], [-5, '5'], [0, '0'], [3, '3']], rest: -99 };
@@ -67,6 +67,12 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
     return (now[i] = 10 * Math.log10(sum / buf.length + 1e-9) + 12);
   }, 0.09, 0.25));
   const clip = mEl.querySelector('.bulb'), glow = sEl.querySelector('.bulb');
+  // a strip's level: a dark mark beside its slider. A canvas, as the needles (grundwerk.js)
+  function mark(canvas, y) {
+    const { w, h } = strip.L.meter, k = Math.min(3, Math.max(2, devicePixelRatio || 1)), W = Math.round(w * k), H = Math.round(h * k), g = canvas.getContext('2d');
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } else g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(0, 0, 0, .10)'; g.fillRect(0, (y + 1.5) * k, W, 3 * k); g.fillStyle = 'rgba(0, 0, 0, .16)'; g.fillRect(0, (y + 2) * k, W, 2 * k); g.fillStyle = '#16150f'; g.fillRect(0, y * k, W, 2 * k);
+  }
   (function frame(t) {
     raf(frame);
     if (document.body.classList.contains('viewing')) return;      // everything is hidden: so are the meters
@@ -74,7 +80,7 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
       const y = Math.round(94 * (1 - levelOf(ch)()));
       const off = studio.hushed(ch.p) && !ch.p.mute.value;      // somebody else is on SOLO
       if (el.off !== off) el.classList.toggle('hushed', el.off = off);
-      if (el.at !== y) { el.at = y; needle.style.transform = `translateY(${y}px)`; }
+      if (el.at !== y) { el.at = y; mark(needle, y); }
     }
     const c = t < clipped ? 1 : 0;
     if (c !== shownClip) { shownClip = c; clip.style.opacity = c; }
@@ -88,7 +94,7 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
     let before = null;
     for (const ch of studio.channels) {
       let s = strips.get(ch.id);
-      if (!s) { const el = build(ch); s = { el, ch, needle: el.querySelector('.edge b') }; strips.set(ch.id, s); }
+      if (!s) { const el = build(ch); s = { el, ch, needle: el.querySelector('.edge canvas') }; strips.set(ch.id, s); }
       const want = before ? before.nextSibling : bank.firstChild;
       if (s.el !== want) { const fresh = !s.el.isConnected; bank.insertBefore(s.el, want); if (fresh) { strip.mount(s.el, ch, studio); ready(s.el, 'channel'); } }
       before = s.el;

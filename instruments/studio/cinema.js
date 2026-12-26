@@ -18,7 +18,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.
 const SHAPE = 2048 / 1296;
 
 export function createCinema({ studio, backdrop, pull, els, rack, wrap, view, calm, key, button }) {
-  let rolling = false, show = null, player = null, frame = 0, seen = -1, sent = 0, hung = false, shot = -1, held = null, before = null, clears = 0;
+  let leaving = 0, rolling = false, show = null, player = null, frame = 0, seen = -1, sent = 0, hung = false, shot = -1, held = null, before = null, clears = 0;
   const bars = Object.assign(document.createElement('div'), { className: 'filmbars' }); bars.setAttribute('aria-hidden', 'true'); document.body.append(bars);
   const tiny = new OffscreenCanvas(...SMALL), tg = tiny.getContext('2d', { willReadFrequently: true });
   // the demo's bar as it is heard, with the part in between
@@ -157,23 +157,23 @@ export function createCinema({ studio, backdrop, pull, els, rack, wrap, view, ca
     feed(now);
   }
   return {
-    get on() { return (!!show || !!roam) && !!pull.cam && !!backdrop.scene.stand; },
+    get on() { return (!!show || !!roam || performance.now() < leaving) && !!pull.cam && !!backdrop.scene.stand; },
     // HIDE ALL, without a demo that has a camera of its own (with = is one to go along?)
     hidden(on, with_ = true) {
       if (show) return;
       if (on && with_ && !calm.matches) { hand = 0; held = { t: 1, lens: HOME, scroll: 0 }; roam = { see: 'place', z: [1, 1], since: 0, long: 20, glide: 0, from: null, on: false, bars: 0, bar: null, began: 0, heard: 0, heat: new Map(), quiet: new Map(), seen: ['place'], close: 0, hits: 0, notes: 0, passed: 0 }; document.body.classList.add('filming', 'roaming'); pull.direct(wander); }
-      else if (roam) { roam = null; pull.direct(null); document.body.classList.remove('filming', 'roaming', 'cutting'); }
+      else if (roam) { roam = null; leaving = performance.now() + 350; pull.direct(null); document.body.classList.remove('filming', 'cutting'); if (!document.body.classList.contains('staged')) document.body.classList.remove('roaming'); }      // the light goes out where it was
     },
     // the camera goes out to the first shot (a promise: it's there) and waits; roll() with the first bar. HIDE ALL's remote (or esc) gives the page back, and the film goes on behind it
     play(which) {
       this.stop(); if (roam) this.hidden(false); show = which; shot = -1; seen = -1; held = before = null; hung = false;
-      document.body.classList.add('filming'); pull.direct(direct); view(true); rolling = false; frame = requestAnimationFrame(run);
+      document.body.classList.add('filming'); document.body.classList.remove('roaming'); pull.direct(direct, { rack: .44, cables: .28, sepia: 0 }); view(true); rolling = false; frame = requestAnimationFrame(run);
       return new Promise(ok => setTimeout(ok, calm.matches ? 300 : 4000));
     },
     roll() { rolling = true; },
     stop() {
       if (!show) return;
-      cancelAnimationFrame(frame); show = null; backdrop.film({ hang: 0, dark: true }); view(false); pull.direct(null);
+      cancelAnimationFrame(frame); show = null; leaving = performance.now() + 350; backdrop.film({ hang: 0, dark: true }); view(false); pull.direct(null);
       if (player) { player.pause(); URL.revokeObjectURL(player.src); player.removeAttribute('src'); player = null; }
       document.body.classList.remove('filming', 'cutting');
     },

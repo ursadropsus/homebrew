@@ -186,7 +186,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   // a GLITCHER glitches: the place too (glitch.js), at the moment it is heard
   function glitch({ t, ...m }) { if (worker && !calm.matches && m.much > 0.01) worker.postMessage({ glitch: { ...m, at: t + heardAt() } }); }
   scroller.addEventListener('scroll', scrolled, { passive: true });
-  addEventListener('resize', () => worker?.postMessage({ resize: area() }));
+  let sized = area().join(); addEventListener('resize', () => { const a = area(); if (a.join() === sized) return; sized = a.join(); worker?.postMessage({ resize: a }); });      // a new size empties the canvas: only when it is one
   let moved = 0;
   addEventListener('pointermove', e => {
     if (!worker || e.timeStamp - moved < 60) return;
@@ -216,6 +216,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
 
   const api = {
     get scene() { return scene; },
+    get picture() { return up?.ready ? up.els[0] : null; },                              // what it looks like right now, to copy from (window.js)
     coat(c) { worker?.postMessage({ coat: c }); }, coated(f) { coated = f; for (const c of f()) worker?.postMessage({ coat: c }); },      // a painted module's relief, or a part of it · all of them, for a new scene
     light, repeat, glitch, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
     // what lights the place, in px of the window, for things the page draws itself (the cables): null without a scene or with LIGHT at 0

@@ -233,7 +233,7 @@ onmessage = async ({ data: m }) => {
       postMessage({ ready: true });
     }
     if (m.coat) { coat(m.coat); if (still && ready) draw(0); }
-    if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && still) draw(0); } }
+    if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && !resting) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.near != null) { nearGoal = m.near; if (m.now || still) near = m.near; if (still && ready) draw(0); }
     if (m.lens) { lens = m.lens; if (m.cut && ready && !resting) draw(0); }                // a cut: the picture changes with the rack, not a moment later

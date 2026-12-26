@@ -108,9 +108,9 @@
   <button class="key" id="treekey" hidden title="go up to the tree"><span class="led on"></span>the tree</button>
   <span class="pair">
     <button class="key" id="paintkey" aria-pressed="false" title="a brush and a palette: paint the modules, the mixer, the rack, all of it · the PAINT knob beside it sets how much of that is heard">brush</button>
-    <button class="key" id="viewkey" title="hide everything but the scene · a small panel brings it back (or esc)">hide all</button>
+    <button class="key" id="clicks" title="small sounds when you press keys, turn stepped knobs and plug cables · only for you, never in recordings"><span class="led"></span>clicks</button>
   </span>
-  <button class="key" id="clicks" title="small sounds when you press keys, turn stepped knobs and plug cables · only for you, never in recordings"><span class="led"></span>clicks</button>
+  <button class="key" id="viewkey" aria-label="hide all" title="hide everything but the place: the camera moves away until your rack stands in it, then follows the music · a small remote brings it all back (or esc), and has films that your music mixes"><canvas aria-hidden="true"></canvas><span>hide<br>all</span></button>
 </div>
 </div>
 
@@ -120,6 +120,7 @@
 <div class="tree" id="tree" hidden role="dialog" aria-label="the tree"></div>
 
 <!-- hide all: everything fades but this little glass remote -->
+<div class="viewshield" id="viewshield" hidden></div>
 <div class="remote" id="remote" hidden role="group" aria-label="scene view">
   <span class="maker">VANTIS ORBITAL</span>
   <hb-screen px="2" id="remotescreen"></hb-screen>

@@ -5,7 +5,7 @@
 // LEDs faintly visible and lit ones glowing. Without px it is a plain hi-res canvas.
 // All screens share one animation loop. Colours come from CSS vars (--oled-*).
 
-import { raf } from './frames.js';
+import { raf, sight } from './frames.js';
 
 const screens = new Set();
 let running = false;
@@ -27,7 +27,7 @@ class Screen extends HTMLElement {
     new ResizeObserver(() => this.size()).observe(this);
     this.size();
     // don't draw while scrolled out of view
-    this.onScreen = true;
+    this.onScreen = true; this.drawn = 0;
     new IntersectionObserver(([e]) => { this.onScreen = e.isIntersecting; }).observe(this);
     screens.add(this);
     if (!running) { running = true; raf(loop); }
@@ -67,7 +67,8 @@ class Screen extends HTMLElement {
     };
   }
   frame(now) {
-    if (!this.paint || !this.isConnected || !this.onScreen) return;
+    if (!this.paint || !this.isConnected || (!this.onScreen && this.drawn >= sight.since)) return;      // out of sight: only once, before the camera moves away
+    this.drawn = performance.now();
     const { cv, cx } = this;
     if (!this.lo) {
       cx.clearRect(0, 0, cv.width, cv.height);

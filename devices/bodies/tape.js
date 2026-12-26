@@ -280,11 +280,12 @@ export default await makeBody('tape', [28, 20], {
       }
       kept.set(name, { key, out }); return out;
     };
+    const say = (key, on) => { if (key.getAttribute('aria-pressed') !== String(on)) key.setAttribute('aria-pressed', on); };
     wave.paint = (cx, w, h) => {
       book.sync(); paintPads();
       const d = dev(), s = slot(), recording = d?.state === 'recording', layering = d?.state === 'layering', lit = '#bff3ff', cyan = '#39d7ff', dim = '#4a86a0', red = '#ff4a3d', top = 14, H = h - top - 1, m = top + Math.floor(H / 2), X = f => 2 + f * (w - 5);
-      rec.classList.toggle('on', recording); rec.classList.toggle('asks', d?.state === 'asking'); rec.firstChild.textContent = recording ? 'stop' : 'rec';
-      layer.setAttribute('aria-pressed', layering); if (playWord.textContent !== (p.play.base ? 'pause' : 'play')) { playWord.textContent = p.play.base ? 'pause' : 'play'; } hear.setAttribute('aria-pressed', !!d?.listening);
+      rec.classList.toggle('on', recording); rec.classList.toggle('asks', d?.state === 'asking'); { const word = recording ? 'stop' : 'rec'; if (rec.firstChild.textContent !== word) rec.firstChild.textContent = word; }
+      say(layer, layering); if (playWord.textContent !== (p.play.base ? 'pause' : 'play')) { playWord.textContent = p.play.base ? 'pause' : 'play'; } say(hear, !!d?.listening);
       if (recording) {
         log.push(Math.min(1, d.seen.heard * d.gains[p.from.value ? 'rack' : 'mic'])); if (log.length > w) log.shift();
         cx.fillStyle = red; log.forEach((v, i) => { const l = Math.max(1, Math.round(v * H)); cx.fillRect(w - log.length + i, Math.round(m - l / 2), 1, l); });

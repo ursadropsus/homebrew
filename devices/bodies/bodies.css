@@ -46,7 +46,7 @@
 .modelled > .shell, .modelled > .parts { pointer-events: none; user-select: none; max-width: none; }
 .modelled > .coat { position: absolute; pointer-events: none; }      /* paint (paint.js), under everything that moves */
 .modelled > .parts { inset: 0; width: 100%; height: 100%; }
-.modelled .lit { pointer-events: none; opacity: 0; }
+.modelled .lit { pointer-events: none; opacity: 0; will-change: opacity; }      /* lights that go with the sound: with a layer of its own, only an opacity that changes costs nothing (a transform always does) */
 .modelled .number { font: 10px/1 var(--letters); color: var(--muted); white-space: nowrap; }        /* the name itself is printed on the body */
 :is(.dev, .strip, .dial).modelled hb-screen { margin: 0; min-height: 0; border-radius: 5px; box-shadow: none; overflow: hidden; }
 
@@ -80,11 +80,11 @@
 :is(.dev, .strip, .dial).grundwerk hb-knob .val { background: #17181a; color: #f1d27a; }
 .grundwerk .option { position: absolute; transform: translateY(-50%); font: 9px/1 var(--letters); color: var(--ink); opacity: .85; pointer-events: none; }
 .grundwerk .option.picked { opacity: 1; color: #ecb92f; }
-.grundwerk .meter { position: absolute; fill: none; pointer-events: none; }
+.grundwerk :is(.meter, canvas.needle) { position: absolute; fill: none; pointer-events: none; }
 .grundwerk .meter text { font: 8px/1 var(--letters); fill: #2b2924; text-anchor: middle; }
 .grundwerk .meter .hot { fill: #b3321f; }
 
-.grundwerk .bulb { width: 40px; height: 40px; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-1px, 1px); background: radial-gradient(circle, #fff3c4 0 5%, #ffb52e 13%, rgba(255, 140, 20, .45) 18%, transparent 68%); }
+.grundwerk .bulb { width: 40px; height: 40px; border-radius: 50%; pointer-events: none; opacity: 0; will-change: opacity; transform: translate(-1px, 1px); background: radial-gradient(circle, #fff3c4 0 5%, #ffb52e 13%, rgba(255, 140, 20, .45) 18%, transparent 68%); }
 :is(.dev, .strip, .dial).modelled[data-draw="flat"] hb-knob[slide] :is(.knob, .rot)::before { display: none; }
 .grundwerk[data-type="cross"] .number { margin: 13px 0 0; }
 .hw .rack :is(.dev, .strip, .dial).grundwerk hb-knob[across] .lbl { margin-top: 3px; } :is(.dev, .strip, .dial).modelled hb-knob[across] .ring { inset: 0; width: 100%; height: 100%; } :is(.dev, .strip, .dial).modelled hb-knob[across] .track { display: none; }
@@ -498,8 +498,8 @@
 .sundvakt[data-type="trem"] .option { font-size: 9px; color: var(--ink); opacity: .55; pointer-events: none; } .sundvakt[data-type="trem"] .option svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .sundvakt[data-type="trem"] .option.picked { opacity: 1; color: #ffc861; }
 .sundvakt[data-type="trem"] .number { color: var(--ink); opacity: .8; } .sundvakt[data-type="trem"] hb-knob.idle { opacity: .45; } .sundvakt[data-type="trem"] hb-knob.idle:is(:hover, :focus-within) { opacity: 1; }
 .sundvakt .lens, .sundvakt .shine { position: absolute; pointer-events: none; mix-blend-mode: screen; } .sundvakt .lens { border-radius: 50%; overflow: hidden; }
-.sundvakt .lens i { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff4cf, #ffc24a 45%, #f08a1c 100%); } .sundvakt .lens .l { -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%); mask: linear-gradient(90deg, #000 40%, transparent 60%); } .sundvakt .lens .r { -webkit-mask: linear-gradient(90deg, transparent 40%, #000 60%); mask: linear-gradient(90deg, transparent 40%, #000 60%); }
-.sundvakt .shine { opacity: 0; background: radial-gradient(circle, #ffb84699 0 24%, #ffa02e33 46%, transparent 68%); }
+.sundvakt .lens i { position: absolute; inset: 0; opacity: 0; will-change: opacity; background: radial-gradient(circle at 50% 50%, #fff4cf, #ffc24a 45%, #f08a1c 100%); } .sundvakt .lens .l { -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%); mask: linear-gradient(90deg, #000 40%, transparent 60%); } .sundvakt .lens .r { -webkit-mask: linear-gradient(90deg, transparent 40%, #000 60%); mask: linear-gradient(90deg, transparent 40%, #000 60%); }
+.sundvakt .shine { opacity: 0; will-change: opacity; background: radial-gradient(circle, #ffb84699 0 24%, #ffa02e33 46%, transparent 68%); }
 
 /* FOSFORO: black with fluorescent ink. CHICHA BAND: four coloured floors (a click mutes one), a guitar you can play, its pedals, three keys */
 .dev.fosforo { border-radius: 13px; --ink: #f3ead2; --muted: #b9b2c4; --letters: "fosforo label", var(--sans); }

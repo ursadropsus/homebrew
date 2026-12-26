@@ -7,10 +7,10 @@
 // A demo with a camera of its own (cinema.js) uses the same machine: `direct(fn)`, fn(now) → { t: how far out, lens: [middle x, y, size]: the part of the
 // window that is seen, scroll: how far down the rack }. The lens works on rack, cables and place alike.
 import { framed } from '../../scenes/project.js';
-import { slower, raf } from '../../kit/frames.js';
+import { slower, raf, wakeAll } from '../../kit/frames.js';
 import { fit } from './fit.js';
 
-const OUT = 3.6, BACK = 2.2, DIM = 0.28;       // seconds: the way out, the way back, and the lights on the rack going down before it
+const OUT = 3.6, BACK = 2.2, DIM = 0.28, WAIT = 0.9;      // seconds: the way out, the way back, the lights on the rack going down before it, and how long it waits at most for pictures out of sight
 const LEG = 40, SHAPE = 2048 / 1296;           // legs under the rack, in its px · every place's picture is this wide for its height
 const TALL = 0.56, WIDE = 0.64;                // no higher and no wider than these shares of the window
 const TINY = 0.45;                             // smaller than this, what moves on the modules moves 30 times a second: the camera gets the other frames
@@ -20,9 +20,9 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   const body = document.body, make = cls => { const el = document.createElement('div'); el.className = `standing ${cls}`; el.setAttribute('aria-hidden', 'true'); el.hidden = true; return el; };
   const under = make('under'), front = make('front');
   wrap.before(under); body.append(front);
-  let dir = null, lens = [.5, .5, 1], from = null, back = 1, laid = -1;      // back: how far the lens is on its way home, from = what it was
+  let dir = null, shade = {}, lens = [.5, .5, 1], from = null, back = 1, laid = -1;      // back: how far the lens is on its way home, from = what it was
   const HOME = [.5, .5, 1], RISE = 1.4;
-  let on = false, t = 0, cam = null, scroll = 0, last = 0, busy = false, timer = 0;
+  let on = false, going = 0, t = 0, cam = null, scroll = 0, last = 0, busy = false, timer = 0;
   const mouse = [0, 0], goal = [0, 0];
   addEventListener('pointermove', e => { goal[0] = e.clientX / innerWidth * 2 - 1; goal[1] = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   let tall = TALL, spot = null;                             // the scene's `stand` it stands on now
@@ -103,25 +103,40 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   function clear() {
     clearTimeout(timer);
     if (!body.classList.contains('staged')) { body.classList.remove('pulling'); return; }
-    t = 0; cam = null; busy = false; lens = HOME; back = 1; laid = -1; slower(0); backdrop.lens(HOME, true);
+    t = 0; cam = null; busy = false; lens = HOME; body.classList.toggle('pulling', !body.classList.contains('viewing')); back = 1; laid = -1; slower(0); backdrop.lens(HOME, true);
     rack.style.transform = rack.style.transformOrigin = '';
     fold();
     if (cables()) cables().style.transform = '';
     under.hidden = front.hidden = true;
-    body.classList.remove('staged', 'moving', 'pulling');
+    body.classList.remove('staged', 'moving', 'relit', 'roaming', 'cutting');
     wrap.scrollTop = scroll;
     backdrop.dolly(1);
+    timer = setTimeout(() => body.classList.remove('pulling'), 180);      // the light has to hear where everything is now, then it comes up again
   }
   // where it is to stand, and in what light
   function settle() {
     spot = backdrop.scene.stand; tall = dir ? .61 : TALL; fold();
-    for (const el of [rack, cables(), document.querySelector('.cords'), under, front]) for (const [k, v] of Object.entries(spot.look)) el?.style.setProperty('--' + k, v);
+    for (const el of [under, front]) for (const [k, v] of Object.entries(spot.look)) el.style.setProperty('--' + k, v);
+    light();
   }
+  // how dark it gets on the way (--away): `shade` is what a camera wants instead, whose light on the rack comes on out there. Set once, so nothing jumps on the way out or back
+  function light() {
+    body.classList.toggle('edged', !dir); rack.style.setProperty('--edge', spot.look.edge);      // without its light at least a bright edge
+    const { dark, sepia } = spot.look, s = dir ? { rack: dark * .8, cables: .14, sepia: sepia * .6, ...shade } : { rack: dark, cables: dark, sepia };
+    for (const [el, d, c] of [[rack, s.rack, s.sepia], [cables(), s.cables, dir ? 0 : sepia], [document.querySelector('.cords'), s.cables, dir ? 0 : sepia]]) { el?.style.setProperty('--dark', d); el?.style.setProperty('--sepia', c); }
+  }
+  // there: drawn anew at the size it has now (a rack that is only scaled down looks grainy), then the light comes on
+  function there() {
+    busy = false; body.classList.remove('moving'); if (!dir) return;
+    body.classList.add('cutting', 'relit'); let n = 3; const next = () => { if (--n) requestAnimationFrame(next); else body.classList.remove('cutting'); }; requestAnimationFrame(next);
+  }
+  // what is out of sight is there before the camera moves: its pictures unpacked, its screens and knobs drawn
+  const ready = () => { wakeAll(); return Promise.all([...rack.querySelectorAll('img')].map(img => { img.decoding = 'sync'; return img.complete && img.naturalWidth ? img.decode().catch(() => {}) : null; })); };
   function begin() {
     if (body.classList.contains('staged')) return;
     settle();
     scroll = wrap.scrollTop;                   // out of its frame the rack isn't scrolled: lay() keeps it where it was
-    body.classList.add('staged');
+    body.classList.add('staged'); body.classList.remove('relit'); for (const el of [rack, cables(), document.querySelector('.cords')]) el?.style.setProperty('--away', 0);
     under.hidden = front.hidden = false;
   }
   function frame(now) {
@@ -135,7 +150,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
     if (busy) {
       t = Math.max(0, Math.min(1, t + (on ? dt / OUT : -dt / BACK)));
       if (!on && t === 0 && back === 1) { clear(); return; }
-      if (on && t === 1) { lay(); busy = false; body.classList.remove('moving'); return; }      // drawn sharp again at its new size
+      if (on && t === 1) { lay(); there(); return; }
     }
     const s = on && !busy && dir?.(now);
     if (s) { ({ t, lens, scroll } = s); cut ||= !!s.cut; }
@@ -149,7 +164,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
   return {
     follow(fn) { follow = fn; },
     get on() { return on; },
-    direct(fn) { dir = fn; if (on && !fn) { t = Math.max(t, .001); lens = HOME; run(); } },
+    direct(fn, look = {}) { dir = fn; shade = look; if (fn && spot && body.classList.contains('staged')) light(); if (on && !fn) { t = Math.max(t, .001); lens = HOME; run(); } },
     // for the light on a rack that is filmed: how far it reaches, and where a module stands now, in the rack's own px
     get span() { if (!cam || !bays) return null; const far = 1 - Math.max(0, laid), xs = bays.parts.map(p => p[1] * far); const x = Math.min(0, ...xs), end = Math.max(0, ...xs); return { x, w: rack.offsetWidth + end - x, h: far > .5 ? bays.h : rack.offsetHeight }; },
     get stands() { return stood; },            // where the rack stands out there: left, top, right, bottom, shares of the window
@@ -163,11 +178,13 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
       on = true; clearTimeout(timer);
       body.classList.add('pulling');
       if (calm.matches) { begin(); t = 1; run(); return; }
-      timer = setTimeout(() => { begin(); run(); }, cam ? 0 : DIM * 1000);
+      if (cam) { begin(); run(); return; }
+      const mine = ++going, go = () => { if (mine !== going || !on || cam) return; going++; begin(); run(); };
+      timer = setTimeout(go, WAIT * 1000); Promise.all([ready(), new Promise(r => setTimeout(r, DIM * 1000))]).then(go);
     },
     back() {
       if (!on) { if (body.classList.contains('staged')) clear(); return; }
-      on = false; clearTimeout(timer);
+      on = false; clearTimeout(timer); body.classList.remove('relit');
       if (cam && dir) { from = { lens, scroll, to: Math.max(0, Math.min(scroll, rack.offsetHeight - (innerHeight - wrap.offsetTop) / fit.k)) }; back = 0; }
       if (!cam || calm.matches) clear(); else run();
     },
@@ -179,7 +196,7 @@ export function createPullback({ backdrop, wrap, rack, calm }) {
         if (spot === backdrop.scene.stand) { body.classList.add('pulling'); return; }
         body.classList.remove('pulling');
         timer = setTimeout(() => { settle(); t = 1; busy = true; last = performance.now(); body.classList.add('pulling'); }, 950);
-      } else if (backdrop.scene.stand && !on) { clear(); on = true; begin(); t = 1; run(); requestAnimationFrame(() => body.classList.add('pulling')); }
+      } else if (backdrop.scene.stand && !on) { clear(); clearTimeout(timer); on = true; begin(); t = 1; run(); requestAnimationFrame(() => body.classList.add('pulling')); }
       else if (!backdrop.scene.stand && on) { on = false; busy = false; body.classList.remove('pulling'); timer = setTimeout(clear, 950); }
     },
     to(v) { t = v; lay(); },                   // for looking at one moment of it (console)

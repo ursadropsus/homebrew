@@ -378,8 +378,10 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     for (const [k, c] of drawn) if (c.src === from && k !== 'hand') spark(k, at, 0.7, false, c.col);
   });
   const show = (el, p, r) => { el.setAttribute('cx', p.x.toFixed(1)); el.setAttribute('cy', p.y.toFixed(1)); if (r != null) el.setAttribute('r', r.toFixed(1)); };
+  let goneAt = 0;                       // everything is hidden (HIDE ALL) where the rack can't be seen from afar: they fade with it first. Before a pull-back they stay
   function light(now, dt) {
-    const hidden = document.body.classList.contains('landing') || (document.body.classList.contains('no-cables') && !drag) || (document.body.classList.contains('viewing') && !cam());
+    const away = document.body.classList.contains('viewing') && !document.body.classList.contains('pulling') && !cam(); if (!away) goneAt = now;
+    const hidden = document.body.classList.contains('landing') || (document.body.classList.contains('no-cables') && !drag) || (away && now - goneAt > 950);
     if (cords) { carry(now, dt, hidden); return; }
     // sparks: a note's runs before it's heard and rings at the instrument; a hit's rings at the OUT and runs after
     sparks = sparks.filter(s => {

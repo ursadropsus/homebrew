@@ -1,9 +1,9 @@
 // The live parts of modules with a body (knobs, footswitch, lamp, plugs): the page's side. The drawing
 // happens in live-worker.js, straight into each module's own canvas, so the page moves, scrolls, dims and
 // stacks a module as one thing and never waits for the graphics chip.
-import { raf as nextFrame } from '../../kit/frames.js';
+import { raf as nextFrame, onWake } from '../../kit/frames.js';
 const items = new Set(), bodies = new Map();
-let worker = null, alive = true, queued = false, count = 0;
+let worker = null, alive = true, queued = false, count = 0, all = false, sharp = 0;      // all: also those out of sight, once
 
 function start() {
   if (worker) return;
@@ -13,7 +13,8 @@ function start() {
     else { alive = m.alive; items.forEach(i => i.status()); }        // the graphics driver restarted: plain knobs meanwhile
   };
   worker.onerror = e => { for (const b of bodies.values()) b.done(e.message || 'the worker did not start'); };
-  addEventListener('resize', () => { for (const i of items) i.dirty = true; queue(); });      // also fires when zoom or display scaling changes
+  sharp = devicePixelRatio; addEventListener('resize', () => { if (sharp === devicePixelRatio) return; sharp = devicePixelRatio; for (const i of items) i.dirty = true; queue(); });      // zoom or display scaling changed
+  onWake(() => { all = true; queue(); });
 }
 // get a body ready; resolves to whether it can be drawn live
 export function prepare(name, layout, shapes, box) {
@@ -29,7 +30,8 @@ export function prepare(name, layout, shapes, box) {
 function queue() { if (!queued) { queued = true; nextFrame(send); } }
 function send() {
   queued = false;
-  for (const i of items) if (i.dirty && i.seen && i.ok) { i.dirty = false; worker.postMessage({ draw: i.id, state: i.state, dpr: devicePixelRatio }); }
+  for (const i of items) if (i.dirty && (i.seen || all) && i.ok) { i.dirty = false; worker.postMessage({ draw: i.id, state: i.state, dpr: devicePixelRatio }); }
+  all = false;
 }
 // The live parts of one module on the rack. canvas covers its box, lamp the square around its lamp, if it has one.
 // tell('live' | 'flat') says whether the page has to draw plain knobs itself.

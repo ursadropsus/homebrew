@@ -4,6 +4,7 @@
 // Painters only read: params, the clock and analyser taps.
 import { rise, fall } from './envelope.js';
 import { fmt, pixelText, textWidth, drawSprite } from '../kit/kit.js';
+import { raf } from '../kit/frames.js';
 import { PAL, LEAD_SPRITES, CREATURES } from './sprites.js';
 
 const TAU = Math.PI * 2;
@@ -50,9 +51,9 @@ const rmsLevel = an => {
 };
 const levelTick = () => {
   for (const t of tracked) { const an = t.get(); t.v = Math.max(an ? rmsLevel(an) : 0, t.v - 0.03); }
-  requestAnimationFrame(levelTick);
+  raf(levelTick);
 };
-requestAnimationFrame(levelTick);
+raf(levelTick);
 // get() returns an AnalyserNode while the source is sounding, else null. Returns level()
 // (0..1, falls back slowly); level.stop() ends tracking.
 export function trackLevel(get) {
