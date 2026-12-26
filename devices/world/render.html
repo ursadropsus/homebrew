@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>TRACK WORLD renders a rack</title>
+<!-- A page nobody sees: TRACK WORLD opens it in a hidden frame, because a render takes the page's timers, clock and chance for itself (lab/room/offline.js). It is told a rack and answers with its sound. -->
+<script type="module">
+import '../gifts.js';
+import { render } from '../../lab/room/offline.js';
+window.rendered = (doc, options) => render(doc, options);
+parent.postMessage({ world: 'ready' }, location.origin);
+</script>
+</html>

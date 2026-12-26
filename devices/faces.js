@@ -306,7 +306,7 @@ export const FACES = {
   world: {
     family: 'tool', label: 'track world', model: 'TRACK WORLD', icon: 'steps', jp: '音の国', deco: 'dots',
     theme: () => 'comp',
-    blurb: 'your track as a place you can walk about in, a still lake at night where every sound sleeps in the water. Walk up to one, keep looking at it, and it wakes',
+    blurb: 'your track as a place you can walk about in, a canyon by night, built out of the sound itself, high where it is loud. Walk through it along with the music',
     ...worldPanel,
   },
   wreck: {

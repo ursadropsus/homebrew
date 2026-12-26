@@ -1,13 +1,15 @@
-// The picture of TRACK WORLD (rules, places and sound: ../world.js): a shallow lake at night that mirrors everything, seen on foot. three.js, one canvas, on the page; everything else rests meanwhile (body.riding, as for RIDE).
-// The modules stand in it as monuments, cut out of their large pictures (<type>/thumb-large.webp: make.py -- <type> --only thumb --large --bare). Every note is a light that rises from its module and a ring on the water, every effect a gate on the way.
+// The picture of TRACK WORLD (the land and the walking: ../world.js, its sound: ../world/song.js): a canyon of basalt columns that is the song, standing in a shallow lake at night that mirrors it, seen on foot. three.js, one canvas, on the page; everything else rests meanwhile (body.riding, as for RIDE).
+// First there is only the lake, while the song is rendered and the rack plays on; then the rock comes up from where one stands outwards, the rack stops and the round begins. Leaving starts the rack again.
+// The line = where the song is: columns surge as it passes, and over it hangs a curtain: what sounds right now, as a sheet of light.
 // How a frame is made: the world upside down into a small picture (the reflection), then the world with the water over it, then glow and film (`Lens`). All colours are linear light until the very last step.
-// Loaded when the gadget's key is first pressed. Out again: esc twice (the browser takes the first one, to give the mouse back), the key at the top right, or the rack stopping. close() puts everything back.
-// Light follows the sound, but softly: nothing here flashes. With reduced motion the view doesn't sway or lean in.
+// Out again: esc twice (the browser takes the first one, to give the mouse back) or the key at the top right. close() puts everything back.
+// Light follows the sound, but softly: nothing here flashes. With reduced motion the view doesn't sway and the rock doesn't surge.
 import * as THREE from '../../kit/three/three.module.js';
-import { EYES, World, placesOf } from '../world.js';
+import { COLS, EYES, Land, WIDE, World, dice } from '../world.js';
+import { Round, songOf } from '../world/song.js';
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnl', ArrowRight: 'turnr', KeyQ: 'turnl', KeyE: 'turnr' };
-const RINGS = 20, LIGHTS = 420, LAYERS = 44, DEEP = 1.3, REEDS = 2600, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
+const RINGS = 20, LIGHTS = 360, FAR = 150, REEDS = 1500, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // ---------- shared by all shaders ----------
 // flip: 1 = the world, -1 = the same upside down for the reflection. moon: where its light comes from
@@ -43,7 +45,7 @@ const SKY = { v: `varying vec3 d; void main() { d = position; vec4 p = projectio
     gl_FragColor = vec4(c, 1.0); }` };
 
 const WATER = { v: `varying vec3 w; void main() { w = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-  f: `varying vec3 w; ${COMMON} uniform sampler2D mirror; uniform vec2 res; uniform vec4 rings[${RINGS}], inks[${RINGS}], lamps[24], hues[24]; uniform int many; uniform vec3 ahead;
+  f: `varying vec3 w; ${COMMON} uniform sampler2D mirror; uniform vec2 res; uniform vec4 rings[${RINGS}], inks[${RINGS}]; uniform float line, lineOn; uniform vec3 ahead;
   void main() {
     vec3 v = w - cameraPosition; float l = length(v); v /= l; float calmer = 1.0 / (1.0 + l * 0.035); vec2 p = w.xz, g = vec2(0.0); vec3 shine = vec3(0.0);
     // the breath of the lake
@@ -52,35 +54,48 @@ const WATER = { v: `varying vec3 w; void main() { w = (modelMatrix * vec4(positi
       if (e < 0.001) continue; g += o / d * e * sin(x * (7.0 - v0 * 0.35)) * 0.17; shine += inks[k].rgb * e * 0.13 * (0.35 + 0.65 * smoothstep(0.0, 1.0, cos(x * (7.0 - v0 * 0.35)))); }
     vec3 n = normalize(vec3(-g.x, 1.0, -g.y)); vec2 fwd = normalize(ahead.xz), side = vec2(-fwd.y, fwd.x), uv = gl_FragCoord.xy / res; uv += vec2(dot(n.xz, side) * 0.35, -abs(dot(n.xz, fwd)) * 0.55 + dot(n.xz, fwd) * 0.25);
     vec3 r = texture2D(mirror, clamp(uv, 0.002, 0.998)).rgb; float f = 0.045 + 0.955 * pow(1.0 - max(0.0, dot(-v, n)), 4.2);
-    // under the surface: dark sand, in the light of whatever is awake nearby
-    vec3 bed = vec3(0.006, 0.013, 0.019) * (0.7 + 0.6 * fbm(p * 0.9)) * (0.8 + 0.5 * smoothstep(0.45, 0.75, noise(p * 1.7 + g * 9.0 + time * 0.12))), lit = vec3(0.0);
-    for (int k = 0; k < 24; k++) { if (k >= many) break; float d = distance(p, lamps[k].xy); lit += hues[k].rgb * lamps[k].z * exp(-d * 0.16); } bed += lit * (0.05 + 0.13 * pow(noise(p * 1.9 + g * 14.0 + time * 0.2), 3.0));
+    // under the surface: dark sand, and the light of the line passing over it
+    float e = p.y - line, band = exp(-e * e * 0.35) + 0.35 * exp(-abs(e) * 0.14); vec3 bed = vec3(0.006, 0.013, 0.019) * (0.7 + 0.6 * fbm(p * 0.9)) * (0.8 + 0.5 * smoothstep(0.45, 0.75, noise(p * 1.7 + g * 9.0 + time * 0.12))) + (tone * 0.5 + vec3(0.16, 0.10, 0.05)) * band * lineOn * (0.10 + 0.35 * pow(noise(p * 1.9 + g * 14.0 + time * 0.2), 2.0));
     vec3 c = mix(bed, r * 0.94, f) + shine; vec3 hv = normalize(moon - v); c += vec3(0.8, 0.88, 1.0) * pow(max(0.0, dot(n, hv)), 900.0) * 1.2;
     gl_FragColor = vec4(mix(c, haze(v) * 0.9 + r * 0.1, 1.0 - exp(-l * l * 0.000012)), 1.0); }` };
 
-// a module as a monument: its picture many times behind each other, so that whatever outline it has gets a body
-const STONE = { v: `attribute float layer; varying vec2 u; varying vec3 w, n; varying float deep; void main() { u = uv; deep = layer; vec4 p = modelMatrix * vec4(position.xy, position.z - layer * ${DEEP.toFixed(2)}, 1.0); w = p.xyz; n = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0)); gl_Position = projectionMatrix * viewMatrix * p; }`,
-  f: `varying vec2 u; varying vec3 w, n; varying float deep; ${COMMON} uniform sampler2D map; uniform vec3 ink; uniform float rise, gaze, loud;
+// the land, read by the row. at: which row one stands in; line: where the song is (both in m, near the eye, never wrapped)
+const GROUND = `uniform sampler2D rock, trail; uniform float cells, line, lineOn, rise, calm; uniform vec3 inks[24];
+int turned(float z) { return int(mod(z, cells) + 0.5) % int(cells); }
+float bend(float z) { float a = z / cells * 6.2831853; return 13.0 * sin(a) + 9.0 * sin(2.0 * a + 1.3) + 4.5 * sin(5.0 * a + 0.4); }`;
+const ROCK = { v: `attribute vec3 corner; attribute vec2 who; uniform float at; varying vec3 w, n; varying float top, rim, v, lit, surge, face; varying vec2 id; flat varying vec3 ink; ${COMMON} ${GROUND}
   void main() {
-    if (w.y * flip < 0.0) discard; vec4 t = texture2D(map, u); if (t.a < 0.5) discard; vec3 v = normalize(cameraPosition - w); float y = w.y * flip; vec3 up = vec3(n.x, n.y * flip, n.z), eye = vec3(v.x, v.y * flip, v.z);
-    float m = max(0.0, dot(up, moon)) * 0.8 + 0.2, wet = smoothstep(1.6, 0.0, y - 0.25 * noise(w.xz * 3.0 + time * 0.2)); vec3 c, night = vec3(0.10, 0.135, 0.21);
-    if (deep < 0.01 && gl_FrontFacing == (flip > 0.0) || deep < 0.01) {
-      vec3 a = t.rgb; float sheen = pow(max(0.0, dot(reflect(-moon, up), eye)), 24.0);      // the front
-      c = a * night * (0.55 + 0.9 * m) + a * (0.13 * gaze + 0.31 * rise) * (0.86 + 0.2 * loud) * (0.75 + 0.25 * smoothstep(0.0, 6.0, y)) + a * a * rise * 0.20 + vec3(0.5, 0.6, 0.8) * sheen * 0.05;
-      c += ink * pow(noise(vec2(w.x + w.z, y) * 1.6 + time * 0.35), 3.0) * exp(-y * 0.7) * (0.08 + 0.22 * rise);      // light thrown up by the water
-    } else { c = mix(vec3(dot(t.rgb, vec3(0.3))), t.rgb, 0.5) * (0.018 + 0.03 * m) + ink * (0.012 + 0.10 * rise) * (1.0 - deep); }
-    c *= 1.0 - 0.55 * wet; c += ink * smoothstep(0.10, 0.0, y) * (0.15 + 0.5 * rise); gl_FragColor = vec4(air(c, vec3(w.x, y, w.z)), 1.0); }` };
-const WOOD = { v: `varying vec3 w, n; void main() { vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.0); w = p.xyz; n = normalize(mat3(modelMatrix * instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }`,
-  f: `varying vec3 w, n; ${COMMON} uniform vec3 ink; uniform float loud; void main() { if (w.y * flip < 0.0) discard; float y = w.y * flip; vec3 m = vec3(n.x, n.y * flip, n.z); float grain = 0.75 + 0.5 * noise(vec2((w.x + w.z) * 9.0, y * 1.4));
-    vec3 c = mix(ink, vec3(0.3, 0.07, 0.045), 0.35) * grain * (0.05 + 0.22 * max(0.0, dot(m, moon)) + 0.05 * loud) + vec3(0.02, 0.03, 0.05) * max(0.0, m.y); c *= 0.45 + 0.55 * smoothstep(0.0, 0.8, y); gl_FragColor = vec4(air(c, vec3(w.x, y, w.z)), 1.0); }` };
-const REED = { v: `attribute vec4 at; attribute vec2 more; varying float h; varying vec3 w; ${COMMON} void main() { h = position.y; float s = sin(time * 0.9 + at.x * 0.3 + at.z * 0.2) * 0.12 + sin(time * 2.1 + more.x * 9.0) * 0.04, b = more.y + s; vec3 p = vec3(at.x, 0.0, at.z); float c = cos(more.x * 6.28), k = sin(more.x * 6.28);
-    p += vec3(c, 0.0, k) * position.x * 0.035 * (1.0 - h * 0.85) + vec3(-k, 0.0, c) * b * h * h * at.y; p.y = h * at.y * (1.0 - 0.18 * abs(b)); vec4 q = modelMatrix * vec4(p, 1.0); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
-  f: `varying float h; varying vec3 w; ${COMMON} uniform vec4 lamps[24], hues[24]; uniform int many; void main() { vec3 c = vec3(0.010, 0.016, 0.018) + vec3(0.035, 0.045, 0.05) * h * h; for (int k = 0; k < 24; k++) { if (k >= many) break; c += hues[k].rgb * lamps[k].z * exp(-distance(w.xz, lamps[k].xy) * 0.13) * 0.16 * h; } gl_FragColor = vec4(air(c, vec3(w.x, abs(w.y), w.z)), 1.0); }` };
+    float z = at + who.y; int f = turned(z), c = int(who.x); vec4 r = texelFetch(rock, ivec2(c, f), 0); float odd = float(f % 2), gone = line - z, far = abs(z - cameraPosition.z);
+    ink = mix(inks[int(r.y + 0.5)], inks[int(r.a)], fract(r.a)); v = r.z; lit = texelFetch(trail, ivec2(f, 0), 0).r; id = vec2(float(c), float(f)); surge = lineOn * (gone > 0.0 ? exp(-gone * 0.30) : exp(gone * 1.1));
+    float h = r.x < 0.0 ? r.x : r.x * mix(0.66 + 0.24 * lit + 0.22 * surge * v, 1.0, calm); h *= smoothstep(${FAR.toFixed(1)}, ${(FAR * 0.72).toFixed(1)}, far) * smoothstep(0.0, 1.0, (rise * 210.0 - far) / 40.0); top = h; face = corner.y; rim = position.y;
+    vec3 p = vec3(corner.x * 0.655 + bend(z) + (who.x - ${((COLS - 1) / 2).toFixed(1)} + (odd > 0.5 ? 0.25 : -0.25)) * ${WIDE}, mix(-0.5, h, corner.y > 0.0 ? 1.0 : 0.0), corner.z * 0.655 + z); if (h < 0.05) p.y = -2.0;
+    // tops are a little broken: no two stand level
+    if (corner.y > 1.5) p.y += dot(corner.xz, vec2(hash(id) - 0.5, hash(id + 7.0) - 0.5)) * 0.35; n = normal; vec4 q = modelMatrix * vec4(p, 1.0); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
+  f: `varying vec3 w, n; varying float top, rim, v, lit, surge, face; varying vec2 id; flat varying vec3 ink; ${COMMON} ${GROUND}
+  void main() {
+    float y = w.y * flip; if (y < 0.0) discard; vec3 d = w - cameraPosition; bool flat_ = face > 1.5; float r = hash(id + 3.0), near = smoothstep(60.0, 8.0, length(d)); vec2 q = vec2(dot(w.xz, vec2(1.0, 0.73)), y);
+    // basalt: cross joints, a grain, darker and wet at the water
+    float joint = flat_ ? 1.0 : smoothstep(0.0, 0.10, abs(fract(y * (0.32 + 0.2 * r) + r * 5.0) - 0.5) * 2.0), grain = mix(0.8, 0.35 + 0.55 * noise(q * vec2(5.0, 1.8) + id) + 0.45 * mix(0.5, noise((flat_ ? w.xz * 9.0 : q * vec2(21.0, 9.0)) + id), smoothstep(13.0, 3.0, length(d))), near), crack = smoothstep(0.016, 0.0, abs(fbm((flat_ ? w.xz * 1.7 : q * vec2(1.9, 0.6)) + id * 3.7) - 0.47)) * near * smoothstep(0.35, 0.7, noise(q * 0.8 + id));
+    vec3 stone = mix(vec3(0.046, 0.050, 0.062), ink * 0.11 + 0.028, 0.18 + 0.22 * lit) * grain * (1.0 - 0.6 * crack) * (0.72 + 0.56 * r) * mix(0.45, 1.0, joint) * (0.5 + 0.5 * smoothstep(0.0, 1.0, y));
+    float under = flat_ ? 1.0 : mix(0.16, 1.0, smoothstep(5.5, 0.0, top - y)); float m = max(0.0, dot(n, moon));
+    vec3 c = stone * (vec3(0.50, 0.62, 0.95) * m * 2.3 * under + vec3(0.10, 0.14, 0.24) * (0.45 + 0.55 * n.y) * under * 1.6 + tone * 0.5 * awake * (0.3 + 0.7 * n.y) + vec3(1.0, 0.45, 0.3) * dawn * (0.3 + m) * under);
+    vec3 half_ = normalize(moon - normalize(d)); c += vec3(0.6, 0.7, 0.95) * pow(max(0.0, dot(n, half_)), 40.0) * 0.16 * under * grain;
+    // its own light: from the top down, and in the seams between the columns
+    float seam = smoothstep(0.90, 1.0, rim), down = flat_ ? 0.05 + 0.85 * seam + 0.35 * crack : exp(-(top - y) * mix(0.42, 0.13, surge)) * (0.07 + 0.75 * seam + 0.55 * crack) + 0.9 * exp(-(top - y) * 16.0), glow = v * v * (0.02 + 0.27 * lit + 1.7 * surge) + 0.02 * surge; c += mix(ink, ink * ink * 1.6, 0.4) * glow * down;
+    gl_FragColor = vec4(air(c, vec3(w.x, y, w.z)), 1.0); }` };
+// what sounds right now: a sheet across the canyon, as bright as each column is loud
+const SHEET = { v: `varying vec2 u; varying vec3 w; ${COMMON} ${GROUND} void main() { u = vec2((position.x + 0.5) * ${COLS.toFixed(1)}, position.y); vec4 q = modelMatrix * vec4(bend(line) + (u.x - ${(COLS / 2).toFixed(1)}) * ${WIDE}, u.y * 44.0, line, 1.0); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
+  f: `varying vec2 u; varying vec3 w; ${COMMON} ${GROUND} uniform float part;
+  vec4 at(float c, int f) { return texelFetch(rock, ivec2(clamp(int(c), 0, ${COLS - 1}), f), 0); }
+  void main() {
+    float y = w.y * flip; if (y < 0.0) discard; float x = u.x - 0.5, a = floor(x), k = smoothstep(0.0, 1.0, x - a); int f = turned(floor(line + 0.5)), g = turned(floor(line + 0.5) - 1.0); vec4 p = mix(at(a, g), at(a, f), part), q = mix(at(a + 1.0, g), at(a + 1.0, f), part); p.y = at(a, f).y; q.y = at(a + 1.0, f).y;
+    float v = mix(p.z, q.z, k), h = max(0.0, mix(p.x, q.x, k)); vec3 ink = mix(inks[int(p.y + 0.5)], inks[int(q.y + 0.5)], k); float over = y - h * 0.9, fold = 0.65 + 0.35 * noise(vec2(u.x * 0.9 + time * 0.25, y * 0.10 - time * 0.55));
+    float s = v * v * exp(-max(over, 0.0) * mix(0.30, 0.075, v)) * fold * smoothstep(44.0, 26.0, y), l = length(w - cameraPosition); gl_FragColor = vec4(mix(ink, vec3(1.0, 0.62, 0.26), 0.28) * s * lineOn * 0.55 * smoothstep(3.0, 22.0, l) * exp(-l * l * 0.00004), 1.0); }` };
+const REED = { v: `attribute vec4 at; attribute vec2 more; uniform float here; varying float h; varying vec3 w; ${COMMON} ${GROUND} void main() { h = position.y; float z = here + mod(at.z - here + cells * 0.5, cells) - cells * 0.5, s = sin(time * 0.9 + at.x * 0.3 + z * 0.2) * 0.12 + sin(time * 2.1 + more.x * 9.0) * 0.04, b = more.y + s, c = cos(more.x * 6.28), k = sin(more.x * 6.28); vec3 p = vec3(at.x + bend(z), 0.0, z);
+    p += vec3(c, 0.0, k) * position.x * 0.035 * (1.0 - h * 0.85) + vec3(-k, 0.0, c) * b * h * h * at.y; p.y = h * at.y * (1.0 - 0.18 * abs(b)) * smoothstep(0.6, 1.0, rise) * smoothstep(120.0, 90.0, abs(z - here)); vec4 q = modelMatrix * vec4(p, 1.0); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
+  f: `varying float h; varying vec3 w; ${COMMON} ${GROUND} void main() { float e = w.z - line; vec3 c = vec3(0.010, 0.016, 0.018) + vec3(0.035, 0.045, 0.05) * h * h + (tone * 0.3 + vec3(0.12, 0.08, 0.04)) * lineOn * exp(-abs(e) * 0.25) * h; gl_FragColor = vec4(air(c, vec3(w.x, abs(w.y), w.z)), 1.0); }` };
 const LIGHT = { v: `attribute vec4 ink; attribute float big; varying vec4 c; uniform float tall; void main() { c = ink; vec4 p = viewMatrix * modelMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = clamp(big * tall / max(0.3, -p.z), 1.5, tall * 0.35); }`,
   f: `varying vec4 c; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float core = smoothstep(0.26, 0.12, r), glow = pow(1.0 - r, 2.6); gl_FragColor = vec4((c.rgb * glow * 0.55 + mix(c.rgb, vec3(1.0, 0.95, 0.85), 0.55) * core * 1.7) * c.a, 1.0); }` };
-const VEIL = { v: `varying vec2 u; varying vec3 w, n; void main() { u = uv; n = normal; vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
-  f: `varying vec2 u; varying vec3 w, n; ${COMMON} uniform vec3 ink; uniform float lit; void main() { if (w.y * flip < 0.0) discard; float a = u.x * 6.2832, k = noise(vec2(sin(a) * 3.0 + time * 0.09, cos(a) * 3.0 + u.y * 1.4 - time * 0.12)); float x = abs(dot(normalize((w - cameraPosition).xz), normalize(n.xz))); gl_FragColor = vec4(ink * lit * k * k * x * x * pow(1.0 - u.y, 2.2) * smoothstep(0.0, 0.05, u.y), 1.0); }` };
-
 // ---------- the last steps of a frame: what is bright glows, then film ----------
 class Lens {
   constructor(renderer) {
@@ -101,61 +116,51 @@ class Lens {
   free() { for (const t of [this.main, this.mirror, this.b1, this.b2, this.c1, this.c2]) t.dispose(); this.blur.dispose(); this.film.dispose(); this.quad.geometry.dispose(); }
 }
 
-export function createWorld({ studio, isSource, sizeOf, nameOf, color, power, rest, say }) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)'); let show = null, busy = false;
+export function createWorld({ studio, isSource, nameOf, color, power, rest, say }) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)'); let show = null;
 
-  async function open(from) {
-    if (show || busy) return; busy = true;
-    try {
-      if (!studio.running) await power(true);
-      const places = placesOf(studio, isSource, sizeOf).slice(0, 24); if (!places.length) { say('nothing to walk to', 'add something that makes a sound first', 3000); return; }
-      begin(places, from);
-    } catch (err) { console.warn('no world:', err); say('TRACK WORLD did not open', err.message.includes('WebGL') ? 'it needs WebGL, which is off in this browser' : 'try again in a moment', 3500); document.querySelector('.world')?.remove(); } finally { busy = false; }
+  function open(from) {
+    if (show) return; const ran = studio.running;
+    try { begin(from, ran); } catch (err) { console.warn('no world:', err); say('TRACK WORLD did not open', err.message.includes('WebGL') ? 'it needs WebGL, which is off in this browser' : 'try again in a moment', 3500); document.querySelector('.world')?.remove(); show = null; }
   }
 
-  function begin(places, from) {
+  function begin(from, ran) {
     const calm = still.matches, box = document.createElement('div'); box.className = 'ride world'; box.tabIndex = -1; box.setAttribute('role', 'application'); box.setAttribute('aria-label', 'TRACK WORLD: W A S D or the arrows walk, the mouse or Q and E look, esc leaves');
-    box.innerHTML = '<canvas></canvas><div class="whint"></div><div class="wpause"><b>click to walk</b><span>W A S D to walk, the mouse to look</span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
-    const renderer = new THREE.WebGLRenderer({ canvas: box.firstChild, antialias: false, powerPreference: 'high-performance' }); renderer.autoClear = true; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    document.body.append(box); const $ = s => box.querySelector(s), scene = new THREE.Scene(), all = new THREE.Group(), cam = new THREE.PerspectiveCamera(66, 1, 0.1, 1800), lens = new Lens(renderer); scene.add(all);
-    const world = new World(studio, places, { calm, on: event }), hue = places.map(p => { const c = new THREE.Color(color(p.lead)), h = {}; c.getHSL(h); return new THREE.Color().setHSL(h.h, clamp(h.s, 0.5, 0.9), 0.58); }), v3 = c => new THREE.Vector3(c.r, c.g, c.b);
-    const tone = new THREE.Vector3(0.1, 0.3, 0.5), aim = tone.clone(), C = { flip: { value: 1 }, time: { value: 0 }, awake: { value: 0 }, dawn: { value: 0 }, tone: { value: tone }, moon: { value: new THREE.Vector3(-0.42, 0.33, 0.85).normalize() } };
-    const four = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), lamps = four(24), hues = four(24), many = { value: places.length }, mat = (s, uniforms, more) => new THREE.ShaderMaterial({ vertexShader: s.v, fragmentShader: s.f, uniforms: { ...C, ...uniforms }, ...more }), GLOW = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
-    // the moon stands beside the first module one sees, so its path lies on the water there
-    { const a = world.me.look + 0.42; C.moon.value.set(Math.sin(a), 0.36, Math.cos(a)).normalize(); }
+    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wpause"><b>click to walk</b><span>W A S D to walk, the mouse to look</span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
+    const renderer = new THREE.WebGLRenderer({ canvas: box.firstChild, antialias: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    document.body.append(box); const $ = s => box.querySelector(s), scene = new THREE.Scene(), all = new THREE.Group(), cam = new THREE.PerspectiveCamera(68, 1, 0.1, 1800), lens = new Lens(renderer), world = new World({ on: event }); scene.add(all);
+    let over = false, round = null, song = null, land = null, hue = [], quiet = false;
+    const tone = new THREE.Vector3(0.1, 0.3, 0.5), aim = tone.clone(), blank = (w, h, d, format) => { const t = new THREE.DataTexture(d ?? new Float32Array(w * h * (format === THREE.RedFormat ? 1 : 4)), w, h, format ?? THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+    const C = { flip: { value: 1 }, time: { value: 0 }, awake: { value: 0 }, dawn: { value: 0 }, tone: { value: tone }, moon: { value: new THREE.Vector3(-0.45, 0.40, 0.80).normalize() } };
+    const G = { rock: { value: blank(COLS, 16) }, trail: { value: blank(16, 1, null, THREE.RedFormat) }, cells: { value: 16 }, line: { value: 0 }, lineOn: { value: 0 }, rise: { value: 0 }, calm: { value: +calm }, inks: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) } };
+    const four = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), mat = (s, uniforms, more) => new THREE.ShaderMaterial({ vertexShader: s.v, fragmentShader: s.f, uniforms: { ...C, ...uniforms }, ...more }), GLOW = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
 
     // ---------- things ----------
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat(SKY, {}, { side: THREE.BackSide, depthWrite: false })); sky.frustumCulled = false; sky.renderOrder = -2; scene.add(sky);
-    const wet = { mirror: { value: lens.mirror.texture }, res: { value: new THREE.Vector2() }, rings: four(RINGS), inks: four(RINGS), lamps, hues, many, ahead: { value: new THREE.Vector3(0, 0, 1) } }, disc = new THREE.CircleGeometry(1500, 64); disc.rotateX(-Math.PI / 2); const water = new THREE.Mesh(disc, mat(WATER, wet)); water.frustumCulled = false; scene.add(water);
-    const slab = new THREE.InstancedBufferGeometry(), one = new THREE.PlaneGeometry(1, 1); slab.index = one.index; for (const k of ['position', 'uv']) slab.setAttribute(k, one.attributes[k]); slab.setAttribute('layer', new THREE.InstancedBufferAttribute(Float32Array.from({ length: LAYERS }, (_, i) => i / (LAYERS - 1)), 1)); slab.instanceCount = LAYERS;
-    const beams = new THREE.BoxGeometry(1, 1, 1), veil = new THREE.CylinderGeometry(3.4, 2.2, 34, 36, 1, true), loader = new THREE.TextureLoader(), pic = (type, name) => new URL(`./${type}/${name}.webp`, import.meta.url).href;
-    const sights = places.map((p, i) => {
-      const ink = { value: v3(hue[i]) }, own = { ink, map: { value: null }, rise: { value: 0 }, gaze: { value: 0 }, loud: { value: 0 } }, stone = new THREE.Mesh(slab, mat(STONE, own, { side: THREE.DoubleSide })); stone.visible = false; stone.frustumCulled = false; all.add(stone);
-      const s = { own, stone, w: 10, h: 6, gates: [], mist: null };
-      const got = t => { if (over) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; own.map.value = t; const { width: w, height: h } = t.image, k = Math.min(12 / w, 8.5 / h); s.w = w * k; s.h = h * k; p.wide = s.w / 2; stone.scale.set(s.w, s.h, 1); stone.visible = true; };
-      loader.load(pic(p.lead.type, 'thumb-large'), got, undefined, () => loader.load(pic(p.lead.type, 'thumb'), got, undefined, () => {}));
-      if (p.kind === 'lift') { s.mist = new THREE.Mesh(veil, mat(VEIL, { ink, lit: { value: 0 } }, { ...GLOW, side: THREE.DoubleSide })); s.mist.position.set(p.x, 16.8, p.z); all.add(s.mist); }      // a drone has no notes to send up: it glows
-      // a gate for every effect its sound goes through, on the way there: two posts, a bar and a wider beam
-      const r = Math.hypot(p.x, p.z) || 1; p.fx.forEach((f, n) => {
-        const d = r - 13 - n * 4; if (d < 5) return; const own = { ink: { value: v3(new THREE.Color(color(f))) }, loud: { value: 0 } }, g = new THREE.InstancedMesh(beams, mat(WOOD, own), 7), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), put = (k, x, y, w, h, z, tilt = 0) => g.setMatrixAt(k, M.compose(new THREE.Vector3(x, y, 0), Q.setFromEuler(E.set(0, 0, tilt)), new THREE.Vector3(w, h, z)));
-        put(0, -2.3, 2.1, 0.34, 5, 0.34, -0.03); put(1, 2.3, 2.1, 0.34, 5, 0.34, 0.03); put(2, 0, 3.75, 5.2, 0.24, 0.2); put(3, 0, 4.72, 6.1, 0.3, 0.42); put(4, -3.2, 4.8, 0.9, 0.26, 0.42, -0.2); put(5, 3.2, 4.8, 0.9, 0.26, 0.42, 0.2); put(6, 0, 4.25, 0.3, 0.8, 0.16);
-        g.position.set(p.x / r * d, 0, p.z / r * d); g.rotation.y = Math.atan2(p.x, p.z); g.frustumCulled = false; all.add(g); s.gates.push(own);
-      });
-      return s;
-    });
-    // reeds in clumps, never on a way or in front of a module
-    { const g = new THREE.InstancedBufferGeometry(), at = new Float32Array(REEDS * 4), more = new Float32Array(REEDS * 2); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, .4, 0, 1, .4, 0, -1, .75, 0, 1, .75, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
-      const free = (x, z) => places.every(p => { const r = Math.hypot(p.x, p.z), k = clamp((x * p.x + z * p.z) / (r * r)); return Math.hypot(x - p.x * k, z - p.z * k) > 4.5 && Math.hypot(x - p.x, z - p.z) > 9; }) && Math.hypot(x, z) > 7; let n = 0;
-      for (let tries = 0; n < REEDS && tries < 900; tries++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (world.edge + 26), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z)) continue; const size = 0.5 + Math.random() * 1.6, count = 14 + Math.random() * 38; for (let k = 0; k < count && n < REEDS; k++, n++) { const b = Math.random() * 6.283, q = Math.random() * size; at.set([x + Math.cos(b) * q, 0.7 + Math.random() * 1.5, z + Math.sin(b) * q, 0], n * 4); more.set([Math.random(), (Math.random() - 0.3) * 0.7], n * 2); } }
-      g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('more', new THREE.InstancedBufferAttribute(more, 2)); g.instanceCount = n; const reeds = new THREE.Mesh(g, mat(REED, { lamps, hues, many }, { side: THREE.DoubleSide })); reeds.frustumCulled = false; all.add(reeds); }
-    // the lights that notes send up; the splashes are the same thing, smaller and falling
-    const at = new Float32Array(LIGHTS * 3), ink = new Float32Array(LIGHTS * 4), big = new Float32Array(LIGHTS), motes = Array.from({ length: LIGHTS }, () => ({ t: 9, long: 1 })), cloud = new THREE.BufferGeometry(), tall = { value: 700 }; let next = 0;
-    cloud.setAttribute('position', new THREE.BufferAttribute(at, 3)); cloud.setAttribute('ink', new THREE.BufferAttribute(ink, 4)); cloud.setAttribute('big', new THREE.BufferAttribute(big, 1)); const lights = new THREE.Points(cloud, mat(LIGHT, { tall }, GLOW)); lights.frustumCulled = false; lights.renderOrder = 3; all.add(lights);
-    const send = o => { Object.assign(motes[next++ % LIGHTS], { t: 0, fall: 0, sway: Math.random() * 9, vx: 0, vz: 0, ...o }); };
+    const add = (o, to = all, order = 0) => { o.frustumCulled = false; o.renderOrder = order; to.add(o); return o; };
+    add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat(SKY, {}, { side: THREE.BackSide, depthWrite: false })), scene, -2);
+    const wet = { mirror: { value: lens.mirror.texture }, res: { value: new THREE.Vector2() }, rings: four(RINGS), inks: four(RINGS), line: G.line, lineOn: G.lineOn, ahead: { value: new THREE.Vector3(0, 0, 1) } }, disc = new THREE.CircleGeometry(1500, 64); disc.rotateX(-Math.PI / 2); const water = add(new THREE.Mesh(disc, mat(WATER, wet)), scene, 1);
+    // one column: six sides and a top. corner.y: 0 = its foot, 1 = its head, 2 = the top; position.y: 1 at an edge, 0 in the middle
+    const hex = new THREE.InstancedBufferGeometry(), at = { value: 0 }, here = { value: 0 };
+    { const P = [], K = [], N = [], c = i => [Math.sin(i * Math.PI / 3), Math.cos(i * Math.PI / 3)], put = (x, y, z, e, n) => { P.push(x, e, z); K.push(x, y, z); N.push(...n); };
+      for (let i = 0; i < 6; i++) { const [ax, az] = c(i), [bx, bz] = c(i + 1), n = [(ax + bx) / 1.7320508, 0, (az + bz) / 1.7320508], mx = (ax + bx) / 2, mz = (az + bz) / 2; for (const [x0, z0, x1, z1, e0, e1] of [[ax, az, mx, mz, 1, 0], [mx, mz, bx, bz, 0, 1]]) { put(x0, 0, z0, e0, n); put(x1, 0, z1, e1, n); put(x1, 1, z1, e1, n); put(x0, 0, z0, e0, n); put(x1, 1, z1, e1, n); put(x0, 1, z0, e0, n); } put(0, 2, 0, 0, [0, 1, 0]); put(ax, 2, az, 1, [0, 1, 0]); put(bx, 2, bz, 1, [0, 1, 0]); }
+      hex.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hex.setAttribute('corner', new THREE.Float32BufferAttribute(K, 3)); hex.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      const rows = []; for (let z = -FAR; z <= FAR; z++) rows.push(z); rows.sort((a, b) => Math.abs(a) - Math.abs(b)); const who = new Float32Array(rows.length * COLS * 2); let i = 0; for (const z of rows) for (let x = 0; x < COLS; x++) { who[i++] = x; who[i++] = z; } hex.setAttribute('who', new THREE.InstancedBufferAttribute(who, 2)); hex.instanceCount = rows.length * COLS; }      // the near ones first: what they hide needn't be painted
+    const columns = add(new THREE.Mesh(hex, mat(ROCK, { ...G, at }))), sheet = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat(SHEET, { ...G, part: { value: 0 } }, { ...GLOW, side: THREE.DoubleSide })), all, 2); columns.visible = sheet.visible = false;
+    let reeds = null;
+    function plant() {      // along the shore, in clumps, never in the way
+      const g = new THREE.InstancedBufferGeometry(), a = new Float32Array(REEDS * 4), more = new Float32Array(REEDS * 2); let n = 0;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, .4, 0, 1, .4, 0, -1, .75, 0, 1, .75, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
+      for (let k = 0; n < REEDS && k < 400; k++) { const z0 = dice(k, 1) * land.long, side = dice(k, 2) < 0.5 ? -1 : 1, count = 10 + dice(k, 3) * 26; for (let i = 0; i < count && n < REEDS; i++, n++) { a.set([side * (6.9 + dice(k, i + 9) * 1.9), 0.6 + dice(i, k + 5) * 1.4, z0 + (dice(i, k) - 0.5) * 3.4, 0], n * 4); more.set([dice(n, 4), (dice(n, 6) - 0.3) * 0.7], n * 2); } }
+      g.setAttribute('at', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('more', new THREE.InstancedBufferAttribute(more, 2)); g.instanceCount = n; reeds = add(new THREE.Mesh(g, mat(REED, { ...G, here }, { side: THREE.DoubleSide })));
+    }
+    // lights that notes send up as the line comes to them
+    const spot = new Float32Array(LIGHTS * 3), ink = new Float32Array(LIGHTS * 4), big = new Float32Array(LIGHTS), motes = Array.from({ length: LIGHTS }, () => ({ t: 9, long: 1 })), cloud = new THREE.BufferGeometry(), tall = { value: 700 }; let next = 0;
+    cloud.setAttribute('position', new THREE.BufferAttribute(spot, 3)); cloud.setAttribute('ink', new THREE.BufferAttribute(ink, 4)); cloud.setAttribute('big', new THREE.BufferAttribute(big, 1)); add(new THREE.Points(cloud, mat(LIGHT, { tall }, GLOW)), all, 3);
+    const send = o => { Object.assign(motes[next++ % LIGHTS], { t: 0, sway: Math.random() * 9, vx: 0, vz: 0, ...o }); };
 
     // ---------- hands ----------
-    const keys = new Set(), taps = new Set(), hands = { x: 0, z: 0 }; let locked = false, drag = null, over = false, frame = 0, last = performance.now(), began = false, hinted = 0, told = 0, fov = 66, slow = 0, sharp = 1, look = world.me.look, tilt = world.me.tilt, lift = 0;
-    const walk = () => { began = true; if (told < 1) { told = 1; hint('follow a sound', 6); } box.classList.add('on'); box.focus({ preventScroll: true }); try { Promise.resolve($('canvas').requestPointerLock?.()).catch(() => {}); } catch {} };
+    const keys = new Set(), taps = new Set(), hands = { x: 0, z: 0 }; let locked = false, drag = null, frame = 0, last = performance.now(), began = false, hinted = 0, slow = 0, sharp = 1, look = world.me.look, tilt = world.me.tilt, lift = 0;
+    const walk = () => { began = true; box.classList.add('on'); box.focus({ preventScroll: true }); try { Promise.resolve($('canvas').requestPointerLock?.()).catch(() => {}); } catch {} };
     const turn = (dx, dy) => { const { me } = world; me.look -= dx * 0.0021; me.tilt = clamp(me.tilt - dy * 0.0019, -1.2, 1.3); };
     const down = e => {
       e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); close(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { if (!e.target.closest?.('button')) e.preventDefault(); return; } const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (!began) walk(); keys.add(k); taps.add(k);      // a tap shorter than a frame counts too
@@ -165,49 +170,59 @@ export function createWorld({ studio, isSource, sizeOf, nameOf, color, power, re
 
     // ---------- what happens ----------
     function hint(text, s = 5) { $('.whint').textContent = text; $('.whint').classList.add('on'); hinted = s; }
-    function event(what, p, v) {
-      if (!p) return; const s = sights[p.i], c = hue[p.i], sn = Math.sin(p.face), cs = Math.cos(p.face), front = (x, y, z) => ({ x: p.x + x * cs + z * sn, y, z: p.z - x * sn + z * cs });
-      if (what === 'note') { const x = clamp((v - 36) / 52) * 2 - 1, warm = c.clone().offsetHSL((x + 1) * 0.05 - 0.05, 0, 0.06); send({ ...front(x * s.w * 0.46, 0.3 + (s.stone.position.y + s.h * 0.3 - 0.3) * p.rise, 0.8), c: warm, vy: 0.55 + 0.5 * p.rise + (x + 1) * 0.12, vx: sn * 0.25, vz: cs * 0.25, long: 7 + 8 * p.rise, size: 0.34 + 0.4 * p.rise, a: 0.45 + 0.55 * p.rise }); }
-      if (what === 'hit') for (let k = 0; k < 5 + 9 * p.rise; k++) { const a = Math.random() * 6.283, q = 1 + Math.random() * 2.4; send({ ...front(Math.cos(a) * s.w * 0.45, 0.1, 0.6 + Math.sin(a) * 1.4), c, vx: Math.cos(a) * q, vz: Math.sin(a) * q, vy: 2.4 + Math.random() * (1.6 + 2 * p.rise), fall: 7, long: 1.3, size: 0.13, a: 0.35 + 0.4 * p.rise }); }
-      if (what === 'wake') { for (let k = 0; k < 90; k++) { const a = Math.random() * 6.283; send({ ...front((Math.random() - 0.5) * s.w, 0.2 + Math.random() * s.h, 0.8), c, vx: Math.cos(a) * 0.7, vz: Math.sin(a) * 0.7, vy: 0.5 + Math.random() * 1.8, long: 6 + Math.random() * 8, size: 0.18 + Math.random() * 0.3, a: 0.8 }); } told = 3; hint(nameOf(p.lead).toLowerCase(), 4); }
-      if (what === 'done') { hint('all of it is awake', 9); }
+    async function build() {
+      hint('listening to the rack', 99);
+      try {
+        song = await songOf(studio, isSource); if (over) return; if (!song.stems.length) throw new Error('silent');
+        land = new Land(song); round = new Round(song);
+        hue = []; for (const s of song.sounds) { const h = {}; new THREE.Color(color(s.lead)).getHSL(h); let at = h.h; for (let k = 0; k < 6 && hue.some(o => Math.abs(((o.h - at + 1.5) % 1) - 0.5) < 0.07); k++) at = (at + 0.17) % 1; const c = new THREE.Color().setHSL(at, clamp(h.s, 0.45, 0.72), 0.58); hue.push(Object.assign(c, { h: at })); }      // no two sounds in the same colour
+        hue.slice(0, 24).forEach((c, i) => G.inks.value[i].set(c.r, c.g, c.b));
+        G.rock.value.dispose(); G.trail.value.dispose(); G.rock.value = blank(COLS, land.cells, land.data); G.cells.value = land.cells; world.begin(land); G.trail.value = blank(land.cells, 1, world.walked, THREE.RedFormat); look = world.me.look; plant(); columns.visible = sheet.visible = true;
+        // the moon stands over the end of the first stretch, so that its path lies on the water there
+        { const a = world.me.look + 0.12; C.moon.value.set(Math.sin(a), 0.40, Math.cos(a)).normalize(); }
+        if (studio.running) await power(false); if (over) return; quiet = true; round.start(); hint(song.sounds.map(s => nameOf(s.lead).toLowerCase()).slice(0, 5).join(' · '), 7);
+      } catch (err) { if (over) return; console.warn('no canyon:', err); close(); say(err.message === 'silent' ? 'nothing to walk through' : 'TRACK WORLD did not open', err.message === 'silent' ? 'add something that makes a sound first' : 'try again in a moment', 3500); }
     }
-    function build(dt) {
-      const { me } = world, soft = (v, to, k) => v + (to - v) * (1 - Math.exp(-dt * k)); C.time.value = world.time; C.awake.value = soft(C.awake.value, world.awake / Math.max(1, world.count), 0.5); C.dawn.value = soft(C.dawn.value, +world.done, 0.12);
-      if (world.tone != null) { const c = new THREE.Color().setHSL((world.tone * 7 % 12) / 12, 0.65, 0.5); aim.set(c.r, c.g, c.b); } tone.lerp(aim, 1 - Math.exp(-dt * 0.9));      // the chord's colour: neighbours in the circle of fifths are neighbours here
-      for (let i = 0; i < RINGS; i++) { const r = world.rings[i], c = r?.p ? hue[r.p.i] : null, a = r ? world.time - r.at : 9; wet.rings.value[i].set(r?.x ?? 0, r?.z ?? 0, a, r && a < 9 ? r.k : 0); wet.inks.value[i].set(c?.r ?? 0.1, c?.g ?? 0.13, c?.b ?? 0.18, r?.v ?? 1); }
-      places.forEach((p, i) => {
-        const s = sights[i], { own, stone } = s, e = p.rise * p.rise * (3 - 2 * p.rise); own.rise.value = soft(own.rise.value, p.awake ? 1 : e * 0.6, 2.5); own.gaze.value = p.gaze * clamp(1.6 - p.far / 45); own.loud.value = soft(own.loud.value, p.level, 7); const k = own.rise.value * (0.75 + 0.35 * own.loud.value);
-        lamps.value[i].set(p.x, p.z, 0.12 + k, 0); hues.value[i].set(hue[i].r, hue[i].g, hue[i].b, 0);
-        // asleep it leans back in the water with only its upper part out; awake it hangs just over it and breathes
-        stone.position.set(p.x, s.h * mix(-0.08, 0.5, e) + 0.55 * e + (calm ? 0 : Math.sin(world.time * 0.7 + i * 2) * 0.10 * (0.4 + e)), p.z); stone.rotation.set(mix(-0.24, 0, e), p.face, mix(i % 2 ? 0.13 : -0.13, 0, e), 'YXZ');
-        if (s.mist) s.mist.material.uniforms.lit.value = 0.03 + 0.32 * k; for (const g of s.gates) g.loud.value = own.loud.value * (0.3 + k);
-        if (told === 1 && p.heard && !p.awake && p.far < 26) { told = 2; hint('keep looking at it', 6); }
-      });
+    function event(what, v) {
+      if (what === 'round') { for (const m of motes) m.z += v; }
+      if (what === 'done') hint('all of the song is lit', 9);
+      if (what === 'cell') {      // whatever sets in here sends a light up
+        const D = land.data, was = ((v - 1 + land.cells) % land.cells) * COLS * 4, now = v * COLS * 4, tops = []; for (let c = 1; c < COLS - 1; c++) { const x = D[now + c * 4 + 2]; if (land.wet[v * COLS + c] || x < 0.4 || x - D[was + c * 4 + 2] < 0.14 || x < D[now + c * 4 - 2] || x < D[now + c * 4 + 6]) continue; tops.push([x, c]); } tops.sort((a, b) => b[0] - a[0]);
+        const z = world.me.z + world.way(world.me.z, v); for (const [x, c] of tops.slice(0, 6)) send({ x: land.bend(z) + land.across(c, v), y: D[now + c * 4] + 0.3, z, c: hue[D[now + c * 4 + 1]] ?? hue[0], vy: 0.9 + x * 0.9, long: 5 + 6 * x, size: 0.3 + 0.35 * x, a: 0.5 + 0.5 * x });
+      }
+    }
+    function dress(dt) {
+      const { me } = world, soft = (v, to, k) => v + (to - v) * (1 - Math.exp(-dt * k)); C.time.value = world.time; C.awake.value = soft(C.awake.value, world.share, 0.5); C.dawn.value = soft(C.dawn.value, +world.done, 0.12); if (land) { G.rise.value = Math.min(1.3, G.rise.value + dt / 5); G.lineOn.value = soft(G.lineOn.value, 1, 0.8); }
+      if (land) {
+        const z = me.z + world.way(me.z, world.line); G.line.value = z; at.value = Math.round(me.z); here.value = me.z; G.trail.value.needsUpdate = true; sheet.material.uniforms.part.value = clamp((((world.line + 0.5) % 1) + 1) % 1 * 2.5);
+        // the colour of the air: what is loudest right now
+        const D = land.data, row = Math.max(0, world.row) * COLS * 4; let r = 0, g = 0, b = 0, s = 1e-3; for (let c = 0; c < COLS; c++) { const v = D[row + c * 4 + 2] ** 2, h = hue[D[row + c * 4 + 1]]; if (!h) continue; r += h.r * v; g += h.g * v; b += h.b * v; s += v; } if (s > 0.2) aim.set(r / s, g / s, b / s); tone.lerp(aim, 1 - Math.exp(-dt * 0.9));
+      }
+      for (let i = 0; i < RINGS; i++) { const r = world.rings[i], c = r && r.who >= 0 ? hue[r.who] : null, a = r ? world.time - r.at : 9; wet.rings.value[i].set(r?.x ?? 0, r?.z ?? 0, a, r && a < 9 ? r.k : 0); wet.inks.value[i].set(c?.r ?? 0.1, c?.g ?? 0.13, c?.b ?? 0.18, r?.v ?? 1); }
       motes.forEach((m, i) => {
-        if ((m.t += dt) >= m.long) { big[i] = 0; ink[i * 4 + 3] = 0; at[i * 3 + 1] = -50; return; } m.vy -= (m.fall || 0) * dt; if (!m.fall) { m.vx *= 1 - 0.25 * dt; m.vz *= 1 - 0.25 * dt; } m.x += (m.vx + (m.fall ? 0 : Math.sin(world.time * 0.6 + m.sway) * 0.16)) * dt; m.y += m.vy * dt; m.z += (m.vz + (m.fall ? 0 : Math.cos(world.time * 0.5 + m.sway) * 0.16)) * dt; if (m.y < 0) m.t = 99;
-        const a = m.a * Math.min(1, m.t * 5) * Math.min(1, (m.long - m.t) / (m.long * 0.4)); at.set([m.x, m.y, m.z], i * 3); ink.set([m.c.r, m.c.g, m.c.b, Math.max(0, a)], i * 4); big[i] = m.size;
+        if ((m.t += dt) >= m.long || !m.c) { big[i] = 0; ink[i * 4 + 3] = 0; spot[i * 3 + 1] = -50; return; } m.x += Math.sin(world.time * 0.6 + m.sway) * 0.2 * dt; m.y += m.vy * dt; m.z += Math.cos(world.time * 0.5 + m.sway) * 0.2 * dt;
+        const a = m.a * Math.min(1, m.t * 5) * Math.min(1, (m.long - m.t) / (m.long * 0.4)); spot.set([m.x, m.y, m.z], i * 3); ink.set([m.c.r, m.c.g, m.c.b, Math.max(0, a)], i * 4); big[i] = m.size;
       }); for (const k of ['position', 'ink', 'big']) cloud.attributes[k].needsUpdate = true;
       if (hinted > 0 && (hinted -= dt) <= 0) $('.whint').classList.remove('on');
     }
     function paint(now = performance.now()) {
-      const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.1); last = now; const has = k => +(keys.has(k) || taps.has(k)), { me } = world; hands.x = has('right') - has('left'); hands.z = has('up') - has('down'); me.look += (has('turnl') - has('turnr')) * 1.7 * dt; taps.clear(); world.tick(dt, hands); build(dt);
-      // too slow for a while: fewer pixels, three times at most
-      if (gone < 0.3 && !document.hidden) { slow = slow * 0.98 + gone * 0.02; if (slow > 0.027 && world.time > 5 && sharp > 0.7) { sharp -= 0.12; slow = 0.012; } }
+      const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.1); last = now; const has = k => +(keys.has(k) || taps.has(k)), { me } = world; hands.x = has('right') - has('left'); hands.z = has('up') - has('down'); me.look += (has('turnl') - has('turnr')) * 1.7 * dt; taps.clear(); world.tick(dt, hands, round?.at ?? 0); if (quiet) world.mix((i, ...v) => round.set(i, ...v)); dress(dt);
+      // too slow for a while: fewer pixels
+      if (gone < 0.3 && !document.hidden) { slow = slow * 0.98 + gone * 0.02; if (slow > 0.027 && quiet && world.time > 8 && sharp > 0.7) { sharp -= 0.12; slow = 0.012; } }
       const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, Math.sqrt(2.3e6 / (W * H))) * sharp; if (box.dataset.size !== `${W} ${H} ${k}`) { box.dataset.size = `${W} ${H} ${k}`; renderer.setPixelRatio(k); renderer.setSize(W, H, false); const { width: w, height: h } = renderer.domElement; lens.size(w, h); wet.res.value.set(w, h); cam.aspect = w / h; }
-      // the head follows the hand a little late, sways as one walks, and leans in on what one looks at
-      const quick = 1 - Math.exp(-dt * 24), watched = Math.max(0, ...places.map(p => (p.awake || p.far > 26 ? 0 : p.gaze))); look += (me.look - look) * quick; tilt += (me.tilt - tilt) * quick; fov += ((calm ? 66 : 66 - 9 * watched) - fov) * (1 - Math.exp(-dt * 1.3)); cam.fov = fov; const speed = Math.hypot(me.vx, me.vz); lift += ((calm ? 0 : Math.min(1, speed / 5)) - lift) * (1 - Math.exp(-dt * 6)); const st = me.gone / 2.1 * Math.PI, y = EYES + Math.abs(Math.sin(st)) * 0.055 * lift - 0.03 * lift, sx = Math.sin(st) * 0.03 * lift, c = Math.cos(tilt), dir = wet.ahead.value.set(Math.sin(look) * c, Math.sin(tilt), Math.cos(look) * c);
+      // the head follows the hand a little late, and sways as one walks
+      const quick = 1 - Math.exp(-dt * 24); look += (me.look - look) * quick; tilt += (me.tilt - tilt) * quick; const speed = Math.hypot(me.vx, me.vz); lift += ((calm ? 0 : Math.min(1, speed / 5)) - lift) * (1 - Math.exp(-dt * 6)); const st = me.gone / 2.1 * Math.PI, y = EYES + Math.abs(Math.sin(st)) * 0.055 * lift - 0.03 * lift, sx = Math.sin(st) * 0.03 * lift, c = Math.cos(tilt), dir = wet.ahead.value.set(Math.sin(look) * c, Math.sin(tilt), Math.cos(look) * c);
       cam.position.set(me.x - Math.cos(look) * sx, y, me.z + Math.sin(look) * sx); cam.lookAt(cam.position.x + dir.x, y + dir.y, cam.position.z + dir.z); cam.updateProjectionMatrix();
-      C.flip.value = -1; all.scale.y = -1; water.visible = false; tall.value = lens.mirror.height / (2 * Math.tan(fov * Math.PI / 360)); renderer.setRenderTarget(lens.mirror); renderer.render(scene, cam);
+      C.flip.value = -1; all.scale.y = -1; water.visible = false; tall.value = lens.mirror.height / (2 * Math.tan(cam.fov * Math.PI / 360)); renderer.setRenderTarget(lens.mirror); renderer.render(scene, cam);
       C.flip.value = 1; all.scale.y = 1; water.visible = true; tall.value *= 2; renderer.setRenderTarget(lens.main); renderer.render(scene, cam); lens.show(world.time, clamp(world.time / 2.5));
     }
-    function run(now) { if (over) return; if (!studio.running) { close(); return; } frame = requestAnimationFrame(run); paint(now); }
+    function run(now) { if (over) return; frame = requestAnimationFrame(run); paint(now); }
     function close() {
-      if (over) return; over = true; cancelAnimationFrame(frame); world.close(); if (locked) document.exitPointerLock?.(); removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); removeEventListener('blur', away); removeEventListener('pointerup', let_); document.removeEventListener('pointerlockchange', lock);
-      rest(false); show = null; scene.traverse(o => { o.geometry?.dispose(); o.material?.uniforms?.map?.value?.dispose(); o.material?.dispose?.(); }); lens.free(); renderer.dispose();
+      if (over) return; over = true; cancelAnimationFrame(frame); round?.close(); if (locked) document.exitPointerLock?.(); removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); removeEventListener('blur', away); removeEventListener('pointerup', let_); document.removeEventListener('pointerlockchange', lock);
+      rest(false); show = null; if (ran && !studio.running) power(true); scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); G.rock.value.dispose(); G.trail.value.dispose(); lens.free(); renderer.dispose();
       const end = () => { renderer.forceContextLoss(); box.remove(); }; if (calm || document.hidden) end(); else { box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); setTimeout(end, 360); } from?.focus?.({ preventScroll: true });
     }
-    show = { world, paint, close, keys, renderer, get sharp() { return sharp; }, get over() { return over; } }; paint(last); box.focus({ preventScroll: true });
+    show = { world, paint, close, keys, renderer, get song() { return song; }, get round() { return round; }, get land() { return land; }, get sharp() { return sharp; }, get over() { return over; } }; paint(last); box.focus({ preventScroll: true }); build();
     if (calm) rest(true); else { box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); setTimeout(() => { if (!over) rest(true); }, 620); } frame = requestAnimationFrame(run);
   }
   return { open, get show() { return show; }, close: () => show?.close() };

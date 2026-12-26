@@ -1,8 +1,8 @@
-// TRACK WORLD: the rack's own track as a place to walk about in (the picture and the hands: bodies/world.view.js, the panel: bodies/world.js).
-// A shallow lake at night. Every sound is its module, huge, sunk in the water and asleep: quiet, dull, and from its own side.
-// There is only walking and looking (the user, 2026-12-26: no jumping, nothing to climb). One hears what one looks at; walk up to a sleeper, keep looking at it, and it rises and wakes. With all awake the whole track plays.
-// No settings, and nothing of the rack is changed: distance and gaze are heard through nodes spliced into the cables (`Ears`), taken out again by close().
-// No DOM here. World.tick(dt, hands) is the whole game, so it can be run without a picture.
+// TRACK WORLD: the rack's own track as a canyon to walk through (its sound: world/song.js, the picture and the hands: bodies/world.view.js, the panel: bodies/world.js).
+// The song itself is the land: along the canyon is time (a row of columns per 16th), across it pitch (from the water outwards: down to the bass on the left, up to the treble on the right), and a column is as high as the sound is loud there. A kick reaches into the water from both sides.
+// There is only walking and looking (the user, 2026-12-26). The music is a line of light that runs through at about walking pace. Where one has walked the rock keeps its light; with all of it lit, dawn.
+// The canyon is a round, as the song is: whoever walks on comes back to the start.
+// No DOM here. Land and World can be run without a picture or a sound.
 import { Device } from '../kit/device.js';
 
 export class TrackWorld extends Device {
@@ -11,142 +11,83 @@ export class TrackWorld extends Device {
   static params() { return []; }
 }
 
-// NEAR: from how far a look wakes; LONG: how long it takes from close by (s)
-export const NEAR = 24, LONG = 4.5, EYES = 1.7;
-const APART = 38, CLEAR = 26, WALK = 5, BRISK = 8.5, STRIDE = 2.1;
-const BEATS = ['drums', 'house', 'tabla', 'tinydrums', 'riddim', 'ethio', 'chicha', 'industrial', 'pinball', 'giftc'];
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), turn = (v, n) => ((v % n) + n) % n;
+// a row is 1 m long, a column WIDE across; SIDE columns on each bank, POOL to each side of the middle of the water
+export const EYES = 1.7, WIDE = 1.155, SIDE = 40, POOL = 8, COLS = 2 * (SIDE + POOL), GAP = 3.1, TALL = 27;
+const BEATS = ['drums', 'house', 'tabla', 'tinydrums', 'riddim', 'ethio', 'chicha', 'industrial', 'pinball', 'giftc'], SIGHT = 17, STRIDE = 2.1;
+export const dice = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-// ---------- who stands where ----------
-// studio: isSource(type) and nameOf(inst) come from the page
-export function placesOf(studio, isSource, sizeOf) {
-  const heard = i => isSource(i.type) && i.dev && i.p.on?.value !== 0 && !studio.silent(i.id), all = [...studio.inst.values()].filter(heard);
-  // sound that runs through another source (a row of TINY boxes) can't be told apart behind it: they are one place
-  const root = new Map(all.map(i => [i.id, i.id])), of = id => { while (root.get(id) !== id) id = root.get(id); return id; }, base = id => id.split(':')[0];
-  for (const i of all) for (const u of studio.upstream(i.id)) if (root.has(base(u))) root.set(of(base(u)), of(i.id));
-  const groups = new Map(); for (const i of all) { const r = of(i.id); groups.set(r, [...(groups.get(r) ?? []), i]); }
-  const places = [...groups.values()].map(list => {
-    const mid = k => list.reduce((s, i) => s + (i[k] ?? 0) + sizeOf(i)[k === 'x' ? 0 : 1] / 2, 0) / list.length, lead = list[0], fx = [];
-    for (let id = list.at(-1).id, n = 0; n < 9; n++) { const to = studio.outsOf(id).find(o => studio.inst.has(o)); if (!to) break; if (!list.some(i => i.id === to)) fx.push(studio.inst.get(to)); id = to; }
-    const kind = list.some(i => BEATS.includes(i.type)) ? 'beat' : list.every(i => i.type === 'blip' || i.type === 'air' || i.type === 'sprout' || i.type === 'tanpura') ? 'lift' : 'notes';
-    return { ids: list.map(i => i.id), lead, list, fx, kind, x: mid('x') * 2.4, z: mid('y') * 2.4 };
-  });
-  spread(places); return places;
-}
-// as on the rack, but with room between them and round the middle, where one comes in
-function spread(places) {
-  const n = places.length || 1, cx = places.reduce((s, p) => s + p.x, 0) / n, cz = places.reduce((s, p) => s + p.z, 0) / n;
-  places.forEach((p, i) => { p.x = (p.x - cx) * 0.6 + Math.cos(i * 2.4) * 2; p.z = (p.z - cz) * 0.6 + Math.sin(i * 2.4) * 2; });
-  for (let k = 0; k < 400; k++) for (const p of places) {
-    const r = Math.hypot(p.x, p.z) || 1; if (r < CLEAR) { p.x *= CLEAR / r; p.z *= CLEAR / r; } else { p.x *= 0.999; p.z *= 0.999; }
-    for (const q of places) if (q !== p) { const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, o = (APART - d) / 2; if (o > 0) { p.x -= dx / d * o; p.z -= dz / d * o; q.x += dx / d * o; q.z += dz / d * o; } }
-  }
-}
-
-// ---------- hearing by distance ----------
-// every cable that leaves a place gets: how dull, which side, how loud. The same nodes tell what is playing there
-class Ears {
-  constructor(studio, places) {
-    const { ac, graph } = this.studio = studio; Object.assign(this, { ac, graph, cuts: [] });
-    for (const p of places) {
-      p.tap = ac.createAnalyser(); p.tap.fftSize = 4096; p.tap.smoothingTimeConstant = 0; p.wave = new Float32Array(1024); p.bins = new Float32Array(p.tap.frequencyBinCount); p.cuts = [];
-      const from = new Set(p.list.flatMap(i => [i.dev, ...[...(i.parts?.values() ?? [])].map(q => q.dev)]).filter(Boolean)), within = new Set(p.list.map(i => i.dev));
-      for (const cable of graph.cables) if (cable.g && from.has(cable.from) && !within.has(cable.to)) {
-        const dull = ac.createBiquadFilter(), side = ac.createStereoPanner(), loud = ac.createGain(); dull.type = 'lowpass'; dull.frequency.value = 20000; dull.Q.value = -3;
-        dull.channelCount = 2; dull.channelCountMode = 'explicit'; dull.connect(side).connect(loud); const cut = { cable, dull, side, loud, to: cable.to.ins[cable.inName].node };
-        this.swap(cut, true); cable.g.connect(p.tap); p.cuts.push(cut); this.cuts.push({ ...cut, tap: p.tap });
-      }
+// ---------- the rock ----------
+// data: [height in m, which sound, how loud 0..1, the second sound there + how much of it (0..0.5)] for every column of every row; wet: 1 = it stands in the water
+export class Land {
+  constructor(song) {
+    const { rock, rows, cells } = song, n = rock.length; Object.assign(this, { song, cells, long: cells }); this.data = new Float32Array(cells * COLS * 4); this.wet = new Uint8Array(cells * COLS);
+    // the stretch of pitch that is really there, and its middle: that is where the water runs
+    const top = new Float32Array(rows), sum = new Float32Array(rows); for (const m of rock) for (let f = 0; f < cells; f++) for (let r = 0; r < rows; r++) { const v = m[f * rows + r]; if (v > top[r]) top[r] = v; sum[r] += v * v; }
+    let lo = top.findIndex(v => v > 0.3), hi = rows - 1; while (hi > 0 && top[hi] <= 0.3) hi--; if (lo < 0) { lo = 10; hi = 70; } if (hi - lo < 24) { lo = Math.max(0, lo - 12); hi = Math.min(rows - 1, hi + 12); }
+    let all = 0, half = 0; for (let r = lo; r <= hi; r++) all += sum[r]; let mid = lo; while (mid < hi && (half += sum[mid]) < all / 2) mid++; mid = clamp(mid, lo + (hi - lo) * 0.3, lo + (hi - lo) * 0.7); Object.assign(this, { lo, hi, mid });
+    this.side = new Float32Array(n); const weight = new Float32Array(n);
+    const kicks = this.kicks = this.beats(song);
+    for (let f = 0; f < cells; f++) for (let c = 0; c < COLS; c++) {
+      const u = this.across(c, f), k = c < SIDE ? c - SIDE : c >= COLS - SIDE ? c - (COLS - SIDE) + 1 : 0, at = (f * COLS + c) * 4, d = dice(f, c); let h = -1.5, who = 0, v = 0, two = 0, v2 = 0, wet = 0;
+      if (k) {
+        // u > 0 is the left bank as one walks forward: the low notes
+        const out = Math.abs(k) / SIDE, row = k > 0 ? mid - out * (mid - lo) : mid + out * (hi - mid), a = Math.floor(row), w = row - a;
+        for (let i = 0; i < n; i++) { const m = rock[i], x = m[f * rows + a] * (1 - w) + (m[f * rows + Math.min(rows - 1, a + 1)] ?? 0) * w; if (x > v) { v2 = v; two = who; v = x; who = i; } else if (x > v2) { v2 = x; two = i; } }
+        const shore = 0.30 + 0.70 * clamp((Math.abs(k) - 0.5) / 7); h = 0.35 + 3.2 * out + d * 0.7 + v ** 1.7 * TALL * shore * (0.9 + 0.2 * dice(c, f + 0.5)); this.side[who] += Math.sign(k) * v * v; weight[who] += v * v;
+      } else if (kicks[f] && Math.abs(u) > GAP) { wet = 1; who = kicks[f].who; v = 0.35 + 0.65 * kicks[f].v; h = (0.5 + (Math.abs(u) - GAP) * 1.15) * v + d * 0.35; }
+      this.data[at] = h; this.data[at + 1] = who; this.data[at + 2] = v; this.data[at + 3] = two + 0.5 * (v2 / (v || 1)) ** 5; this.wet[f * COLS + c] = wet;
     }
+    for (let i = 0; i < n; i++) this.side[i] /= weight[i] || 1;
   }
-  // in or out of the cable, inside a gap too short to hear as one
-  swap({ cable, dull, loud, to }, on) {
-    const t = this.ac.currentTime, g = cable.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.006);
-    setTimeout(() => { if (!this.graph.cables.includes(cable)) return; try { if (on) { cable.g.disconnect(to); cable.g.connect(dull); loud.connect(to); } else { cable.g.disconnect(dull); cable.g.connect(to); } } catch (err) { console.warn('world:', err.message); } g.setTargetAtTime(1, this.ac.currentTime, 0.01); }, 45);
+  // where a drum's low end sets in; of a beat without a low drum, nothing stands in the water
+  beats({ rock, rows, cells, sounds }) {
+    const out = new Array(cells).fill(null); sounds.forEach((s, who) => { if (![s.lead.type].some(t => BEATS.includes(t))) return; const low = f => { let v = 0; for (let r = 6; r < 27; r++) v = Math.max(v, rock[who][turn(f, cells) * rows + r]); return v; }; for (let f = 0; f < cells; f++) { const v = low(f); if (v > 0.45 && v - low(f - 1) > 0.09 && v >= (out[f]?.v ?? 0)) out[f] = { who, v }; } }); return out;
   }
-  set(p, loud, side, hz, tc = 0.08) { const t = this.ac.currentTime; for (const c of p.cuts) { c.loud.gain.setTargetAtTime(loud, t, tc); c.side.pan.setTargetAtTime(side, t, tc); c.dull.frequency.setTargetAtTime(hz, t, tc); } }
-  close() {
-    for (const c of this.cuts) { const t = this.ac.currentTime; c.loud.gain.setTargetAtTime(1, t, 0.05); c.side.pan.setTargetAtTime(0, t, 0.05); c.dull.frequency.setTargetAtTime(20000, t, 0.05); }
-    setTimeout(() => { for (const c of this.cuts) { this.swap(c, false); setTimeout(() => { for (const n of [c.dull, c.side, c.loud]) n.disconnect(); try { c.cable.g.disconnect(c.tap); } catch {} }, 200); } }, 260);
-  }
+  across(c, f) { return (c - (COLS - 1) / 2 + (f & 1 ? 0.25 : -0.25)) * WIDE; }
+  // the canyon winds, and comes back to where it was
+  bend(z) { const a = z / this.long * Math.PI * 2; return 13 * Math.sin(a) + 9 * Math.sin(2 * a + 1.3) + 4.5 * Math.sin(5 * a + 0.4); }
+  height(x, z) { const f = turn(Math.round(z), this.cells), u = x - this.bend(z), c = Math.round(u / WIDE + (COLS - 1) / 2 - (f & 1 ? 0.25 : -0.25)); return c < 0 || c >= COLS ? 9 : this.data[(f * COLS + c) * 4]; }
 }
 
-// ---------- the game ----------
+// ---------- being in it ----------
 export class World {
-  // on(what, place, value): 'note' (value = the note), 'hit', 'step', 'wake', 'done'
-  constructor(studio, places, { on = () => {}, calm = false } = {}) {
-    Object.assign(this, { studio, places, on, calm, time: 0, rings: [], queue: [], tone: null, done: false });
-    this.edge = Math.max(52, ...places.map(p => Math.hypot(p.x, p.z) + 24));
-    places.forEach((p, i) => Object.assign(p, { i, wide: 5, face: Math.atan2(-p.x, -p.z), awake: false, rise: 0, gaze: 0, near: 0, level: 0, heard: false, last: -99, kick: -99, kicks: -99, floor: 0 }));
-    const first = [...places].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
-    this.me = { x: 0, z: 0, vx: 0, vz: 0, look: first ? Math.atan2(first.x, first.z) + 0.35 : 0, tilt: 0.02, gone: 0, pace: WALK };
-    this.ears = new Ears(studio, places); this.listen();
+  // land comes later: until then there is only the lake. on(what, value): 'step', 'cell' (the line has come to a row), 'done'
+  constructor({ on = () => {} } = {}) { Object.assign(this, { on, land: null, time: 0, rings: [], line: 0, row: -1, done: false, share: 0, walked: new Float32Array(0), pace: 5.5 }); this.me = { x: 0, z: 0, vx: 0, vz: 0, look: 0, tilt: 0.05, gone: 0, pace: 5.5 }; }
+  begin(land) {
+    const { me } = this; this.land = land; this.walked = new Float32Array(land.cells); this.speed = land.long / land.song.seconds; this.pace = clamp(this.speed, 4.2, 9); me.z = 6; me.x = land.bend(6); me.look = Math.atan2(land.bend(18) - me.x, 12); me.vx = me.vz = 0; this.rings = []; this.line = 0;
   }
-  get awake() { return this.places.filter(p => p.awake).length; }
-  get count() { return this.places.filter(p => p.heard || p.awake).length; }
-
-  // ---------- what is playing ----------
-  // notes are read off as the players hand them out, with their exact time; whatever has no notes to read is heard (`hear`)
-  listen() {
-    const { studio } = this, undo = this.undo = [], put = (o, k, f) => { const own = Object.hasOwn(o, k), was = o[k]; o[k] = f(was); undo.push(() => { if (own) o[k] = was; else delete o[k]; }); };
-    for (const p of this.places) for (const q of p.list.flatMap(i => [i, ...(i.parts?.values() ?? [])])) if (q.dev?.noteOn) {
-      put(q.dev, 'noteOn', was => (id, hz, at = 0, ...more) => { if (hz > 0 && this.queue.length < 400) this.queue.push({ p, hz, t: Math.max(at || 0, studio.ac.currentTime) }); return was.call(q.dev, id, hz, at, ...more); });
-    }
-    put(studio, 'struck', was => (track, t, from) => { const p = this.places.find(p => p.ids.includes(from?.split?.(':')[0])); if (p && this.queue.length < 400) this.queue.push({ p, hit: track, t: t || studio.ac.currentTime }); return was.call(studio, track, t, from); });
-  }
-  hear(p, dt) {
-    p.tap.getFloatTimeDomainData(p.wave); let s = 0; for (const v of p.wave) s += v * v; const rms = Math.sqrt(s / p.wave.length), up = rms > p.floor * 1.5 + 0.0015;
-    // level: 0..1 against the loudest it has been lately, so a quiet rack moves as much as a loud one
-    p.peak = Math.max(rms, 0.002, (p.peak ?? 0) * Math.exp(-dt * 0.04)); const q = rms / p.peak; p.level += (q - p.level) * (1 - Math.exp(-dt * (q > p.level ? 30 : 6))); p.floor += (rms - p.floor) * (1 - Math.exp(-dt * 5)); if (rms > 0.0008) p.heard = true;
-    if (up && this.time - (p.rose ?? -9) > 0.14) { p.rose = this.time; if (this.time - p.read > 3 || p.read == null) p.kind === 'beat' ? this.hit(p, 'any') : this.sounded(p, this.pitchIn(p)); }
-  }
-  pitchIn(p) {
-    p.tap.getFloatFrequencyData(p.bins); const per = this.studio.ac.sampleRate / p.tap.fftSize; let best = -1e9, hz = 220;
-    for (let i = Math.ceil(70 / per); i < 1800 / per; i++) { const v = p.bins[i] - 4 * Math.log2(i * per / 200); if (v > best) { best = v; hz = i * per; } } return hz;
-  }
-  hit(p, track) {
-    if (track === 'kick') p.kicks = this.time; else if (this.time - p.kicks < 4) return;      // with a kick, only the kick makes waves
-    if (this.time - p.kick < 0.2) return; p.kick = this.time; this.ring(p.x, p.z, 0.4 + 0.6 * p.rise, 8, p); this.on('hit', p);
-  }
-  sounded(p, hz) { const n = Math.round(69 + 12 * Math.log2(hz / 440)); if (this.time - p.last > 0.12) this.ring(p.x, p.z, 0.22 + 0.3 * p.rise, 5, p); p.last = this.time; this.tone = n % 12; this.on('note', p, n); }
-  // a ring on the water: how strong, how fast it runs (m/s), whose colour
-  ring(x, z, k, v, p = null) { this.rings.unshift({ x, z, k, v, p, at: this.time }); this.rings.length = Math.min(this.rings.length, 20); }
-
-  // ---------- a moment ----------
-  // hands: { x, z } (-1..1: right, forward)
-  tick(dt, hands) {
-    const { ac } = this.studio; this.time += dt; const now = ac.currentTime - (ac.outputLatency || 0);
-    this.queue = this.queue.filter(e => { if (e.t > now) return true; if (now - e.t < 0.5) { e.p.read = this.time; if (!e.hit) this.sounded(e.p, e.hz); else if (e.p.kind === 'beat') this.hit(e.p, e.hit); } return false; });
-    this.move(dt, hands); for (const p of this.places) { this.hear(p, dt); this.look(p, dt); } this.mix(); const c = this.chord(); if (c != null) this.tone = c;
+  ring(x, z, k, v, who = -1) { this.rings.unshift({ x, z, k, v, who, at: this.time }); this.rings.length = Math.min(this.rings.length, 20); }
+  // from a to b the short way round
+  way(a, b) { const L = this.land.long; return turn(b - a + L / 2, L) - L / 2; }
+  // hands: { x, z } (-1..1: right, forward); at: where the song is, 0..1
+  tick(dt, hands, at = 0) {
+    this.time += dt; this.move(dt, hands); const { land, me } = this; if (!land) return;
+    this.line = at * land.long; const row = turn(Math.floor(this.line + 0.5), land.cells);
+    if (row !== this.row) { const from = this.row; this.row = row; if (from >= 0) { const k = land.kicks[row]; if (k && Math.abs(this.way(me.z, row)) < 90) { const z = me.z + this.way(me.z, row); this.ring(land.bend(z) + 5.5, z, 0.35 + 0.4 * k.v, 6, k.who); this.ring(land.bend(z) - 5.5, z, 0.35 + 0.4 * k.v, 6, k.who); } this.on('cell', row); } }
+    // light stays where one has been
+    let lit = 0; for (let f = 0; f < land.cells; f++) { const d = Math.abs(this.way(me.z, f)), v = clamp(1.25 - d / SIGHT); if (v > this.walked[f]) this.walked[f] = Math.min(v, this.walked[f] + dt * 0.9); lit += this.walked[f]; }
+    this.share = lit / land.cells; if (!this.done && this.share > 0.96) { this.done = true; this.on('done'); }
   }
   move(dt, h) {
-    const { me } = this, len = Math.max(1, Math.hypot(h.x, h.z)), sn = Math.sin(me.look), cs = Math.cos(me.look), going = h.x || h.z, k = 1 - Math.exp(-dt * 6);
-    me.pace += ((going ? BRISK : WALK) - me.pace) * (1 - Math.exp(-dt * (going ? 0.55 : 4)));      // whoever keeps walking gets faster by themselves: no key for it
-    const tx = (sn * h.z - cs * h.x) / len * me.pace, tz = (cs * h.z + sn * h.x) / len * me.pace; me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k; me.x += me.vx * dt; me.z += me.vz * dt;
-    for (const p of this.places) {      // round a module: a wall as wide as it is
-      const c = Math.cos(p.face), s = Math.sin(p.face), dx = me.x - p.x, dz = me.z - p.z, along = clamp(dx * c - dz * s, -p.wide, p.wide), ox = dx - along * c, oz = dz + along * s, d = Math.hypot(ox, oz) || 1e-3; if (d < 2.6) { me.x += ox / d * (2.6 - d); me.z += oz / d * (2.6 - d); }
-    }
-    const r = Math.hypot(me.x, me.z); if (r > this.edge) { me.x *= this.edge / r; me.z *= this.edge / r; }
+    const { me, land } = this, len = Math.max(1, Math.hypot(h.x, h.z)), sn = Math.sin(me.look), cs = Math.cos(me.look), going = h.x || h.z, k = 1 - Math.exp(-dt * 6);
+    me.pace += ((going ? this.pace * 1.45 : this.pace) - me.pace) * (1 - Math.exp(-dt * (going ? 0.4 : 4)));      // whoever keeps walking gets faster by themselves, and so catches up with the line: no key for it
+    const tx = (sn * h.z - cs * h.x) / len * me.pace, tz = (cs * h.z + sn * h.x) / len * me.pace; me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k; const dx = me.vx * dt, dz = me.vz * dt;
+    if (land) {
+      // rock stops one; along it one slides. Whoever leans on it is led round, towards the middle of the water
+      const free = (x, z) => [[0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]].every(([a, b]) => land.height(x + a, z + b) < 0.3);
+      const u = me.x - land.bend(me.z), in_ = -Math.sign(u) * Math.min(Math.abs(u), 3.2 * dt);
+      if (free(me.x + dx, me.z + dz)) { me.x += dx; me.z += dz; } else if (free(me.x + dx + in_, me.z + dz)) { me.x += dx + in_; me.z += dz; } else if (free(me.x, me.z + dz)) me.z += dz; else if (free(me.x + dx, me.z)) me.x += dx; else if (Math.abs(u) > 1 && (going || !free(me.x, me.z))) me.x += in_;
+      if (me.z >= land.long || me.z < 0) { const by = me.z < 0 ? land.long : -land.long; me.z += by; for (const r of this.rings) r.z += by; this.on('round', by); }
+    } else { me.x += dx; me.z += dz; const r = Math.hypot(me.x, me.z); if (r > 60) { me.x *= 60 / r; me.z *= 60 / r; } }
     const was = me.gone; me.gone += Math.hypot(me.vx, me.vz) * dt; if (Math.floor(me.gone / STRIDE) !== Math.floor(was / STRIDE)) { const side = Math.floor(me.gone / STRIDE) % 2 ? 0.16 : -0.16; this.ring(me.x - cs * side, me.z + sn * side, 0.16, 2.2); this.on('step'); }
   }
-  // how much one looks at it (gaze) and how close it is; both together wake it. What is won stays when one looks away
-  look(p, dt) {
-    const { me } = this, dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz) || 1, ahead = (Math.sin(me.look) * dx + Math.cos(me.look) * dz) / d, off = Math.acos(clamp(ahead, -1, 1)), half = Math.atan2(p.wide, d), seen = clamp(1 - (off - half * 0.7) / 0.3) * clamp(1.6 - Math.abs(me.tilt) * 1.2);
-    p.far = d; p.near = 1 / (1 + (Math.max(0, d - 5) / 10) ** 1.7); p.gaze += (seen - p.gaze) * (1 - Math.exp(-dt * 5));
-    let turn = Math.atan2(-dx, -dz) - p.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); p.face += turn * (1 - Math.exp(-dt * (0.25 + 0.5 * p.rise)));      // it slowly turns to whoever is there
-    if (p.awake || !p.heard || p.gaze < 0.5 || d > NEAR) return; p.rise = Math.min(1, p.rise + dt / LONG * (0.45 + 0.55 * clamp((NEAR - d) / (NEAR - 9)))); if (p.rise >= 1) this.wake(p);
-  }
-  wake(p) {
-    p.awake = true; this.ring(p.x, p.z, 1.4, 9, p); this.on('wake', p);
-    if (this.places.every(q => q.awake || !q.heard)) { this.done = true; this.on('done', p); }
-  }
-  // asleep: a whisper, clearer near it and where one looks. Awake: always there. All awake: the track as it is, whichever way one looks
-  mix() {
-    const { me } = this;
-    for (const p of this.places) {
-      const dx = p.x - me.x, dz = p.z - me.z, right = (-Math.cos(me.look) * dx + Math.sin(me.look) * dz) / (p.far || 1), side = right * (1 - p.near) * 0.85, ear = clamp(p.near * 0.8 + p.gaze * (0.18 + 0.3 * p.near) + p.rise * 0.25);
-      if (this.done) this.ears.set(p, 1, 0, 20000, 0.8); else if (p.awake) this.ears.set(p, 0.62 + 0.38 * Math.max(p.near, p.gaze), side * 0.5, 20000, 0.3); else this.ears.set(p, 0.05 + 0.75 * ear, side, 420 + 9500 * ear ** 1.2, 0.12);
+  // how every sound is heard from here: near the line clear and all round one, far from it dull and from where it is. Its own bank is a little louder. What one has lit stays clear
+  mix(set) {
+    const { me, land } = this, dz = this.way(me.z, this.line), near = Math.exp(-((dz / 42) ** 2)), clear = this.done ? 1 : Math.max(near, this.share * 0.8), u = clamp((me.x - land.bend(me.z)) / 8, -1, 1), n = land.song.stems.length;
+    for (let i = 0; i <= n; i++) {
+      const side = i < n ? land.side[i] : 0, x = land.bend(me.z + dz) + side * 14 - me.x, d = Math.hypot(x, dz) || 1, right = (-Math.cos(me.look) * x + Math.sin(me.look) * dz) / d;
+      if (this.done) set(i, 1, 0, 20000); else set(i, (0.35 + 0.65 * clear) * (1 + 0.22 * side * u), right * clamp(d / 30) * (0.75 - 0.35 * clear), 600 * (20000 / 600) ** clear);
     }
   }
-  chord() { try { const c = this.studio.chordFor(null, this.studio.heardStep())?.chord; return c?.length ? ((c[0] % 12) + 12) % 12 : null; } catch { return null; } }
-  close() { this.undo.splice(0).reverse().forEach(f => f()); this.ears.close(); }
 }

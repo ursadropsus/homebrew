@@ -439,7 +439,7 @@ if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pi
     SCALE, SS = 2 * min(THUMB[0] / (x1 - x0), THUMB[1] / (y1 - y0)), 3
     out(*L.get('thumb', [])); see(*objs)
     if '--bare' not in sys.argv: save('thumb', shoot(x0, y0, x1, y1))
-    if '--large' in sys.argv: SCALE, SS = 1000 / (x1 - x0), 1; save('thumb-large', shoot(x0, y0, x1, y1))      # for a present being unwrapped (instruments/studio/tree.js) and for the monuments of TRACK WORLD; with --bare only this one
+    if '--large' in sys.argv: SCALE, SS = 1000 / (x1 - x0), 1; save('thumb-large', shoot(x0, y0, x1, y1))      # for a present being unwrapped (instruments/studio/tree.js); with --bare only this one
 if 'body' in ONLY:
     out(); see(*fixed); save('body' if VARIANT is None else f'body-{VARIANT}', feather(shoot(*FULL)))
 wall.hide_render = True

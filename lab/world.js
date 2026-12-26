@@ -1,41 +1,24 @@
 // For measuring TRACK WORLD (devices/world.js), from a studio's console: const lab = await import('/lab/world.js')
-// dry()          walks through made-up racks without sound, picture or waiting: how long until everything is awake. Run it after changing a number
-// climb(seconds) the same somebody in the world that is open now, against the real clock and the real sound
-// clean(before)  was everything put back after leaving? before = state() from before walking in
-import { World } from '../devices/world.js';
+// dry()          a walk through made-up songs without sound or picture: does one get round, is everything lit? Run it after changing a number
+// stroll(s)      the same somebody in the world that is open now, with its picture (the preview pane draws only once a second by itself)
+// clean(before)  is the rack as it was? before = state() from before walking in
+import { World, Land } from '../devices/world.js';
 const pause = () => new Promise(done => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
 
-// somebody who turns to the nearest sleeper like a person does (not at once), walks up to it and looks
-function walker(w) {
-  const { me } = w; return dt => {
-    const p = w.places.filter(p => !p.awake && p.heard).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; if (!p) return { x: 0, z: 0 };
-    let turn = Math.atan2(p.x - me.x, p.z - me.z) - me.look; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); me.look += Math.max(-2 * dt, Math.min(2 * dt, turn)); return { x: 0, z: p.far > 11 && Math.abs(turn) < 1 ? 1 : 0 };
-  };
+// somebody who looks a little ahead along the water and walks there
+const walker = w => dt => { const { me, land } = w, z = me.z + 9, t = Math.atan2(land.bend(z) - me.x, 9) - me.look, a = Math.atan2(Math.sin(t), Math.cos(t)); me.look += Math.max(-2 * dt, Math.min(2 * dt, a)); return { x: 0, z: 1 }; };
+export function made(kind = 'four', cells = 256) {
+  const rows = 120, rock = [new Float32Array(cells * rows), new Float32Array(cells * rows)]; for (let f = 0; f < cells; f++) { for (let r = 40; r < 70; r++) rock[1][f * rows + r] = Math.max(0, 1 - Math.abs(r - 55 - 10 * Math.sin(f / 5)) / 4); if (kind === 'none') continue; const every = { four: 4, busy: 2, slow: 16 }[kind]; for (let r = 8; r < 22; r++) rock[0][f * rows + r] = f % every ? 0.3 : 0.95; }
+  return { rock, rows, cells, seconds: 40, stems: rock, sounds: [{ lead: { type: 'drums' } }, { lead: { type: 'melody' } }] };
 }
-export async function climb(seconds = 45) {
-  const { show } = window.studio.world, w = show.world, real = w.tick.bind(w), think = walker(w), start = performance.now(), took = {}, seen = {}, on = w.on; w.tick = () => {};      // the page only draws meanwhile
-  w.on = (what, p, v) => { seen[what] = (seen[what] ?? 0) + 1; if (what === 'wake') took[p.ids[0]] = +((performance.now() - start) / 1000).toFixed(1); on(what, p, v); };
-  let last = start, sane = true; while (performance.now() - start < seconds * 1000 && !show.over && !w.done) { await pause(); const now = performance.now(), dt = (now - last) / 1000; if (dt < 0.008) continue; last = now; for (let left = dt; left > 0; left -= 0.1) real(Math.min(left, 0.1), think(Math.min(left, 0.1))); sane &&= [w.me.x, w.me.z].every(Number.isFinite); }
-  delete w.tick; w.on = on; return { took, seen, sane, awake: `${w.awake}/${w.count}`, done: w.done, seconds: +((performance.now() - start) / 1000).toFixed(1) };
-}
-export function dry({ racks = [1, 2, 4, 8, 16, 24], limit = 400 } = {}) {
-  const out = {};
-  for (const n of racks) {
-    const ac = { currentTime: 0, outputLatency: 0, sampleRate: 48000, createAnalyser: () => ({ frequencyBinCount: 2048, getFloatTimeDomainData: b => b.fill(0.1), getFloatFrequencyData: b => b.fill(-60) }) };
-    const places = Array.from({ length: n }, (_, i) => ({ ids: ['x' + i], lead: {}, list: [], fx: [], kind: 'notes', x: Math.cos(i * 2.4) * (26 + i * 5), z: Math.sin(i * 2.4) * (26 + i * 5) }));
-    const w = new World({ ac, graph: { cables: [] }, chordFor: () => null, heardStep: () => 0, struck() {} }, places), think = walker(w), dt = 1 / 60; while (w.time < limit && !w.done) { ac.currentTime += dt; w.tick(dt, think(dt)); }
-    out[n] = w.done ? Math.round(w.time) + ' s' : `only ${w.awake} in ${limit} s`; w.close();
-  }
+export function dry(limit = 200) {
+  const out = {}; for (const kind of ['none', 'four', 'busy', 'slow']) { let turns = 0, stuck = 0; const land = new Land(made(kind)), w = new World({ on: what => { if (what === 'round') turns++; } }); w.begin(land); const think = walker(w), dt = 1 / 60; let was = w.me.z; for (let i = 0; w.time < limit && !(w.done && turns); i++) { w.tick(dt, think(dt), (w.time % 40) / 40); if (i % 30 === 29) { if (Math.abs(w.way(was, w.me.z)) < 0.3) stuck++; was = w.me.z; } } out[kind] = `${w.done ? 'all lit' : Math.round(w.share * 100) + '% lit'}, ${turns} round, ${Math.round(w.time)} s, stood still ${stuck / 2} s, ${land.kicks.filter(Boolean).length} kicks`; }
   return out;
 }
-
-// what must be the same afterwards: every setting, every cable, and nothing left hanging on the modules
-export function state() {
-  const { studio } = window.studio;
-  return { doc: JSON.stringify(studio.doc()), cables: studio.graph?.cables.length ?? 0, own: [...studio.inst.values()].filter(i => i.dev && Object.hasOwn(i.dev, 'noteOn')).length + +Object.hasOwn(studio, 'struck') };
+export async function stroll(seconds = 10, walking = true) {
+  const { show } = window.studio.world, w = show.world, think = walker(w), start = performance.now(), from = w.me.z, costs = []; let last = start, turns = 0; const move = w.move.bind(w); w.move = (dt, h) => move(dt, walking ? think(dt) : h);
+  while (performance.now() - start < seconds * 1000 && !show.over) { await pause(); const now = performance.now(); if (now - last < 15) continue; if (now - last > 0) costs.push(now - last); last = now; const z = w.me.z; show.paint(now); if (w.me.z < z - 50) turns++; }
+  delete w.move; costs.sort((a, b) => a - b); return { from: Math.round(from), to: Math.round(w.me.z), turns, line: Math.round(w.line), share: +w.share.toFixed(2), done: w.done, frames: costs.length, gap: +costs[costs.length >> 1].toFixed(1), sharp: show.sharp };
 }
-export async function clean(before) {
-  const { studio } = window.studio; window.studio.world.show?.close(); await new Promise(r => setTimeout(r, 1000)); const now = state(), gains = studio.graph.cables.filter(c => c.g).map(c => +c.g.gain.value.toFixed(3));
-  const levels = {}; for (const c of studio.channels) { let m = 0; for (let k = 0; k < 30; k++) { const b = new Float32Array(512); c.dev.meter.getFloatTimeDomainData(b); m = Math.max(m, ...b.map(Math.abs)); await new Promise(r => setTimeout(r, 40)); } levels[c.id] = +m.toFixed(3); }
-  return { sameRack: now.doc === before.doc, sameCables: now.cables === before.cables, leftovers: now.own - before.own, gains: [...new Set(gains)], levels, riding: document.body.classList.contains('riding'), box: !!document.querySelector('.ride.world') };
-}
+export async function state() { const { studio } = window.studio; return { doc: JSON.stringify(studio.doc()), running: studio.running, cables: studio.graph?.cables.length ?? 0 }; }
+export async function clean(before) { const now = await state(); return { sameRack: now.doc === before.doc, running: [before.running, now.running], cables: [before.cables, now.cables], box: !!document.querySelector('.world.ride'), riding: document.body.classList.contains('riding') }; }
