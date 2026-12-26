@@ -21,6 +21,8 @@ import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js
 import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
 import { mode, modeKey, racks, shelved, MODES } from './modes.js';
 import { createPantry } from './pantry.js';
+import { COLOURS, colour, cubes, lockedIn, sugarOf } from './colours.js';
+import { SUGARS } from '../../devices/sugars.js';
 import { UNDER, under } from '../../devices/sugar.js';
 import { FIRST, ALWAYS, GIFTS, WITH, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShelf } from './shelf.js';
@@ -835,7 +837,7 @@ let paint = null;      // the brush (paint.js)
 // the pottery wheel (devices/bodies/wheel.view.js): over the window, in front of the place, while the rack plays on; loaded when WHEEL on the palette is first pressed
 const outside = createOutside({ backdrop, pots });      // painted pieces that stand in the places
 let pottery = null; const toWheel = async p => {
-  const w = await (pottery ??= import('../../devices/bodies/wheel.view.js').then(({ createWheel }) => createWheel({ studio, backdrop, palette, pots, outside: { ...outside, ROOM }, say, power: setPower, kept: storeKey('homebrew.studio.wheel'), rest: on => { riding = on; document.body.classList.toggle('potting', on); restScreens(on); } }))).catch(() => { pottery = null; say('the wheel did not load', 'try again in a moment', 2500); });
+  const w = await (pottery ??= import('../../devices/bodies/wheel.view.js').then(({ createWheel }) => createWheel({ studio, backdrop, palette, pots, outside: { ...outside, ROOM }, say, locked: (dial, i) => MODE === 'career' && lockedIn(progress.colours ?? [], dial, i), power: setPower, kept: storeKey('homebrew.studio.wheel'), rest: on => { riding = on; document.body.classList.toggle('potting', on); restScreens(on); } }))).catch(() => { pottery = null; say('the wheel did not load', 'try again in a moment', 2500); });
   if (!w || viewing || riding) return; paint.show(false); if (window.studio) window.studio.wheel = w; w.open(p, q => { paint.show(true); paint.pick(q); });
 };
 const screens = new WeakMap(); let reliefs = [], turns = [];      // turns: which of its parts stand turned (body.js), as [id, list]; reliefs: the address of each one's relief.webp, in the same order
@@ -1327,7 +1329,23 @@ $('remotescreen').paint = (cx, w, h, u, now, col) => {
 };
 // a career: SHOP turns the place into a shop (shop.js). The rack is scrolled to the top meanwhile, so the picture is where the spots were read
 let keptScroll = 0;
-const shop = createShop({ el: $('shop'), place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
+// the paint seller in PARIS (colours.js): paints and tools for the pottery wheel, for the sugar that lies pressed in the SUGAR JAR's tray
+const colours = () => progress.colours ?? [], paintSeller = {
+  list: () => COLOURS.map(c => c.id), name: id => colour(id).name, line: id => colour(id).blurb, maker: id => (colour(id).dial === 'finish' ? 'paint' : id === 'comb' ? 'a tool' : 'a stamp'), try: id => colour(id).try,
+  pic: id => new URL(`../../scenes/paris/goods/${id}.webp`, import.meta.url).href, who: () => 'the paint seller · he takes sugar cubes', owned: colours, free: () => false, stays: true, land: () => $('paintkey'),
+  price: id => { const [s, n] = colour(id).price; return { [s]: n }; }, color: k => sugarOf(k).color, label: k => sugarOf(k).name, say: cubes, motes: v => Math.max(4, Math.round(v * 14)),
+  get wallet() { return Object.fromEntries(Object.entries(studio.pantry.purse).map(([i, n]) => [SUGARS[i].id, n])); },
+  kinds() { const w = this.wallet; return SUGARS.map(s => s.id).filter(k => w[k] > 0); },
+  none: '<em>no sugar cubes yet: ants carry it home, a SUGAR JAR under the ANT FARM collects it</em>',
+  chips: price => Object.entries(price).map(([k, v]) => `<i class="lump" style="--c:${sugarOf(k).color}" data-kind="${k}">${cubes(v)}<em>${sugarOf(k).name}</em></i>`).join(''),
+  missing(price) { const w = this.wallet; return Object.fromEntries(Object.entries(price).map(([k, v]) => [k, v - (w[k] ?? 0)]).filter(([, v]) => v > 1e-6)); },
+  short: gap => Object.keys(gap).map(k => { const at = placeName(sugarOf(k).scene); return `ants find it at ${at}`; }).join(', '),
+  buy(id) {
+    const c = colour(id), [s, n] = c.price; if (!studio.pantry.spend(SUGARS.indexOf(sugarOf(s)), n)) return { ok: false, text: 'not yet', more: `${c.name} costs ${n < 1 ? 'half a cube' : 'a cube'} of ${sugarOf(s).name}: ants find it at ${placeName(sugarOf(s).scene)}` };
+    (progress.colours ??= []).push(id); saveProgress(); return { ok: true };
+  },
+};
+const shop = createShop({ el: $('shop'), trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },

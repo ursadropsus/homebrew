@@ -14,7 +14,16 @@ export function createPantry({ quiet }) {
   const said = what => { timer ||= setTimeout(keep, 1500); for (const f of subs) f(what); };
   addEventListener('pagehide', () => { if (timer) keep(); });
   const total = () => layers.reduce((a, [, n]) => a + n, 0);
+  // how much of each sugar lies in the tray, in cubes: { index: amount }
+  const purse = () => { const o = {}; for (const m of cubes) for (const [i, n] of m) o[i] = (o[i] ?? 0) + n; return o; };
   const api = {
+    get purse() { return purse(); },
+    // paying (the paint seller, colours.js): only that sugar is taken out of the cubes, the rest of a mixed one stays. The smallest cubes go first
+    spend(i, n) {
+      if (quiet() || (purse()[i] ?? 0) < n - 1e-6) return false; let owed = n; const of = m => m.find(q => q[0] === i)?.[1] ?? 0;
+      for (const m of [...cubes].sort((a, b) => of(a) - of(b))) { const q = m.find(e => e[0] === i); if (!q || owed < 1e-6) continue; const take = Math.min(q[1], owed); q[1] -= take; owed -= take; }
+      cubes = cubes.map(m => m.filter(q => q[1] > 1e-4)).filter(m => m.length); said('take'); keep(); if (api.full) api.press(); return true;
+    },
     get layers() { return layers; }, get cubes() { return cubes; }, get level() { return Math.min(1, total() / FULL); },
     get full() { return total() >= FULL; }, get ready() { return total() >= LEAST && cubes.length < CUBES; }, get room() { return cubes.length < CUBES; },
     on(f) { subs.add(f); return () => subs.delete(f); },

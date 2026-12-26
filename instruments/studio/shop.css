@@ -158,3 +158,8 @@ body.demo .gloom { opacity: 0; }
 .shop .good .tag .price i.onhouse::before { display: none; }
 .shop .good.free .tag b { text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 16px rgba(255, 214, 90, .8); }
 .shop .good.free .tag .state { color: #ffe08a; }
+
+/* PARIS: the paint seller's stall. Paint and tools, painted like the street, for sugar cubes */
+.shop[data-place="paris"] .good .tag { width: 215px; } .shop[data-place="paris"] .good .tag .top { display: grid; gap: 4px; } .shop[data-place="paris"] .good.left .tag .top { justify-items: end; } .shop[data-place="paris"] .good .shadow { display: none; }
+.shop[data-place="paris"] .good .tag .price i.lump::before { width: 11px; height: 11px; margin-top: -6px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .55), 0 1px 3px #000; } .shop[data-place="paris"] .good .tag .price i.lump { padding-left: 18px; }
+.shop[data-place="paris"] .good .tag .price em { display: inline; margin-left: 6px; font: italic 18px/1 Bainsley, serif; } .shop[data-place="paris"] .purse i { border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }

@@ -66,6 +66,21 @@ scene's light with the place as a shadow catcher (shadows, and hidden where the 
 `shop.webp` + `shop.json` (camera, the top of each stand, how high a module looks there). To move a stand, change its spot
 in that make.py and run it again.
 
+## The paint seller in PARIS
+
+*Built 2026-12-27.* PARIS sells no modules. A green box as on the banks of the Seine stands on the boulevard, painted like the street, and its keeper
+takes no points, only **sugar cubes**: pressed in the SUGAR JAR from what the ants bring home, another sugar in every place. So every place has something to bring back:
+
+| Sold | Costs | Found at |
+|---|---|---|
+| metal | 1 cube of iron sugar | FOUNDRY |
+| glow | 1 cube of moon sugar | ORBIT |
+| runny | 1 cube of burnt sugar | CAMPFIRE |
+| comb | 1 cube of plain sugar | CITY BALCONY |
+| star, flower, bird, wave | half a cube each: steppe, violet, pink, sea | STEPPE, PARIS, NEON COAST, BEACH |
+
+Plain paint, all colours, the brushes, every shape and the leaf stamp are free from the start. A cube of several sugars counts for each of them; only the one asked for is taken out of it.
+
 ## A present on the first visit
 
 The first time a place's shop opens, one module there is on the house (2026-12-22): any whose price adds up to at most

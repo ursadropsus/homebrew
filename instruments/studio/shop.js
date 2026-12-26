@@ -16,6 +16,7 @@ const PLACES = {
   orbit: { sign: .78, shade: .4, light: 'brightness(.88) saturate(.95)', glow: '200, 220, 255' },
   foundry: { shade: .3, light: 'brightness(.78) sepia(.3)', glow: '255, 120, 50' },
   coast: { shade: .45, light: 'brightness(.88) saturate(1.1) hue-rotate(-8deg)', glow: '255, 90, 180' },
+  paris: { sign: 1.2, shade: .78, light: 'none', glow: '255, 196, 110' },
 };
 const WIDEST = 1.9;      // a module's picture is at most this many times as wide as high (shop.css: max-width), so wide ones are drawn lower
 const MODULE = 0.3, SIGN = 0.85, TURN = 0.4;      // a module's height in metres; a sign's size against its natural size there; how far signs are turned (radians)
@@ -54,7 +55,8 @@ const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i s
 // shown(on): the page hides or comes back
 // land(type): puts a bought module on the rack and gives its element; clicks: the switch sounds (clicks.js)
 // free(type): this one is the first visit's present (nothing to pay)
-export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks, free = () => false }) {
+// trades: places that don't sell modules (PARIS: paint for sugar). A trade says what `modules` below says about them
+export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks, free = () => false, trades = {} }) {
   let open = false, here = null, hint = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   el.innerHTML = `<img class="stands" alt="" draggable="false"><header class="sign"><small>for sale at</small><h2></h2><p></p></header><div class="goods"></div>
@@ -69,24 +71,33 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     .sort((a, b) => worth(PRICES[a]) - worth(PRICES[b]));
   const worth = p => Object.values(p).reduce((a, b) => a + b, 0);
 
+  const modules = {
+    list: forSale, name: t => FACES[t].model, line: t => FACES[t].blurb, maker: t => soldAt(t)?.name ?? '', try: t => TRY[t], pic: t => new URL(`../../devices/bodies/${t}/thumb.webp`, import.meta.url).href,
+    who: id => (SHOPS[id] ?? []).map(m => makers()[m]?.name).filter(Boolean).join(' · '), owned, free, buy, land, ready: t => getReady([t]),
+    price: priceOf, get wallet() { return till.wallet; }, kinds: () => known(till.wallet), color: k => KINDS[k].color, label: k => KINDS[k].label, chips, say: v => Math.floor(v + 1e-6), motes: v => Math.min(v, 14),
+    short: gap => { const mins = Math.max(0, ...Object.entries(gap).map(([k, v]) => v / Math.max(0.01, till.rate[k]))); return Object.keys(gap).map(k => `${gap[k]} more ${KINDS[k].label}`).join(', ') + (mins < 60 ? ` · about ${Math.max(1, Math.round(mins))} min` : ' · feed your creatures'); },
+    missing: p => missing(till.wallet, p),
+  };
+  let T = modules;
+
   let cam = null, relay = null;
   async function build() {
     here = place(); const S = await stands(here); cam = S.camera;
     const img = el.querySelector('.stands'); img.src = new URL(`../../scenes/${here}/shop.webp`, import.meta.url).href;
-    const P = PLACES[here], list = forSale(here);
+    T = trades[here] ?? modules; el.dataset.place = here; const P = PLACES[here], list = T.list(here);
     el.querySelector('.sign h2').textContent = placeName(here);
-    el.querySelector('.sign p').textContent = (SHOPS[here] ?? []).map(m => makers()[m]?.name).filter(Boolean).join(' · ');
+    el.querySelector('.sign p').textContent = T.who(here);
     el.style.setProperty('--lit', P?.light ?? 'none');
     el.style.setProperty('--glow', P?.glow ?? '255, 255, 255');
     el.style.setProperty('--shade', P?.shade ?? .35);
     goods.innerHTML = '';
     list.forEach((type, i) => {
-      const face = FACES[type], at = soldAt(type), spot = S.spots[i] ?? { at: [0.1 + i * 0.1, 0.8], tall: 0.08 };
+      const spot = S.spots[i] ?? { at: [0.1 + i * 0.1, 0.8], tall: 0.08 };
       const g = document.createElement('div');
       g.className = 'good'; g.dataset.type = type; g.style.setProperty('--i', i);
-      g.innerHTML = `<button class="thing" aria-label="${face.model}: buy"><span class="shadow"></span><img src="${new URL(`../../devices/bodies/${type}/thumb.webp`, import.meta.url).href}" alt="" draggable="false"></button>
-        <div class="tag"><p class="top"><b>${face.model}</b><span class="price"></span></p><small class="maker">${at?.name ?? ''}</small>
-          <span class="line">${face.blurb ?? ''}</span><span class="state"></span></div>`;
+      g.innerHTML = `<button class="thing" aria-label="${T.name(type)}: buy"><span class="shadow"></span><img src="${T.pic(type)}" alt="" draggable="false"></button>
+        <div class="tag"><p class="top"><b>${T.name(type)}</b><span class="price"></span></p><small class="maker">${T.maker(type)}</small>
+          <span class="line">${T.line(type) ?? ''}</span><span class="state"></span></div>`;
       g.spot = spot;
       g.querySelector('.thing img').addEventListener('load', () => { clearTimeout(relay); relay = setTimeout(lay, 30); });
       const thing = g.querySelector('.thing');
@@ -164,24 +175,22 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
   function near(g, on) {
     if (g.classList.contains('near') === on) return;
     g.classList.toggle('near', on);
-    if (on) getReady([g.dataset.type]);      // it may be bought: then it flies onto the rack
+    if (on) T.ready?.(g.dataset.type);      // it may be bought: then it flies onto the rack
     g.sign?.(g.lift, g.side);
   }
   // prices, what's missing, what's owned: called every second while open
   let shape = '';
   function mark() {
     if (!open || paying) return;
-    const mine = new Set(owned());
-    el.querySelector('.purse').innerHTML = known(till.wallet).map(k => [k, KINDS[k]]).map(([k, { label, color }]) => `<span data-kind="${k}" style="--c:${color}"><i></i><b>${Math.floor(till.wallet[k])}</b><em>${label}</em></span>`).join('');
+    const mine = new Set(T.owned()), wallet = T.wallet;
+    el.querySelector('.purse').innerHTML = T.kinds().map(k => `<span data-kind="${k}" style="--c:${T.color(k)}"><i></i><b>${T.say(wallet[k])}</b><em>${T.label(k)}</em></span>`).join('') || T.none || '';
     for (const g of goods.children) {
-      const type = g.dataset.type, gift = !mine.has(type) && free(type), price = priceOf(type), gap = gift ? {} : missing(till.wallet, price), have = mine.has(type);
+      const type = g.dataset.type, gift = !mine.has(type) && T.free(type), price = T.price(type), gap = gift ? {} : T.missing(price), have = mine.has(type);
       g.classList.toggle('owned', have);
       g.classList.toggle('afford', !have && !Object.keys(gap).length);
       g.classList.toggle('free', gift);
-      g.querySelector('.price').innerHTML = have ? '' : gift ? '<i class="onhouse">free</i>' : chips(price, gap);
-      const mins = Math.max(0, ...Object.entries(gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
-      g.querySelector('.state').textContent = have ? 'yours' : gift ? 'first visit: on the house' : !Object.keys(gap).length ? 'click to buy'
-        : Object.keys(gap).map(k => `${gap[k]} more ${KINDS[k].label}`).join(', ') + (mins < 60 ? ` · about ${Math.max(1, Math.round(mins))} min` : ' · feed your creatures');
+      g.querySelector('.price').innerHTML = have ? '' : gift ? '<i class="onhouse">free</i>' : T.chips(price, gap);
+      g.querySelector('.state').textContent = have ? 'yours' : gift ? 'first visit: on the house' : !Object.keys(gap).length ? 'click to buy' : T.short(gap);
     }
     // tags change size when what they say changes: put them up again then
     const now = [...goods.children].map(g => g.className.replace(' near', '') + g.querySelector('.price').textContent).join();
@@ -193,15 +202,15 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
   let paying = false;
   async function pay(type, g) {
     if (paying) return;
-    if (g.classList.contains('owned')) { tell(`${FACES[type].model} is already yours`); return; }
-    const gift = free(type), was = { ...till.wallet }, r = buy(type);
+    if (g.classList.contains('owned')) { tell(`${T.name(type)} is already yours`); return; }
+    const gift = T.free(type), was = { ...T.wallet }, r = T.buy(type);
     if (!r.ok) { tell(r.text, r.more); g.classList.remove('nope'); void g.offsetWidth; g.classList.add('nope'); return; }
     paying = true; news.classList.remove('on');
     const quick = calm.matches, hurry = () => { fast = true; for (const a of moving) a.playbackRate = 5; };
     let fast = quick; const moving = new Set();
     el.addEventListener('pointerdown', hurry);
     near(g, true); g.classList.add('paying');
-    if (!gift) await motes(priceOf(type), was, g, moving, () => fast);
+    if (!gift) await motes(T.price(type), was, g, moving, () => fast);
     g.classList.add('owned', 'stamped'); g.classList.remove('afford', 'paying');
     clicks?.play('stamp', g.querySelector('.tag').getBoundingClientRect().x);
     await rest(fast ? 150 : 1000);
@@ -209,9 +218,9 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     const from = g.querySelector('.thing img'), box = from.getBoundingClientRect();
     paying = false;
     close();
-    const to = land(type);
-    if (to) await fly(from, box, to, fast);
-    card(type, r.gifts ?? [], r.free && placeName(here));
+    const to = T.land(type);
+    if (to) await fly(from, box, to, fast, T.stays);
+    card(T, type, r.gifts ?? [], r.free && placeName(here));
   }
   const rest = ms => new Promise(ok => setTimeout(ok, ms));
   // the motes: from each pot of the purse into the sign's price, kind after kind; the purse and the price count down as they land
@@ -220,11 +229,11 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     let n = 0;
     for (const [k, v] of Object.entries(price)) {
       const pot = purse.querySelector(`[data-kind="${k}"]`), chip = g.querySelector(`.price i[data-kind="${k}"]`);
-      const count = Math.min(v, 14), each = v / count; let owed = v;
+      const count = T.motes(v), each = v / count; let owed = v;
       const a = pot.querySelector('i').getBoundingClientRect(), landed = [];
       for (let i = 0; i < count; i++) {
         const b = chip.getBoundingClientRect(), m = document.createElement('span');
-        m.className = 'coin'; m.style.setProperty('--c', KINDS[k].color);
+        m.className = 'coin'; m.style.setProperty('--c', T.color(k));
         const x0 = a.x + a.width / 2, y0 = a.y + a.height / 2, dx = b.x + 6 - x0, dy = b.y + b.height / 2 - y0;
         Object.assign(m.style, { left: x0 + 'px', top: y0 + 'px' }); el.append(m);
         const up = -60 - Math.random() * 70, side = (Math.random() - 0.5) * 80;
@@ -236,14 +245,14 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
         moving.add(anim);
         landed.push(anim.finished.then(() => {
           moving.delete(anim); m.remove();
-          owed = Math.max(0, Math.round(owed - each)); left[k] = Math.max(0, left[k] - each);
-          chip.firstChild.textContent = owed; chip.classList.remove('got'); void chip.offsetWidth; chip.classList.add('got');
-          pot.querySelector('b').textContent = Math.floor(left[k] + 1e-6);
+          owed = Math.max(0, owed - each); left[k] = Math.max(0, left[k] - each);
+          chip.firstChild.textContent = T.say(owed); chip.classList.remove('got'); void chip.offsetWidth; chip.classList.add('got');
+          pot.querySelector('b').textContent = T.say(left[k]);
           clicks?.play('coin', b.x, 1 + (n++) * 0.035);
         }));
       }
       await Promise.all(landed);
-      pot.querySelector('b').textContent = Math.floor(till.wallet[k]);
+      pot.querySelector('b').textContent = T.say(T.wallet[k] ?? 0);
     }
   }
   // a line under the sign: long enough to read, gone by itself
@@ -276,29 +285,30 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     setTimeout(() => { if (!open) el.hidden = true; }, 450);
     shown(true);
   }
-  return { show, close, get open() { return open; }, has: id => !!PLACES[id] && !!SHOPS[id], tell };
+  return { show, close, get open() { return open; }, has: id => !!PLACES[id] && !!(SHOPS[id] || trades[id]), tell };
 }
 
 // the module flies from its stand to where it now stands on the rack (the rack is coming back meanwhile)
-function fly(img, box, to, fast) {
+// stays: `to` is only where it goes (a key), it isn't the thing itself
+function fly(img, box, to, fast, stays = false) {
   const ghost = img.cloneNode(); ghost.className = 'flying';
   Object.assign(ghost.style, { left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px' });
   document.body.append(ghost);
   to.scrollIntoView({ block: 'nearest' });
   const t = to.getBoundingClientRect(), k = Math.min(t.width / box.width, t.height / box.height);
   const dx = t.x + t.width / 2 - (box.x + box.width / 2), dy = t.y + t.height / 2 - (box.y + box.height / 2);
-  to.style.opacity = '0';
+  if (!stays) to.style.opacity = '0';
   const a = ghost.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .45}px, ${dy * .45 - 120}px) scale(${(1 + k) / 2}) rotate(-4deg)`, offset: .5 },
     { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 }], { duration: fast ? 300 : 1100, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' });
-  return a.finished.then(() => { ghost.remove(); to.style.opacity = ''; to.classList.remove('arriving'); void to.offsetWidth; to.classList.add('arriving'); });
+  return a.finished.then(() => { ghost.remove(); if (stays) return; to.style.opacity = ''; to.classList.remove('arriving'); void to.offsetWidth; to.classList.add('arriving'); });
 }
 // what was bought: its name, what it does, the one thing to try first, and any gift. Stays until clicked, or long enough to read
-function card(type, gifts, welcome) {
-  const face = FACES[type], c = document.createElement('div');
+function card(T, type, gifts, welcome) {
+  const c = document.createElement('div');
   c.className = 'boughtcard'; c.setAttribute('role', 'status');
-  c.innerHTML = `<span class="stampmark">yours</span><b>${face.model}</b><small>${soldAt(type)?.name ?? ''}</small><p>${face.blurb ?? ''}</p>`
+  c.innerHTML = `<span class="stampmark">yours</span><b>${T.name(type)}</b><small>${T.maker(type)}</small><p>${T.line(type) ?? ''}</p>`
     + (welcome ? `<p class="gift"><em>on the house</em>for your first visit to ${welcome}</p>` : '')
-    + (TRY[type] ? `<p class="try"><em>try first</em>${TRY[type]}</p>` : '')
+    + (T.try(type) ? `<p class="try"><em>try first</em>${T.try(type)}</p>` : '')
     + gifts.map(g => `<p class="gift"><em>and a gift</em>${FACES[g.type].model}: ${g.why}. It's in your module list.</p>`).join('');
   document.body.append(c);
   requestAnimationFrame(() => c.classList.add('on'));

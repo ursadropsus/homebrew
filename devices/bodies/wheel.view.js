@@ -144,7 +144,7 @@ void main() { vec3 N = normalize(n), c = lin(base); float r = rough, m = metal, 
 const hard = pts => pts.flatMap((p, i) => { if (!i || i === pts.length - 1) return [p]; const a = pts[i - 1], b = pts[i + 1], q = (to, k) => { const d = Math.hypot(to[0] - p[0], to[1] - p[1]), e = Math.min(k, d * .3); return [p[0] + (to[0] - p[0]) / d * e, p[1] + (to[1] - p[1]) / d * e]; }; return [q(a, .012), q(b, .012)]; });
 
 // ---------- the room ----------
-export function createWheel({ studio, backdrop, palette, pots, outside: outside_, say: outside, power, rest, kept }) {
+export function createWheel({ studio, backdrop, palette, pots, outside: outside_, say: outside, power, rest, kept, locked = () => false }) {      // locked(dial, i): a career hasn't bought this one yet (instruments/studio/colours.js)
   let show = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function open({ paint = 1, size = 1 } = {}, back = null) {
@@ -159,7 +159,7 @@ export function createWheel({ studio, backdrop, palette, pots, outside: outside_
     let hush = 0; const say = (a, b = '', ms = 1600) => { const p = $('.potsays'); p.innerHTML = `<b>${a}</b> ${b}`; p.classList.add('on'); clearTimeout(hush); hush = setTimeout(() => p.classList.remove('on'), ms); };
     // ---- settings: how the wheel was left
     const set = { turn: calm.matches ? 0 : 3, way: 0, dab: 0, hands: 0, finish: 0, tool: 0, ...(() => { try { return JSON.parse(localStorage.getItem(kept)) ?? {}; } catch { return {}; } })() };
-    for (const [k, l] of [['turn', TURNS], ['way', WAYS], ['dab', DABS], ['hands', HANDS], ['finish', FINISHES], ['tool', TOOLS]]) if (!Number.isInteger(set[k]) || !l[set[k]]) set[k] = 0;
+    for (const [k, l] of [['turn', TURNS], ['way', WAYS], ['dab', DABS], ['hands', HANDS], ['finish', FINISHES], ['tool', TOOLS]]) if (!Number.isInteger(set[k]) || !l[set[k]] || locked(k, set[k])) set[k] = 0;
     const wheel = new Wheel(), born = performance.now(), press = new Press(renderer);
     let pot = { s: 0, g: .25, p: [], id: null }, shape = null, glaze = null, job = null, over = false, frame = 0, shelf = [], letters = 0, bare = false;
 
@@ -353,16 +353,18 @@ export function createWheel({ studio, backdrop, palette, pots, outside: outside_
     const swap = async p => { if (mouse.down) up(); if (saving || (pot.p.length && !pot.id)) await save(true); await renew(); put(p); };
 
     // ---- dials and keys
-    const dials = {};
+    const dials = {}; let missedAt = 0, told = false;      // told: once each time, that there is more to be had
+    const missed = word => { const t = performance.now(); if (t - missedAt > 1500) say(word, 'the paint seller in Paris has it, for sugar', 2600); missedAt = t; };
     function dial(id, label, words, at, tip, on) {
       const el = document.createElement('div'); el.className = 'potdial'; el.innerHTML = `<div class="potknob" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${words.length - 1}" title="${tip}"><svg viewBox="0 0 80 80" aria-hidden="true">${words.map((_, i) => { const a = (-135 + 270 * i / (words.length - 1)) * Math.PI / 180, p = r => `${(40 + Math.sin(a) * r).toFixed(1)} ${(40 - Math.cos(a) * r).toFixed(1)}`; return `<path d="M${p(33)}L${p(38)}"/>`; }).join('')}</svg><i><u></u></i></div><b>${label}</b><span></span>`;
       const knob = el.firstElementChild, i = knob.querySelector('i'), word = el.lastElementChild, marks = [...knob.querySelectorAll('path')]; let v = at, held = null;
-      const api = dials[id] = { el, get v() { return v; }, set(n, tell = true) { n = clamp(Math.round(n), 0, words.length - 1); const same = n === v && word.textContent; v = n; i.style.transform = `rotate(${-135 + 270 * n / (words.length - 1)}deg)`; word.textContent = words[n]; knob.setAttribute('aria-valuenow', n); knob.setAttribute('aria-valuetext', words[n]); marks.forEach((m, k) => m.classList.toggle('on', k === n)); if (tell && !same) { on(n); knob.dispatchEvent(new CustomEvent('hb-notch', { bubbles: true })); } }, by(n) { api.set(v + n); } };
+      const api = dials[id] = { el, get v() { return v; }, fresh() { marks.forEach((m, k) => m.classList.toggle('shut', locked(id, k))); },
+        set(n, tell = true) { n = clamp(Math.round(n), 0, words.length - 1); if (locked(id, n)) { const d = n < v ? -1 : 1, m = n; while (words[n] && locked(id, n)) n += d; if (tell) { told = true; missed(words[m]); } if (!words[n]) { if (tell || !locked(id, v)) return; n = 0; } } const same = n === v && word.textContent; v = n; i.style.transform = `rotate(${-135 + 270 * n / (words.length - 1)}deg)`; word.textContent = words[n]; knob.setAttribute('aria-valuenow', n); knob.setAttribute('aria-valuetext', words[n]); marks.forEach((m, k) => m.classList.toggle('on', k === n)); if (tell && !same) { on(n); knob.dispatchEvent(new CustomEvent('hb-notch', { bubbles: true })); } }, by(n) { api.set(v + n); } };
       knob.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); knob.focus({ preventScroll: true, focusVisible: false }); knob.setPointerCapture(e.pointerId); held = { y: e.clientY, x: e.clientX, v, moved: false }; });
       knob.addEventListener('pointermove', e => { if (!held) return; const m = held.y - e.clientY + (e.clientX - held.x); if (Math.abs(m) > 4) held.moved = true; if (held.moved) api.set(held.v + m / Math.max(12, 150 / words.length)); });
-      const end = e => { if (held && !held.moved && e.type === 'pointerup') api.set(v === words.length - 1 ? 0 : v + 1); held = null; }; knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);      // a click = the next one
+      const end = e => { if (held && !held.moved && e.type === 'pointerup') { let n = v; do n = (n + 1) % words.length; while (n !== v && locked(id, n)); const next = (v + 1) % words.length; if (n === v) missed(words[next]); else { api.set(n); if (locked(id, next) && !told) { told = true; missed(words[next]); } } } held = null; }; knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);      // a click = the next one
       knob.addEventListener('wheel', e => { e.preventDefault(); api.by((e.deltaY || e.deltaX) < 0 ? 1 : -1); }, { passive: false }); knob.addEventListener('keydown', e => { const n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -99, End: 99 }[e.key]; if (n) { e.preventDefault(); e.stopPropagation(); api.by(n); } });
-      api.set(at, false); return el;
+      api.set(at, false); api.fresh(); return el;
     }
     const store = () => { try { localStorage.setItem(kept, JSON.stringify(set)); } catch {} }, plate = $('.potdials'), group = (...els) => { const g = document.createElement('div'); g.className = 'potgroup'; g.append(...els); plate.append(g); return g; };
     group(dial('turn', 'turn', TURNS.map(t => t[1]), set.turn, 'how long the wheel takes for one time round, in bars and beats of the rack · the mouse wheel over the pot turns this too', v => { set.turn = v; store(); }),

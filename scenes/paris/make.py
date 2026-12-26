@@ -1,6 +1,7 @@
 """PARIS: a boulevard in the blue hour after the rain, painted. Everything here is ours: modelled (paint/street.py, paint/figures.py),
 then painted stroke by stroke (paint/strokes.py) in the manner of the impressionists. No painting of theirs was used or traced.
   <blender>/5.2/python/bin/python.exe scenes/paris/make.py [--work folder] [--only render,plates,figures,maps,pack]
+`--only shop` = the paint seller's stall and what lies on it (shop.webp, shop.json, goods/): a minute, needs nothing of the rest.
 Takes about five minutes. The work folder keeps the steps between (1.5 GB), so one step can be done again alone."""
 import argparse,os,subprocess,sys,tempfile; import numpy as np
 from concurrent.futures import ThreadPoolExecutor
@@ -20,3 +21,5 @@ if 'figures' in does:
         for l in 'LMS': np.save(WORK/f'sheet-{w}{l}.npy',np.concatenate([np.load(WORK/f'part-{w}{l}{y}.npy') for y in range(4 if w=='c' else 5)],0))
 if 'maps' in does: many([('maps.py',)],1)
 if 'pack' in does: blender('pack.py',HERE)
+if 'shop' in does:
+    blender('stall.py','--out',WORK); many([('stallpaint.py','stall'),('stallpaint.py','goods')],2); blender('pack.py','shop',HERE); (HERE/'shop.json').write_text((WORK/'stall.json').read_text(),newline='\n')
