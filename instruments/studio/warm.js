@@ -34,5 +34,5 @@ export async function warmMode(m) {
   const base = new URL(`../../scenes/${scene.folder}`, import.meta.url).href;
   for (const f of WORKER) fetchLater(here(`../../scenes/${f}`));
   fetchLater(base + 'place.json');
-  import(base + 'look.js').then(l => { for (const f of new Set(Object.values(l.pictures))) fetchLater(`${base}${f}.webp`); }).catch(() => {});
+  import(base + 'look.js').then(l => { for (const f of new Set(Object.values(l.pictures))) fetchLater(`${base}${f}.webp`); for (const f of Object.values(l.files ?? {})) fetchLater(base + f); }).catch(() => {});
 }

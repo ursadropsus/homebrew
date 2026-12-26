@@ -12,6 +12,7 @@ import { foundry } from './foundry/sound.js';
 import { coast } from './coast/sound.js';
 import { pines } from './pines/sound.js';
 import { cabin } from './cabin/sound.js';
+import { paris } from './paris/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 // stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
@@ -35,6 +36,9 @@ const STANDS = {
     look: { dark: .26, sepia: .04, edge: '1.4px -1px .9px rgba(255, 196, 128, .80)', foot: '#c3cde6', shadow: 'rgba(10, 16, 40, .50)', fall: 'perspective(700px) rotateX(48deg) skewX(-34deg)', long: '230px' } },
   cabin: { at: [.262, .800], wide: .25, room: [.03, .60], depth: .3, pull: .6, step: .012,
     look: { dark: .30, sepia: .16, edge: '1.6px -.6px .9px rgba(255, 150, 66, .80)', foot: 'transparent', shadow: 'rgba(10, 5, 2, .55)', fall: 'perspective(700px) rotateX(48deg) skewX(-40deg)', long: '220px' } },
+  // in the road, where neither the carriages nor the people come (paris/life.js)
+  paris: { at: [.370, .858], wide: .22, room: [.10, .90], depth: .5, pull: .6, step: .012,
+    look: { dark: .30, sepia: .14, edge: '-1.4px -.8px .9px rgba(255, 184, 104, .80)', foot: 'transparent', shadow: 'rgba(12, 7, 26, .58)', fall: 'none', long: '64px' } },
 };
 export const SCENES = [
   { id: 'none', name: 'none' },
@@ -48,6 +52,7 @@ export const SCENES = [
   { id: 'pines', name: 'snowy clearing', folder: 'pines/', sound: pines, apart: true, gear: 'radial-gradient(ellipse 70% 60% at 75% 45%, rgba(255, 180, 90, .10), rgba(120, 160, 255, .05) 60%, transparent)' },
   // gift: nobody hears of it before that present is unwrapped (devices/wrapped.js)
   { id: 'cabin', name: 'cabin', folder: 'cabin/', sound: cabin, gift: 'giftf', gear: 'radial-gradient(ellipse 70% 60% at 80% 60%, rgba(255, 150, 60, .14), rgba(255, 110, 40, .04) 60%, transparent)' },
+  { id: 'paris', name: 'Paris, after the rain', folder: 'paris/', sound: paris, gear: 'radial-gradient(ellipse 70% 60% at 22% 45%, rgba(255, 176, 92, .11), rgba(120, 90, 200, .04) 60%, transparent)' },
 ].map(s => ({ ...s, stand: STANDS[s.id] }));
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
@@ -113,7 +118,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
       };
       const [off, a, b, c] = [canvas, cast, flare, gleam].map(c => c.transferControlToOffscreen());
       worker.postMessage({ canvas: off, cast: a, flare: b, gleam: c, size: area(), still: calm.matches, near: near * (scene.stand?.pull ?? 0), screen: scene.stand?.screen, base: new URL(scene.folder, import.meta.url).href }, [off, a, b, c]);
-      told = ''; holds = 'null'; scrolled(); lit(); if (news) worker.postMessage({ tell: news });
+      told = ''; holds = 'null'; beatAt = -1e4; scrolled(); lit(); if (news) worker.postMessage({ tell: news });
     } catch (err) { console.warn('no scene:', err.message); hide(); }
   }
   const area = () => [innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio));
@@ -132,6 +137,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
     if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
     if (ear && !calm.matches) worker.postMessage({ heard: ear.hear(now, host.running) });
+    beat(now);
     // what FREEZE holds and DELAY echoes (hold.js)
     if (!calm.matches) {
       const text = JSON.stringify(hold);
@@ -152,6 +158,12 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     }
     const room = { size: [innerWidth, innerHeight], rack: [where[0], where[1] - scroller.scrollTop * zoom, where[2], where[3]], covers: walls, boxes, zoom, maps, turns, relief, filmed: !!filmed, away: small && !filmed }, text = JSON.stringify([room.size, room.rack, walls, zoom, relief, !!filmed, small]) + boxes.join() + maps.join(), moved = turns.length !== turned.length || turns.some((v, i) => v?.[1] !== turned[i]?.[1]);
     if (text !== told || moved) { told = text; turned = turns; worker.postMessage({ room }); }
+  }
+  // where the beat is, once a second and when it stops: who walks in PARIS keeps time with it
+  let beatAt = 0, beating = false;
+  function beat(now) {
+    const last = host.running && host.beat?.heard.at(-1), stopped = !last && beating; if (!stopped && (!last || now - beatAt < 1000)) return;
+    beatAt = now; beating = !!last; const dur = last && 15 / host.tempo.value; worker.postMessage({ beat: last ? { at: last.t + heardAt() - last.s % 16 * dur, dur } : null });
   }
   // from the sound's clock to the worker's: when something comes out of the speakers
   function heardAt() {

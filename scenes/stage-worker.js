@@ -5,10 +5,13 @@
 //   frag       GLSL main(): the place, ending in o = finish(light, exposure)
 //   top        optional GLSL main(), drawn after the dots: what stands in front of them (o.a = how much it covers)
 //   film       true: a film can be shown here (film.js); where, comes from `screen` in the scene's stand (scenes.js)
+//   files      optional { name: file } + painter(gl, pictures, place) → { draw(values, unit, { music, mood }, all) → values for the shader }: a scene that
+//              makes its own picture first, from what frame() returned (paris/painter.js). Its pictures are let go of once the graphics chip has them
 //   discs      dots are out-of-focus discs instead of soft sparks
 //   steady     optional: names of the values that are brightness (held while a short slice repeats, see replay.js)
-//   create(place) → { frame(dt, t, at, m) → { values for the shader, dots, glow, lamp }, pop(v) }, at = eased [scroll, mouse x, mouse y],
+//   create(place) → { frame(dt, t, at, m) → { values for the shader, dots, glow, lamp }, pop(v), beat(b) }, at = eased [scroll, mouse x, mouse y],
 //              m = the music (ear.js): low, mid, high, hit, level, unfold, x, y; lamp = what lights the gear (light.js): x, y in the picture, depth,
+//              beat: where the rack's beat is: { at: when a bar began, on clock(), dur: a 16th }, null once it stops
 //              c: colour, power, reach, flare, shade: the colour of shadows
 // See scenes.js for the page's side.
 import { PAINT, createLight } from './light.js';
@@ -101,6 +104,13 @@ async function load(base) {
   return pics;
 }
 // a look with `sets` can show other pictures in some places of its shader ({ set: n } in what the page tells): they are fetched and laid over the ones before
+// what a look with a painter needs; again after the graphics chip has forgotten everything (the browser still has the files)
+let painter = null;
+async function hire() {
+  if (!look.painter) return;
+  const got = await Promise.all(Object.entries(look.files).map(async ([k, f]) => { const r = await fetch(folder + f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return [k, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })]; }));
+  painter = look.painter(gl, Object.fromEntries(got), place); for (const [, p] of got) p.close();
+}
 let folder = '', worn = 0, order = Promise.resolve(), laid = null, wears = {};
 async function wear(n, pics) {
   const files = look.sets?.[n]; if (!files || n === worn) return;
@@ -164,6 +174,7 @@ function draw(dt) {
   // a film on its screen: into the picture, and as a second lamp for the rack
   if (film.busy && look.film && screen) { const unit = Object.keys(look.pictures).length; film.step(dt, when); film.draw(gl, buf[0], unit); Object.assign(values, film.values(unit, screen)); }
   else if (look.film) Object.assign(values, { film: Object.keys(look.pictures).length, reel: [0, 0, 0, 0] });
+  if (painter) Object.assign(values, painter.draw(own, Object.keys(look.pictures).length, { music, mood }, still));
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
   fill(main, values);
@@ -188,6 +199,7 @@ function draw(dt) {
   if (shine && room?.boxes && amount > 0) lit = shine(dt, t, plainTill > performance.now() ? { ...room, relief: false } : room, { ...lamp, x: lx, y: ly, film: film.busy && look.film && screen ? { at: seenAt(screen.x + screen.w / 2, screen.y + screen.h / 2, screen.depth), l: film.l, r: film.r, power: film.light, small: film.small, count: film.count } : null }, music, mood, amount, [at[1], at[2]], replay, ice.frost, echo);
   return glow;
 }
+let beat = null;
 const waiting = [];      // told before the place was there
 let lampNow = null;       // the same lamp for the cables, which the page draws
 let late = 0, plainTill = 0;      // real light (relief.webp) eases off for a minute on a computer that has been under 18 pictures a second for some five seconds
@@ -212,11 +224,11 @@ onmessage = async ({ data: m }) => {
       canvas = m.canvas; size = m.size; still = m.still; near = nearGoal = m.near ?? 0; screen = m.screen ?? null; fit();
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
       if (!gl) throw new Error('no WebGL');
-      const pics = laid = await load(folder = m.base); build(pics); for (const w of waiting) { if (w.set != null) await wear(w.set, pics).catch(err => console.warn('the scene:', err.message)); scene.tell?.(w); }
+      const pics = laid = await load(folder = m.base); build(pics); await hire(); for (const w of waiting) { if (w.set != null) await wear(w.set, pics).catch(err => console.warn('the scene:', err.message)); scene.tell?.(w); }
       try { shine = createLight(m.cast, m.flare, m.gleam, () => { if (still && ready) draw(0); }); } catch (err) { postMessage({ dull: err.message }); }      // the scene works without it
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
-      canvas.addEventListener('webglcontextrestored', () => { build(pics); ready = true; });
-      ready = true; time = 40;
+      canvas.addEventListener('webglcontextrestored', async () => { try { build(pics); await hire(); ready = true; } catch (err) { postMessage({ error: err.message }); } });
+      ready = true; time = 40; scene.beat?.(beat);
       if (still) draw(0); else requestAnimationFrame(loop);
       postMessage({ ready: true });
     }
@@ -228,6 +240,7 @@ onmessage = async ({ data: m }) => {
     if (m.rest != null) resting = m.rest;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;
     if (m.heard) heard = m.heard;
+    if (m.beat !== undefined) { beat = m.beat; scene?.beat?.(beat); }
     if (m.repeat) replay.tell(m.repeat);
     if (m.hold !== undefined) ice.tell(m.hold);
     if (m.echo !== undefined) echo.tell(m.echo, clock());

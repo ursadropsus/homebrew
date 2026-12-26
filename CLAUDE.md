@@ -208,6 +208,9 @@ Engineering aesthetic with Reason-style tactile embodiment.
   dt 0) and every new moment lets it catch up in one jump; DELAY puts copies of the lamp and the dots where its echoes are. Only what can be heard counts.
   After changing a shader open `lab/light-shaders.html`: one bad shader can take WebGL away from the whole browser (a vec2 `?:` did).
   In the console: `studio.backdrop.cost()` measures a frame, `.skip(seconds)` jumps ahead.
+  PARIS (`scenes/paris/`): a painted boulevard after the rain, in stop-motion, 12 steps a second (the user's choice, 2026-12-26; the rack stays smooth). `life.js` = who is about, only numbers: a fresh list per step, so BEAT REPEAT and FREEZE can show an older one;
+  two thirds of the walkers keep time with the rack (`beat` in a look: the page says once a second where the beat is). `painter.js` lays them into the street and goes over all of it with one brush, broader where the eye shouldn't rest; half of that per frame. A look with `files` and `painter` gets such a pass of its own (`hire` in stage-worker.js).
+  The rack stands in the road at about x -2.3, y 11: keep carriages and people out of there. No shop: a career can go there but not begin there (`will.js` offers only places in `SHOPS`). All of it is ours, modelled and painted by `make.py` + `paint/` (run with Blender's own Python, five minutes, steps kept in a work folder); no old painting is in it.
 - `devices/makers/` the invented companies: `makers.json` (lettering styles, colours, who makes what) → fonts, written by
   `tools/lettering.py` (run it after changing a style; stdlib only, also used by the Blender scripts to print on bodies). `untangle()` keeps outlines from crossing
   themselves: Blender's fill turns a crossing into a dark notch in the letter (bodies printed before 2026-12-21 may still show one on R, P or A).
