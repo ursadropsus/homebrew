@@ -53,6 +53,7 @@ import spaceBody from './bodies/space.js';
 import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
+import khuurBody from './bodies/khuur.js';
 import pianoBody from './bodies/piano.js';
 import pianosBody from './bodies/pianos.js';
 import guitarBody from './bodies/guitar.js';
@@ -530,6 +531,12 @@ export const FACES = {
     blurb: 'a long-necked lute: pulled notes, a buzzing bridge and strings that ring along',
     ...sitarBody,
   },
+  khuur: {
+    family: 'instrument', label: 'horsehead fiddle', model: 'HORSEHEAD FIDDLE', icon: 'note', jp: '馬頭琴', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'the bowed fiddle of the steppe, two of them: raw with a skin front, or singing with a wooden one. A drone string underneath, a bow that can gallop, and with a LOOM it plays long bows',
+    ...khuurBody,
+  },
   piano: {
     family: 'instrument', label: 'felt piano', model: 'FELT PIANO', icon: 'chord', jp: 'フェルトピアノ', deco: 'dots',
     theme: () => 'poly',
@@ -613,7 +620,7 @@ export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
   ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
-  ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
+  ['played by hand', ['guitar', 'bansuri', 'sitar', 'khuur', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'broken', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
   ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'roll', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],

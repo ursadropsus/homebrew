@@ -152,6 +152,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] More big beat modules, in this order: DROP-INS (a spoken line that lands just before the drop), BREAKBEAT, an IN on ROBOT VOICE for your own voice
 - [x] Demo FAR SIDE (`demos/farside.js`): the author's rack with two ANT FARMs on guitars, a LOOM on a choir and RADIO CHATTER, as a flight round the Moon (2026-12-24)
 - [ ] RIDE next: a barrel roll (double A or D) that smashes a wall, forks (drum route or melody route), more tracks (open sky, storm)
+- [x] HORSEHEAD FIDDLE by Tenger: two bowed fiddles on a switch, herder and concert, both picked by the user from sketches; a LOOM plays it in long bows (2026-12-26)
+- [ ] STEPPE, a scene seen from the saddle (the user's idea, 2026-12-26): we are on horseback, and the only thing that sets the horse's pace is a GALLOP on HORSEHEAD FIDDLE and other Tenger modules (BOWING there is the first; give later ones a GALLOP too)
 - [ ] BELL TOWER (change ringing), see `docs/new-modules.md`
 - [ ] After that: pick one from the ideas in `docs/new-modules.md`
 - [ ] TURNTABLE, crossfader, clip blending, recording picture and sound

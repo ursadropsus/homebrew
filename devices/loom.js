@@ -73,6 +73,8 @@ export class Loom extends Player {
     const { p } = this, list = ORDERS[p.threads.option], n = p.width.value, bits = p[`p${pedal + 1}`].value, over = this.turnAt(r * RATES[p.rate.option]) & 2; let up = 0;
     for (let i = 0; i < n; i++) { const g = list[i % list.length]; if (bits >> (over ? 7 - g : g) & 1) up |= 1 << i; } return up & ~p.pulled.value;
   }
+  // how many rows from r on a thread stays up, eight at most
+  float(r, i) { let n = 1; while (n < 8 && this.row(r + n) >> i & 1) n++; return n; }
   // ---------- playing ----------
   notes(s) { const { host, p } = this, to = host.seqTarget(this.id); return tuned(to ? host.tuning(to).scale.option : 'minor pent', p.follow.value ? host.chordFor?.(this.id, s)?.chord ?? null : null, p.width.value); }
   hz(x) { const { host, p } = this, to = host.seqTarget(this.id); return host.home() * 2 ** ((to ? host.tuning(to).oct.value : 0) + p.oct.value + x / 12); }
@@ -82,7 +84,7 @@ export class Loom extends Player {
   }
   weave(s, r, t, long) {
     const { host, p } = this, n = p.width.value, pedal = this.hand ?? this.pedalAt(r), up = this.row(r, pedal), was = this.log.at(-1)?.up ?? 0, fresh = up & ~was, down = was & ~up & ~p.pulled.value, list = bits => Array.from({ length: n }, (_, i) => i).filter(i => bits >> i & 1);
-    const all = host.seqTargets(this.id).filter(to => to.dev), many = all.some(to => host.behind(to)?.dev?.many), semis = this.notes(s), end = t + long * p.length.value, hit = [], pluck = (i, at, loud) => { this.ring(this.hz(semis[i]), at, Math.max(at + 0.04, end), loud); hit.push(i); };
+    const all = host.seqTargets(this.id).filter(to => to.dev), many = all.some(to => host.behind(to)?.dev?.many), semis = this.notes(s), end = t + long * p.length.value, hit = [], bowed = all.some(to => host.behind(to)?.dev?.bowed), pluck = (i, at, loud) => { this.ring(this.hz(semis[i]), at, Math.max(at + 0.04, bowed ? t + long * this.float(r, i) * p.length.value / 2 * 0.97 : end), loud); hit.push(i); };      // something bowed: a note lasts while its thread is up
     const way = Math.floor(r / 16) % 2 ? -1 : 1, near = i => Math.abs(i - this.last - way);      // the melody would rather go on: up for sixteen rows, then down
     if (p.mode.value === 0) {
       let on = list(fresh); if (on.length > 4) on = [0, 1, 2, 3].map(k => on[Math.round(k * (on.length - 1) / 3)]);

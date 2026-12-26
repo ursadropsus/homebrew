@@ -673,3 +673,10 @@
 .lumen .pianolid i { position: absolute; border-radius: 7px; pointer-events: none; opacity: 0; background: linear-gradient(rgba(20, 8, 2, .55), rgba(255, 186, 92, .22) 70%, rgba(255, 206, 130, .4)); } .lumen .pianolid.back i { opacity: 1; }
 .lumen .pianofoot { position: absolute; border: 0; padding: 0; background: none; border-radius: 11px; cursor: pointer; touch-action: none; } .lumen .pianofoot:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 3px; }
 .lumen[data-type="pianos"] .lever i { display: none; } .lumen[data-type="pianos"] .option { text-transform: uppercase; }
+/* HORSEHEAD FIDDLE: loose pictures on the chest, the strings over them */
+.tenger .khfront { position: absolute; pointer-events: none; opacity: 0; transition: opacity .2s; } .tenger[data-fiddle="herder"] .kh-herder, .tenger[data-fiddle="concert"] .kh-concert { opacity: 1; }
+.tenger .khhead { position: absolute; pointer-events: none; transform-origin: 38% 92%; filter: drop-shadow(5px 8px 5px rgba(50, 12, 0, .5)); } .tenger .khbow { position: absolute; pointer-events: none; filter: drop-shadow(5px 9px 4px rgba(30, 8, 0, .5)); }
+.tenger .khstrings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; transform: translate(var(--up)); filter: drop-shadow(1.5px 3px 1px rgba(0, 0, 0, .55)); }
+.tenger .khstrings path { fill: none; stroke: #efe6d2; stroke-width: 1.5; } .tenger .khstrings path:nth-child(2) { stroke: #dccfb2; stroke-width: 2.2; } .tenger .khstrings circle { fill: #dba27c; stroke: #8d5636; stroke-width: .8; }
+.tenger :is(.khneck, .khdraw) { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; transform: translate(var(--up)); touch-action: none; border-radius: 6px; } .tenger .khdraw { cursor: ew-resize; } .tenger :is(.khneck, .khdraw):hover { background: rgba(255, 255, 255, .07); }
+.tenger :is(.khneck, .khdraw):focus-visible { outline: 2px dashed #ffcf4f; outline-offset: 2px; }

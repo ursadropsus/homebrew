@@ -338,6 +338,10 @@ Order matters: TINY EFFECTS works on what is to its left. Four fit side by side;
 A sorted colour gives its box a new part on the next half bar, so a new tune arrives piece by piece; every tune won stays in a list, next to the player's own. No timer, no losing, taking back is free. Levels get more mixed, then some have only one empty bottle and some have covered layers.
 No buttons on the body: it is played by mouse or keyboard. The assembly: a spark collects a colour from each box and draws the outline, then each box sends its own parts, which land on the beat with the box's own sound; screws spin in, the cartridge starts the screen. When the row breaks they fly home. Idea: with four joined, the free connector flickers as a hint. A second cartridge, RIDE, was added on 2026-12-23: a race through the tune that plays (see CLAUDE.md).
 
+## HORSEHEAD FIDDLE (2026-12-26)
+The morin khuur of the steppe, by Tenger, made to stand beside a LOOM and be bowed by it. Two fiddles on a switch: HERDER (a skin over the box, a grainy bow) and CONCERT (wood, a lighter bow). Both were picked from three sketches; the third, recorded cello and violin notes put through the fiddle's box, "sounds off".
+There are no free recordings of the instrument's single notes, so it is worked out live: a bow that holds the string and lets it slip. The lower string sounds along as a DRONE on the KEY or on what fits the chord. GALLOP among its bowings is the rhythm the instrument is known for; a scene seen from the saddle, paced by it, is noted in the ROADMAP.
+
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
 - Feedback loops (TAPE LOOP, SPRING, the model in STRINGS & BARS): a soft clipper and flat filters, then 20 s at maximum.
