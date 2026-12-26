@@ -10,6 +10,10 @@ const bits = (id, label, max, value) => ({ id, label, min: 0, max, step: 1, defa
 const shared = () => [{ id: 'on', label: 'on', options: ['off', 'on'], default: 1 }, { id: 'pat', label: 'pattern', options: ['1', '2', '3', '4'], default: 0, mod: false }, { id: 'song', label: 'song', options: ['off', 'on'], default: 1, mod: false }];
 const steps = (...at) => at.reduce((a, k) => a | (1 << k), 0), EVEN = steps(0, 2, 4, 6, 8, 10, 12, 14);
 
+const LOUD = 0.85;      // how loud a box is with VOLUME all the way up: half of what it was until 2026-12-26 (the user: very loud and squeaky)
+// How a newly added box starts (`static fresh`, through FRESH in studio.js): four patterns that belong together, other ones every time. The params' own defaults never change, older racks lean on them
+const luck = c => Math.random() < c, oneOf = a => a[Math.floor(Math.random() * a.length)], places = s => [...s].flatMap((c, i) => (c === 'x' ? [i] : []));
+
 // all boxes joined to this one, left to right: whatever cable leads from one TINY box into the next
 export function rowOf(host, id) {
   const tiny = x => TINY.includes(host.inst.get(x)?.type), got = new Set([id]), list = [];
@@ -38,6 +42,7 @@ class Tiny extends Device {
 // ---------- TINY DRUMS ----------
 export const DRUMS = ['kick', 'snare', 'hat', 'click'], KITS = ['chip', 'tape', 'scrap', 'boom'];      // KITS grows at the END, as the worklet's do
 const BEATS = { kick: [steps(0, 8, 10), steps(0, 7, 10), steps(0, 8, 10), steps(0, 6, 8, 10)], snare: [steps(4, 12), steps(4, 12), steps(4, 12), steps(4, 12, 14, 15)], hat: [EVEN, EVEN | steps(15), EVEN, EVEN | steps(7)], click: [steps(3, 11), steps(14), steps(3, 6, 11), steps(3, 11)] };
+const KICKS = ['x.......x.x.....', 'x.....x...x.....', 'x...x...x...x...', 'x..x..x...x.x...', 'x......x..x.....', 'x..x....x.x.....'], HATS = ['x.x.x.x.x.x.x.x.', '..x...x...x...x.', 'x.xxx.xxx.xxx.xx', 'x..x..x.x..x..x.', 'x.x.x.xxx.x.x.x.'], SNARES = ['....x.......x...', '....x.......x...', '........x.......', '....x..x....x...'], CLICKS = ['...x.......x....', '..x....x..x.....', '.....x.......x..', '...x..x....x..x.', '................'];
 export class TinyDrums extends Tiny {
   static type = 'tinydrums';
   static family = 'instrument';
@@ -46,11 +51,16 @@ export class TinyDrums extends Tiny {
     return [...shared(), { id: 'kit', label: 'kit', options: KITS, default: 0 }, { id: 'tone', label: 'punch', min: 0, max: 1, default: 0.45, fmt: fmt.pct }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       ...DRUMS.flatMap(d => [1, 2, 3, 4].map(n => bits(d + n, `${d}, pattern ${n}`, 65535, BEATS[d][n - 1])))];
   }
+  // one beat: a step more or less in its second bar, a fill at the end of its fourth
+  static fresh() {
+    const kick = steps(...places(oneOf(KICKS))), snare = steps(...places(oneOf(SNARES))), hat = steps(...places(oneOf(HATS))), click = steps(...places(oneOf(CLICKS))), extra = 1 << oneOf([7, 10, 11, 14]);
+    return { kit: Math.floor(Math.random() * KITS.length), kick1: kick, kick2: kick | extra, kick3: kick, kick4: kick | 1 << 10, snare1: snare, snare2: snare, snare3: snare, snare4: snare | oneOf([steps(14, 15), steps(15), steps(10, 13, 15), steps(13, 14, 15)]), hat1: hat, hat2: hat | 1 << 15, hat3: hat, hat4: luck(0.4) ? hat & 0xfff : hat, click1: click, click2: click, click3: click, click4: luck(0.5) ? 0 : click };
+  }
   constructor(host, p, opts) {
     super(host, p, opts, 'hb-tiny-drums'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.leave(this.sum);
     this.watch([p.on, p.kit, p.tone, p.level]);
   }
-  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ kit: p.kit.value, tone: p.tone.value }); }
+  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * LOUD : 0, 0.015); this.say({ kit: p.kit.value, tone: p.tone.value }); }
   step(s, t, dur) {
     const n = this.turn(s) + 1, i = s % 16; if (!this.p.on.value) return;
     for (const [k, d] of DRUMS.entries()) if (this.p[d + n].value >> i & 1) this.hit(k, t, k === 2 ? [1, 0.5, 0.75, 0.5][i % 4] : k === 3 ? 0.8 : i % 4 ? 0.85 : 1, dur);
@@ -76,7 +86,10 @@ export const pack = (list, base) => list.reduceRight((a, v) => a * base + v, 0),
 const cells = (what, base, value) => [1, 2, 3, 4].flatMap(n => [1, 2, 3, 4].map(q => bits(`${what}${n}${q}`, `pattern ${n}, beat ${q}`, base ** 4 - 1, pack(value[n - 1].slice(q * 4 - 4, q * 4), base))));
 const read = (p, what, base, n, i) => digit(p[`${what}${n}${(i >> 2) + 1}`].base, i & 3, base);
 const write = (p, what, base, n, i, v) => { const q = p[`${what}${n}${(i >> 2) + 1}`]; q.set(q.base + (v - digit(q.base, i & 3, base)) * base ** (i & 3), 'ui'); };
+const laid = (what, base, bars) => Object.fromEntries(bars.flatMap((bar, n) => [1, 2, 3, 4].map(q => [`${what}${n + 1}${q}`, pack(bar.slice(q * 4 - 4, q * 4), base)])));      // four bars → settings
 export const noteAt = (p, n, i) => read(p, 'n', 16, n, i), setNote = (p, n, i, v) => write(p, 'n', 16, n, i, Math.max(0, Math.min(TOP, v)));
+const ROADS = [[1, 1, 6, 6, 4, 4, 5, 5], [1, 1, 6, 6, 3, 3, 7, 7], [1, 1, 4, 4, 6, 6, 7, 7], [6, 6, 7, 7, 1, 1, 1, 5], [1, 1, 7, 7, 6, 6, 7, 7], [4, 4, 1, 1, 6, 6, 7, 7], [1, 3, 4, 6, 1, 3, 4, 7], [1, 6, 3, 7, 1, 6, 4, 5]];      // a chord per half bar
+const SUNG = ['x..x..x.x.x.x...', 'x.x...x.x...x.x.', 'x..x..x.x..x..x.', 'x...x...x.x.x...', 'x.xx..x.x.x...x.', 'x.....x.x...x...', 'x...x.x.x...x.xx'];
 export class TinyTune extends Tiny {
   static type = 'tinytune';
   static family = 'instrument';
@@ -85,11 +98,18 @@ export class TinyTune extends Tiny {
     return [...shared(), { id: 'sound', label: 'sound', options: SOUNDS, default: 0 }, { id: 'tone', label: 'bright', min: 0, max: 1, default: 0.5, fmt: fmt.pct }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       { id: 'way', label: 'plays', options: WAYS, default: 0 }, { id: 'major', label: 'major', options: ['off', 'on'], default: 0 }, ...cells('n', 16, TUNES)];
   }
+  // a phrase, the same one over other chords, the phrase again and an ending. On the beat it's a note of the chord, between them a small step
+  static fresh() {
+    const road = oneOf(ROADS), phrase = () => { const out = Array(16).fill(null); let at = 0; for (const i of places(oneOf(SUNG))) { at = i % 8 === 0 ? 0 : i % 4 === 0 ? oneOf([2, 4, 4, 7]) : Math.max(0, Math.min(8, at + oneOf([-2, -1, 1, 2, 2]))); out[i] = at; } return out; };
+    const a = phrase(), b = phrase(), end = [...a.slice(0, 8), ...b.slice(8)];
+    const bars = [a, a, a, end].map((bar, n) => bar.map((d, i) => { if (d == null) return 0; const v = road[n * 2 + (i >> 3)] + d; return v > 12 ? v - 7 : v; }));      // not too high: it squeaks
+    return { sound: Math.floor(Math.random() * SOUNDS.length), way: oneOf([0, 0, 0, 1, 2]), ...laid('n', 16, bars) };
+  }
   constructor(host, p, opts) {
     super(host, p, opts, 'hb-tiny-tune'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.leave(this.sum);
     this.watch([p.on, p.sound, p.tone, p.level]);
   }
-  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
+  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * LOUD : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
   semis(d) { return semisOf(this.p, d); }
   hz(d) { return this.host.home() * 2 ** (1 + this.semis(d) / 12); }
   // the first note of each half bar says its chord (a step of the scale); an empty half goes on with the one before
@@ -122,6 +142,9 @@ export class TinyEffects extends Tiny {
   static params() {
     return [...shared(), { id: 'amount', label: 'amount', min: 0, max: 1, default: 1, fmt: fmt.pct }, { id: 'rate', label: 'speed', options: ['slow', 'normal', 'fast'], default: 1 }, { id: 'hold', label: 'hold', options: ['off', 'on'], default: 0 }, ...cells('c', 17, CUTS)];
   }
+  static fresh() {      // only at the end of the fourth bar
+    const from = oneOf([12, 14]), a = oneOf([1, 2, 5, 7, 10, 12]) + 1, b = luck(0.5) ? a : oneOf([2, 3, 4, 14]) + 1; return laid('c', 17, [NONE, NONE, NONE, NONE.map((_, i) => (i < from ? 0 : i < (from + 16) / 2 ? a : b))]);
+  }
   constructor(host, p, opts) {
     super(host, p, opts, 'hb-tiny-fx'); this.ins.in.node.connect(this.box); this.leave(this.box); this.down = new Set(); this.auto = 0; this.rec = false;
     this.watch([p.on, p.amount, p.rate]);
@@ -146,6 +169,7 @@ export class TinyEffects extends Tiny {
 // Its notes count from the chord: 1 is the chord's own note. FOLLOW takes that from the TINY TUNE in its row, else from whoever says chords in the rack
 export const BASSES = ['sub', 'round', 'growl', 'rubber', 'pluck', 'fuzz'];      // grows at the END
 const LINES = [[1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1, 0, 0, 0, 5, 0], [1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1, 0, 5, 0, 8, 0], [1, 0, 0, 1, 0, 0, 8, 0, 1, 0, 1, 0, 0, 0, 5, 0], [1, 0, 0, 1, 0, 1, 8, 0, 1, 0, 1, 0, 5, 5, 8, 7]];
+const WALKS = ['x..x..x.x.x...x.', 'x.x.x.x.x.x.x.x.', 'x.......x.x.....', 'x..x..x.x..x..x.', 'x.....x.x...x...', 'x..x....x..x..x.'];
 export class TinyBass extends Tiny {
   static type = 'tinybass';
   static family = 'instrument';
@@ -154,11 +178,15 @@ export class TinyBass extends Tiny {
     return [...shared(), { id: 'sound', label: 'sound', options: BASSES, default: 1 }, { id: 'tone', label: 'bright', min: 0, max: 1, default: 0.45, fmt: fmt.pct }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.7, fmt: fmt.pct },
       { id: 'follow', label: 'follow', options: ['off', 'on'], default: 1 }, { id: 'slide', label: 'slide', options: ['off', 'on'], default: 0 }, { id: 'jump', label: 'jump', options: ['off', 'on'], default: 0 }, { id: 'major', label: 'major', options: ['off', 'on'], default: 0 }, ...cells('n', 16, LINES)];
   }
+  static fresh() {      // one line, with a way back to its start in the fourth bar
+    const a = Array(16).fill(0); for (const i of places(oneOf(WALKS))) a[i] = i % 8 === 0 ? 1 : oneOf([1, 1, 8, 5]); const end = a.slice(); end[12] = 5; end[14] = oneOf([7, 8, 4]);
+    return { sound: Math.floor(Math.random() * BASSES.length), ...laid('n', 16, [a, a, a, end]) };
+  }
   constructor(host, p, opts) {
     super(host, p, opts, 'hb-tiny-bass'); this.sum = this.gain(1); this.own = this.gain(0); this.dip = this.gain(1); this.ins.in.node.connect(this.sum); this.box.connect(this.dip).connect(this.own).connect(this.sum); this.leave(this.sum);
     this.watch([p.on, p.sound, p.tone, p.level]);
   }
-  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
+  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * LOUD : 0, 0.015); this.say({ sound: p.sound.value, tone: p.tone.value }); }
   // half-tones above the key of note d (0 = the chord's own) on step s
   pitch(d, s, n = this.now + 1) {
     const { p } = this; if (!p.follow.value) return semisOf(p, d);
@@ -188,11 +216,14 @@ export class TinyNoises extends Tiny {
   static params() {
     return [...shared(), { id: 'set', label: 'set', options: NOISE_SETS, default: 0 }, { id: 'pitch', label: 'pitch', min: -12, max: 12, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v + ' st' }, { id: 'level', label: 'volume', min: 0, max: 1, default: 0.6, fmt: fmt.pct }, { id: 'roll', label: 'roll', options: ['off', 'on'], default: 0 }, ...cells('c', 17, SPOTS)];
   }
+  static fresh() {      // two noises, few and far between
+    const k = () => 1 + Math.floor(Math.random() * 16), a = k(), b = k(), i = oneOf([6, 10, 12, 14]), j = oneOf([3, 6, 7]); return { set: Math.floor(Math.random() * NOISE_SETS.length), ...laid('c', 17, [at({ [i]: a }), at({ [j]: b }), at({ [i]: a }), at({ [j]: b, 14: a })]) };
+  }
   constructor(host, p, opts) {
     super(host, p, opts, 'hb-tiny-noises'); this.sum = this.gain(1); this.own = this.gain(0); this.ins.in.node.connect(this.sum); this.box.connect(this.own).connect(this.sum); this.leave(this.sum); this.down = new Set(); this.rec = false; this.mine = null;
     this.watch([p.on, p.level]);
   }
-  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * 1.7 : 0, 0.015); }
+  apply() { const { p } = this; this.to(this.own.gain, p.on.value ? p.level.value ** 1.5 * LOUD : 0, 0.015); }
   hit(k, t, loud = 1) { this.say({ k, set: this.p.set.value, t, loud, home: this.host.home(), pitch: 2 ** (this.p.pitch.value / 12) }); this.heard({ k, t }); }
   // by hand: at once, and with REC also on the nearest step of the pattern
   press(k, on) {

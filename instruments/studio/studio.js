@@ -133,7 +133,8 @@ for (const type of Object.keys(SPECIES)) DEFAULT_OPTS[type] = n => ({ seed: n ==
 export const isCreature = type => !!SPECIES[type];
 
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
-const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 }, broken: { level: 0.5 } };      // BROKEN BEAT: as loud beside a PIANO as when it was worked out
+const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 }, broken: { level: 0.5 },      // BROKEN BEAT: as loud beside a PIANO as when it was worked out
+  tinydrums: TinyDrums.fresh, tinytune: TinyTune.fresh, tinybass: TinyBass.fresh, tinyfx: TinyEffects.fresh, tinynoise: TinyNoises.fresh };      // TINY boxes: other patterns every time
 
 // The parts of a module (the sections of an ORCHESTRA) are little instruments of their own, with sockets and an address: `orchestra1:high`.
 // Cables, targets and saves use the address; get() finds a part by it, but values() only gives whole modules.
@@ -540,7 +541,7 @@ export class Studio extends EventTarget {
     opts = { ...DEFAULT_OPTS[type]?.(n), ...(type === 'nebula' && where?.bus === 'space' ? { wetOnly: true } : {}), ...opts, n, index: n - 1 };
     const inst = { id, type, prefix: id, n, opts, p: declare(cls, id, opts), dev: null, x, y, unsubs: [] };
     inst.parts = partsOf(inst);
-    for (const [k, v] of Object.entries(params ?? FRESH[type] ?? {})) inst.p[k]?.set(v, 'restore');
+    for (const [k, v] of Object.entries(params ?? (typeof FRESH[type] === 'function' ? FRESH[type]() : FRESH[type]) ?? {})) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
     if (where?.bus) this.busFx(where.bus).push(id);
     else if (where?.after && this.inst.has(where.after)) {
