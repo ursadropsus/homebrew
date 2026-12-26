@@ -3,11 +3,12 @@
 // So a param's default may never change: codes (like older racks) leave it out.
 // Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
+import { isStroke, FULL } from '../../devices/paintwork.js';
 import { TYPES, splitId, isSource, isEffect, noBus, otherSocket } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
 import { recordingsOf } from '../../devices/jar.js';
 
-const VERSION = 1, LONGEST = 200_000, BIGGEST = 2_000_000;
+const VERSION = 1, LONGEST = 600_000, BIGGEST = 2_000_000;
 const round = v => (typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(7) : v);      // whole numbers in full: some are patterns, a bit a step
 const changed = (vals, p) => Object.fromEntries(Object.entries(vals).filter(([k, v]) => v !== p[k].default).map(([k, v]) => [k, round(v)]));
 const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36).slice(-4).padStart(4, '0'); };
@@ -91,6 +92,7 @@ const OPTS = {
   mine: v => v && typeof v === 'object' && Object.entries(v).every(([t, p]) => /^tiny[a-z]{2,8}$/.test(t) && p && typeof p === 'object' && Object.entries(p).every(([k, x]) => /^\w{1,24}$/.test(k) && num(x))),
   words: v => typeof v === 'string' && v.length <= 400,        // what a SINGER sings: only ever shown as text
   paper: v => Array.isArray(v) && v.length <= 2560 && v.every(x => Number.isInteger(x) && x >= 0 && x < 2560),        // holes punched by the player
+  paint: v => Array.isArray(v) && v.length <= 2400 && v.every(isStroke) && v.join('').length <= FULL * 1.2,        // strokes of the brush
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };

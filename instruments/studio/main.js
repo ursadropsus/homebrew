@@ -38,6 +38,7 @@ import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
+import { createPaint } from './paint.js';
 import { toFile, fromFile, download, ENDING } from './project.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
@@ -813,6 +814,7 @@ function glow(now) {
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));
 studio.addEventListener('glitch', e => backdrop.glitch(e.detail));
 // for the light on the rack: where every module (its body, not the air around it: glass on a stand isn't lit) and its screen is, the colour it glows in, and how bright
+let paint = null;      // the brush (paint.js)
 const screens = new WeakMap(); let reliefs = [], turns = [];      // turns: which of its parts stand turned (body.js), as [id, list]; reliefs: the address of each one's relief.webp, in the same order
 function lamps() {
   const list = new Float32Array(els.size * 12);
@@ -830,7 +832,7 @@ function lamps() {
     }
     const [mx, my] = cinema.on ? pull.shift(el) : [0, 0], x = (parseFloat(el.style.left) || 0) + mx - ox, y = (parseFloat(el.style.top) || 0) + my, on = studio.running && inst.p.on?.value !== 0;
     const [bx, by, bw, bh] = s.body ?? [0, 0, parseFloat(el.style.width) || 0, parseFloat(el.style.height) || 0], [sx, sy, sw, sh] = s.screen;
-    reliefs.push(el.classList.contains('building') || el.classList.contains('coming') ? null : s.front?.dataset.relief ?? null); turns.push(el.turns ? [id, el.turns] : null);
+    reliefs.push(el.classList.contains('building') || el.classList.contains('coming') ? null : paint?.relief(id, s.front?.dataset.relief ?? null) ?? s.front?.dataset.relief ?? null); turns.push(el.turns ? [id, el.turns] : null);
     list.set([x + bx, y + by, bw, bh, x + sx, y + sy, sw, sh, ...s.glow, on && !arrival.asleep(el, now) ? 0.10 + 0.34 * (lastQ.get(el) ?? 0) + arrival.flare(el, now) : 0], i++ * 12);
   }
   return list.subarray(0, i * 12);
@@ -881,6 +883,7 @@ function kindOf([a, b]) {
   const n = b.devices.length - a.devices.length;
   if (differ(d => d.devices.map(x => x.id).sort())) return Math.abs(n) === 1 ? (n > 0 ? 'device back' : 'device taken out') : 'rack';
   if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.target, x.opts.also])])) return 'cable';
+  if (differ(d => d.devices.map(x => x.opts.paint))) return 'paint';
   if (differ(d => d.devices.map(x => [x.id, x.x, x.y]))) return 'move';
   return 'knobs';
 }
@@ -1271,7 +1274,8 @@ function view(on) {
   dispatchEvent(new Event('resize'));
 }
 function wake() { still = performance.now(); document.body.classList.remove('still'); }
-$('viewkey').addEventListener('click', () => view(true));
+$('viewkey').addEventListener('click', () => { paint.show(false); view(true); });
+paint = createPaint({ studio, els, rack: caseEl, backdrop, button: $('paintkey'), say, fit, busy: () => !!demo || !!borrowed || document.body.classList.contains('arriving') });
 // the films the music mixes (not over a demo that has a film or a camera of its own)
 const visuals = createVisuals({ studio, backdrop, remote: $('remote'), key: storeKey('homebrew.studio.visuals'), allowed: () => !demo?.which.beam && !demo?.which.camera, calm: matchMedia('(prefers-reduced-motion: reduce)') });
 $('rback').addEventListener('click', () => view(false));

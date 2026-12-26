@@ -14,7 +14,7 @@
 //              beat: where the rack's beat is: { at: when a bar began, on clock(), dur: a 16th }, null once it stops
 //              c: colour, power, reach, flare, shade: the colour of shadows
 // See scenes.js for the page's side.
-import { PAINT, createLight } from './light.js';
+import { PAINT, createLight, coat } from './light.js';
 import { Replay } from './replay.js';
 import { Ice, Echo, COPIES } from './hold.js';
 import { Brush } from './brush.js';
@@ -232,6 +232,7 @@ onmessage = async ({ data: m }) => {
       if (still) draw(0); else requestAnimationFrame(loop);
       postMessage({ ready: true });
     }
+    if (m.coat) { coat(m.coat); if (still && ready) draw(0); }
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && still) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.near != null) { nearGoal = m.near; if (m.now || still) near = m.near; if (still && ready) draw(0); }

@@ -162,6 +162,14 @@ void main() {
 }`;
 
 const pictures = new Map();
+// painted modules (devices/paintwork.js): their own relief, by an address of their own (the plain one, # and a name), sent from the page part by part
+const coats = new Map();
+export function coat({ key, gone, w, h, x, y, data, ...part }) {
+  if (gone) { coats.delete(key); return; }
+  let c = coats.get(key); if (!c) { if (x || y || part.pw !== w || part.ph !== h) return; coats.set(key, c = { w, h, data: new Uint8Array(w * h * 4), v: 0 }); }
+  for (let j = 0; j < part.ph; j++) for (let k = 0; k < 4; k++) c.data.set(data.subarray((j * 4 + k) * part.pw, (j * 4 + k + 1) * part.pw), ((y + j) * 4 + k) * w + x);
+  c.v++;
+}
 const fetched = url => { if (!pictures.has(url)) pictures.set(url, fetch(url).then(r => (r.ok ? r.blob() : null)).then(b => b && createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).catch(() => null)); return pictures.get(url); };
 function painter(canvas, shaders, over = false, arrived = null) {      // over: see-through, only ever adds
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
@@ -192,21 +200,25 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
     set(i, values) { for (const [k, v] of Object.entries(values)) { const u = progs[i].u[k]; if (u) { if (typeof v === 'number') gl.uniform1f(u.at, v); else gl[`uniform${u.n}fv`](u.at, v); } } },
     // a front's relief, by its address, with its parts turned (turns: [id, list]): null until it is there. It may use another program: before drawing
     map(url, turns) {
+      const own = coats.get(url); if (!own) url = url.split('#')[0];
       let m = maps.get(url);
-      if (!m) {
+      if (own) {
+        if (!m) maps.set(url, m = { tex: gl.createTexture(), w: own.w * 4, h: own.h, v: -1, own }); gl.bindTexture(gl.TEXTURE_2D, m.tex);
+        if (m.v !== own.v) { m.v = own.v; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, m.w, m.h, 0, gl.RED, gl.UNSIGNED_BYTE, own.data); smooth(); }
+      } else if (!m) {
         maps.set(url, m = { tex: null, w: 0, h: 0 }); const mine = maps;
         fetched(url).then(pic => { if (mine !== maps || !pic) return; m.w = pic.width; m.h = pic.height; m.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, pic);
           smooth(); arrived?.(); });
       }
       if (!m.tex || !turns) return m.tex;
       const [id, list] = turns; let c = turned.get(id);
-      if (c?.of === m && c.list === list) return c.tex;
+      if (c?.of === m && c.list === list && c.v === m.v) return c.tex;
       if (c && c.of !== m) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fb); c = null; }
       if (!c) {
         turned.set(id, c = { of: m, tex: gl.createTexture(), fb: gl.createFramebuffer() }); gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, m.w, m.h); smooth();
         gl.bindFramebuffer(gl.FRAMEBUFFER, c.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.tex, 0);
       }
-      c.list = list; const view = gl.getParameter(gl.VIEWPORT);
+      c.list = list; c.v = m.v; const view = gl.getParameter(gl.VIEWPORT);
       gl.bindFramebuffer(gl.FRAMEBUFFER, c.fb); gl.viewport(0, 0, m.w, m.h); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, m.tex);
       this.use(shaders.length - 1, { size: [m.w / 4, m.h], turns: list, many: list.length / 4 }); this.draw();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(...view); gl.enable(gl.BLEND); return c.tex;
@@ -221,7 +233,8 @@ function painter(canvas, shaders, over = false, arrived = null) {      // over: 
     },
     bind(tex) { gl.bindTexture(gl.TEXTURE_2D, tex); },
     // copies of modules that are gone
-    forget(ids) { for (const [id, c] of turned) if (!ids.has(id)) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fb); turned.delete(id); } },
+    forget(ids) { for (const [url, m] of maps) if (m.own && coats.get(url) !== m.own) { gl.deleteTexture(m.tex); maps.delete(url); }
+      for (const [id, c] of turned) if (!ids.has(id)) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fb); turned.delete(id); } },
     draw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
   };
 }
