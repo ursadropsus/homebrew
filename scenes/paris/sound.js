@@ -17,9 +17,10 @@ const tapes = () => (tape ??= Promise.all([['terrace', 24000], ['carriage-0', 44
   fetch(new URL(`${f}.ogg`, import.meta.url)).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(b => new OfflineAudioContext(2, 1, rate).decodeAudioData(b)))).catch(e => { tape = null; throw e; }));
 
 export function paris(ac, dest, onPop = () => {}) {
-  const out = ac.createGain(); out.gain.value = 1.5; out.connect(dest);
-  const { gain, filter, loop, once, stop } = kit(ac, out), white = noise(ac, 4.7, false), brown = noise(ac, 6.1, true), timers = new Set(), playing = new Set(), COACH = .34;
-  const rain = gain(.0065, out), far = gain(.10, out), crowd = gain(.33, out), away = filter('lowpass', 1100, out);
+  const out = ac.createGain(); out.gain.value = .75; out.connect(dest);
+  const { gain, filter, loop, once, stop } = kit(ac, out), white = noise(ac, 4.7, false), brown = noise(ac, 6.1, true), timers = new Set(), playing = new Set(), COACH = .13;
+  // hooves and voices draw the ear far more than rain does: they stay well under the music, and dull, as from further off (the user, 2026-12-26)
+  const rain = gain(.0065, out), far = gain(.10, out), crowd = gain(.21, filter('lowpass', 2600, out)), street = filter('lowpass', 2200, out), away = filter('lowpass', 1100, out);
   const fall = filter('highpass', 2600, filter('lowpass', 8200, rain)); loop(white, fall, .9); loop(brown, filter('highpass', 45, filter('lowpass', 230, far)));
   // the terrace is behind us to the right, and what is said there comes back from the houses across the street
   const near = gain(0, crowd), room = ac.createDelay(.5), back = gain(.22, filter('lowpass', 1500, crowd)); room.delayTime.value = .13; near.connect(room); room.connect(back);
@@ -30,7 +31,7 @@ export function paris(ac, dest, onPop = () => {}) {
   function coach(t) {
     const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), rate = rnd(.94, 1.05), at = t + NEAR / rate, end = t + 28 / rate;
     s.buffer = carriages[turn++ % carriages.length]; s.playbackRate.value = rate; g.gain.value = rnd(.8, 1.05) * COACH;
-    p.pan.setValueAtTime(-.55, t); p.pan.setValueAtTime(-.55, at); p.pan.linearRampToValueAtTime(-.12, end); s.connect(g).connect(p).connect(out); s.start(t); s.onended = () => { p.disconnect(); playing.delete(s); }; playing.add(s);
+    p.pan.setValueAtTime(-.55, t); p.pan.setValueAtTime(-.55, at); p.pan.linearRampToValueAtTime(-.12, end); s.connect(g).connect(p).connect(street); s.start(t); s.onended = () => { p.disconnect(); playing.delete(s); }; playing.add(s);
     const id = setTimeout(() => { timers.delete(id); onPop(1); }, (at + 1 - ac.currentTime) * 1000); timers.add(id);
   }
   let now = ac.currentTime, nextDrop = now + .5, nextGlass = now + rnd(2, 6), nextCoach = now + rnd(2, 5), nextBell = now + rnd(25, 60), drift = 0;
@@ -41,7 +42,7 @@ export function paris(ac, dest, onPop = () => {}) {
     if (nextGlass < now) { for (let i = 0, k = now + .05, n = Math.random() < .35 ? 2 : 1; i < n; i++, k += rnd(.08, .3)) once(glasses[Math.random() * 4 | 0], k, rnd(.003, .009), rnd(.3, .9) * (Math.random() < .5 ? -1 : 1), out, rnd(.9, 1.1)); nextGlass = now + rnd(4, 17); }
     if (nextCoach < now && carriages) { coach(now + .05); nextCoach = now + rnd(38, 75); }
     if (nextBell < now && toll) { const p = rnd(-.4, .4), n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) once(toll, now + .1 + i * 2.35, .020, p, away); nextBell = now + rnd(80, 200); }
-    if (--drift < 0) { drift = 20; rain.gain.setTargetAtTime(rnd(.004, .011), now, 3); crowd.gain.setTargetAtTime(rnd(.27, .4), now, 3); far.gain.setTargetAtTime(rnd(.07, .13), now, 3); }
+    if (--drift < 0) { drift = 20; rain.gain.setTargetAtTime(rnd(.004, .011), now, 3); crowd.gain.setTargetAtTime(rnd(.17, .25), now, 3); far.gain.setTargetAtTime(rnd(.07, .13), now, 3); }
   }
   const timer = setInterval(() => { if (ac.state === 'running') tick(); }, 180);
   return { dispose() { gone = true; clearInterval(timer); timers.forEach(clearTimeout); stop(); setTimeout(() => { for (const s of playing) s.stop(); out.disconnect(); }, 3000); } };
