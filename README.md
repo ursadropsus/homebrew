@@ -45,5 +45,6 @@ You can write songs here together with an AI: it plays along, carries a song on,
 [0BSD](LICENSE): do whatever you like with the code, pictures and sounds, no credit needed.
 The exceptions: three.js in `kit/three/`, which is MIT and keeps its own license file, and the video clips
 in `instruments/studio/demos/` and the film pictures in `instruments/studio/visuals/`, which are the author's own work and not free to reuse (all rights reserved), and the Urdu font there (SIL Open Font License).
+The carriages and the café terrace in `scenes/paris/` come from Freesound, by skitchscharff and FlorenceArt, both public domain (CC0).
 The orchestra recordings in `devices/recordings/` come from VSCO 2 Community Edition by Versilian Studios, which is public domain (CC0).
 The old voices in `devices/tapes/` belong to others: most are public domain in the US, one is CC BY 4.0 (First Sounds). Its [README](devices/tapes/README.md) says what holds for each.
