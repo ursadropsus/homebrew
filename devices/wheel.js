@@ -56,6 +56,10 @@ export const WAYS = [['smooth', 'it turns evenly'], ['beat by beat', 'it moves o
 // what the brush does while it's held: 0 = a line, else one dab every so many 16ths, or on what plays
 export const DABS = [[0, 'a line'], [4, 'on 1/4'], [2, 'on 1/8'], [1, 'on 1/16'], ['hits', 'on the drums'], ['notes', 'on the notes']];
 export const HANDS = [1, 2, 3, 4, 6, 8];
+// how a paint behaves, whatever its colour, and what it is put on with: [letter in a saved stroke, name, tip]. Both grow at the END and a letter stays what it is
+export const FINISHES = [['', 'plain', 'as it comes from the tube'], ['m', 'metal', 'yellow is gold, white silver, red copper'], ['g', 'glow', 'it shines by itself, more the darker the place is'], ['r', 'runny', 'it runs down once you let go; on a plate it runs outwards']];
+export const TOOLS = [['', 'brush', 'the one picked on the palette'], ['c', 'comb', 'five thin lines at once; with the rag it scratches through the paint'], ['l', 'leaf', 'a stamp'], ['s', 'star', 'a stamp'], ['f', 'flower', 'a stamp'], ['b', 'bird', 'a stamp'], ['w', 'wave', 'a stamp']];
+export const STAMPS = 'lsfbw';      // the letters of the stamps, in the order of their pictures (stamps() in wheel.view.js)
 export class Wheel {
   constructor() { this.turn = 3; this.way = 0; this.rot = 0; this.rate = 0; this.push = 0; }      // rot in turns, always growing or not: never cut back
   hit(force = 1) { this.push = Math.min(2.2, this.push + .55 * force); }
@@ -77,6 +81,6 @@ export class Wheel {
 // { s: shape, g: glaze 0..1, p: [press, press, ...] }: a press = what one press of the button painted = strokes, a space between them, each with the number of hands in front, and behind a ~ which part it is on (none = the first: a handle, a spout are others)
 export const MOST = 48000;      // letters in one pot
 export const isPress = t => typeof t === 'string' && t.length <= MOST && t.split(' ').every(s => { const c = cut(s); return c && isStroke(c.stroke); });
-// one stroke of a press: how many hands, on which part, the stroke itself
-export const cut = s => { const m = /^([1-8])(?:~(\d))?(.+)$/.exec(s); return m && { hands: +m[1], part: +(m[2] ?? 0), stroke: m[3] }; };
+// one stroke of a press: how many hands, on which part, its finish and tool (*m, +c), the stroke itself
+export const cut = s => { const m = /^([1-8])(?:~(\d))?(?:\*([a-z]))?(?:\+([a-z]))?(.+)$/.exec(s); return m && { hands: +m[1], part: +(m[2] ?? 0), finish: m[3] ?? '', tool: m[4] ?? '', stroke: m[5] }; };
 export const checked = v => { if (!v || !Number.isInteger(v.s) || !SHAPES[v.s] || !Array.isArray(v.p)) return null; const p = v.p.filter(isPress); return p.join('').length > MOST * 1.2 ? null : { s: v.s, g: v.g > 0 ? Math.min(1, +v.g) : 0, p, ...(typeof v.t === 'string' && v.t.startsWith('data:image/') ? { t: v.t } : {}), ...(+v.d ? { d: +v.d } : {}) }; };

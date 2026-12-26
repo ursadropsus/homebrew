@@ -161,6 +161,9 @@ function mixed(g, paint, level, x, y) {      // the colour a dab gets there → 
   for (let j = 0; j < 3; j++) C[j] = (P[n][j] * (1 - f) + P[n + 1][j] * f) * k + own[j] * (1 - k) + (j === 0 ? .06 : j === 2 ? -.06 : 0) * w2;
 }
 
+// the colour a paint has at a place, for a mark that isn't a brush's (a stamp)
+export function tint(g, paint, x, y) { mixed(g, PAINTS[paint], 2, x, y); return C.map(v => Math.max(0, v)); }
+
 // ---------- the paint on one module ----------
 // broad dabs at the hand, finer ones a few places behind it: half width, half length, how close, behind (places), thickness, level
 const LAYERS = [[8.5, 25, .74, 0, 1.15, 2], [5, 17, .8, 5, 1, 1], [2.7, 9.5, .85, 8, .85, 0], [1.35, 4.8, .95, 10, .5, 0]], LAST = 10;

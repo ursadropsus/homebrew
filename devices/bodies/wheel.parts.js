@@ -1,6 +1,6 @@
 // What stands in the paint room, as parts that take paint (the shapes: SHAPES in ../wheel.js). Each part has a strip of its own that the brush paints on, in px, y down:
 // { g: the strip for paintwork.js, k: px for one unit, fine: dots of its picture for one px, geo, hit(o, d) = where a line of sight meets it → { x, y, p: the place, n: which way it faces, t: how far }, point(x, y) → { p, n },
-//   spread(n, y) = where n hands go: a list of (x, y) → [x, y] }. A strip with g.wrap goes round. All of it as if the wheel stood still: the room turns the line of sight instead.
+//   spread(n, y) = where n hands go: a list of (x, y) → [x, y], down(x, y) = which way paint runs there (none: it stays), teeth = which way a comb lies: [x, y] } (both may be left out). A strip with g.wrap goes round. All of it as if the wheel stood still: the room turns the line of sight instead.
 import * as THREE from '../../kit/three/three.module.js';
 import { ground } from '../paintwork.js';
 import { ROUND, meet, profile, wider } from '../wheel.js';
@@ -30,7 +30,7 @@ function roundPart(of) {
   const point = (x, y) => { let i = line.findIndex(q => q.at >= y); i = Math.max(1, i < 0 ? line.length - 1 : i); const a = line[i - 1], b = line[i], f = clamp((y - a.at) / Math.max(1e-6, b.at - a.at)), r = a.r + (b.r - a.r) * f, l = Math.hypot(b.r - a.r, b.y - a.y) || 1, s = Math.sin(x / ROUND * TAU), c = Math.cos(x / ROUND * TAU), nr = (a.y - b.y) / l, ny = (b.r - a.r) / l; return { p: [r * s, a.y + (b.y - a.y) * f, r * c], n: [nr * s, ny, nr * c] }; };
   return { g, k: p.k, fine: 2, profile: p, geo: turned(line.map(q => [q.r, q.y]), 160, { most: p.most, at: line.map(q => q.at / p.high) }), point,
     hit(o, d) { const h = meet(p, o, d); if (!h) return null; const x = h.turn * ROUND, q = point(x, h.y); return { x, y: h.y, ...q, t: (q.p[0] - o[0]) * d[0] + (q.p[1] - o[1]) * d[1] + (q.p[2] - o[2]) * d[2] }; },
-    spread: n => Array.from({ length: n }, (_, i) => (x, y) => [x + i * ROUND / n, y]) };
+    down: () => [0, 1], spread: n => Array.from({ length: n }, (_, i) => (x, y) => [x + i * ROUND / n, y]) };
 }
 // ---------- a plate: painted from above, its strip is what one sees ----------
 function platePart(of) {
@@ -38,9 +38,9 @@ function platePart(of) {
   const at = geo.attributes, n = at.position.count; for (let i = 0; i < n; i++) { const x = at.position.getX(i), z = at.position.getZ(i); at.round.setX(i, .5 + x / R / 2); at.down.setX(i, .5 + z / R / 2); at.wide.setX(i, 1); at.tangent3.setXYZ(i, 1, 0, 0); at.side3.setXYZ(i, 0, 0, 1); }
   const high = r => { for (let i = 1; i < L.length; i++) if (L[i][0] >= r) { const [a, b] = [L[i - 1], L[i]], f = clamp((r - a[0]) / Math.max(1e-6, b[0] - a[0])); return [a[1] + (b[1] - a[1]) * f, (b[1] - a[1]) / Math.max(1e-3, b[0] - a[0])]; } return [L.at(-1)[1], 0]; };
   const point = (x, y) => { const X = (x - c) / k, Z = (y - c) / k, r = Math.hypot(X, Z), [h, m] = high(r), l = Math.hypot(1, m), q = r || 1; return { p: [X, h, Z], n: [-m * X / q / l, 1 / l, -m * Z / q / l] }; };
-  return { g: shadedDisc(w, of.clay), k, fine: 3, geo, point,
+  return { of: 'plate', g: shadedDisc(w, of.clay), k, fine: 3, geo, point,
     hit(o, d) { if (d[1] > -1e-4) return null; let y = .1, t = 0, r = 0; for (let i = 0; i < 8; i++) { t = (y - o[1]) / d[1]; r = Math.hypot(o[0] + d[0] * t, o[2] + d[2] * t); y = high(Math.min(r, R))[0]; } if (r > R) return null; const x = (o[0] + d[0] * t) * k + c, z = (o[2] + d[2] * t) * k + c; return { x, y: z, ...point(x, z), t }; },
-    spread: n => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, s = Math.sin(a), q = Math.cos(a); return i ? (x, y) => [c + (x - c) * q + (y - c) * s, c - (x - c) * s + (y - c) * q] : (x, y) => [x, y]; }) };
+    down: (x, y) => { const d = Math.hypot(x - c, y - c) || 1; return [(x - c) / d, (y - c) / d]; }, spread: n => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, s = Math.sin(a), q = Math.cos(a); return i ? (x, y) => [c + (x - c) * q + (y - c) * s, c - (x - c) * s + (y - c) * q] : (x, y) => [x, y]; }) };
 }
 // lighter towards the rim: DUSK and SUN go from dark in the middle to light
 function shadedDisc(w, color) { const g = shaded(w, w, color), n = 32, o = new Float32Array(n * n * 3), c = hex(color); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const r = Math.hypot(i + .5 - n / 2, j + .5 - n / 2) / n * 2, v = .44 + .62 * Math.min(1, r); for (let q = 0; q < 3; q++) o[(j * n + i) * 3 + q] = c[q] * v; } const level = { q: n, r: n, s: w / n, o }; g.levels = [level, level, level]; return g; }
@@ -71,6 +71,7 @@ function doorPart(of) {
   const point = (x, y) => ({ p: [x / k - W / 2, H - y / k, 0], n: [0, 0, 1] });
   return { g, k, fine: 3, geo: pack(P, N, I, [T, S, U, D, O]), board, point,
     hit(o, d) { const t = -o[2] / d[2]; if (!(t > 0)) return null; const x = (o[0] + d[0] * t + W / 2) * k, y = (H - o[1] - d[1] * t) * k; return x < 0 || y < 0 || x > w || y > h ? null : { x, y, ...point(x, y), t }; },
+    down: () => [0, 1], teeth: () => [1, 0],
     // two hands: left and right, like a mirror. Three: one above the other. Four and more: both
     spread(n, y0) { const both = n % 2 === 0, m = both ? n / 2 : n, j0 = Math.min(m - 1, Math.floor(y0 / h * m)); return Array.from({ length: n }, (_, i) => { const side = both && i % 2, up = (((both ? i >> 1 : i) + j0) % m - j0) * h / m; return (x, y) => [side ? w - x : x, y + up]; }); } };
 }
