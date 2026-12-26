@@ -19,9 +19,15 @@ export function held(piece, a, many) {
   const L = many * piece.bar, at = a * piece.bar, p = piece.phrases.find(([s, l]) => at >= s - 0.01 && at < s + l - 0.01) ?? piece.phrases[0], v = s => p[2] + (p[3] - p[2]) * Math.max(0, Math.min(1, (s - p[0]) / p[1]));
   return { ...piece, phrases: [[at, L, v(at), v(at + L), p[4], p[5]], ...piece.phrases.filter(q => q[1] >= L - 0.01 && Math.abs(q[0] - at) > 0.01).map(q => [q[0], L, ...q.slice(2)])] };
 }
+// A round's last tune note has the end to itself: what is written under it after that is left out, and it rings on into the next round, unless something there would rub against it (the user, 2026-12-26)
+function ringing(piece, notes, L) {
+  const { beat } = piece, t = notes.filter(n => n.who === TUNE).reduce((a, n) => (!a || n.s > a.s || (n.s === a.s && n.k > a.k) ? n : a), null); if (!t || t.s < L - beat - 0.01) return notes;
+  const on = beat * 0.5, free = !notes.some(n => n.s < on && (n.k === t.k || [1, 11].includes(mod(n.k - t.k, 12)))); return notes.filter(n => n.s <= t.s + 0.01 || n.who === FAR).map(n => (n === t ? { ...n, l: L - n.s + (free ? on : 0) } : n));
+}
 // notes → played notes { t, s, k, long, v, far, tune }, the pedal [[down, up]], when each bar begins and how long it lasts, all in s.
 // round = { long, breath }: exactly so long, however it is played; it runs ahead and gives the time back on its last note
 export function play(piece, i, notes, { free = 1, slow = 1, soft = 1, end = 0, round = null } = {}) {
+  if (round) notes = ringing(piece, notes, piece.phrases[i][1]);
   const [, L, from, to, own] = piece.phrases[i], { beat, bar } = piece, real = notes.filter(n => n.who !== FAR), tune = real.filter(n => n.who === TUNE), third = beat / 3;
   const top = tune.reduce((a, n) => (!a || n.k > a.k || (n.k === a.k && n.l > a.l) ? n : a), null), peak = (top?.s ?? 0) / third, mean = tune.reduce((a, n) => a + n.k, 0) / Math.max(1, tune.length);
   const G = 0.05, M = L / third, N = Math.ceil((M + bar / third) / G) + 1, T = new Float64Array(N + 1), pace = piece.pace * third * slow * (1 + (own - 1) * Math.min(1, free * 2)), lean = LEAN * free;      // time by thirds of a beat
