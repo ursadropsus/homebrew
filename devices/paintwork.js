@@ -120,11 +120,13 @@ function getPress() {
 export const canPaint = () => !!getPress();
 
 // ---------- a front as a painter sees it: its colours at three sizes, where there are edges and which way they run, where paint sticks ----------
-// bare = places that stay clean: [x, y, w, h]
+// bare = places that stay clean: [x, y, w, h, how round their corners are]
 export function ground(img, w, h, bare = []) {
   const W = img.naturalWidth ?? img.width, H = img.naturalHeight ?? img.height, k = W / w, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
   const all = x.getImageData(0, 0, W, H).data, mask = new Uint8Array(W * H); for (let i = 0; i < mask.length; i++) mask[i] = smooth(195, 250, all[i * 4 + 3]) * 255;
-  for (const [bx, by, bw, bh] of bare) for (let j = Math.max(0, Math.round(by * k)); j < Math.min(H, (by + bh) * k); j++) mask.fill(0, j * W + Math.max(0, Math.round(bx * k)), j * W + Math.min(W, Math.round((bx + bw) * k)));
+  for (const [bx, by, bw, bh, br = 0] of bare) for (let j = Math.max(0, Math.round(by * k)); j < Math.min(H, (by + bh) * k); j++) {
+    const y = (j + .5) / k - by, d = Math.max(0, br - Math.min(y, bh - y)), cut = br - Math.sqrt(Math.max(0, br * br - d * d)), a = Math.max(0, Math.round((bx + cut) * k)), b = Math.min(W, Math.round((bx + bw - cut) * k)); if (b > a) mask.fill(0, j * W + a, j * W + b);      // a round window is a circle, not its square
+  }
   // averages over blocks of px, only of what is solid
   const block = s => { const f = Math.max(1, Math.round(s * k)), q = Math.ceil(W / f), r = Math.ceil(H / f), o = new Float32Array(q * r * 3); let i = 0;
     for (let b = 0; b < r; b++) for (let a = 0; a < q; a++, i += 3) { let n = .01, R = 0, G = 0, B = 0; for (let y = b * f; y < Math.min(H, b * f + f); y++) for (let z = a * f; z < Math.min(W, a * f + f); z++) { const e = (y * W + z) * 4, v = all[e + 3]; R += all[e] * v; G += all[e + 1] * v; B += all[e + 2] * v; n += v; } o[i] = R / n / 255; o[i + 1] = G / n / 255; o[i + 2] = B / n / 255; }

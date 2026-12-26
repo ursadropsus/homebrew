@@ -45,7 +45,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
   async function groundOf(t, p) {
     const { el } = t, key = p.stretch ? `${p.src} ${p.w} ${p.h}` : p.src; if (grounds.has(key)) return grounds.get(key);
     const made = (async () => {
-      if (t.kind === 'body') { const pic = await picture(p.src), r = p.shell.getBoundingClientRect(), z = r.width / p.w || 1, bare = [...el.querySelectorAll(GLASS)].map(e => { const b = e.getBoundingClientRect(); return [(b.left - r.left) / z - 1, (b.top - r.top) / z - 1, b.width / z + 2, b.height / z + 2]; }).filter(b => b[2] > 4 && b[2] * b[3] < p.w * p.h * .7); return ground(pic, p.w, p.h, bare); }
+      if (t.kind === 'body') { const pic = await picture(p.src), r = p.shell.getBoundingClientRect(), z = r.width / p.w || 1, bare = [...el.querySelectorAll(GLASS)].map(e => { const b = e.getBoundingClientRect(), w = b.width / z + 2, h = b.height / z + 2, c = getComputedStyle(e).borderTopLeftRadius, round = parseFloat(c) || 0; return [(b.left - r.left) / z - 1, (b.top - r.top) / z - 1, w, h, Math.min(w / 2, h / 2, c.includes('%') ? round / 100 * Math.min(w, h) : round && round + 1)]; }).filter(b => b[2] > 4 && b[2] * b[3] < p.w * p.h * .7); return ground(pic, p.w, p.h, bare); }
       if (t.kind === 'steel') return ground(await picture(art(t.id === 'head' ? 'rack/head' : 'rack/rails')), p.w, p.h);
       // put together as the page does it: the bar from its long picture, a key by stretching its middle
       const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(p.w * 2); c.height = Math.round(p.h * 2);
