@@ -72,3 +72,14 @@ export function recordPiano(ac, name, port) {
   })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));      // a failed download: the next one asks again
   return here.get(name);
 }
+
+// BROKEN BEAT's drum sounds: a bank of short ones, made by a script of ours
+const beats = new WeakMap();
+export function recordBroken(ac, port) {
+  const load = async () => {
+    const get = async f => { const r = await fetch(new URL(f, HERE)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; }, [book, file] = await Promise.all([get('broken-beat.json').then(r => r.json()), get('broken-beat.ogg').then(r => r.arrayBuffer())]);
+    const from = (await new OfflineAudioContext(1, 1, book.rate).decodeAudioData(file)).getChannelData(0), x = new Int16Array(book.length); for (let i = 0; i < x.length; i++) x[i] = Math.max(-32767, Math.min(32767, (from[i] ?? 0) * 32767)); return { bank: { ...book, x } };
+  };
+  if (!beats.has(ac)) beats.set(ac, load().catch(err => { beats.delete(ac); console.warn('no recording: broken-beat', err.message); return null; }));
+  return beats.get(ac).then(m => { if (m) port.postMessage(m); return !!m; });
+}

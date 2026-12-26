@@ -1,0 +1,251 @@
+{
+ "about": "BROKEN BEAT by Casa Lumen, 574 x 364 with room for its neighbours: PIANO ROLL's companion, a glass clock whose edge is one round of the beat. The page draws the hits in the glass (dial), parts.py builds the rest.",
+ "size": [
+  574,
+  364
+ ],
+ "depth": 50,
+ "corner": 14,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 36,
+  "right": 70,
+  "bottom": 70
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "lumen",
+ "buttons": [
+  {
+   "id": "turn",
+   "label": "turn now",
+   "x": 36,
+   "y": 287,
+   "w": 108,
+   "h": 25,
+   "lift": 8,
+   "color": "gold"
+  },
+  {
+   "id": "other",
+   "label": "new guests",
+   "x": 160,
+   "y": 287,
+   "w": 108,
+   "h": 25,
+   "lift": 8,
+   "color": "white"
+  }
+ ],
+ "knobs": [
+  {
+   "id": "swaps",
+   "x": 354,
+   "y": 80,
+   "kind": "large",
+   "color": "moon"
+  },
+  {
+   "id": "swell",
+   "x": 446,
+   "y": 76,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "loose",
+   "x": 518,
+   "y": 76,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "turns",
+   "x": 342,
+   "y": 172,
+   "kind": "sel",
+   "color": "white"
+  },
+  {
+   "id": "sink",
+   "x": 430,
+   "y": 172,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "round",
+   "x": 518,
+   "y": 172,
+   "kind": "sel",
+   "color": "white"
+  },
+  {
+   "id": "echo",
+   "x": 328,
+   "y": 242,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "hold",
+   "x": 391,
+   "y": 242,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "bass",
+   "x": 454,
+   "y": 242,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "level",
+   "x": 518,
+   "y": 242,
+   "kind": "small",
+   "color": "white"
+  }
+ ],
+ "kinds": {
+  "small": {
+   "r": 16,
+   "h": 15,
+   "style": "dial"
+  },
+  "large": {
+   "r": 27,
+   "h": 20,
+   "style": "dial"
+  },
+  "sel": {
+   "r": 16,
+   "h": 15,
+   "style": "pointer"
+  }
+ },
+ "toggles": [],
+ "switch": {
+  "x": 344,
+  "y": 299,
+  "r": 17,
+  "up": 17,
+  "down": 10
+ },
+ "jacks": [
+  {
+   "id": "out",
+   "x": 518,
+   "y": 297,
+   "label": [
+    484,
+    297
+   ]
+  }
+ ],
+ "title": {
+  "text": "BROKEN BEAT",
+  "cap": 17,
+  "at": [
+   28,
+   344
+  ]
+ },
+ "inks": {
+  "deep": "#0f1730",
+  "accent": "#d9a441",
+  "ink": "#f4e2bd"
+ },
+ "print": [
+  {
+   "ink": "accent",
+   "rects": [
+    [
+     28,
+     322,
+     250,
+     1
+    ],
+    [
+     310,
+     138,
+     240,
+     1
+    ]
+   ]
+  },
+  {
+   "ink": "ink",
+   "text": "CASA LUMEN",
+   "cut": "label",
+   "at": [
+    250,
+    342
+   ],
+   "cap": 7
+  },
+  {
+   "ink": "accent",
+   "text": "BATTERIA SPEZZATA",
+   "cut": "label",
+   "at": [
+    330,
+    342
+   ],
+   "cap": 7
+  }
+ ],
+ "colors": {
+  "paint": "#26386a",
+  "metal": "#d8b36a",
+  "white": "#efe4c8",
+  "dark": "#141b33",
+  "gold": "#c99a45",
+  "moon": "#c9d3ee",
+  "felt": "#4a1420",
+  "sheet": "#eadfc4",
+  "glass": "#0b1226"
+ },
+ "finish": {
+  "white": [
+   0.3,
+   0,
+   0.5
+  ],
+  "dark": [
+   0.25,
+   0,
+   0.7
+  ],
+  "gold": [
+   0.3,
+   0,
+   0.5
+  ],
+  "moon": [
+   0.2,
+   0,
+   0.8
+  ]
+ },
+ "relief": [],
+ "dial": {
+  "x": 30,
+  "y": 28,
+  "w": 244,
+  "h": 244
+ },
+ "wings": [
+  354,
+  80
+ ]
+}

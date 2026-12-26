@@ -11,4 +11,6 @@ PIANO's `piano-upright.ogg` (a Yamaha upright) and `piano-concert.ogg` (a Steinw
 https://github.com/sgossner/VCSL, also dedicated to the public domain (CC0 1.0). Thank you! `pianos.json` says where each note is; all three are made by
 `tools/piano-recordings.py`.
 
+BROKEN BEAT's `broken-beat.ogg` is no recording at all: `tools/broken-beat-sounds.py` works its drum sounds out from tones and noise. They are ours, under the project's own licence (0BSD).
+
 `index.json` says where each note is in its file. Both are made by `tools/orchestra-recordings.py`.

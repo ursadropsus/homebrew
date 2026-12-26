@@ -58,6 +58,7 @@ import pianosBody from './bodies/pianos.js';
 import guitarBody from './bodies/guitar.js';
 import tablaBody from './bodies/tabla.js';
 import houseBody from './bodies/house.js';
+import brokenBody from './bodies/broken.js';
 import bassBody from './bodies/bass.js';
 import singerBody from './bodies/singer.js';
 import bandBody from './bodies/band.js';
@@ -421,6 +422,12 @@ export const FACES = {
     blurb: 'the pair of drums of Indian music, playing a taal: theka, fills and tihais',
     ...tablaBody,
   },
+  broken: {
+    family: 'instrument', label: 'broken beat', model: 'BROKEN BEAT', icon: 'drum', jp: 'ブロークンビート', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'one hook that swells, swaps single hits for odd guests and slows down into the next round; goes round with a held PIANO ROLL',
+    ...brokenBody,
+  },
   house: {
     family: 'instrument', label: 'groove maker', model: 'GROOVE MAKER', icon: 'drum', jp: 'グルーヴ', deco: 'dots',
     theme: () => 'drums',
@@ -607,7 +614,7 @@ export const GROUPS = [
   ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
   ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
-  ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],
+  ['drums and beats', ['drums', 'house', 'broken', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
   ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'roll', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch'], '#5a4d7c'],

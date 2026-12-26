@@ -35,6 +35,7 @@ export class Roll extends Player {
       { id: 'hold', label: 'hold', options: ['off', 'on'], default: 0 },
       { id: 'bars', label: 'bars', min: 1, max: 4, step: 1, default: 1 },
       { id: 'breath', label: 'breath', min: 0, max: 1, default: 0.7, fmt: v => (v < 0.02 ? 'even' : fmt.pct(v)) },
+      { id: 'hall', label: 'lamb', options: ['off', 'on'], default: 0 },
     ];
   }
   constructor(host, p, opts) {
@@ -97,17 +98,21 @@ export class Roll extends Player {
     this.ring(this.hz(n.k), t, end, Math.min(1, (pianos.length ? n.v : 0.45 + n.v * 0.55) * by)); for (const d of pianos) d.lift = 1;
   }
   foot(down, t) { for (const to of this.host.seqTargets(this.id)) { const d = this.piano(to); if (d) { d.led(down, t); this.feet.add(d); } } }
+  // the lamb: the PIANOs it plays stand in a large hall
+  dress() { const now = new Set(this.p.hall.value ? this.host.seqTargets(this.id).map(to => this.piano(to)).filter(d => d?.hall) : []); for (const d of this.halls ?? []) if (!now.has(d)) d.hall(false); for (const d of now) d.hall(true); this.halls = now; }
   up() { for (const d of this.feet) d.led(null); this.feet.clear(); }
   // ---------- time ----------
   // how many s of the piece go by in a second
   rate(q, dur) { const { p, piece } = this; if (q.held) return q.long / (q.steps * dur); if (!p.time.value) return p.pace.value; const by = p.pace.value < 0.71 ? 2 : p.pace.value > 1.41 ? 0.5 : 1, steps = q.units / piece.unit * 4 * by; return this.pos >= q.start + q.long ? 1 : q.long / (steps * dur); }
   // before the others get this step, so that they know its chord
   before(s, t, dur) {
+    this.dress();
     if (!this.p.on.value || this.done) return; const to = t + dur; if (this.upto == null || t - this.upto > 0.5) { if (this.p.time.value && s % 4) return; this.upto = t; if (this.p.hold.value) this.sheets = []; }
     this.dur = dur; this.fill();
     for (let guard = 0; this.upto < to - 1e-6 && guard < 9; guard++) {
       const q = this.now(); if (!q) { this.over(); break; }
       if (q.wait) { if (s % 4 || this.upto > t + 1e-4) { this.marks.push({ at: this.upto, pos: this.pos, rate: 0 }); this.upto = to; break; } q.wait = false; }
+      if (q.held && this.pos - q.start < 1e-4) this.cycle = { s, steps: q.steps };      // where a round began: BROKEN BEAT goes round with it
       const rate = this.rate(q, dur), sung = this.pos < q.start + q.long, left = q.start + (sung ? q.long : q.whole) - this.pos, span = Math.min(left, (to - this.upto) * rate), here = this.pos - q.start, when = x => Math.max(this.ac.currentTime + 0.004, this.upto + (x - here) / rate);
       this.marks.push({ at: this.upto, pos: this.pos, rate }); if (this.marks.length > 40) this.marks.shift(); this.opts.place = q.i;
       for (; q.n < q.notes.length && q.notes[q.n].t < here + span; q.n++) {
@@ -126,7 +131,7 @@ export class Roll extends Player {
   // ---------- for the others ----------
   says(s) { const c = this.p.on.value && !this.done ? this.said.get(s) ?? [...this.said.values()].at(-1) : null; if (!c?.length) return null; const home = Math.round(69 + 12 * Math.log2(this.host.home() / 440)); return c.map(k => mod(k + this.shift() - home, 12)); }
   silence() { super.silence(); this.up?.(); this.upto = null; if (this.sheets) { const q = this.now(); if (q) { const x = this.pos - q.start; q.n = q.notes.filter(n => n.t < x).length; q.foot = q.feet.filter(([f]) => f < x).length; } this.said.clear(); } if (this.done) { this.done = false; this.sheets = []; } }
-  dispose() { this.up(); super.dispose(); }
+  dispose() { this.up(); for (const d of this.halls ?? []) d.hall(false); super.dispose(); }
 }
 // what a panel shows of a roll that rests: the phrase it will begin with and the ones after it, as written
 export function resting(p, place = 0, opts = {}, dur = 0.125) {

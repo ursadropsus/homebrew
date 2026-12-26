@@ -14,7 +14,7 @@ export default await makeBody('roll', [24, 18], {
     <button class="rolljump" style="${place(L.map)}" aria-label="where in the piece: left and right go to another phrase" title="the whole piece: click to go to a place"><hb-screen class="rollmap"></hb-screen></button>
     <div class="rollsays" style="${place(L.says)}"><b></b><span></span><span class="rollwho"></span></div>
     ${L.buttons.map(b => `<button class="antkey" data-do="${b.id}" title="${TIPS[b.id]}" ${b.id === 'hold' ? 'aria-pressed="false"' : ''} style="${place(b)};${raised(L, b.lift)}"><span>${b.label}</span></button>`).join('')}
-    <button class="lambcharm" style="${place(CHARM(L))}" aria-label="hold bar 27" title="bar 27, the one that Lamb's Angelica goes round in · a click holds it"><img alt="" draggable="false" src="${new URL('roll/lamb.webp', import.meta.url)}"></button>
+    <button class="lambcharm" style="${place(CHARM(L))}" aria-pressed="false" aria-label="the lamb: a concert grand in a large hall" title="the lamb: your PIANO becomes a concert grand in a large hall · again: as it was · it hangs at bar 27, the one Lamb's Angelica goes round in"><img alt="" draggable="false" src="${new URL('roll/lamb.webp', import.meta.url)}"></button>
     ${number('PIANO ROLL', n, 'left:588px;top:484px')}`,
   mount(el, inst, host, L) {
     const { p } = inst, $ = s => el.querySelector(s), W = L.window, P = L.paper, S = L.spools, B = L.bar, wide = P.w / P.keys, PX = (B.y - S.top) / 4.6, calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,7 +31,12 @@ export default await makeBody('roll', [24, 18], {
     jump.addEventListener('click', e => { if (e.detail) p.hold.value ? goBar(barAt(e)) : go(phraseAt(e)); });
     jump.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); p.hold.value ? goBar(first() + d) : go(at() + d); });
     $('[data-do="start"]').addEventListener('click', () => (p.hold.value ? goBar(1) : go(0)));
-    const lamb = $('.lambcharm'), its = () => { lamb.hidden = p.piece.base !== 0; }; lamb.addEventListener('click', () => { if (!p.hold.value) p.hold.set(1); if (p.bars.value !== 1) p.bars.set(1); goBar(L.charm.bar); }); inst.unsubs.push(p.piece.on(its)); its(); let home = false;
+    const lamb = $('.lambcharm'), its = () => { lamb.hidden = p.piece.base !== 0; }, warm = () => { lamb.setAttribute('aria-pressed', !!p.hall.value); lamb.classList.toggle('warm', !!p.hall.value); }; inst.unsubs.push(p.piece.on(its), p.hall.on(warm)); its(); warm();
+    // the lamb: the PIANO it plays becomes the grand, in a large hall. A second click: the piano that was there before. The place in the piece stays
+    lamb.addEventListener('click', () => {
+      const pianos = host.seqTargets(inst.id).map(to => host.behind(to)).filter(to => to?.type === 'pianos'), on = !p.hall.value; if (on && !pianos.length) { host.say?.('it needs a PIANO', 'plug the roll into one'); return; }
+      if (on) { inst.opts.upright = pianos.some(to => !to.p.kind.base); for (const to of pianos) if (!to.p.kind.base) to.p.kind.set(1, 'ui'); } else if (inst.opts.upright) { for (const to of pianos) to.p.kind.set(0, 'ui'); delete inst.opts.upright; } p.hall.set(on ? 1 : 0, 'ui'); host.changed();
+    }); let home = false;
     const keep = $('[data-do="hold"]'), lit = () => keep.setAttribute('aria-pressed', !!p.hold.value); keep.addEventListener('click', () => { p.hold.set(p.hold.value ? 0 : 1); host.changed(); }); inst.unsubs.push(p.hold.on(lit)); lit();
 
     // ---------- the paper ----------

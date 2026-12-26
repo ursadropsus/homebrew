@@ -58,6 +58,7 @@ import { Piano } from '../../devices/piano.js';
 import { RealPiano } from '../../devices/pianos.js';
 import { Tabla } from '../../devices/tabla.js';
 import { House } from '../../devices/house.js';
+import { Broken } from '../../devices/broken.js';
 import { Bass } from '../../devices/bass.js';
 import { Singer } from '../../devices/singer.js';
 import { VoiceRecorder } from '../../devices/tape.js';
@@ -90,7 +91,7 @@ import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, roll: Roll, trem: Tremolo,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, roll: Roll, broken: Broken, trem: Tremolo,
   poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
@@ -127,7 +128,7 @@ for (const type of Object.keys(SPECIES)) DEFAULT_OPTS[type] = n => ({ seed: n ==
 export const isCreature = type => !!SPECIES[type];
 
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
-const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 } };
+const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 }, broken: { level: 0.5 } };      // BROKEN BEAT: as loud beside a PIANO as when it was worked out
 
 // The parts of a module (the sections of an ORCHESTRA) are little instruments of their own, with sockets and an address: `orchestra1:high`.
 // Cables, targets and saves use the address; get() finds a part by it, but values() only gives whole modules.

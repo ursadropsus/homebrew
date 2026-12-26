@@ -5,10 +5,12 @@ import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { recordPiano } from '../kit/recordings.js';
 import { SCALES } from './melody.js';
+import { Nebula } from './nebula.js';
 
 // both grow at the END (params store the index)
 export const PIANOS = { upright: 'upright', grand: 'concert' };      // name → recording
 export const PEDALS = ['up', 'with the chords', 'down'];
+export const HALL = 0.22;                  // how much of it the hall gets (hall())
 export const PLAIN = 0.62;                 // how hard a note is that doesn't say
 
 export class RealPiano extends Device {
@@ -33,8 +35,8 @@ export class RealPiano extends Device {
   constructor(host, p, opts) {
     super(host, p, opts);
     this.node = this.track(new AudioWorkletNode(this.ac, 'hb-pianos', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { kind: PIANOS[p.kind.option], set: this.knobs() } }));
-    this.lvl = this.gain(0); this.node.connect(this.lvl);
-    this.outs.out = { kind: 'audio', node: this.lvl }; this.ins.notes = { kind: 'note', node: this };
+    this.lvl = this.gain(0); this.whole = this.gain(1); this.node.connect(this.lvl).connect(this.whole);
+    this.outs.out = { kind: 'audio', node: this.whole }; this.ins.notes = { kind: 'note', node: this };
     this.held = new Set(); this.seen = { keys: [], pedal: false }; this.node.port.onmessage = ({ data }) => { this.seen = data; };
     this.down = false; this.chord = ''; this.lift = 1; this.ledTo = 0; this.loading = true; this.watch();
   }
@@ -49,6 +51,17 @@ export class RealPiano extends Device {
 
   // the foot. Also for the pedal on the panel, and for whoever plays a written piece
   foot(down, at = 0, calm = 1) { if (down === this.down && !at) return; this.down = down; this.node.port.postMessage({ foot: { down, at: Math.max(at, this.ac.currentTime), calm } }); }
+  // a large hall round it, asked for by whoever plays (the lamb on PIANO ROLL): a REVERB as it comes, fed as much as a channel's 22 % would. Built when it is first wanted, taken away once it has rung out
+  hall(on) {
+    if (!!on === !!this.inHall) return; this.inHall = !!on; clearTimeout(this.leaves);
+    if (on && !this.space) {
+      const p = Object.fromEntries(Nebula.params().map(q => [q.id, { value: q.default, on: () => () => {} }])), dev = new Nebula(this.host, p, { wetOnly: true }), send = this.gain(0); dev.ready();
+      this.lvl.connect(send).connect(dev.ins.in.node); dev.outs.out.node.connect(this.whole); this.space = { dev, send };
+    }
+    this.to(this.space.send.gain, on ? HALL : 0, 0.25); if (!on) this.leaves = setTimeout(() => this.leave(), 12000);
+  }
+  leave() { clearTimeout(this.leaves); const x = this.space; if (!x) return; this.space = null; this.lvl.disconnect(x.send); x.dev.outs.out.node.disconnect(); x.dev.dispose(); }
+  dispose() { super.dispose(); this.leave(); }
   // somebody who plays a written piece brings a foot along (PIANO ROLL): while they do, it's theirs, unless PEDAL says always up or always down. null = they have stopped
   led(down, at = 0) { if (down === null) { if (this.ledTo && this.way === 'with the chords') this.foot(false); this.ledTo = 0; return; } this.ledTo = at + 12; if (this.way === 'with the chords') this.foot(down, at, 0.08); }
   // with the chords: up exactly when a new one comes, down again once the dampers have done their work. Nobody knows the chord: once a bar

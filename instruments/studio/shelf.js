@@ -4,7 +4,7 @@
 
 // What musicians call things, where neither name nor description says it: only for the field, never shown. Say what a module really does
 const ALSO = {
-  drums: 'drum machine kick snare hihat hat clap tom 808 909 beatbox pump sidechain ducking percussion', house: '4x4 techno edm kick snare hat clap 909 drum machine', tinydrums: 'kick snare hat drum machine', tabla: 'percussion hand drum',
+  drums: 'drum machine kick snare hihat hat clap tom 808 909 beatbox pump sidechain ducking percussion', house: '4x4 techno edm kick snare hat clap 909 drum machine', broken: 'broken beat breakbeat trip hop glitch drum machine kick snare idm downtempo', tinydrums: 'kick snare hat drum machine', tabla: 'percussion hand drum',
   blip: 'oscillator vco synth ambient sustained tone', melody: 'mono monosynth keyboard oscillator', poly: 'polyphonic synthesizer keyboard oscillator', bass: 'sub 303 acid synth', robot: 'dubstep neuro growl talkbox', air: 'wind white pink hiss', sprout: 'atmosphere ambient soundscape',
   puff: 'cutoff resonance lowpass vcf wah sweep', ensemble: 'flanger detune stereo width', nebula: 'hall room shimmer space ambience', delay: 'dub echo repeats', drive: 'overdrive saturation fuzz distortion clipper', eq: 'equalizer equaliser tone', comp: 'compressor limiter glue dynamics',
   zap: 'multi effects bitcrusher bit crusher ring mod modulator flanger auto-pan', pitch: 'octave harmony harmonizer transpose', freeze: 'sustain hold infinite granular', repeat: 'stutter looper glitch', cross: 'crossfade dj fader blend', wreck: 'glitch chop', trem: 'autopan panning gate',
