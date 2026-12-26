@@ -29,6 +29,7 @@ import { Envelope } from '../../devices/envelope.js';
 import { Arpeggiator } from '../../devices/arp.js';
 import { ChordKeys } from '../../devices/chordkeys.js';
 import { Ants } from '../../devices/ants.js';
+import { Roll } from '../../devices/roll.js';
 import { Loom } from '../../devices/loom.js';
 import { Chance } from '../../devices/chance.js';
 import { Phrasing } from '../../devices/phrasing.js';
@@ -89,7 +90,7 @@ import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, trem: Tremolo,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, roll: Roll, trem: Tremolo,
   poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
@@ -266,7 +267,7 @@ export class Studio extends EventTarget {
     const all = [...this.inst.values()].filter(i => i.dev?.says && !i.p.mute?.value), fed = this.busOf(id) ? null : new Set(this.upstream(id).map(x => splitId(x)[0])), led = this.chordsNow(), hook = led ? null : this.hookFor(null);
     const plays = i => (isPlayer(i.type) ? this.seqTargets(i.id).map(t => this.behind(t)).filter(Boolean).map(t => splitId(t.id)[0]) : [i.id]), heard = i => !fed || plays(i).some(x => fed.has(x));
     // bands first (their chords are written down), then CHORDS, then what a SEQUENCER's tune asks for
-    const bands = all.filter(i => !isPlayer(i.type)), order = [...bands.filter(heard), ...(led && heard(led) ? [led] : []), ...bands.filter(i => !heard(i)), ...(led && !heard(led) ? [led] : []), ...(hook ? [hook] : [])];
+    const bands = all.filter(i => !isPlayer(i.type) || (i.type === 'roll' && i.p.on.value)), order = [...bands.filter(heard), ...(led && heard(led) ? [led] : []), ...bands.filter(i => !heard(i)), ...(led && !heard(led) ? [led] : []), ...(hook ? [hook] : [])];
     const near = bands.some(heard) || (led && heard(led)) || all.some(i => i.type === 'seq' && i.p.on.value && heard(i));
     for (const i of order) { const chord = i.dev?.says?.(s); if (chord) return { chord, near: !!near }; }
     return null;
@@ -430,7 +431,7 @@ export class Studio extends EventTarget {
   listen(n, opts) { const own = this.outOf(opts); return own ? own.tap : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.meter : this.analyser; }
 
   // ---------- for the sampler ----------
-  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (TYPES[i.type].beats?.(i) || ['drums', 'seq', 'marbles', 'loom', 'ants', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'tinydrums', 'tinytune', 'tinybass', 'tinynoise'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
+  rhythmic() { return [...this.inst.values()].some(i => i.p.on?.value && (TYPES[i.type].beats?.(i) || ['drums', 'seq', 'marbles', 'loom', 'ants', 'roll', 'pinball', 'jar', 'tabla', 'house', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'tinydrums', 'tinytune', 'tinybass', 'tinynoise'].includes(i.type) || (i.type === 'band' && i.dev?.seen?.warm > 0.02) || (i.type === 'dub' && i.dev?.words.length) || (i.type === 'chords' && i.p.loop.value) || (i.type === 'arp' && i.dev?.keys.size)) || i.opts.locked?.length > 0); }
   // when a recording should start: on the next bar if there's a beat, else right away
   nextBar() {
     const now = this.ac.currentTime, b = this.beat;

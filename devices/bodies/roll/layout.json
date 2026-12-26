@@ -1,0 +1,266 @@
+{
+ "about": "PIANO ROLL by Casa Lumen, 694 x 514 with room for its neighbours: a spool box in a walnut case. The paper is drawn live between the two spools, its holes are really cut out, so the brass bar behind it (modelled, a slot per key) shows through. window, paper, spools and bar are read by parts.py and by ../roll.js: change them together.",
+ "size": [
+  694,
+  514
+ ],
+ "depth": 50,
+ "corner": 14,
+ "view": {
+  "side": 0.26,
+  "top": 0.17
+ },
+ "margin": {
+  "left": 30,
+  "top": 36,
+  "right": 70,
+  "bottom": 70
+ },
+ "sweep": [
+  -135,
+  270
+ ],
+ "plug": 33,
+ "maker": "lumen",
+ "window": {
+  "x": 40,
+  "y": 34,
+  "w": 434,
+  "h": 310
+ },
+ "paper": {
+  "x": 65,
+  "y": 40,
+  "w": 385,
+  "h": 298,
+  "low": 24,
+  "keys": 77
+ },
+ "spools": {
+  "top": 60,
+  "bottom": 318,
+  "r": 19,
+  "z": -6
+ },
+ "bar": {
+  "y": 234,
+  "h": 26
+ },
+ "map": {
+  "x": 40,
+  "y": 362,
+  "w": 434,
+  "h": 14
+ },
+ "says": {
+  "x": 506,
+  "y": 34,
+  "w": 162,
+  "h": 62
+ },
+ "buttons": [
+  {
+   "id": "start",
+   "label": "from the start",
+   "x": 506,
+   "y": 400,
+   "w": 84,
+   "h": 26,
+   "lift": 8,
+   "color": "gold"
+  }
+ ],
+ "knobs": [
+  {
+   "id": "dream",
+   "x": 586,
+   "y": 140,
+   "kind": "large",
+   "color": "moon"
+  },
+  {
+   "id": "free",
+   "x": 528,
+   "y": 222,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "pace",
+   "x": 586,
+   "y": 222,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "touch",
+   "x": 644,
+   "y": 222,
+   "kind": "small",
+   "color": "dark"
+  },
+  {
+   "id": "piece",
+   "x": 70,
+   "y": 414,
+   "kind": "sel",
+   "color": "white"
+  },
+  {
+   "id": "then",
+   "x": 160,
+   "y": 414,
+   "kind": "sel",
+   "color": "white"
+  },
+  {
+   "id": "oct",
+   "x": 250,
+   "y": 414,
+   "kind": "small",
+   "color": "white"
+  }
+ ],
+ "kinds": {
+  "small": {
+   "r": 16,
+   "h": 15,
+   "style": "dial"
+  },
+  "large": {
+   "r": 27,
+   "h": 20,
+   "style": "dial"
+  },
+  "sel": {
+   "r": 16,
+   "h": 15,
+   "style": "pointer"
+  }
+ },
+ "toggles": [
+  {
+   "id": "time",
+   "label": "in time",
+   "x": 340,
+   "y": 412,
+   "tip": "on: its eighth notes are the rack's, so drums and other players go along. Off: it takes its own time, as a pianist does"
+  },
+  {
+   "id": "key",
+   "label": "rack's key",
+   "x": 424,
+   "y": 412,
+   "tip": "on: moved to the rack's KEY. Off: in the key it was written in"
+  }
+ ],
+ "switch": {
+  "x": 530,
+  "y": 312,
+  "r": 19,
+  "up": 17,
+  "down": 10
+ },
+ "jacks": [
+  {
+   "id": "play",
+   "x": 642,
+   "y": 310,
+   "label": [
+    642,
+    336
+   ]
+  }
+ ],
+ "title": {
+  "text": "PIANO ROLL",
+  "cap": 18,
+  "at": [
+   28,
+   492
+  ]
+ },
+ "inks": {
+  "deep": "#0f1730",
+  "accent": "#d9a441",
+  "ink": "#f4e2bd"
+ },
+ "print": [
+  {
+   "ink": "accent",
+   "rects": [
+    [
+     28,
+     460,
+     638,
+     1
+    ],
+    [
+     506,
+     272,
+     160,
+     1
+    ]
+   ]
+  },
+  {
+   "ink": "ink",
+   "text": "CASA LUMEN",
+   "cut": "label",
+   "at": [
+    232,
+    489
+   ],
+   "cap": 7
+  },
+  {
+   "ink": "accent",
+   "text": "RULLO PARLANTE",
+   "cut": "label",
+   "at": [
+    312,
+    489
+   ],
+   "cap": 7
+  }
+ ],
+ "colors": {
+  "paint": "#26386a",
+  "metal": "#d8b36a",
+  "white": "#efe4c8",
+  "dark": "#141b33",
+  "gold": "#c99a45",
+  "moon": "#c9d3ee",
+  "felt": "#4a1420",
+  "sheet": "#eadfc4"
+ },
+ "finish": {
+  "white": [
+   0.3,
+   0,
+   0.5
+  ],
+  "dark": [
+   0.25,
+   0,
+   0.7
+  ],
+  "gold": [
+   0.3,
+   0,
+   0.5
+  ],
+  "moon": [
+   0.2,
+   0,
+   0.8
+  ]
+ },
+ "thumb": [
+  "sheet"
+ ],
+ "sketch": [
+  "sheet"
+ ],
+ "relief": []
+}

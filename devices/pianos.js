@@ -36,7 +36,7 @@ export class RealPiano extends Device {
     this.lvl = this.gain(0); this.node.connect(this.lvl);
     this.outs.out = { kind: 'audio', node: this.lvl }; this.ins.notes = { kind: 'note', node: this };
     this.held = new Set(); this.seen = { keys: [], pedal: false }; this.node.port.onmessage = ({ data }) => { this.seen = data; };
-    this.down = false; this.chord = ''; this.loading = true; this.watch();
+    this.down = false; this.chord = ''; this.lift = 1; this.ledTo = 0; this.loading = true; this.watch();
   }
   knobs() { const { p } = this; return { lid: p.lid.value, noise: p.noise.value, room: p.room.value }; }
   apply() {
@@ -48,16 +48,18 @@ export class RealPiano extends Device {
   async load(kind) { await recordPiano(this.ac, kind, this.node.port); if (this.kind !== kind) return; this.node.port.postMessage({ kind }); this.loading = false; this.apply(); }
 
   // the foot. Also for the pedal on the panel, and for whoever plays a written piece
-  foot(down, at = 0) { if (down === this.down && !at) return; this.down = down; this.node.port.postMessage({ foot: { down, at: Math.max(at, this.ac.currentTime) } }); }
+  foot(down, at = 0, calm = 1) { if (down === this.down && !at) return; this.down = down; this.node.port.postMessage({ foot: { down, at: Math.max(at, this.ac.currentTime), calm } }); }
+  // somebody who plays a written piece brings a foot along (PIANO ROLL): while they do, it's theirs, unless PEDAL says always up or always down. null = they have stopped
+  led(down, at = 0) { if (down === null) { if (this.ledTo && this.way === 'with the chords') this.foot(false); this.ledTo = 0; return; } this.ledTo = at + 12; if (this.way === 'with the chords') this.foot(down, at, 0.08); }
   // with the chords: up exactly when a new one comes, down again once the dampers have done their work. Nobody knows the chord: once a bar
   step(s, t, dur) {
-    if (this.way !== 'with the chords') return; const said = this.host.chordFor?.(this.id, s)?.chord, now = said ? said.join() : 'bar ' + Math.floor(s / 16);
+    if (this.way !== 'with the chords' || this.ledTo > t) return; const said = this.host.chordFor?.(this.id, s)?.chord, now = said ? said.join() : 'bar ' + Math.floor(s / 16);
     if (now !== this.chord || !this.down) { this.chord = now; this.foot(false, t); this.foot(true, t + Math.min(0.11, dur * 0.9)); }
   }
   force(loud) { const t = this.p.touch.value; return Math.max(0.03, Math.min(1, loud)) ** (3 ** (1 - 2 * t)); }
   noteOn(id, hz, at = 0, loud = PLAIN) {
     if (!this.host.running) return false; const t = Math.max(at, this.ac.currentTime + 0.003);
-    this.node.port.postMessage({ on: { id, hz, at: t, v: this.force(loud) } }); this.held.add(id); this.host.noted?.(this.id, true, t); return true;
+    this.node.port.postMessage({ on: { id, hz, at: t, v: this.force(loud), up: this.lift } }); this.held.add(id); this.host.noted?.(this.id, true, t); return true;
   }
   noteOff(id, at = 0) { if (!this.held.delete(id)) return; const t = Math.max(at, this.ac.currentTime); this.node.port.postMessage({ off: { id, at: t } }); if (!this.held.size) this.host.noted?.(this.id, false, t); }
   allNotesOff() { if (this.held.size) this.host.noted?.(this.id, false, this.ac.currentTime); this.held.clear(); this.chord = ''; this.node.port.postMessage('hush'); this.down = false; if (this.way === 'down') this.foot(true); }

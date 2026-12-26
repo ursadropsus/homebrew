@@ -2,7 +2,7 @@
 // single notes leaves out: the pedal, which holds every note and lets the other strings ring along, keys and pedal you can hear, a lid and a room.
 //
 // In: { tape, rate, L, R, layers, takes } a piano, once per context · { kind } which one plays from now on
-//   { set: { lid, noise, room } } · { on: { id, hz, at, v } } v = how hard, 0..1 · { off: { id, at } } · { foot: { down, at } } · 'hush' · 'stop'
+//   { set: { lid, noise, room } } · { on: { id, hz, at, v } } v = how hard, 0..1; up = louder without being harder · { off: { id, at } } · { foot: { down, at } } · 'hush' · 'stop'
 // Out: stereo. 30 times a second { keys: [[hz, loud, seconds since it was struck, held]...], pedal }
 import { Hall, Two } from './space.js';
 const TAPES = new Map(), ok = (v, d) => (Number.isFinite(v) ? v : d), unit = v => Math.max(0, Math.min(1, v)), fade = s => Math.exp(-1 / (s * sampleRate)), MOST = 44, BED = 30, NEVER = Infinity;
@@ -49,19 +49,19 @@ class Pianos extends AudioWorkletProcessor {
     const key = `${what} ${Math.round(midi)}`, i = this.turn.get(key) ?? 0; this.turn.set(key, i + 1); return all[i % all.length];
   }
   damping(midi) { return fade(midi < 48 ? 0.055 + (48 - midi) * 0.001 : Math.max(0.026, 0.055 - (midi - 48) * 0.0009)); }
-  strike({ id, hz, v, f }) {
+  strike({ id, hz, v, f, up = 1 }) {
     const tape = TAPES.get(this.kind); if (!tape || !(hz > 20 && hz < 6000)) return; v = unit(ok(v, 0.6)); const midi = 69 + 12 * Math.log2(hz / 440), old = this.keys.get(id); if (old) this.up({ id, f });
     for (const q of this.voices) if (q.hz && Math.abs(q.midi - midi) < 0.3) q.end(f, AGAIN);      // the same strings again
     const n = tape.layers, layer = Math.min(n - 1, Math.floor(v * n)), take = this.pick(tape, tape.takes[DRY] && !this.pedal ? DRY : NOTE, layer, midi) ?? this.pick(tape, NOTE, layer, midi); if (!take) return;
-    const g = 0.6 * 10 ** ((-36 * (0.8 - v) - 0.13 * (midi - 60)) / 20), voice = new Voice(tape, take, hz, g, f, (v * n - layer - 0.5) * 0.7 * (3 / n)); Object.assign(voice, { midi, held: true, tape, g0: g }); this.voices.push(voice); this.keys.set(id, voice);
+    const g = 0.6 * unit(ok(up, 1) / 4) * 4 * 10 ** ((-36 * (0.8 - v) - 0.13 * (midi - 60)) / 20), voice = new Voice(tape, take, hz, g, f, (v * n - layer - 0.5) * 0.7 * (3 / n)); Object.assign(voice, { midi, held: true, tape, g0: g, calm: up > 1 ? 0.07 : 1 }); this.voices.push(voice); this.keys.set(id, voice);
     const alive = this.voices.filter(q => q.hz && q.stop === NEVER); if (alive.length > MOST) alive.filter(q => q !== voice).reduce((a, b) => (b.top * (b.held ? 4 : 1) < a.top * (a.held ? 4 : 1) ? b : a)).end(f, QUICK);
   }
   up({ id, f }) { const v = this.keys.get(id); if (!v) return; this.keys.delete(id); v.held = false; if (!this.pedal) this.fall(v, f); }
   // the damper comes down on a string (the highest ones have none), and the key comes back up
-  fall(v, f) { if (v.stop < NEVER) return; if (v.midi < 89.5) v.end(f, this.damping(v.midi)); this.knock(v.tape, KEYUP, v.midi, 0.36 * Math.min(1, v.g0) ** 0.5, f); }
+  fall(v, f) { if (v.stop < NEVER) return; if (v.midi < 89.5) v.end(f, this.damping(v.midi)); this.knock(v.tape, KEYUP, v.midi, 0.36 * Math.min(1, v.g0) ** 0.5 * v.calm, f); }
   knock(tape, what, midi, g, f) { const n = this.set.noise; if (n < 0.01) return; const t = this.pick(tape, what, 0, midi); if (t) this.voices.push(new Voice(tape, t, 0, g * n ** 1.3 * 0.6, f)); }
-  foot({ down, f }) {
-    if (!!down === this.pedal) return; this.pedal = !!down; const tape = TAPES.get(this.kind); if (tape) this.knock(tape, down ? DOWN : UP, 0, 0.3, f);
+  foot({ down, f, calm = 1 }) {      // calm: a pianist's foot in a quiet piece is hardly heard
+    if (!!down === this.pedal) return; this.pedal = !!down; const tape = TAPES.get(this.kind); if (tape) this.knock(tape, down ? DOWN : UP, 0, 0.3 * unit(ok(calm, 1)), f);
     if (!down) for (const v of this.voices) if (v.hz && !v.held && v.stop === NEVER) this.fall(v, f);
   }
   process(_, [out]) {

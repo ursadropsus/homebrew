@@ -19,6 +19,7 @@ import melodyBody from './bodies/melody.js';
 import arpBody from './bodies/arp.js';
 import chordsBody from './bodies/chords.js';
 import antsBody from './bodies/ants.js';
+import rollBody from './bodies/roll.js';
 import loomBody from './bodies/loom.js';
 import chanceBody from './bodies/chance.js';
 import phraseBody from './bodies/phrase.js';
@@ -211,6 +212,12 @@ export const FACES = {
     theme: () => 'arp',
     blurb: 'one key, one chord: steers the synths and the bass together',
     ...chordsBody,
+  },
+  roll: {
+    family: 'player', label: 'piano roll', model: 'PIANO ROLL', icon: 'arp', jp: '自動ピアノ', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'plays Debussy on the PIANO as a pianist would, and with DREAM goes on from there by itself',
+    ...rollBody,
   },
   ants: {
     family: 'player', label: 'ant farm', model: 'ANT FARM', icon: 'arp', jp: '蟻の巣', deco: 'dots',
@@ -602,7 +609,7 @@ export const GROUPS = [
   ['played by hand', ['guitar', 'bansuri', 'sitar', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
-  ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
+  ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'roll', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
