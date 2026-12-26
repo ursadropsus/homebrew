@@ -1,6 +1,12 @@
 /* The brush and its palette (paint.js) */
-body.painting .case { cursor: none; touch-action: none; }
-body.painting .case > .dev, body.painting .case > .dev * { pointer-events: none !important; }
+body.painting :is(.case, #mixer, .bar, .scenebar) { cursor: none; touch-action: none; }
+body.painting :is(.case > .dev, .case > .dev *, #mixer *, .bar *, .scenebar > :not(#paintkey), .scenebar > :not(#paintkey) *) { pointer-events: none !important; }
+/* paint on what isn't a module: a canvas over the picture, under everything that lies on it */
+.steelwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; } .staged .case > :is(.steelwork, .sheet) { display: none; }
+.sheet { position: absolute; pointer-events: none; } .sheet > .coat, .scenebar > .coat, .key > .coat { position: absolute; pointer-events: none; max-width: none; }
+.bar > .sheet, .scenebar > .coat, .key > .coat { z-index: -1; } .scenebar { isolation: isolate; }
+.loosecoat { position: absolute; pointer-events: none; max-width: none; }
+.bay b { background: var(--headpaint, linear-gradient(transparent, transparent)), url(../../devices/bodies/rack/head.webp) 0 0 / 100% 100%; }
 .paintring { position: fixed; left: 0; top: 0; z-index: 62; border-radius: 50%; pointer-events: none; box-sizing: border-box; border: 2px solid var(--paint, #fff); box-shadow: 0 0 0 1px rgba(10, 6, 16, .7), inset 0 0 0 1px rgba(10, 6, 16, .55); }
 .paintring.wipes { border: 2px dashed #fffaf0; }
 .paintbox { position: fixed; left: 220px; bottom: 18px; z-index: 46; width: 376px; height: 214px; cursor: grab; user-select: none; }

@@ -43,7 +43,7 @@ export function attach(name, canvas, lamp, tell) {
     i.ok = ok;
     if (ok) {
       const [c, l] = [canvas, lamp].map(x => x?.transferControlToOffscreen());
-      worker.postMessage({ attach: i.id, name, canvas: c, lamp: l, state: i.state }, [c, l].filter(Boolean));
+      worker.postMessage({ attach: i.id, name, canvas: c, lamp: l, state: i.state, paint: i.paint }, [c, l].filter(Boolean));
     }
     i.status();
   });
@@ -52,6 +52,7 @@ export function attach(name, canvas, lamp, tell) {
     knob: (id, norm) => change(i.state.knobs, id, norm),
     plug: (id, on) => change(i.state.plugs, id, on),
     toggle: (id, on) => change(i.state.toggles, id, on),
+    paint(more) { i.paint = { ...i.paint, ...more }; if (i.ok) worker.postMessage({ paint: i.id, more }); },      // { part: { size: px, w, data } or null }
     press: down => change(i.state, 'down', down),
     dispose() { eye.disconnect(); items.delete(i); if (i.ok) worker.postMessage({ detach: i.id }); },
   };

@@ -3,7 +3,7 @@
 // So a param's default may never change: codes (like older racks) leave it out.
 // Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
-import { isStroke, FULL } from '../../devices/paintwork.js';
+import { isPaint } from '../../devices/paintwork.js';
 import { TYPES, splitId, isSource, isEffect, noBus, otherSocket } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
 import { recordingsOf } from '../../devices/jar.js';
@@ -23,7 +23,7 @@ export function slim(studio) {
     }),
     c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
     w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
-    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing].map(round),
+    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing].map(round), ...(doc.paint && { b: doc.paint }),
   };
 }
 export async function toCode(studio) {
@@ -92,7 +92,7 @@ const OPTS = {
   mine: v => v && typeof v === 'object' && Object.entries(v).every(([t, p]) => /^tiny[a-z]{2,8}$/.test(t) && p && typeof p === 'object' && Object.entries(p).every(([k, x]) => /^\w{1,24}$/.test(k) && num(x))),
   words: v => typeof v === 'string' && v.length <= 400,        // what a SINGER sings: only ever shown as text
   paper: v => Array.isArray(v) && v.length <= 2560 && v.every(x => Number.isInteger(x) && x >= 0 && x < 2560),        // holes punched by the player
-  paint: v => Array.isArray(v) && v.length <= 2400 && v.every(isStroke) && v.join('').length <= FULL * 1.2,        // strokes of the brush
+  paint: isPaint,        // strokes of the brush
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };
@@ -120,7 +120,8 @@ export function rebuild(s, studio, depth = 0) {
     if (sounds(type) && (!part || Object.hasOwn(TYPES[type].parts ?? {}, part)) && to && !bus.has(a) && !wires.some(x => x[0] === a && x[1] === b) && !leads(b, whole)) wires.push(otherSocket(known.get(b), port) ? [a, b, port] : [a, b]);
   }
   const [key, tempo, swing] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
-  return { devices, channels, wires, spaceFx, masterFx, master: { ...base(studio.master.p), ...numbers(s.o) },
+  const paint = Object.fromEntries(Object.entries(s.b && typeof s.b === 'object' ? s.b : {}).slice(0, 120).filter(([k, v]) => /^[a-z]{2,8}[\w]{0,30}$/.test(k) && isPaint(v)));
+  return { devices, channels, wires, spaceFx, masterFx, ...(Object.keys(paint).length && { paint }), master: { ...base(studio.master.p), ...numbers(s.o) },
     panel: { key: or(key, studio.keyHz), tempo: or(tempo, studio.tempo), swing: or(swing, studio.swing) } };
 }
 

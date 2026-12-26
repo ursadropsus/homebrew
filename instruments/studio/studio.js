@@ -481,7 +481,7 @@ export class Studio extends EventTarget {
       devices: [{ id: 'jar1', type: 'jar', n: 1, opts: { sample, recipe: plain(recipe), bars, bpm, phase, ...(name && { name }) }, params: {} }],
       channels: [{ id: 'ch1', params: { level: 1, pan: 0, send: 0, mute: 0 } }],
       wires: [['jar1', 'ch1']], spaceFx: [], masterFx: [],
-      master: { ...recipe.master }, panel: { ...recipe.panel },
+      master: { ...recipe.master }, panel: { ...recipe.panel }, ...(recipe.paint && { paint: plain(recipe.paint) }),
     };
   }
   // This rack with a jar opened: what it holds comes back beside everything else, renamed where a name is taken.
@@ -797,8 +797,10 @@ export class Studio extends EventTarget {
       spaceFx: [...this.spaceFx], masterFx: [...this.masterFx],   // copies: a doc must survive clearing the rack
       master: vals(this.master.p),
       panel: { key: this.keyHz.base, tempo: this.tempo.base, swing: this.swing.base },
+      ...(Object.keys(this.paint).length && { paint: plain(this.paint) }),      // what isn't a module and is painted (paint.js): mixer, top bar, rails
     };
   }
+  paint = {};      // where → strokes
   // an empty rack with every mixer and panel knob at its default
   blank() {
     const start = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.default]));
@@ -808,7 +810,7 @@ export class Studio extends EventTarget {
     this.batch(() => {
       const gone = [...this.inst.values()];
       this.inst.clear();
-      this.wires = []; this.spaceFx = []; this.masterFx = [];
+      this.wires = []; this.spaceFx = []; this.masterFx = []; this.paint = {};
       gone.forEach(i => this.retire(i));
     });
     this.counts = {};
@@ -816,7 +818,7 @@ export class Studio extends EventTarget {
   load(doc) { this.clear(); this.apply(doc); }
   // become this rack, touching only what differs (so undo doesn't interrupt the sound)
   apply(doc) {
-    doc = modern(doc);
+    doc = modern(doc); this.paint = plain(doc.paint ?? {});
     if (doc.devices.some(d => !TYPES[d.type])) { const known = doc.devices.filter(d => TYPES[d.type]), ids = new Set([...known, ...doc.channels].map(d => d.id)); doc = { ...doc, devices: known, wires: doc.wires.filter(([a, b]) => ids.has(splitId(a)[0]) && ids.has(b)) }; }      // a module this page doesn't have
     this.batch(() => {
       const want = new Set(doc.devices.map(d => d.id)), rows = new Map(doc.channels.map(c => [c.id, c]));

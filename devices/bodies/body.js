@@ -63,6 +63,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
     }
     el.dataset.draw = 'waiting';
     let parts = null, gone = false;
+    const skin = el.skin = { L, lift, norm: {}, worn: {}, wear(more) { Object.assign(skin.worn, more); parts?.paint(more); } };      // for the brush (paint.js): what moves here, how far it is turned, and the paint on it
     const state = { down: false, plugs: {} };
     // what isn't round turns in the relief too (make.py --only relief), so its shadow does: x, y, radius, angle each. A change gives a new list: that's how the page knows
     const turning = [...L.knobs.filter(k => ['pointer', 'drop'].includes(L.kinds[k.kind].style)).map(k => ({ id: k.id, x: k.x, y: k.y, r: L.kinds[k.kind].r * 1.2 + 2, h: L.kinds[k.kind].h })), ...(L.toggles ?? []).map(t => ({ id: t.id, x: t.x, y: t.y, r: 21, h: 9 }))].slice(0, 24);
@@ -70,7 +71,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
     const swing = (id, angle) => { const i = turning.findIndex(q => q.id === id); if (i < 0 || Math.abs(el.turns[i * 4 + 3] - angle) < .01) return; el.turns = el.turns.slice(); el.turns[i * 4 + 3] = angle; };
     const flip = t => { parts?.toggle(t.id, !!p[t.id].value); swing(t.id, p[t.id].value ? 0 : Math.PI); }, toggles = [...L.toggles ?? [], ...L.pushes ?? []];
     let out = 0;                                              // which of its settings a knob with `each` shows
-    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => { const q = p[local(k)], v = Math.min(1, Math.max(0, q.norm + (q.span ? q.offset : 0))); parts?.knob(k.id, v); swing(k.id, (L.sweep[0] + L.sweep[1] * v) * Math.PI / 180); };      // a cable turns the cap; the lit arc stays where it's set
+    const local = (k, i = out) => (k.each ? k.each[i] + k.id : k.id), turn = k => { const q = p[local(k)], v = Math.min(1, Math.max(0, q.norm + (q.span ? q.offset : 0))); parts?.knob(k.id, v); skin.norm[k.id] = v; swing(k.id, (L.sweep[0] + L.sweep[1] * v) * Math.PI / 180); };      // a cable turns the cap; the lit arc stays where it's set
     const shared = L.knobs.filter(k => k.each), knobFor = (k, i) => $(`hb-knob[param="${p[local(k, i)].id}"]`);
     for (const k of shared) k.each.forEach((_, i) => { knobFor(k, i).querySelector('.lbl').textContent = k.label; });
     const pick = to => { out = to; for (const k of shared) { k.each.forEach((_, i) => { knobFor(k, i).hidden = i !== to; }); turn(k); } };
@@ -82,7 +83,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
       el.classList.remove('coming');
       if (!m) { el.dataset.draw = 'flat'; return; }
       parts = m.attach(type, $('.parts'), $('.lit'), how => { el.dataset.draw = how; });
-      L.knobs.forEach(turn); toggles.forEach(flip); press(state.down);
+      L.knobs.forEach(turn); toggles.forEach(flip); press(state.down); if (Object.keys(skin.worn).length) parts.paint(skin.worn);
       for (const [id, on] of Object.entries(state.plugs)) parts.plug(id, on);
     });
     el.addEventListener('hb-plug', e => { const id = e.target.dataset.plug; state.plugs[id] = e.detail; parts?.plug(id, e.detail); });

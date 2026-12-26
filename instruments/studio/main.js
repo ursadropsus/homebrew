@@ -883,7 +883,7 @@ function kindOf([a, b]) {
   const n = b.devices.length - a.devices.length;
   if (differ(d => d.devices.map(x => x.id).sort())) return Math.abs(n) === 1 ? (n > 0 ? 'device back' : 'device taken out') : 'rack';
   if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.target, x.opts.also])])) return 'cable';
-  if (differ(d => d.devices.map(x => x.opts.paint))) return 'paint';
+  if (differ(d => [d.paint, d.devices.map(x => x.opts.paint)])) return 'paint';
   if (differ(d => d.devices.map(x => [x.id, x.x, x.y]))) return 'move';
   return 'knobs';
 }
@@ -1463,4 +1463,4 @@ arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
 const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
 if (asked) { delete document.body.dataset.demo; startDemo(asked); }
-window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, select, load, discover, build };
+window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build };

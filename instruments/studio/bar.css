@@ -10,7 +10,7 @@
 }
 /* one long picture: its left part as far as the window goes, and its right end */
 .bar.section::before, .bar.section::after {
-  content: ""; position: absolute; top: -8px; bottom: -24px; z-index: -1; pointer-events: none;
+  content: ""; position: absolute; top: -8px; bottom: -24px; z-index: -2; pointer-events: none;
   background: url(../../devices/bodies/bar/body.webp) left top / 2434px 84px no-repeat;
 }
 .bar.section::before { left: -10px; right: 170px; }

@@ -51,6 +51,28 @@ function shiftedView(cam, [x0, y0, x1, y1], { side, top }) {
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 }
 
+// paint on a moving part (instruments/studio/paint.js): a picture laid on its shape from the front, so it turns with it and has its light
+function painted(mat, skin) {
+  const m = mat.clone(); m.customProgramCacheKey = () => 'paint';
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { paintMap: { value: skin.tex }, paintSize: { value: skin.size } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPaint;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = position.xy * 100.;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPaint; uniform sampler2D paintMap; uniform float paintSize;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 pt = texture2D(paintMap, vec2(.5 + vPaint.x / paintSize, .5 - vPaint.y / paintSize)); diffuseColor.rgb = mix(diffuseColor.rgb, pow(pt.rgb / max(pt.a, .004), vec3(2.2)), pt.a);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .62, pt.a);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - pt.a;');
+  };
+  return m;
+}
+function wear(i, more) {
+  i.skins ??= {};
+  for (const [part, p] of Object.entries(more ?? {})) {
+    let s = i.skins[part];
+    if (!p || (s && s.w !== p.w)) { if (s) { s.tex.dispose(); for (const m of s.mats.values()) m.dispose(); delete i.skins[part]; } s = null; } if (!p) continue;
+    const d = p.data; for (let k = 0; k < d.length; k += 4) { const a = d[k + 3] / 255; d[k] *= a; d[k + 1] *= a; d[k + 2] *= a; }
+    if (s) s.tex.image.data.set(d); else { s = i.skins[part] = { w: p.w, size: p.size, tex: new THREE.DataTexture(new Uint8Array(d.buffer, d.byteOffset, d.length), p.w, p.w), mats: new Map() }; s.tex.minFilter = s.tex.magFilter = THREE.LinearFilter; }
+    s.tex.needsUpdate = true;
+  }
+}
 async function build(L, shapes, box) {
   start();
   const parts = {};
@@ -114,7 +136,10 @@ async function build(L, shapes, box) {
   }
   const body = {
     setEnv() { setEnv(); shadowOf = null; },
-    draw(canvas, state) {
+    draw(canvas, state, skins = {}) {
+      const bare = [];      // painted parts wear their paint only while this module is drawn: all of its kind share the shapes
+      for (const [part, s] of Object.entries(skins)) { const id = part.slice(2), g = part[0] === 'k' ? knobs[id] : part[0] === 'p' ? keys.find(k => k.q.id === id)?.g : button;
+        g?.traverse(o => { if (!o.isMesh || [mats.mark, mats.markdark].includes(o.material)) return; bare.push([o, o.material]); let m = s.mats.get(o.material); if (!m) s.mats.set(o.material, m = painted(o.material, s)); o.material = m; }); }
       for (const [id, g] of Object.entries(knobs)) if (!slides.some(k => k.id === id)) g.rotation.z = -(L.sweep[0] + L.sweep[1] * (state.knobs[id] ?? 0)) * Math.PI / 180;
       for (const k of slides) { const { travel, across } = L.kinds[k.kind], off = travel * ((state.knobs[k.id] ?? 0) - 0.5); if (across) knobs[k.id].position.x = k.x + off; else knobs[k.id].position.y = -k.y + off; }
       if (button) button.position.z = state.down ? L.switch.down : L.switch.up;
@@ -123,7 +148,7 @@ async function build(L, shapes, box) {
       for (const { q, g } of keys) g.position.z = state.toggles?.[`!${q.id}`] ? q.down : state.toggles?.[q.id] ? q.low : q.up;      // on: it stays in; under a finger: deeper
       const key = [...keys.map(({ g }) => g.position.z), ...Object.keys(plugs).map(id => +!!state.plugs[id]), ...Object.keys(levers).map(id => +!!state.toggles?.[id]), ...slides.map(k => state.knobs[k.id])].join();
       if (key !== shadowOf) { shadowOf = key; renderer.shadowMap.needsUpdate = true; }
-      shoot(canvas, box);
+      shoot(canvas, box); for (const [o, m] of bare) o.material = m;
     },
     drawLamp(canvas) {
       moving.visible = false; halo.visible = true; mats.lamp.emissiveIntensity = 1.5;
@@ -148,7 +173,7 @@ function flush() {
     i.dirty = false;
     const { built } = bodies.get(i.name);
     if (i.lamp && i.lampDone !== dpr) { i.lampDone = dpr; built.drawLamp(i.lamp); }
-    built.draw(i.canvas, i.state);
+    built.draw(i.canvas, i.state, i.skins);
   }
 }
 onmessage = async ({ data: m }) => {
@@ -158,9 +183,10 @@ onmessage = async ({ data: m }) => {
     bodies.set(name, b);
     try { b.built = await build(layout, shapes, box); } catch (err) { postMessage({ ready: name, error: err.message }); return; }
     postMessage({ ready: name });
-  } else if (m.attach) items.set(m.attach, { name: m.name, canvas: m.canvas, lamp: m.lamp, state: m.state, dirty: true, lampDone: 0 });
+  } else if (m.attach) { const i = { name: m.name, canvas: m.canvas, lamp: m.lamp, state: m.state, dirty: true, lampDone: 0 }; wear(i, m.paint); items.set(m.attach, i); }
+  else if (m.paint) { const i = items.get(m.paint); if (i) { wear(i, m.more); i.dirty = true; } }
   else if (m.draw) Object.assign(items.get(m.draw), { state: m.state, dirty: true });
-  else if (m.detach) items.delete(m.detach);
+  else if (m.detach) { const i = items.get(m.detach); if (i?.skins) wear(i, Object.fromEntries(Object.keys(i.skins).map(k => [k, null]))); items.delete(m.detach); }
   else if (m.test) (crash ??= renderer.getContext().getExtension('WEBGL_lose_context'))[m.test]();      // for trying out the plain knobs
   queue();
 };
