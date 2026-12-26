@@ -22,4 +22,6 @@ body.riding > :not(.ride) { visibility: hidden; }
 .world { background: #070b18; cursor: default; } .world.on { cursor: crosshair; } .world.locked { cursor: none; } .world.locked .rideback { opacity: 0; pointer-events: none; }
 .world > div { position: absolute; pointer-events: none; color: #e6edff; font: 15px/1.5 "ZF2334", monospace; letter-spacing: .05em; text-shadow: 0 1px 8px #04060f; transition: opacity .5s; }
 .whint { left: 0; right: 0; bottom: 14%; text-align: center; font-size: 20px !important; opacity: 0; } .whint.on { opacity: .85; }
+.wload { left: 50%; bottom: 13%; width: min(420px, 80vw); margin-left: calc(min(420px, 80vw) / -2); text-align: center; opacity: 0; transition: opacity .6s; } .wload.on { opacity: 1; } .wload b { font-weight: normal; font-size: 20px; }
+.wload i { display: block; height: 4px; margin: 12px 0 8px; border-radius: 2px; background: rgba(170, 190, 255, .2); overflow: hidden; } .wload u { display: block; height: 100%; background: #ffb35c; transform: scaleX(0); transform-origin: left; } .wload span { opacity: .75; }
 .wpause { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 22px 34px; border-radius: 6px; background: rgba(6, 10, 26, .78); text-align: center; } .wpause b { display: block; margin-bottom: 8px; font-size: 22px; font-weight: 400; color: #ffd98a; } .world.on .wpause { opacity: 0; }

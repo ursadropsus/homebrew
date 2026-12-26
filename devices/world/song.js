@@ -22,13 +22,13 @@ function page() {
     addEventListener('message', function here(e) { if (e.source !== f.contentWindow || e.data?.world !== 'ready') return; removeEventListener('message', here); clearTimeout(late); ok(f.contentWindow); }); document.body.append(f);
   }));
 }
-// → { sounds, bars, bar (s), cells, rate, stems, gains, restL, restR, rock, rows, seconds }
-export async function songOf(studio, isSource) {
+// far(0..1): told how far it is, all of it together. → { sounds, bars, bar (s), cells, rate, stems, gains, restL, restR, rock, rows, seconds }
+export async function songOf(studio, isSource, far = () => {}) {
   const doc = studio.doc(), sounds = soundsOf(studio, isSource), key = JSON.stringify([doc, sounds.map(s => s.tap)]); if (kept?.key === key) return kept;
-  const bar = 240 / (doc.panel?.tempo ?? 90), bars = clamp(Math.round(44 / bar / 4) * 4, 4, 32), o = await (await page()).rendered(JSON.parse(JSON.stringify(doc)), { bars: bars + 0.125, lead: 1, seed: 7 });
+  const bar = 240 / (doc.panel?.tempo ?? 90), bars = clamp(Math.round(44 / bar / 4) * 4, 4, 32), there = await page(); far(0.06); const o = await there.rendered(JSON.parse(JSON.stringify(doc)), { bars: bars + 0.125, lead: 1, seed: 7, far: k => far(0.10 + 0.82 * k) }); far(0.93);
   const has = sounds.filter(s => o.stems[s.tap] && o.stems[s.tap].some(v => Math.abs(v) > 1e-4)), cells = bars * 16, worker = new Worker(new URL('./quarry.js', import.meta.url));
   const cut = await new Promise((ok, no) => { worker.onmessage = e => ok(e.data); worker.onerror = e => no(new Error(e.message)); worker.postMessage({ l: o.l, r: o.r, rate: o.rate, long: Math.round(bars * o.bar * o.rate), cells, stems: has.map(s => o.stems[s.tap]) }); }).finally(() => worker.terminate());
-  return (kept = { key, sounds: has, bars, bar: o.bar, cells, rate: o.rate, seconds: bars * o.bar, errors: o.errors, took: o.took, ...cut });
+  far(1); return (kept = { key, sounds: has, bars, bar: o.bar, cells, rate: o.rate, seconds: bars * o.bar, errors: o.errors, took: o.took, ...cut });
 }
 
 // the round, every sound with a place of its own: how loud, how dull, which side. A context of its own, so nothing of this can get into the rack or a recording

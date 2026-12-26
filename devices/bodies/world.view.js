@@ -126,10 +126,10 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
 
   function begin(from, ran) {
     const calm = still.matches, box = document.createElement('div'); box.className = 'ride world'; box.tabIndex = -1; box.setAttribute('role', 'application'); box.setAttribute('aria-label', 'TRACK WORLD: W A S D or the arrows walk, the mouse or Q and E look, esc leaves');
-    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wpause"><b>click to walk</b><span>W A S D to walk, the mouse to look</span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
+    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wload" role="progressbar" aria-label="turning your track into a canyon" aria-valuemin="0" aria-valuemax="100"><b>turning your track into a canyon</b><i><u></u></i><span></span></div><div class="wpause"><b>click to walk</b><span>W A S D to walk, the mouse to look</span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
     const renderer = new THREE.WebGLRenderer({ canvas: box.firstChild, antialias: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     document.body.append(box); const $ = s => box.querySelector(s), scene = new THREE.Scene(), all = new THREE.Group(), cam = new THREE.PerspectiveCamera(68, 1, 0.1, 1800), lens = new Lens(renderer), world = new World({ on: event }); scene.add(all);
-    let over = false, round = null, song = null, land = null, hue = [], quiet = false;
+    let over = false, far = 0, shown = 0, round = null, song = null, land = null, hue = [], quiet = false;
     const tone = new THREE.Vector3(0.1, 0.3, 0.5), aim = tone.clone(), blank = (w, h, d, format) => { const t = new THREE.DataTexture(d ?? new Float32Array(w * h * (format === THREE.RedFormat ? 1 : 4)), w, h, format ?? THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
     const C = { flip: { value: 1 }, time: { value: 0 }, awake: { value: 0 }, dawn: { value: 0 }, tone: { value: tone }, moon: { value: new THREE.Vector3(-0.45, 0.40, 0.80).normalize() } };
     const G = { rock: { value: blank(COLS, 16) }, trail: { value: blank(16, 1, null, THREE.RedFormat) }, cells: { value: 16 }, line: { value: 0 }, lineOn: { value: 0 }, rise: { value: 0 }, calm: { value: +calm }, inks: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) } };
@@ -171,16 +171,16 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
     // ---------- what happens ----------
     function hint(text, s = 5) { $('.whint').textContent = text; $('.whint').classList.add('on'); hinted = s; }
     async function build() {
-      hint('listening to the rack', 99);
+      const bar = $('.wload'), soon = setTimeout(() => bar.classList.add('on'), 150);      // a song that is still there comes at once, without it
       try {
-        song = await songOf(studio, isSource); if (over) return; if (!song.stems.length) throw new Error('silent');
+        song = await songOf(studio, isSource, k => (far = Math.max(far, k))); clearTimeout(soon); if (over) return; if (!song.stems.length) throw new Error('silent');
         land = new Land(song); round = new Round(song);
         hue = []; for (const s of song.sounds) { const h = {}; new THREE.Color(color(s.lead)).getHSL(h); let at = h.h; for (let k = 0; k < 6 && hue.some(o => Math.abs(((o.h - at + 1.5) % 1) - 0.5) < 0.07); k++) at = (at + 0.17) % 1; const c = new THREE.Color().setHSL(at, clamp(h.s, 0.45, 0.72), 0.58); hue.push(Object.assign(c, { h: at })); }      // no two sounds in the same colour
         hue.slice(0, 24).forEach((c, i) => G.inks.value[i].set(c.r, c.g, c.b));
         G.rock.value.dispose(); G.trail.value.dispose(); G.rock.value = blank(COLS, land.cells, land.data); G.cells.value = land.cells; world.begin(land); G.trail.value = blank(land.cells, 1, world.walked, THREE.RedFormat); look = world.me.look; plant(); columns.visible = sheet.visible = true;
         // the moon stands over the end of the first stretch, so that its path lies on the water there
         { const a = world.me.look + 0.12; C.moon.value.set(Math.sin(a), 0.40, Math.cos(a)).normalize(); }
-        if (studio.running) await power(false); if (over) return; quiet = true; round.start(); hint(song.sounds.map(s => nameOf(s.lead).toLowerCase()).slice(0, 5).join(' · '), 7);
+        if (studio.running) await power(false); if (over) return; quiet = true; far = shown = 1; bar.classList.remove('on'); round.start(); hint(song.sounds.map(s => nameOf(s.lead).toLowerCase()).slice(0, 5).join(' · '), 7);
       } catch (err) { if (over) return; console.warn('no canyon:', err); close(); say(err.message === 'silent' ? 'nothing to walk through' : 'TRACK WORLD did not open', err.message === 'silent' ? 'add something that makes a sound first' : 'try again in a moment', 3500); }
     }
     function event(what, v) {
@@ -203,6 +203,9 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
         if ((m.t += dt) >= m.long || !m.c) { big[i] = 0; ink[i * 4 + 3] = 0; spot[i * 3 + 1] = -50; return; } m.x += Math.sin(world.time * 0.6 + m.sway) * 0.2 * dt; m.y += m.vy * dt; m.z += Math.cos(world.time * 0.5 + m.sway) * 0.2 * dt;
         const a = m.a * Math.min(1, m.t * 5) * Math.min(1, (m.long - m.t) / (m.long * 0.4)); spot.set([m.x, m.y, m.z], i * 3); ink.set([m.c.r, m.c.g, m.c.b, Math.max(0, a)], i * 4); big[i] = m.size;
       }); for (const k of ['position', 'ink', 'big']) cloud.attributes[k].needsUpdate = true;
+      if (!quiet) {      // the bar follows softly, and creeps a little where nothing can be told (the page and its recordings loading)
+        far = Math.min(far < 0.1 ? 0.1 : far, far + dt * 0.012); shown += (far - shown) * (1 - Math.exp(-dt * 6)); const n = Math.round(shown * 100), b = $('.wload'); if (b.ariaValueNow !== `${n}`) { b.ariaValueNow = `${n}`; b.querySelector('u').style.transform = `scaleX(${shown})`; b.querySelector('span').textContent = far < 0.1 ? 'fetching its instruments' : far < 0.92 ? `listening to it · ${n}%` : 'cutting the rock'; }
+      }
       if (hinted > 0 && (hinted -= dt) <= 0) $('.whint').classList.remove('on');
     }
     function paint(now = performance.now()) {

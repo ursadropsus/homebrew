@@ -42,10 +42,10 @@ const GATE = `const dice = ${dice}; registerProcessor('room-gate', class extends
 let busy = Promise.resolve();
 // rack: a rack doc. bars: how many to keep, after `lead` bars to settle. tail: seconds after the last bar, with the rack stopped.
 // stems: also what each module sends out of its OUT (mono). play: [[bar, who, note (60 = middle C), beats, how loud 0..1]]. turn: [[bar, 'puff1.cutoff', value]].
-// demo: an entry of DEMOS: its score plays the rack. → { rate, l, r, stems: { id: Float32Array }, seconds, bars, tempo, notes, hits, said: chords by half bar, errors, took, doc }
+// far(0..1): told how far it is. demo: an entry of DEMOS: its score plays the rack. → { rate, l, r, stems: { id: Float32Array }, seconds, bars, tempo, notes, hits, said: chords by half bar, errors, took, doc }
 export function render(rack, options = {}) { const job = busy.then(() => run(rack, options)); busy = job.catch(() => {}); return job; }
 
-async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1, rate = 48000, play = [], turn = [], demo = null, wait = 20 } = {}) {
+async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1, rate = 48000, play = [], turn = [], demo = null, wait = 20, far = null } = {}) {
   const began = real.now(), clock = clockwork(), errors = [], fail = e => { const m = String(e?.message ?? e); if (!errors.includes(m)) errors.push(m); };
   if (demo) { rack = demo.rack; bars = Math.min(bars, demo.bars); }
   const studio = new Studio(), tempo = rack.panel?.tempo ?? studio.tempo.default, bar = 240 / tempo;
@@ -93,7 +93,7 @@ async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1,
 
     const stop = (lead + bars) * bar + 0.06; let stopped = false;
     const step = async () => {
-      const t = ac.currentTime; clock.run(from + t * 1000, fail);
+      const t = ac.currentTime; far?.(t / long); clock.run(from + t * 1000, fail);
       if (tail && !stopped && t >= stop) { stopped = true; studio.stop(); }
       await passed();
     };
