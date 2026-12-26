@@ -5,11 +5,19 @@ import { number, place, raised } from './names.js';
 
 const BANDS = 28, LOW = 45, HIGH = 9000;      // across the window as in the canyon: bass on the left, treble on the right
 const art = f => new URL(`./world/${f}.webp`, import.meta.url).href;
+let fetched = false;
+function fetchAhead() {
+  if (fetched) return; fetched = true;
+  for (const f of ['./world.view.js', '../../kit/three/three.module.js', '../../kit/three/three.core.js', '../world/song.js', '../world.js', '../../lab/room/offline.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: new URL(f, import.meta.url).href }));
+}
 export default await makeBody('world', [8, 7], {
   extra: (L, n) => `<img class="canyon" src="${art('canyon')}" alt="" draggable="false" style="${place(L.window)}"><canvas class="canyonlight" width="${L.window.w * 2}" height="${L.window.h * 2}" style="${place(L.window)}"></canvas>
     <button class="smallkey enterworld" title="your track as a place to walk about in, built out of its sound. esc brings you back" style="${place(L.keys[0])};${raised(L, L.keylift)}">walk in</button>` + number('TRACK WORLD', n, 'left:102px;top:53px'),
   mount(el, inst, host, L) {
     el.querySelector('.enterworld').addEventListener('click', e => el.dispatchEvent(new CustomEvent('hb-world', { bubbles: true, detail: { key: e.currentTarget } })));
+    // What the key needs is fetched while nobody waits for it. The page that renders the track starts up only when the rack is stopped or the mouse is at the key: starting is work, and music that plays comes first
+    const near = () => el.dispatchEvent(new CustomEvent('hb-world-near', { bubbles: true })), key = el.querySelector('.enterworld'); key.addEventListener('pointerenter', near); key.addEventListener('focus', near);
+    const soon = setTimeout(() => { fetchAhead(); if (!inst.on()) near(); }, 5000); inst.unsubs.push(() => clearTimeout(soon));
     const c = el.querySelector('.canyonlight'), cx = c.getContext('2d'), lit = new Image(), now = new Float32Array(BANDS); lit.src = art('canyon-lit');
     let bins = null, last = '', wait = 0;
     frames(inst, dt => {

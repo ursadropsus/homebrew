@@ -6,7 +6,7 @@
 // Light follows the sound, but softly: nothing here flashes. With reduced motion the view doesn't sway and the rock doesn't surge.
 import * as THREE from '../../kit/three/three.module.js';
 import { COLS, EYES, Land, WIDE, World, dice } from '../world.js';
-import { Round, songOf } from '../world/song.js';
+import { Round, ahead, songOf } from '../world/song.js';
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnl', ArrowRight: 'turnr', KeyQ: 'turnl', KeyE: 'turnr' };
 const RINGS = 20, LIGHTS = 360, FAR = 150, REEDS = 1500, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -228,5 +228,5 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
     show = { world, paint, close, keys, renderer, get song() { return song; }, get round() { return round; }, get land() { return land; }, get sharp() { return sharp; }, get over() { return over; } }; paint(last); box.focus({ preventScroll: true }); build();
     if (calm) rest(true); else { box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); setTimeout(() => { if (!over) rest(true); }, 620); } frame = requestAnimationFrame(run);
   }
-  return { open, get show() { return show; }, close: () => show?.close() };
+  return { ahead: () => { if (!show) ahead(studio); }, open, get show() { return show; }, close: () => show?.close() };
 }

@@ -2,9 +2,19 @@
 // handed to the 'hb-players' worklet, where all sections of all orchestras share them. Where they can't be loaded, the made players go on alone.
 const HERE = new URL('../devices/recordings/', import.meta.url), RATE = 44100, sent = new WeakMap();
 let index = null;
+// A page that renders again and again (TRACK WORLD's) keeps what it has unpacked, up to ROOM bytes, the oldest goes first. Everywhere else it's handed over and gone
+const ROOM = 130e6, shelf = new Map(); let keeping = false;
+export const keepRecordings = () => { keeping = true; };
+function hand(port, name, message, parts) {
+  if (!keeping) { port.postMessage(message, parts.map(x => x.buffer)); return; }
+  port.postMessage(message); const bytes = parts.reduce((n, x) => n + x.byteLength, 0); if (bytes > ROOM) return;
+  shelf.delete(name); shelf.set(name, { message, bytes }); let all = 0; for (const x of shelf.values()) all += x.bytes; for (const [k, x] of shelf) { if (all <= ROOM) break; shelf.delete(k); all -= x.bytes; }
+}
+const again = (port, name) => { const x = shelf.get(name); if (x) port.postMessage(x.message); return !!x; };
 const contents = () => (index ??= fetch(new URL('index.json', HERE)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(err => { index = null; throw err; }));
 
 async function fetchOne(name, port) {
+  if (again(port, name)) return true;
   const book = (await contents())[name];
   if (!book) return false;
   const r = await fetch(new URL(`${name}.ogg`, HERE)); if (!r.ok) throw new Error(`${name}.ogg: ${r.status}`);
@@ -18,7 +28,7 @@ async function fetchOne(name, port) {
   }
   const takes = {};
   for (const [how, layer, hz, start, long, steady] of book.takes) { const x = { hz, start, long, steady }, set = takes[how] ??= { all: [], soft: [], loud: [] }; set.all.push(x); set[layer ? 'loud' : 'soft'].push(x); }
-  port.postMessage({ record: name, rate: RATE, L, R, takes }, [L.buffer, R.buffer]);
+  hand(port, name, { record: name, rate: RATE, L, R, takes }, [L, R]);
   return true;
 }
 // → a promise: true once the worklet of this context has it
@@ -35,11 +45,12 @@ export function recordGuitar(ac, name, port) {
   if (!guitars.has(ac)) guitars.set(ac, new Map());
   const here = guitars.get(ac), get = async f => { const r = await fetch(new URL(f, HERE)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
   if (!here.has(name)) here.set(name, (async () => {
+    if (again(port, `guitar-${name}`)) return true;
     const book = (await (strings ??= get('guitars.json').then(r => r.json()).catch(err => { strings = null; throw err; })))[name];
     const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await (await get(`guitar-${name}.ogg`)).arrayBuffer()), from = sound.getChannelData(0), n = from.length, x = new Int16Array(n);
     if (Math.abs(sound.duration - book.seconds) > 0.1) throw new Error(`guitar-${name}.ogg has another length than its list says`);
     for (let a = 0; a < n; a += 1e6) { for (let i = a, b = Math.min(n, a + 1e6); i < b; i++) x[i] = Math.max(-32767, Math.min(32767, from[i] * 32767)); await new Promise(next => setTimeout(next)); }
-    port.postMessage({ tape: name, rate: RATE, x, takes: book.takes }, [x.buffer]);
+    hand(port, `guitar-${name}`, { tape: name, rate: RATE, x, takes: book.takes }, [x]);
     return true;
   })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));      // a failed download: the next one asks again
   return here.get(name);
@@ -51,11 +62,12 @@ export function recordPiano(ac, name, port) {
   if (!pianos.has(ac)) pianos.set(ac, new Map());
   const here = pianos.get(ac), get = async f => { const r = await fetch(new URL(f, HERE)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
   if (!here.has(name)) here.set(name, (async () => {
+    if (again(port, `piano-${name}`)) return true;
     const book = (await (grands ??= get('pianos.json').then(r => r.json()).catch(err => { grands = null; throw err; })))[name];
     const sound = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await (await get(`piano-${name}.ogg`)).arrayBuffer()), n = sound.length, [L, R] = [0, 1].map(() => new Int16Array(n));
     if (Math.abs(sound.duration - book.seconds) > 0.1) throw new Error(`piano-${name}.ogg has another length than its list says`);
     for (const [c, x] of [L, R].entries()) { const from = sound.getChannelData(c); for (let a = 0; a < n; a += 1e6) { for (let i = a, b = Math.min(n, a + 1e6); i < b; i++) x[i] = Math.max(-32767, Math.min(32767, from[i] * 32767)); await new Promise(next => setTimeout(next)); } }
-    port.postMessage({ tape: name, rate: RATE, L, R, layers: book.layers, takes: book.takes }, [L.buffer, R.buffer]);
+    hand(port, `piano-${name}`, { tape: name, rate: RATE, L, R, layers: book.layers, takes: book.takes }, [L, R]);
     return true;
   })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));      // a failed download: the next one asks again
   return here.get(name);

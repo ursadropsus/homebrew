@@ -5,7 +5,9 @@
 <!-- A page nobody sees: TRACK WORLD opens it in a hidden frame, because a render takes the page's timers, clock and chance for itself (lab/room/offline.js). It is told a rack and answers with its sound. -->
 <script type="module">
 import '../gifts.js';
+import { keepRecordings } from '../../kit/recordings.js';
 import { render } from '../../lab/room/offline.js';
+keepRecordings();
 window.rendered = (doc, options) => render(doc, options);
 parent.postMessage({ world: 'ready' }, location.origin);
 </script>

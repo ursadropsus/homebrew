@@ -22,6 +22,12 @@ function page() {
     addEventListener('message', function here(e) { if (e.source !== f.contentWindow || e.data?.world !== 'ready') return; removeEventListener('message', here); clearTimeout(late); ok(f.contentWindow); }); document.body.append(f);
   }));
 }
+// before the key is pressed: the hidden page comes, and renders a moment of this rack, so that code and recordings are there
+let warmed = null;
+export async function ahead(studio) {
+  const doc = studio.doc(), key = doc.devices.map(d => d.type).join(); if (warmed === key || kept) return; warmed = key;
+  try { await (await page()).rendered(JSON.parse(JSON.stringify(doc)), { bars: 0, stems: false, seed: 7 }); } catch { warmed = null; }      // then it comes when it's needed
+}
 // far(0..1): told how far it is, all of it together. → { sounds, bars, bar (s), cells, rate, stems, gains, restL, restR, rock, rows, seconds }
 export async function songOf(studio, isSource, far = () => {}) {
   const doc = studio.doc(), sounds = soundsOf(studio, isSource), key = JSON.stringify([doc, sounds.map(s => s.tap)]); if (kept?.key === key) return kept;
