@@ -1164,7 +1164,9 @@ async function openCode() {
   codeIn.value = $('codewhy').textContent = $('filewhy').textContent = ''; $('codeload').disabled = true;
   const code = await toCode(studio), files = [...studio.inst.values()].filter(i => recordingsOf(i.opts).length).map(nameOf);
   $('codeout').value = code; $('codesize').textContent = `${code.length} characters`;
-  $('codenote').textContent = files.length ? `Not in the code: what ${files.join(', ')} recorded or loaded. Sound and video are too big for text. The settings and cues are in it, and the names of video files.` : '';
+  const painted = Object.keys(studio.paint).length || [...studio.inst.values()].some(i => i.opts.paint);
+  $('codenote').textContent = [files.length && `Not in the code: what ${files.join(', ')} recorded or loaded. Sound and video are too big for text. The settings and cues are in it, and the names of video files.`,
+    painted && 'Your painting is not in the code: a file keeps it.'].filter(Boolean).join(' ');
   $('codeout').scrollTop = 0; $('filesave').focus();
 }
 function closeCode() { codeBox.hidden = true; $('codekey').focus(); }

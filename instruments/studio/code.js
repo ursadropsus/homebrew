@@ -14,31 +14,34 @@ const changed = (vals, p) => Object.fromEntries(Object.entries(vals).filter(([k,
 const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36).slice(-4).padStart(4, '0'); };
 const pipe = (bytes, how) => new Blob([bytes]).stream().pipeThrough(how);
 
-export function slim(studio) {
+// `art` = with the brush's paint: files have it, codes don't (it made them many times as long). How much of a module is painted (`cover`)
+// stays in a code while PAINT is turned up, since then it is part of the sound.
+export function slim(studio, art = true) {
   const doc = studio.doc();
   return {
     d: doc.devices.map(({ id, type, n, opts, params, x, y }) => {
-      const { n: _, index, ...rest } = opts, inst = studio.inst.get(id), wants = type === 'video' && (inst.dev?.clip?.name ?? opts.wants);
-      return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}), ...(rest.recipe ? { recipe: slimOf(rest.recipe) } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
+      const { n: _, index, ...rest } = opts; if (!art) { delete rest.paint; if (!doc.panel.heard) delete rest.cover; }
+      const inst = studio.inst.get(id), wants = type === 'video' && (inst.dev?.clip?.name ?? opts.wants);
+      return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}), ...(rest.recipe ? { recipe: slimOf(rest.recipe, art) } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
     }),
     c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
     w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
-    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing, ...(doc.panel.heard ? [doc.panel.heard] : [])].map(round), ...(doc.paint && { b: doc.paint }),
+    k: [doc.panel.key, doc.panel.tempo, doc.panel.swing, ...(doc.panel.heard ? [doc.panel.heard] : [])].map(round), ...(art && doc.paint && { b: doc.paint }),
   };
 }
 export async function toCode(studio) {
-  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim(studio)), new CompressionStream('deflate-raw'))).arrayBuffer());
+  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim(studio, false)), new CompressionStream('deflate-raw'))).arrayBuffer());
   let raw = ''; for (const b of packed) raw += String.fromCharCode(b);
   const body = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `HB${VERSION}.${body}.${check(body)}`;
 }
 
 // a JAR's rack, the same way but with every knob (it has no modules of its own to say what their defaults are)
-function slimOf(doc) {
+function slimOf(doc, art) {
   return {
     d: (doc.devices ?? []).map(({ id, type, n, opts = {}, params, x, y }) => {
-      const { n: _, index, ...rest } = opts;
-      return { id, t: type, n, x, y, o: rest.recipe ? { ...rest, recipe: slimOf(rest.recipe) } : rest, p: params };
+      const { n: _, index, ...rest } = opts; if (!art) delete rest.paint;
+      return { id, t: type, n, x, y, o: rest.recipe ? { ...rest, recipe: slimOf(rest.recipe, art) } : rest, p: params };
     }),
     c: (doc.channels ?? []).map(c => [c.id, c.params]), w: doc.wires ?? [], s: doc.spaceFx ?? [], m: doc.masterFx ?? [], o: doc.master ?? {},
     k: [doc.panel?.key, doc.panel?.tempo, doc.panel?.swing],
@@ -92,7 +95,7 @@ const OPTS = {
   mine: v => v && typeof v === 'object' && Object.entries(v).every(([t, p]) => /^tiny[a-z]{2,8}$/.test(t) && p && typeof p === 'object' && Object.entries(p).every(([k, x]) => /^\w{1,24}$/.test(k) && num(x))),
   words: v => typeof v === 'string' && v.length <= 400,        // what a SINGER sings: only ever shown as text
   paper: v => Array.isArray(v) && v.length <= 2560 && v.every(x => Number.isInteger(x) && x >= 0 && x < 2560),        // holes punched by the player
-  paint: isPaint,        // strokes of the brush
+  paint: isPaint,        // strokes of the brush: in files, and in codes from before 2026-12-27
   tex: v => typeof v === 'string' && /^\w{1,20}$/.test(v),
   path: v => Array.isArray(v) && v.length <= 768 && v.every(x => x === null || (Number.isInteger(x) && x >= 0 && x <= 100)),
 };
