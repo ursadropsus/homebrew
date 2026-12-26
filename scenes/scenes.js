@@ -13,6 +13,7 @@ import { coast } from './coast/sound.js';
 import { pines } from './pines/sound.js';
 import { cabin } from './cabin/sound.js';
 import { paris } from './paris/sound.js';
+import { steppe } from './steppe/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 // stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
@@ -39,6 +40,8 @@ const STANDS = {
   // in the road, where neither the carriages nor the people come (paris/life.js)
   paris: { at: [.370, .858], wide: .22, room: [.10, .90], depth: .5, pull: .6, step: .012,
     look: { dark: .30, sepia: .14, edge: '-1.4px -.8px .9px rgba(255, 184, 104, .80)', foot: 'transparent', shadow: 'rgba(12, 7, 26, .58)', fall: 'none', long: '64px' } },
+  steppe: { at: [.258, .835], wide: .25, room: [.03, .46], depth: .62, pull: .6, step: .012,
+    look: { dark: .32, sepia: .16, edge: '1.6px -.6px .9px rgba(255, 146, 56, .85)', foot: '#4d3a1a', shadow: 'rgba(8, 6, 4, .58)', fall: 'perspective(700px) rotateX(48deg) skewX(-40deg)', long: '250px' } },
 };
 export const SCENES = [
   { id: 'none', name: 'none' },
@@ -53,6 +56,7 @@ export const SCENES = [
   // gift: nobody hears of it before that present is unwrapped (devices/wrapped.js)
   { id: 'cabin', name: 'cabin', folder: 'cabin/', sound: cabin, gift: 'giftf', gear: 'radial-gradient(ellipse 70% 60% at 80% 60%, rgba(255, 150, 60, .14), rgba(255, 110, 40, .04) 60%, transparent)' },
   { id: 'paris', name: 'Paris, after the rain', folder: 'paris/', sound: paris, gear: 'radial-gradient(ellipse 70% 60% at 22% 45%, rgba(255, 176, 92, .11), rgba(120, 90, 200, .04) 60%, transparent)' },
+  { id: 'steppe', name: 'steppe', folder: 'steppe/', sound: steppe },
 ].map(s => ({ ...s, stand: STANDS[s.id] }));
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
