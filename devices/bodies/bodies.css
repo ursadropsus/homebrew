@@ -541,6 +541,10 @@
 .levee .fdbow { position: absolute; pointer-events: none; transform-origin: 48% 50%; filter: drop-shadow(5px 9px 4px rgba(10, 18, 10, .5)); } .levee .fdraw { cursor: ew-resize; } .levee[data-type="fiddle"] .wires circle, .levee[data-type="banjo"] .wires circle { fill: #dba27c; } .levee[data-type="banjo"] .wires path, .levee[data-type="fiddle"] .wires path { stroke: #dcd7ca; } .levee[data-type="banjo"] .wires path:nth-child(4), .levee[data-type="fiddle"] .wires path:first-child { stroke: #c8a878; }
 .levee .bjskin { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; transform: translate(var(--up)); background: radial-gradient(circle at 70% 50%, rgba(255, 214, 140, .5), rgba(255, 190, 110, .12) 34%, transparent 62%); }
 
+/* UPRIGHT BASS: thick strings. BARN CROWD: four things on a porch, each a key */
+.levee[data-type="upright"] .wires path { stroke: #bdb6a6; } .levee[data-type="upright"] .wires path:nth-child(-n+2) { stroke: #a89a80; } .levee[data-type="upright"] .wires circle { fill: #dba27c; }
+.levee .bcthing { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 8px; touch-action: none; } .levee .bcthing img { position: absolute; pointer-events: none; filter: drop-shadow(5px 8px 4px rgba(30, 18, 4, .55)); } .levee .bcthing:hover img { filter: drop-shadow(5px 8px 4px rgba(30, 18, 4, .55)) brightness(1.08); }
+
 /* Dead Shift: a steelworks after closing time */
 .dev.deadshift { border-radius: 3px; --ink: #1c1b1a; --muted: #3a3835; --letters: "deadshift label", var(--sans); }
 .dev.deadshift hb-knob .tick { stroke: #1c1b1a; stroke-opacity: .5; } .dev.deadshift hb-knob .track { stroke: rgba(0, 0, 0, .3); } .dev.deadshift hb-knob .fill { stroke: #e0461f; } .dev.deadshift hb-knob .glow { display: none; } .dev.deadshift hb-knob .val { background: #141312; color: #ffb08a; }

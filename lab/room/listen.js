@@ -68,7 +68,7 @@ function chordOf(pcs) {
     const inside = set.reduce((s, x) => s + Math.sqrt(pcs[(r + x) % 12]), 0) / Math.sqrt(set.length), v = inside + (pcs[r] / top) * 0.06 - (set.length === 2 ? 0.02 : 0) - (set.length === 4 ? 0.015 : 0); if (!best || v > best.v) best = { v, name: PC[r] + kind, sure: inside / Math.sqrt(pcs.reduce((a, b) => a + b, 0) || 1) }; } return best;
 }
 
-const HITS = ['drums', 'house', 'tabla', 'tinydrums'];
+const HITS = ['drums', 'house', 'tabla', 'tinydrums', 'crowd'];
 // render: from offline.js → everything below, plus the pictures for draw.js
 export function listen(o) {
   const { l, r, rate, bar, bars } = o, n = l.length, mono = new Float32Array(n); let peak = 0, bad = 0, both = 0, side = 0, dc = 0, over = 0;

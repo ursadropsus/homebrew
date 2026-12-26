@@ -100,3 +100,14 @@ export function recordHoedown(ac, name, port) {
   })().catch(err => { here.delete(name); console.warn('no recording:', name, err.message); return false; }));
   return here.get(name);
 }
+
+// UPRIGHT BASS and BARN CROWD (made by tools/porch-recordings.py) play their recordings with plain sources: → { buffer, ...the lists in porch.json }, or null. Unpacked once for the whole page
+const porches = new Map();
+export function recordPorch(name) {
+  const get = async f => { const r = await fetch(new URL(f, HERE)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  if (!porches.has(name)) porches.set(name, (async () => {
+    const [book, file] = await Promise.all([get('porch.json').then(r => r.json()), get(`${name}.ogg`).then(r => r.arrayBuffer())]), buffer = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(file);
+    if (Math.abs(buffer.duration - book[name].seconds) > 0.1) throw new Error(`${name}.ogg has another length than its list says`); return { buffer, ...book[name] };
+  })().catch(err => { porches.delete(name); console.warn('no recording:', name, err.message); return null; }));
+  return porches.get(name);
+}

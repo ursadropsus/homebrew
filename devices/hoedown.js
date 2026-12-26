@@ -44,7 +44,7 @@ export function homeOf(name, hz, least) {
   const T = TUNES[name], low = Math.min(...notesOf(name).map(q => q.m)), key = 69 + 12 * Math.log2(hz / 440); let k = key + 12 * Math.round((T.key - key) / 12); while (k + low < least - 0.5) k += 12; return k;
 }
 // what a player in this rack is playing by itself right now ('' = nothing): the others can count along with it
-export function session(host, not) { for (const i of host.inst?.values?.() ?? []) if ((i.type === 'fiddle' || i.type === 'banjo') && i.id !== not && i.dev?.tune) return i.dev.tune; return ''; }
+export function session(host, not) { for (const i of host.inst?.values?.() ?? []) if ((i.type === 'fiddle' || i.type === 'banjo' || i.type === 'upright') && i.id !== not && i.dev?.tune) return i.dev.tune; return ''; }
 // metre for notes that come without a loudness: where time t falls on the beat. 0.8 = not on the grid, somebody plays by hand
 export function weigh(host, t) { const s = host.position?.(t) ?? 0.5, r = Math.round(s); return !host.running || Math.abs(s - r) > 0.12 ? 0.8 : [0.92, 0.68, 0.86, 0.68][mod(r, 4)]; }
 

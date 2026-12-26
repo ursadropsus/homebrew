@@ -345,7 +345,7 @@ There are no free recordings of the instrument's single notes, so it is worked o
 ## FIDDLE and BANJO (2026-12-26)
 Two instruments for a hootenanny, Irish or bluegrass, by Levee & Daughters. The user's wish: modules that stand on their own and take notes from any cable, not a band in a box; a few built-in tunes are an extra. So TUNE begins at "as sent", and notes from a cable or the keyboard always come before a tune.
 Both are real recordings, after computed ones all sounded "a bit odd": a violin (strokes and held notes) and a Windsor five-string from the 1920s. The fiddle has both bowings the user liked on a switch: singing (preferred) and bouncing. The banjo rolls through a held chord, or with ROLL ALONG through whatever chords the rack is on, a FIDDLE's tune too.
-Next in the same spirit, each a module of its own: an upright bass, hand claps, beer mugs.
+In the same spirit: UPRIGHT BASS (plays what it's sent, or makes a two-beat, walking or long line out of one held note or the chords around it) and BARN CROWD (boots, hands, mugs and hollers in one module, since they are one crowd: PEOPLE, LOOSE and the barn belong to all of them; each has its own knob, and a note picks which).
 
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.

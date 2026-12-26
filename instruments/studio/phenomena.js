@@ -144,6 +144,8 @@ export function snapshotRack(studio) {
     i.type === 'tabla' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'house' || i.type === 'broken' ? !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'bansuri' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
+    i.type === 'upright' ? (i.dev?.held.length > 0 || i.p.tune.value > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
+    i.type === 'crowd' ? (i.p.beat.value > 0 || sequenced.has(i.id) || (i.dev?.ac.currentTime ?? 0) < i.dev?.quiet) && i.p.level.value > 0.05 :
     i.type === 'fiddle' ? (i.dev?.held.length > 0 || i.p.tune.value > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'banjo' ? (i.dev?.held.size > 0 || i.p.tune.value > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :
     i.type === 'khuur' ? (i.dev?.held.length > 0 || sequenced.has(i.id)) && i.p.level.value > 0.05 :

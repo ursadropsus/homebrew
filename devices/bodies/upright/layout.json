@@ -1,0 +1,13 @@
+{"about": "UPRIGHT BASS by Levee & Daughters, 454 x 634: a double bass from scroll to spike on a porch board, four strings drawn live; two sheets of black tin with the knobs. `string` = nut, bridge, tail, distance between strings at both ends, height. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+ "size": [454, 634], "depth": 62, "corner": 7, "view": {"side": 0.26, "top": 0.17}, "margin": {"left": 30, "top": 36, "right": 76, "bottom": 76}, "sweep": [-135, 270], "plug": 33, "maker": "levee",
+ "bass": {"x": 116, "top": 256, "bottom": 602}, "string": {"nut": 86, "board": 424, "bridge": 474, "tail": 512, "gap": [5.4, 10.4], "z": 36},
+ "plates": [{"x": 234, "y": 82, "w": 204, "h": 238}, {"x": 234, "y": 332, "w": 204, "h": 232}], "extras": [], "relief": [],
+ "toggles": [{"id": "count", "x": 292, "y": 284, "label": "beat", "tip": "how its lines are counted: in fours (down) or in threes (up). While a FIDDLE or a BANJO plays a tune, they are counted like that"}, {"id": "pace", "x": 380, "y": 284, "label": "pace", "tip": "how fast its lines go: quick (down) or half as fast (up)"}],
+ "knobs": [{"id": "tune", "x": 336, "y": 140, "kind": "sel", "color": "amber"}, {"id": "line", "x": 336, "y": 226, "kind": "sel", "color": "amber"},
+  {"id": "slap", "x": 272, "y": 362, "kind": "small", "color": "blue"}, {"id": "long", "x": 336, "y": 362, "kind": "small", "color": "blue"}, {"id": "slide", "x": 400, "y": 362, "kind": "small", "color": "blue"},
+  {"id": "tone", "x": 272, "y": 434, "kind": "small", "color": "bone"}, {"id": "room", "x": 336, "y": 434, "kind": "small", "color": "bone"}, {"id": "scale", "x": 400, "y": 434, "kind": "small", "color": "bone"},
+  {"id": "oct", "x": 304, "y": 510, "kind": "small", "color": "bone"}, {"id": "level", "x": 368, "y": 510, "kind": "small", "color": "amber"}],
+ "kinds": {"small": {"r": 14, "h": 15}, "sel": {"r": 18, "h": 17, "style": "pointer"}},
+ "jacks": [{"id": "notes", "x": 300, "y": 600, "label": [268, 600]}, {"id": "out", "x": 406, "y": 600, "label": [378, 600]}], "screws": [],
+ "colors": {"paint": "#33566f", "under": "#a98457", "metal": "#c4c0b4", "bone": "#eadfc4", "amber": "#d8963a", "blue": "#3f7fa6", "dark": "#1a1614"}, "finish": {},
+ "print": [{"ink": "deep", "text": "UPRIGHT BASS", "cut": "display", "at": [237, 49], "cap": 19}, {"ink": "ink", "text": "UPRIGHT BASS", "cut": "display", "at": [234, 46], "cap": 19}, {"ink": "accent", "text": "LEVEE & DAUGHTERS", "cut": "label", "at": [234, 66], "cap": 8}]}

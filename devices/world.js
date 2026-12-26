@@ -14,7 +14,7 @@ export class TrackWorld extends Device {
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), turn = (v, n) => ((v % n) + n) % n;
 // a row is 1 m long, a column WIDE across; SIDE columns on each bank, POOL to each side of the middle of the water
 export const EYES = 1.7, WIDE = 1.155, SIDE = 40, POOL = 8, COLS = 2 * (SIDE + POOL), GAP = 3.1, TALL = 27;
-const BEATS = ['drums', 'house', 'tabla', 'tinydrums', 'riddim', 'ethio', 'chicha', 'industrial', 'pinball', 'giftc'], SIGHT = 17, STRIDE = 2.1;
+const BEATS = ['drums', 'house', 'tabla', 'tinydrums', 'riddim', 'ethio', 'chicha', 'industrial', 'pinball', 'giftc', 'crowd'], SIGHT = 17, STRIDE = 2.1;
 export const dice = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // ---------- the rock ----------

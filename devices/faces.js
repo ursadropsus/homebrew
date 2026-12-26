@@ -56,6 +56,8 @@ import sitarBody from './bodies/sitar.js';
 import khuurBody from './bodies/khuur.js';
 import fiddleBody from './bodies/fiddle.js';
 import banjoBody from './bodies/banjo.js';
+import uprightBody from './bodies/upright.js';
+import crowdBody from './bodies/crowd.js';
 import pianoBody from './bodies/piano.js';
 import pianosBody from './bodies/pianos.js';
 import guitarBody from './bodies/guitar.js';
@@ -569,6 +571,18 @@ export const FACES = {
     blurb: 'a real five-string banjo from the 1920s: send it notes and it picks them, send it chords and it rolls through them. Beside a FIDDLE it can roll along with its tune by itself',
     ...banjoBody,
   },
+  upright: {
+    family: 'instrument', label: 'upright', model: 'UPRIGHT BASS', icon: 'note', jp: 'ウッドベース', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'a real double bass, plucked: send it notes and it plays them, or let it make a two-beat or walking line out of one held note. It can play along with a FIDDLE or with any chords in the rack, and slap',
+    ...uprightBody,
+  },
+  crowd: {
+    family: 'instrument', label: 'crowd', model: 'BARN CROWD', icon: 'drum', jp: 'さかば', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'boots, clapping hands, beer mugs and hollers, all of them real. Send it notes and each step of the scale is one of the four, click them, or give the crowd a beat to keep',
+    ...crowdBody,
+  },
   tanpura: {
     family: 'instrument', label: 'tanpura', model: 'TANPURA', icon: 'chord', jp: 'タンプーラ', deco: 'dots',
     theme: () => 'poly',
@@ -634,7 +648,7 @@ export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
   ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
-  ['played by hand', ['guitar', 'fiddle', 'banjo', 'bansuri', 'sitar', 'khuur', 'strike', 'orchestra'], '#7b6a3f'],
+  ['played by hand', ['guitar', 'fiddle', 'banjo', 'upright', 'crowd', 'bansuri', 'sitar', 'khuur', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'broken', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
   ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'roll', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
