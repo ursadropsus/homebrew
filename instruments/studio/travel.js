@@ -1,8 +1,9 @@
-// Journeys in a career (docs/career.md): the scene key opens a list of the places; going to another costs LIGHT (TRAVEL).
+// The scene key opens a list of the places, in every mode. Outside a career it is only that: names, no prices, no shops, and one is there at once.
+// Journeys in a career (docs/career.md): going to another place costs LIGHT (TRAVEL).
 // Paying looks like buying: the points leave the till as motes and pour into the scene key, the place changes, and its name
 // comes up large over it. Every step is motion, and a click hurries it.
 // One place more is paid in DARKNESS (HOUSE) and isn't on the list before some was made: no name, only its price, until one has been there.
-// It is a page of its own (instruments/terror). With it the list opens in the other modes too, where journeys cost nothing.
+// It is a page of its own (instruments/terror).
 import { SCENES } from '../../scenes/scenes.js';
 import { allOpen, setOpen } from '../../devices/wrapped.js';
 import { SHOPS, TRAVEL, HOUSE, missing, say } from './career.js';
@@ -35,18 +36,19 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
 
   function render() {
     const here = backdrop.scene.id, short = missing(till.wallet, fare());
-    box.innerHTML = `<header><b>where to?</b><small>${!paid ? 'pick a place' : free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`}</small></header>`
+    box.innerHTML = `<header><b>where to?</b>${!paid ? '' : `<small>${free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`}</small>`}</header>`
       + SCENES.filter(s => (s.folder || !paid) && !hides(s)).sort((a, b) => !!b.apart - !!a.apart).map(s => `<button class="place${s.id === here ? ' here' : ''}${s.apart && !allOpen() ? ' snowed' : ''}" data-id="${s.id}">
-          <b>${s.name}</b><small>${s.apart ? (allOpen() ? 'the tree is still lit' : setOpen(0) ? 'somebody came by again' : 'somebody left something under a tree') : s.gift ? 'the fire is lit, and somebody is asleep' : SHOPS[s.id] || !s.folder ? who(s.id) : paid ? 'nothing for sale: a walk in the evening' : 'a walk in the evening'}</small><span>${s.id === here ? 'you are here' : given(s.id) ? `<i style="--c:#ffd58a">${open_(s.id) ? 'free' : 'the way back'}</i>` : cost()}</span></button>`).join('')
+          <b>${s.name}</b><small>${!paid && !(s.apart && !allOpen()) ? '' : s.apart ? (allOpen() ? 'the tree is still lit' : setOpen(0) ? 'somebody came by again' : 'somebody left something under a tree') : s.gift ? 'the fire is lit, and somebody is asleep' : SHOPS[s.id] ? who(s.id) : 'nothing for sale: a walk in the evening'}</small><span>${s.id === here ? 'you are here' : given(s.id) ? `<i style="--c:#ffd58a">${open_(s.id) ? 'free' : 'the way back'}</i>` : cost()}</span></button>`).join('')
       + (heard() ? `<button class="place dark${can() ? ' can' : ''}" data-id="house" aria-label="${dark.found() ? 'the dollhouse' : `a place without a name: ${say(HOUSE)}`}"><b>${dark.found() ? 'the dollhouse' : '<s></s><s></s><s></s>'}</b><small></small><span>${chips(toll())}</span></button>` : '')
       + (Object.keys(short).length ? `<p class="short">${say(short)} more to travel${till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}</p>` : '');
     for (const b of box.querySelectorAll('.place')) b.addEventListener('click', () => travel(b.dataset.id, b));
   }
   function open() {
     if (busy) return;
+    if (box.classList.contains('on')) { close(); return; }      // the key again: away with it
     render(); box.hidden = false;
     const r = key.getBoundingClientRect();
-    Object.assign(box.style, { right: `${Math.max(8, innerWidth - r.right)}px`, bottom: `${innerHeight - r.top + 10}px` });
+    Object.assign(box.style, { right: `${Math.max(8, innerWidth - r.right)}px`, bottom: `${innerHeight - r.top + 10}px`, maxHeight: `${Math.max(160, r.top - 20)}px` });
     requestAnimationFrame(() => box.classList.add('on'));
     (box.querySelector('.place:not(.here)') ?? box).focus?.({ preventScroll: true });
   }
@@ -92,7 +94,7 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
     if (id === 'house') { key.classList.remove('calls'); dark.enter(); busy = false; return; }
     if (open_(id) && !open_(from)) try { localStorage.setItem(wayKey, from); } catch {}
     go(id);
-    arrive(id);
+    if (paid) arrive(id);
     busy = false;
   }
   // the place's name, large over it, then gone
@@ -106,5 +108,5 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
     setTimeout(() => addEventListener('pointerdown', gone, true), 300);
     setTimeout(gone, 3200);
   }
-  return { open, close, get lists() { return paid || heard(); }, get busy() { return busy; } };
+  return { open, close, get busy() { return busy; } };
 }

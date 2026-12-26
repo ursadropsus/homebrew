@@ -1343,15 +1343,13 @@ function enterHouse() {
   setTimeout(() => { location.href = `../terror/?from=${MODE}${storeKey('') ? '&bench' : ''}`; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2200);
 }
 addEventListener('pageshow', e => { if (e.persisted) document.querySelector('.nightfall')?.remove(); });      // back with the browser's own key
-// in a career the place is somewhere to go to, and going costs LIGHT (travel.js); elsewhere the key just shows the next scene,
-// until DARKNESS was made: then there is a list, with a place on it that isn't a scene
+// the scene key opens the list of places (travel.js); in a career going to one costs LIGHT. The remote of HIDE ALL still steps through them
 const travel = createTravel({ paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
   key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
-  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, hides, wayKey: modeKey('homebrew.studio.wayback'), go: id => { backdrop.set(id); showScene(); if (backdrop.scene.apart) setTimeout(() => { if (backdrop.scene.apart) tree.show(); }, 2600); }, free: () => !!knackOf(progress.origin)?.free });
+  till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, hides, wayKey: modeKey('homebrew.studio.wayback'), go: id => { backdrop.set(id); showScene(); if (MODE !== 'career') say('scene', backdrop.scene.name); if (backdrop.scene.apart && (MODE === 'career' || !allOpen())) setTimeout(() => { if (backdrop.scene.apart) tree.show(); }, 2600); }, free: () => !!knackOf(progress.origin)?.free });
 if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
 if (snows()) setTimeout(() => say('it is snowing', 'press the scene key', 6000), 2500);
-let called = false;      // where the key shows the next place, its first press goes where something waits
-$('scene').addEventListener('click', () => { if (travel.lists) { travel.open(); return; } if (snows() && !called) { called = true; backdrop.set('pines'); showScene(); say('scene', backdrop.scene.name); return; } const s = backdrop.next(); showScene(); say('scene', s.name); });
+$('scene').addEventListener('click', () => travel.open());
 showScene();
 
 // ---------- discoveries ----------
