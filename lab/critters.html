@@ -32,6 +32,7 @@ document.title = 'done';
 // ?timers: frames from timers (headless browsers hardly give animation frames)
 if (location.search.includes('timers')) window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 25);
 const { critter } = await import('../devices/bodies/critters.js');
+const { SUGARS } = await import('../devices/sugars.js');
 await new Promise(r => setTimeout(r, 300));
 const asleep = location.search.includes('asleep');
 let ticks = 0; (function tick() { ticks++; requestAnimationFrame(tick); })(); setTimeout(() => { log.textContent += `page frames: ${ticks}\n`; }, 1600);
@@ -51,6 +52,8 @@ for (const species of ['slime', 'fireflies', 'polyp']) {
     let k = [], f;
     if (species === 'slime') k = [0.25 * Math.sin(now * 3), 0, 0.5, 2, 0.5, 0.45, asleep ? 1 : 0, Math.sin(now * .5), 0, now % 2, 0.4, awake, ...(location.search.includes('tickled') ? [0.6, 1, 0, 1] : location.search.includes('bliss') ? [0, .8, 1, 0] : [])];
     if (species === 'slime' && location.search.includes('lean')) { k[1] = .38; k[0] = -.45; k[15] = .8; }
+    const sweet = new URLSearchParams(location.search).get('sugar');      // ?sugar=street, burnt, sea, violet, steppe, moon, iron or pink: full of it
+    if (species === 'slime' && sweet) { const n = ['moon', 'iron', 'pink', 'street', 'burnt', 'sea', 'violet', 'steppe'].indexOf(sweet), is = i => +(n === i), hop = i => 0.7 * Math.max(0, Math.sin(now * 5 - i)) * is(3); f = Float32Array.of(...SUGARS.find(q => q.sound === sweet).tint, 1, is(0), is(1), is(2), 0, 0, 0, 0, 99, is(3), hop(0), hop(1), hop(2), is(4), is(5), is(6), is(7)); }
     if (species === 'polyp') k = [Math.max(0, Math.sin(now)), 0, 0.7, 0, 3, -C.fluid, -C.floor, C.x, C.z, C.r, 0.5];
     if (species === 'fireflies') {
       f = new Float32Array(128);

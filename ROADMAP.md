@@ -166,8 +166,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] CAREER: an opening screen (TUTORIAL, CAREER, SANDBOX), modules bought in shops that are the scenes, travel for LIGHT, loans (`docs/career.md`)
 - [x] Tickling: SLIME has a secret spot; slide a tone over it, faster and faster, for an EARGASM (twice the points for a while). It rocks, flinches or melts, and says so (2026-12-22)
 - [ ] Tickling for FIREFLIES (rhythms) and POLYP (swells); found spots in the manual
-- [x] SUGAR: a SUGAR JAR under the ANT FARM collects what the ants bring home in CARRY, another sugar in every place, in layers; pressed into cubes that SLIME eats: moon, iron and pink change its sound for 32 bars, KEEP holds a mix (2026-12-27). To be tried by the user
-- [ ] SUGAR, next: sounds for the other five sugars (sketches first); a confectioner in PARIS that takes sugar and other things for something that isn't modules (sweets = kept mixes? pigments for the brush?); nectar from TRAIL for FIREFLIES, minerals from DIG for POLYP; sugar of their own for SNOWY CLEARING and CABIN
+- [x] SUGAR: a SUGAR JAR under the ANT FARM collects what the ants bring home in CARRY, another sugar in every place, in layers; pressed into cubes that SLIME eats: each of the eight changes its sound for 32 bars, KEEP holds a mix (2026-12-27; "works well!", the last five sounds built the same day)
+- [ ] SUGAR, next: a confectioner in PARIS that takes sugar and other things for something that isn't modules (sweets = kept mixes? pigments for the brush?); nectar from TRAIL for FIREFLIES, minerals from DIG for POLYP; sugar of their own for SNOWY CLEARING and CABIN
 - [ ] CREATURES, next: food chains and colonies, more species (`docs/creatures.md`)
 
 ## What we're making

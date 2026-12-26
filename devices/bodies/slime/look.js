@@ -3,7 +3,7 @@
 // makes the vowel it sings. Its squash is the worklet's spring, so it moves exactly as it sounds.
 //   k: 0 squash (-1 tall .. 1 wide), 1 how far it leans over (- left, + right), 2 a hit (1, falls), 3 the vowel (0 u, 1 o, 2 a, 3 e, 4 i), 4 size, 5 goo,
 //      6 eyes shut (0..1), 7 where it looks (-1..1), 8 colour (0..1), 9 seconds since the hit, 10 how loud it is, 11 a second lump (0..1),
-//      f: 0 the sugar's colour, how much of it; 1 moon, iron, pink, mouth wide open; 2 the cube it swallowed, seconds since (sugars.js)
+//      f: 0 the sugar's colour, how much of it; 1 moon, iron, pink, mouth wide open; 2 the cube it swallowed, seconds since; 3 little ones, how high each hops; 4 burnt, sea, violet, steppe (sugars.js)
 //      12 shivering, 13 how excited (blush), 14 turned to jelly, 15 eyes wide open (all 0..1; devices/tickle.js)
 export const frag = `
 const vec3 C = vec3(147., -207.5, -106.);
@@ -17,7 +17,18 @@ vec3 onFront(vec3 d) { return C + vec3(0, RY * .62, 0) + normalize(d) * vec3(RX,
 vec3 eye(float s) { return onFront(vec3(s * .34 + k[7] * .12, .3, .88)); }
 // it leans from the foot up: undone here, so its shape and face are worked out upright
 vec3 upright(vec3 p) { float h = clamp((p.y - C.y) / (RY * 1.6), 0., 1.3); p.x -= k[1] * RX * h * h; return p; }
+// the little ones (plain sugar) sit on its head and hop when they say it again
+float small(int i) { return R * (i == 0 ? .21 : i == 1 ? .17 : .14) * f[3].x; }
+float hop(int i) { return i == 0 ? f[3].y : i == 1 ? f[3].z : f[3].w; }
+vec3 kid(int i) { return C + vec3(0, RY * .62, 0) + normalize(i == 0 ? vec3(-.62, .9, .3) : i == 1 ? vec3(.6, .95, .3) : vec3(.02, 1., .15)) * vec3(RX, RY, RX) + vec3(0, small(i) * (.6 + 1.8 * hop(i)), 0); }
+float kids(vec3 p) {
+  float d = 1e9; if (f[3].x < .02) return d;
+  p = upright(p);
+  for (int i = 0; i < 3; i++) { float r = small(i), h = hop(i); d = min(d, ellipsoid(p - kid(i), vec3(r * (1.05 - .2 * h), r * (.85 + .3 * h), r))); }
+  return d;
+}
 float lump(vec3 p) {
+  float little = kids(p);
   p = upright(p);
   vec3 q = p - C - vec3(0, RY * .62, 0);
   float a = atan(q.z, q.x), r = length(q.xz);
@@ -25,12 +36,14 @@ float lump(vec3 p) {
   wave += k[2] * .09 * sin(r * .16 - k[9] * 34.) * exp(-k[9] * 2.5);              // a hit runs out from the middle as a ring
   wave += k[12] * (.016 * sin(q.y * .34 - t * 34.) + .01 * sin(a * 9. + t * 41.));            // a shiver runs up it
   wave += k[14] * (.075 * sin(a * 2. + t * 9.) * sin(q.y * .07 - t * 7.) + .05 * sin(q.y * .13 + a - t * 12.));     // jelly
+  wave += f[4].z * .035 * sin((q.y / RY) * 17.) * smoothstep(.95, .5, q.y / RY);      // violet: the folds of an accordion
+  wave += f[4].y * .05 * sin(q.x * .06 - t * 2.2) * sin(q.z * .05 + t * 1.3);              // sea: a swell runs through it
   float d = ellipsoid(q, vec3(RX, RY, RX) * (1. + wave));
   // a second, smaller lump that wanders round it and melts into it
   float o = t * .23 + seed * 9.;
   vec3 s = C + vec3(cos(o) * RX * 1.05, R * .22, sin(o) * RX * .7);
   d = smin(d, length(p - s) - R * .3 * k[11], R * .38);
-  return smax(d, C.y - p.y, 5.);                                                  // it sits on the dish: flat underneath
+  return min(little, smax(d, C.y - p.y, 5.));                                                  // it sits on the dish: flat underneath
 }
 float face(vec3 p, out float which) {
   p = upright(p);
@@ -57,7 +70,7 @@ void main() {
   vec3 rd = look(), ro = front() - rd * 160.;
   float px = rect.z / res.x, d = 1e9, near = 1e9, s = 0., end = 0.;
   // march only where the slime can be: inside a ball round it (the second lump included)
-  vec3 bc = C + vec3(0, RY * .62, 0) - ro; float br = max(RX, RY) * 1.45 + R * .4 + abs(k[1]) * RX, bb = dot(bc, rd), bh = bb * bb - dot(bc, bc) + br * br;
+  vec3 bc = C + vec3(0, RY * .62, 0) - ro; float br = max(RX, RY) * 1.45 + R * (.4 + .35 * f[3].x) + abs(k[1]) * RX, bb = dot(bc, rd), bh = bb * bb - dot(bc, bc) + br * br;
   if (bh > 0.) { s = max(bb - sqrt(bh), 0.); end = bb + sqrt(bh); }
   for (int i = 0; i < 96; i++) { if (s > end) break; vec3 p = ro + rd * s; d = map(p); near = min(near, d); if (d < .02) break; s += d * .8; }
   if (d < 1.) for (int i = 0; i < 3; i++) { d = map(ro + rd * s); s += d; }       // settle onto the surface: stopping short leaves rings
@@ -92,7 +105,7 @@ void main() {
     for (int b = 0; b < 5; b++) {
       float fb = float(b), h = fract(t * (.04 + .02 * hash(vec2(fb, seed))) + hash(vec2(seed, fb)));
       vec3 c = C + vec3((hash(vec2(fb, 3.)) - .5) * RX, RY * (.15 + 1.4 * h), (hash(vec2(fb, 7.)) - .5) * RX * .6 + RX * .2);
-      float r = R * (.05 + .06 * hash(vec2(fb, 11.))), dl = length(cross(c - p, rd));
+      float r = R * (.05 + .06 * hash(vec2(fb, 11.))) * (1. + 1.3 * f[4].x), dl = length(cross(c - p, rd));
       if (lump(c) < -r) col += goo * .6 * smoothstep(r * .55, r, dl) * step(dl, r) + vec3(1) * .5 * smoothstep(r * .5, 0., length(cross(c + vec3(-r, r, 0) * .35 - p, rd)));
     }
     // a sugar cube on its way down, smaller and smaller, and its colour that spreads from there
@@ -105,6 +118,10 @@ void main() {
     // moon: stars in it; iron: it shines like metal; pink: sugar crystals
     if (f[1].x > .01 || f[1].z > .01) { vec3 g = (upright(p) - C) * .16; float tw = hash3(floor(g)); vec3 h = fract(g) - .5; col += (vec3(.8, .9, 1.) * f[1].x + vec3(1., .85, .93) * f[1].z * .7) * step(.86, tw) * exp(-dot(h, h) * 22.) * (.6 + .6 * sin(t * (1. + tw * 3.) + tw * 50.)) * on; }
     if (f[1].y > .01) col = mix(col, goo * .5 + room(reflect(rd, n)) * 1.5, f[1].y * .55);
+    // sea: the light nets of shallow water
+    if (f[4].y > .01) { vec3 w = p * .05; float a = sin(w.x * 2.1 + t * .9 + 1.7 * sin(w.y * 1.6 + t * .7)), b = sin(w.y * 2.4 - t * .8 + 1.7 * sin(w.x * 1.5 - t * .5)); col += vec3(.75, 1., .95) * f[4].y * .45 * pow(1. - .5 * abs(a + b), 5.) * (.4 + .6 * max(n.y, 0.)); }
+    // the little ones' eyes
+    if (f[3].x > .3) { vec3 u = upright(p); for (int i = 0; i < 3; i++) { float r = small(i); vec3 m = u - kid(i); if (length(m) < r * 1.5) for (float e = -1.; e < 2.; e += 2.) col = mix(col, vec3(.01), smoothstep(r * .22, r * .14, length(m.xy - vec2(e * .34 - .06 + k[7] * .12, .12) * r)) * step(0., m.z)); } }
     // fed, it glows from inside; a hit lights it up
     col += goo * (.18 * awake + .55 * hit * on) * through;
     // tickled, it blushes under its eyes; at the very top it glows

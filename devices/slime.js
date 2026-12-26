@@ -1,7 +1,7 @@
 // SLIME: a creature and an effect (docs/creatures.md). The sound goes through a blob of goo under a bell jar: hits shake it,
 // lows weigh it down, and its shape is the vowel the sound comes out with. It eats hits and lows, and makes SLIME points.
 // The sound is the worklet's (kit/worklets/slime.js); it also says how the blob moves, and the picture shows exactly that.
-// SUGAR (sugars.js, sugar.js): a cube turns moon, iron and pink up. They are settings, so codes and files carry them; after 32 bars (`left`, counted in 16ths while the rack runs) the last four fade
+// SUGAR (sugars.js, sugar.js): a cube turns its setting up (moon, iron, burnt..., one per sugar). They are settings, so codes and files carry them; after 32 bars (`left`, counted in 16ths while the rack runs) the last four fade
 // and they are 0 again, unless KEEP is on. `rush` = it earns twice the points, never kept.
 //   opts: { seed } (how this one looks: colour and eyes; set when it's added)
 import { Device } from '../kit/device.js';
@@ -11,7 +11,7 @@ import { Tickle, pitchOf } from './tickle.js';
 import { SUGARS, LASTS, FADES } from './sugars.js';
 import { SCALES } from './melody.js';
 
-const SWEET = ['moon', 'iron', 'pink'];
+const SWEET = ['moon', 'iron', 'pink', 'street', 'burnt', 'sea', 'violet', 'steppe'];      // new ones go at the END
 const listener = ac => { const a = ac.createAnalyser(); a.fftSize = 4096; return a; };
 
 export class Slime extends Device {
@@ -26,7 +26,7 @@ export class Slime extends Device {
       { id: 'goo', label: 'goo', min: 0, max: 1, default: 0.45, fmt: fmt.pct },
       { id: 'wobble', label: 'wobble', min: 0, max: 1, default: 0.6, fmt: fmt.pct },
       { id: 'keep', label: 'keep', options: ['off', 'on'], default: 0, mod: false },
-      ...SWEET.map(id => ({ id, label: `${id} sugar`, min: 0, max: 1, default: 0, fmt: fmt.pct, mod: false })),
+      ...SWEET.map(id => ({ id, label: `${id === 'street' ? 'plain' : id} sugar`, min: 0, max: 1, default: 0, fmt: fmt.pct, mod: false })),
     ];
   }
   constructor(host, p, opts) {
@@ -47,7 +47,7 @@ export class Slime extends Device {
     // how the blob moves: [squash, speed, kick, vowel, time], newest last
     this.blob = { x: 0, v: 0, kick: 0, vowel: 1.3, at: 0 };
     this.node.port.onmessage = ({ data: [x, v, kick, vowel, at] }) => { Object.assign(this.blob, { x, v, vowel, at }); if (kick) this.blob.kick = Math.max(this.blob.kick, kick); };
-    this.left = this.rush = 0; this.ate = null; this.colours = new Map();      // ate: the last bite, for the picture; colours: sugars without a sound, how much of each
+    this.left = this.rush = 0; this.ate = null;      // ate: the last bite, for the picture
     const more = () => { if (this.sweet && !this.left) this.left = LASTS; }; more(); for (const k of SWEET) this.unsubs.push(p[k].on(more));
     this.watch();
   }
@@ -58,15 +58,16 @@ export class Slime extends Device {
   eat(mix) {
     const { p } = this;
     if (!p.keep.value && this.left < FADES) { const f = this.felt; for (const k of SWEET) p[k].set(p[k].base * f, 'ui'); }      // it had nearly worn off: only what was left counts
-    for (const [i, much] of mix) { const { sound } = SUGARS[i]; if (sound) p[sound].set(p[sound].base + much, 'ui'); else this.colours.set(i, Math.min(1, (this.colours.get(i) ?? 0) + much)); }
+    for (const [i, much] of mix) { const { sound } = SUGARS[i]; if (sound) p[sound].set(p[sound].base + much, 'ui'); }
     this.left = this.rush = LASTS; this.ate = { t: performance.now(), mix }; this.belly.full = 0; this.apply();
     [0, 0.9, 1.25].forEach((t, i) => setTimeout(() => this.node.port.postMessage({ shake: [0.35, 0.7, 0.4][i] }), t * 1000));      // it gulps
   }
-  step(s) {
-    if (this.rush && !--this.rush) this.colours.clear();
+  step(s, t, dur) {
+    if (this.rush) this.rush--;
     if (!this.sweet) return;
     if (!this.p.keep.value && this.left && --this.left <= FADES) { if (this.left) this.apply(); else { this.left = 1; for (const k of SWEET) this.p[k].set(0, 'quiet'); this.left = 0; } }
     if (s % 4) return;
+    this.node.port.postMessage({ clock: { s, t, dur } });      // little ones, waves and hooves keep time with the rack
     // what rings and squeaks is in tune with what plays
     const { host } = this, told = host.chordFor?.(this.id, s)?.chord, own = SCALES[host.harmony?.(this.id)?.option] ?? [0, 3, 7, 10], root = told ? ((told[0] % 12) + 12) % 12 : 0, up = told ? [...new Set(told.map(x => (((x - told[0]) % 12) + 12) % 12))] : own.includes(3) || !own.includes(4) ? [0, 3, 7, 10] : [0, 4, 7];
     const tune = { hz: host.home() / 2 * 2 ** ((root > 7 ? root - 12 : root) / 12), third: 2 ** ((up.includes(4) ? 4 : 3) / 12), notes: [0, 1, 2, 3].map(i => 2 ** ((up[i] ?? up[i - up.length] + 12) / 12)) }, text = JSON.stringify(tune);
