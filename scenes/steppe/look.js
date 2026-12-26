@@ -47,8 +47,11 @@ void main() {
   // the horse: its neck and head turn round the withers, ears and tail by themselves
   vec2 z = q; { vec2 up = (poll - neck) * vec2(aspect, 1); float l = length(up); up /= l; vec2 d = (q - neck) * vec2(aspect, 1); float k = smoothstep(.10, .85, dot(d, up) / l) * smoothstep(2.6, 1.9, length(d) / l); z = turned(q, neck, -moves.x * k);
     vec2 e1 = (z - ear) * vec2(aspect, 1), e2 = (z - ear2) * vec2(aspect, 1); float m = exp(-dot(e1, e1) * 16000.), m2 = exp(-dot(e2, e2) * 16000.); z.x += (moves.y * m + moves.w * (m + m2)) * .0035;
-    vec2 td = (tip - tail) * vec2(aspect, 1); vec2 g = (q - tail) * vec2(aspect, 1); float down = clamp(dot(g, td) / dot(td, td), 0., 1.2), side = abs(dot(g, normalize(vec2(-td.y, td.x)))) / length(td); z.x += moves.z * down * down * .022 * smoothstep(.45, .20, side); }
-  over(c, horse, z, g_horse * 2.4, add(horseA, horseB, z, vec2(g_horseA, g_horseB) * 1.1));
+  }
+  // the tail is cut out of the same picture and drawn by itself, over the hind legs: HAIR = where the gap between them runs, and how high up it begins
+  const vec2 HAIR = vec2(.8589, .6134); float hang = max(0., q.y - HAIR.y) / (tip.y - HAIR.y); vec2 y_ = q + vec2(moves.z * min(hang * hang, 1.2) * .016, 0.);
+  if (!(q.x > HAIR.x && q.y > HAIR.y)) over(c, horse, z, g_horse * 2.4, add(horseA, horseB, z, vec2(g_horseA, g_horseB) * 1.1));
+  if (y_.x > HAIR.x && q.y > HAIR.y) over(c, horse, y_, g_horse * 2.4, add(horseA, horseB, y_, vec2(g_horseA, g_horseB) * 1.1));
   { vec2 n = turned(nose, neck, moves.x), b = (q - n) * vec2(aspect, 1) * 26.; b.x += breath * .9; b.y -= breath * .35; float w = .25 + breath * .9; c += (vec3(.02, .024, .03) + vec3(1., .5, .2) * f * .020) * exp(-dot(b, b) / (w * w)) * (.4 + fbm(b * 1.8 - t * .6)) * sin(min(1., breath) * 3.14); }
 
   // the fire, low and wide under the cauldron
