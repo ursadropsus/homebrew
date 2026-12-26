@@ -1,5 +1,7 @@
 # Roadmap (draft, open for debate)
 
+What all of it is for, and what to ask of anything new: `docs/heart-of-the-game.md`.
+
 ## Feedback from YouTube (2026-12-26)
 What the first players said, and what came of it.
 - [x] "Once I made a jar I couldn't open it": OPEN was only visible with the mouse on the lid. It always is now, and a double click anywhere on the jar opens it
