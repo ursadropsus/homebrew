@@ -37,6 +37,7 @@ import { Phrasing } from '../../devices/phrasing.js';
 import { Tremolo } from '../../devices/tremolo.js';
 import { Follower } from '../../devices/follower.js';
 import { Drawpad } from '../../devices/drawpad.js';
+import { Gamepad } from '../../devices/gamepad.js';
 import { Poly } from '../../devices/poly.js';
 import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
@@ -99,7 +100,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, gamepad: Gamepad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot'];
@@ -350,7 +351,7 @@ export class Studio extends EventTarget {
   }
   struck(track, t, from) {
     for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
-    if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t } }));
+    if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t, track } }));
   }
   // a player sent a note down its cable, to sound at t: for the sparks on the cables
   sent(from, to, t, loud = 1) { this.dispatchEvent(new CustomEvent('sent', { detail: { from, to, t, loud } })); }

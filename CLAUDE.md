@@ -6,7 +6,7 @@ See `ROADMAP.md` for direction; keep it updated when plans change. The next big 
 3D, video layer) is written up in `docs/next-chapter.md`. Creatures (the economy) are proposed in `docs/creatures.md`, the career and its shops in `docs/career.md`.
 What the game is about, and what to ask of anything new: `docs/heart-of-the-game.md`.
 
-Target: desktop browser, mouse + keyboard; a MIDI keyboard can join in (never needed). No touch. Look: Teenage
+Target: desktop browser, mouse + keyboard; a MIDI keyboard and game controllers can join in (never needed). No touch. Look: Teenage
 Engineering aesthetic with Reason-style tactile embodiment.
 
 ## Running
@@ -80,7 +80,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them. With a player selected the keys go to what it plays, and a selected ARPEGGIATOR comes before others on the same instrument (`leadTarget` in main.js, `first`).
   MIDI (`midi.js`, the MIDI key on the scene plate; Chrome and Edge, asked for only when pressed): real pitches (`pitchOf`: OCTAVE counts from its default), velocity = `loud`, pedal 64 holds notes, channel 10 hits DRUMS. A knob there + one under the mouse = they belong together (shift moves it on), kept per mode by param id.
-  Every hand goes through `playKey(id, hzOf, loud, own)` / `liftKey(id)` in main.js; `own` = the module a player keeps, whatever is selected (shift + a MIDI key), so several people can play one rack. A gamepad should come in the same way. To test without a keyboard: replace `navigator.requestMIDIAccess` with a made one, or call `studio.midi.heard({ data })` in the console.
+  Every hand goes through `playKey(id, hzOf, loud, own)` / `liftKey(id)` in main.js; `own` = the module a player keeps, whatever is selected (shift + a MIDI key), so several people can play one rack. To test without a keyboard: replace `navigator.requestMIDIAccess` with a made one, or call `studio.midi.heard({ data })` in the console.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
   Bases to extend: `Player` (sequencer.js: timed notes on a target), `Mover` (lfo.js: value + four cable outputs)
   and `Voices` (voices.js: several notes at once, chords, hold).
@@ -497,6 +497,10 @@ Engineering aesthetic with Reason-style tactile embodiment.
   and plays it back while the hand is off. Fire `links` after drawing so undo and saving see it.
   SCENE (`light`): every frame `studio.forPaint()` → `backdrop.paint()` → the worker's `scenes/brush.js`, which turns the spot into a long-exposure trail and
   sparkler sparks among the scene's own dots (so FREEZE, DELAY and BEAT REPEAT act on it). Where the square hangs: `look.paint` in a scene, else `PAINTS` in stage-worker.js.
+- GAMEPAD (type `gamepad`, Kleinkram): `devices/gamepad.js` (`SOURCES` = everything a hand can do on a controller, grows at the END: OUTs store the number; a `Player` with the outputs of a `Mover`, eight of them: `static slots`) + `devices/bodies/gamepad.js` (the window; an OUT's name clicked = the next thing moved becomes that OUT).
+  The rule (the user, 2026-12-27): as much as possible can be an out or notes, and the player picks; an X/Y pad is only one of a dozen things a controller affords. So a new gesture = a line in `SOURCES`, and if it can pluck, a key in `FROM`.
+  `kit/pads.js` = up to four controllers in fixed places, one state for all kinds: the Gamepad API (any controller), or WebHID for all of a DualSense (`kit/dualsense.js`, MIT, its notice is in the file: keep it), cable or Bluetooth: two fingers, tilt, shake, trigger resistance, rumble. One pad never takes two places.
+  It plays only what it is plugged into, in that one's scale. In a career it's always owned (`ALWAYS`), never sold. To test without one: replace `navigator.getGamepads`, or `navigator.hid.requestDevice` with a made device that sends real reports.
 - Pieces on a board (MARBLES, RIPPLES, PINBALL): `devices/bodies/board.js` has the mouse, tray and keys; pieces are params `k1 x1 y1 (t1)`.
 - Loudness of a note: `noteOn(id, hz, at, loud)`, 0..1, left out = 1 = as ever. A new instrument takes it too. `many = true` on an instrument = every note has its own voice.
 - DISC PLAYER (type `disc`, Pokko): `devices/disc.js` plays whole tracks from `devices/discs` (the author's own, all rights reserved: README there;

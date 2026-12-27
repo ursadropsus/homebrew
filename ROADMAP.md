@@ -18,7 +18,8 @@ What the first players said, and what came of it.
 A friend with a MIDI keyboard, a second one with a game controller, each on a module of their own.
 - [x] MIDI input: notes with loudness, pedal, knobs, drum pads, and a keyboard that keeps its own module. Tested with a made keyboard only: a real one comes 2026-12-28
 - [ ] After a real keyboard: how loudness feels, pitch bend, whether knobs should wait until they meet the one on the screen
-- [ ] A game controller (the user's PS3 pad) as a second player, with a module of its own; perhaps as a gadget with note and knob outputs
+- [x] GAMEPAD: any controller, or all of a DualSense (the user's PS5 pad): eight outs and notes, each from whatever part of it the player picks; feels the drums. Tested with made controllers only, until the real one is paired
+- [ ] After a real one: which way tilt goes, how strong the rumble and triggers are, delay over Bluetooth. Perhaps: finer vibration from the sound itself, its light bar in the cable's colour
 
 ## The model house: a slice of terror (agreed with the user 2026-12-23)
 A page of its own for awe-inspiring terror, played through objects in a dark model house. Plan and rules: `docs/terror.md`.

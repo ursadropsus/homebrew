@@ -92,6 +92,7 @@ import worldBody from './bodies/world.js';
 import foodBody from './bodies/food.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
+import gamepadBody from './bodies/gamepad.js';
 import slimeBody from './bodies/slime.js';
 import firefliesBody from './bodies/fireflies.js';
 import polypBody from './bodies/polyp.js';
@@ -427,6 +428,12 @@ export const FACES = {
     blurb: 'a square you draw on with the mouse: moves four knobs, and can loop what you drew',
     ...drawpadBody,
   },
+  gamepad: {
+    family: 'mover', label: 'gamepad', model: 'GAMEPAD', icon: 'cross', jp: 'ゲームパッド', deco: 'dots',
+    theme: () => 'drawpad',
+    blurb: 'your game controller as an instrument: sticks, triggers, touchpad, tilt and buttons move eight knobs and play notes, any of them either way',
+    ...gamepadBody,
+  },
 
   video: {
     family: 'instrument', label: 'video', model: 'VIDEO', icon: 'video', jp: 'ビデオ', deco: 'dots',
@@ -669,6 +676,6 @@ export const GROUPS = [
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch', 'tsalal'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
-  ['gadgets', ['combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],
+  ['gadgets', ['gamepad', 'combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],
   ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];

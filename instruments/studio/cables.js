@@ -19,6 +19,7 @@ import { SLOTS } from '../../devices/lfo.js';
 import { isMover, isPlayable, isEffect, isSource, hasTwo, hasOuts, SOCKETS, isPlayer, splitId, TYPES } from './studio.js';
 import { SPECIES } from '../../devices/creature.js';
 import { createCords } from './cords.js';
+const slotsOf = type => TYPES[type].slots ?? SLOTS;      // how many knobs it can move
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
 const NOTES = '#4fb3ff';
@@ -276,7 +277,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   const colors = new Map();             // audio cables take the light of the device they come from
   const colorOf = id => { let c = colors.get(id); if (!c) colors.set(id, (c = getComputedStyle(els.get(splitId(id)[0])).getPropertyValue('--glow').trim() || '#e8e4d8')); return c; };
   function render() {
-    for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
+    for (const inst of movers()) for (let s = 0; s < slotsOf(inst.type); s++) {
       const id = inst.opts.links?.[s], row = jackOf(inst, s)?.closest('.out');
       if (!row) continue;
       row.classList.toggle('plugged', !!id);
@@ -412,7 +413,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
         c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(d.out ? d.out(c.slot) : d.value)) : c.lv * fall;
         const bead = c.g.lastChild;
         bead.style.display = on && !calm.matches ? '' : 'none';
-        const v = d?.out ? d.out(c.slot) : d?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2);
+        const v = d?.out ? d.out(c.slot) : d?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2) || !!d?.both?.(c.slot);
         if (on && !calm.matches) show(bead, along(c, Math.max(0, Math.min(1, both ? (v + 1) / 2 : v))));
       }
       const q = Math.round(c.lv * 40) / 40;
@@ -434,7 +435,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     const fall = Math.exp(-dt / 90), heard = new Map(), level = id => { let v = heard.get(id); if (v == null) heard.set(id, (v = studio.level(id))); return v; };
     for (const c of drawn.values()) {
       if (c.mover) {
-        const d = c.mover.dev, on = studio.running && d && c.mover.p.on?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2), v = d?.out ? d.out(c.slot) : d?.value;
+        const d = c.mover.dev, on = studio.running && d && c.mover.p.on?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2) || !!d?.both?.(c.slot), v = d?.out ? d.out(c.slot) : d?.value;
         c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(v)) * .5 : c.lv * fall; c.bead = on && !calm.matches ? Math.max(0, Math.min(1, both ? (v + 1) / 2 : v)) : null;
       } else c.lv = c.src ? Math.max(Math.min(1, Math.sqrt(level(c.src)) * 1.1), c.lv * fall) : 0;
       if (c.lv < .004) c.lv = 0;
@@ -472,7 +473,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     if (document.body.classList.contains('riding')) return;
     const seen = new Set(), used = new Set(), hand = drag && { x: drag.x, y: drag.y }, at = x => { if (!(x instanceof Element)) return x; if (x.dataset.plug) used.add(x); return centre(x); };
     const draw = (key, from, to, col, kind, src, mover, slot) => { if (from && to) { seen.add(key); put(key, at(from), at(to), col, kind, src); if (mover) Object.assign(drawn.get(key), { mover, slot }); if (cords) drawn.get(key).end = to; } };
-    for (const inst of movers()) for (let s = 0; s < SLOTS; s++) {
+    for (const inst of movers()) for (let s = 0; s < slotsOf(inst.type); s++) {
       const id = inst.opts.links?.[s], mine = drag?.kind === 'knob' && drag.inst === inst && drag.slot === s;
       if (!id && !mine) continue;
       const end = !mine && knobOf(id);
