@@ -186,6 +186,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] The CHOIR in DROWNED MUSEUM: its masks as huge holograms, as high as the note; stones float while it sings, the tank rears up.
 - [ ] Sound gaps when everything in Ghost in the Controller is mashed in HIDE ALL (bursts of 50 to 370 ms a second, measured 2026-12-28; older than the holograms). REVERB is the heaviest, then the two CHOIRs.
 - [x] BAGPIPES by Blackthorn: Highland, uilleann and gaida on a switch, two pipers in harmony for the two sticks of a GAMEPAD, each can play by itself and be steered; buttons step switches on (2026-12-28)
+- [x] Demo Two Pipers and a Horse: BAGPIPES on the sticks, a HORSEHEAD FIDDLE on the touchpad, a BARN CROWD on the arrows, opened ready to play (2026-12-28)
 - [ ] More switches with `press` on older modules (DRUMS' beats, SEQUENCER patterns...), so a controller's buttons can step them too
 - [x] STEPPE, a scene: a night camp with a fire, a horse at its stall and riders thundering past in the distance (2026-12-26; instead of the view from the saddle)
 - [x] FIDDLE and BANJO by Levee & Daughters: real recordings, notes from any cable, four original tunes to play by themselves (2026-12-26)

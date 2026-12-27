@@ -25,10 +25,11 @@ import farside from './demos/farside.js';
 import sandbox from './demos/sandbox.js';
 import chaos from './demos/chaos.js';
 import ghost from './demos/ghost.js';
+import pipers from './demos/pipers.js';
 
 // played by the engine alone first, then the ones written around a film (FILMS: marked V in the list, a VIDEO plays a clip in them)
 export const FILMS = [undead, flower, flicker, samiya, astra];
-export const DEMOS = [marbles, shift, bubbles, farside, sandbox, chaos, ghost, ...FILMS];
+export const DEMOS = [marbles, shift, bubbles, farside, sandbox, chaos, ghost, pipers, ...FILMS];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;

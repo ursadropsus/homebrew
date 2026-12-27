@@ -1,0 +1,24 @@
+// TWO PIPERS AND A HORSE, a demo to play yourself (see ../demo.js; `jam`: it goes on until it's stopped): BAGPIPES with a piper on each stick,
+// a HORSEHEAD FIDDLE under the finger on the touchpad and a BARN CROWD on the arrows. The buttons step the switches on: pipes, harmony, tune, drones; clicking a stick = its piper by itself; the triggers = the bag.
+// Nothing plays until a hand does (the user, 2026-12-28: "just open and be playable like pasting the code"): the tune is a click on the left stick away, the barn's BEAT a turn of its knob.
+import { HANDS, slotOf } from '../../../devices/gamepad.js';
+
+const PLAYS = { lx: 'pipes1', rx: 'pipes1', tx: 'khuur1', dpad: 'crowd1' };
+const TURNS = { l3: ['pipes1.auto1', .7], r3: ['pipes1.auto2', .7], square: ['pipes1.kind', .7], triangle: ['pipes1.harmony', .7], circle: ['pipes1.tune', .7], cross: ['pipes1.always', .7], l2: ['pipes1.bag', -1], r2: ['pipes1.bag', .63] };
+const links = Array(HANDS.length).fill(null), amounts = {}, hands = Object.entries(PLAYS).map(([k, id]) => [slotOf(k), id]), played = [...new Set(hands.map(h => h[1]))];
+for (const [k, [knob, far]] of Object.entries(TURNS)) { links[slotOf(k)] = knob; amounts[`amt${slotOf(k) + 1}`] = far; }
+
+const mix = (level, send) => ({ level, pan: 0, send, mute: 0, solo: 0 });
+const RACK = {
+  format: 'homebrew-rack', version: 2, instrument: 'studio',
+  devices: [
+    { id: 'pipes1', type: 'pipes', n: 1, x: 0, y: 0, opts: {}, params: { auto1: 0, auto2: 1, level: 0.65 } },
+    { id: 'crowd1', type: 'crowd', n: 1, x: 16, y: 0, opts: {}, params: { beat: 0, stomps: 0.8, claps: 0.65, mugs: 0.4, hollers: 0.2, people: 8, level: 0.65 } },
+    { id: 'gamepad1', type: 'gamepad', n: 1, x: 0, y: 17, opts: { target: played[0], also: played.slice(1), hands, links }, params: { feel: 0.6, ...amounts } },
+    { id: 'khuur1', type: 'khuur', n: 1, x: 24, y: 17, opts: {}, params: { level: 0.95, drone: 0.4 } },
+  ],
+  channels: [{ id: 'ch1', params: mix(1, 0) }, { id: 'ch2', params: mix(1, 0) }, { id: 'ch3', params: mix(1, 0.12) }],
+  wires: [['pipes1', 'ch1'], ['crowd1', 'ch2'], ['khuur1', 'ch3']],
+  spaceFx: [], masterFx: [], master: { tone: 0, volume: 0.75 }, panel: { key: 110, tempo: 104, swing: 0 },
+};
+export default { title: 'Two Pipers and a Horse', about: 'yours to play with a game controller: a piper on each stick, a horsehead fiddle on the touchpad and a barn full of people on the arrows', jam: true, rack: RACK, score: [{ at: 0, name: 'press any button on your controller', show: 'gamepad1', scene: 'steppe', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };
