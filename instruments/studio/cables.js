@@ -16,7 +16,7 @@
 import { fit } from './fit.js';
 import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
-import { isMover, isPlayable, isEffect, isSource, hasTwo, hasOuts, SOCKETS, isPlayer, splitId, TYPES } from './studio.js';
+import { isMover, isPlayable, takesHands, isEffect, isSource, hasTwo, hasOuts, SOCKETS, isPlayer, splitId, TYPES } from './studio.js';
 import { SPECIES } from '../../devices/creature.js';
 import { HANDS } from '../../devices/gamepad.js';
 import { createCords } from './cords.js';
@@ -127,7 +127,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       if (!other) return null;
       if (only && isPlayer(other.type)) return { el: dev, why: '', go: () => { if (slot != null) studio.aimHand(inst.id, slot, only, false); else studio.aimNot(inst.id, only); if (hasHands(other.type)) studio.aimHand(other.id, handAt(other), only); else studio.aimAlso(other.id, only); }, done: `${nameOf(other)} plays ${nameOf(studio.inst.get(only))}` };
       const [player, plays] = end === 'to' ? [inst, isPlayable(other.type) ? partAt(other, el) : other] : [other, inst], had = isPlayer(player.type) ? studio.seqTargets(player.id).filter(t => t.id !== only && t !== plays).length : 0;
-      const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !isPlayable(plays.type) ? "it doesn't play notes" : studio.circles(player.id, plays.id) ? 'its notes would come back to it' : '';
+      const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !takesHands(player.type, plays.type) ? "it doesn't play notes" : studio.circles(player.id, plays.id) ? 'its notes would come back to it' : '';
       if (hasHands(player.type)) {
         const by = slot ?? (why ? 0 : handAt(player)), again = studio.handsOf(player.id).some(([s, t]) => s === by && t !== only && t !== plays.id);
         return { el: dev, why, go: () => studio.batch(() => { if (only) studio.aimHand(player.id, by, only, false); studio.aimHand(player.id, by, plays.id); }), done: `${HANDS[by].name} ${again ? 'also plays' : 'plays'} ${nameOf(plays)}` };
@@ -507,7 +507,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       for (const a of studio.oneOut(f.opts) || STRAIGHT.includes(f.type) && studio.inst.has(f.opts.hears?.[0]) ? [f.opts.hears[0]] : studio.insOf('ch' + f.p.from.base)) draw(`${a}~${f.id}`, portOf(a, 'out'), portOf(f.id, 'listen'), colorOf(a), 'audio listen', a);
     }
     for (const i of all()) if (hasHands(i.type)) for (const [slot, id] of studio.handsOf(i.id)) {
-      if (!(drag?.kind === 'notes' && drag.inst === i && drag.only === id && drag.slot === slot)) draw(`${i.id}/${slot}>${id}`, jackOf(i, slot, true), portOf(id, 'notes'), NOTES, 'notes');
+      if (!(drag?.kind === 'notes' && drag.inst === i && drag.only === id && drag.slot === slot)) draw(`${i.id}/${slot}>${id}`, jackOf(i, slot, true), portOf(id, 'notes') ?? portOf(id, 'listen'), NOTES, 'notes');
     }
     for (const i of all()) if (isPlayer(i.type) && !hasHands(i.type)) for (const to of studio.seqTargets(i.id)) {
       if (!(drag?.kind === 'notes' && drag.inst === i && drag.only === to.id)) draw(`${i.id}>${to.id}`, portOf(i.id, 'play'), portOf(to.id, 'notes'), NOTES, 'notes');

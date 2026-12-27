@@ -95,8 +95,8 @@ const OPTS = {
   labelPaint: isPaint,
   target: v => v === 'none' || PART.test(v),
   also: v => Array.isArray(v) && v.length <= 60 && v.every(x => typeof x === 'string' && PART.test(x)),
-  links: v => Array.isArray(v) && v.length <= 24 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),
-  hands: v => Array.isArray(v) && v.length <= 200 && v.every(x => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 24 && typeof x[1] === 'string' && PART.test(x[1])),        // which socket of a GAMEPAD plays whom
+  links: v => Array.isArray(v) && v.length <= 64 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),
+  hands: v => Array.isArray(v) && v.length <= 200 && v.every(x => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 64 && typeof x[1] === 'string' && PART.test(x[1])),        // which socket of a GAMEPAD plays whom
   hears: v => v === null || (Array.isArray(v) && v.length === 2 && PART.test(v[0]) && num(v[1])),
   cues: v => Array.isArray(v) && v.length <= 8 && v.every(x => x === null || (num(x) && x >= 0)),
   beat: v => v && num(v.bpm) && v.bpm > 1 && v.bpm < 2000 && num(v.at),

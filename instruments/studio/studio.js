@@ -106,6 +106,8 @@ const SOURCE_FAMILIES = ['voice', 'instrument'];
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot'];
 // CHANCE and PHRASING stand in a note cable: they take notes and hand them on
 export const handsOn = type => type === 'chance' || type === 'phrase';
+// a GAMEPAD can hit DRUMS as well: `player` plays `type`?
+export const takesHands = (player, type) => isPlayable(type) || (type === 'drums' && !!TYPES[player].hands);
 export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || handsOn(type) || !!TYPES[type]?.playable;
 // the ones that get notes without being asked: a TEXTURE or TANPURA only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
@@ -248,12 +250,12 @@ export class Studio extends EventTarget {
   seqTargets(id) {
     const i = this.inst.get(id);
     if (!i || i.opts.target === 'none') return [];      // unplugged by hand
-    const list = [...new Set([i.opts.target, ...(i.opts.also ?? [])])].map(t => this.inst.get(t)).filter(x => x && isPlayable(x.type));
+    const list = [...new Set([i.opts.target, ...(i.opts.also ?? [])])].map(t => this.inst.get(t)).filter(x => x && takesHands(i.type, x.type));
     const any = !list.length && !alsoSends(i.type) && [...this.inst.values()].find(x => isSynth(x.type));
     return any ? [any] : list;
   }
   // the first of them: its scale is the one the notes are from
-  seqTarget(id) { return this.seqTargets(id)[0] ?? null; }
+  seqTarget(id) { return this.seqTargets(id).find(t => isPlayable(t.type)) ?? null; }
   // the instrument at the end of the note cable: a CHANCE or PHRASING hands its notes on
   behind(inst) { for (let n = 0; handsOn(inst?.type) && n < 8; n++) inst = this.seqTarget(inst.id); return handsOn(inst?.type) ? null : inst; }
   // would notes from this player come back to it?

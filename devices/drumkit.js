@@ -86,6 +86,8 @@ export const SOUNDS = {
   },
   cowbell: (d, t, { v, r, len }) => d.tones(t, [540 * r, 800 * r], 0.3 * v, 0.28 * len, 'square', ['bandpass', 1900]),
   'wood block': (d, t, { v, r, len }) => { d.tone(t, 1180 * r, 910 * r, 0.006, 0.6 * v, 0.06 * len); d.burst(t, 'bandpass', 1900, 2, 0.3 * v, 0.01); },
+  // a crash cymbal: a bright splash that falls quickly, and a long wash of metal under it
+  crash: (d, t, { v, len }) => { metal(0.1, 0.9)(d, t, { v, len, r: 1 }); d.burst(t, 'highpass', 5200, 0.5, 0.3 * v, 0.9 * len); d.burst(t, 'bandpass', 3400, 0.6, 0.42 * v, 0.16 * len); },
 };
 export const SOUND_NAMES = Object.keys(SOUNDS);
 

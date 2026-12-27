@@ -14,8 +14,9 @@ export default await makeBody('gamepad', [24, 17], {
   extra: (L, n, q) => { const k = id => { const e = L.keys.find(k => k.id === id); return `${place(e)};${raised(L, L.keylift)}`; }; return `<canvas class="padlive" width="${L.size[0] * 2}" height="${L.size[1] * 2}"></canvas><button class="padhint" title="turns on the touchpad, tilt, shake, trigger resistance and rumble of a PS5 controller"></button>
     <button class="padkey padshape" data-toggle="${q('shape')}" title="which controller this is · it changes by itself when one is there" style="${k('shape')}"></button>
     <button class="padkey padconnect" title="for a PS5 controller: adds its touchpad, tilt, shake, trigger resistance and rumble (Chrome or Edge ask which one) · any other is there as soon as you press a button on it" style="${k('connect')}">connect</button>
+    <button class="padkey" data-toggle="${q('tune')}" title="on: every note is one of the chord the rack is on, and held notes move along with it · off: any note of the scale" style="${k('tune')}">chord</button>
     <button class="padkey" data-toggle="${q('on')}" aria-label="gamepad on" title="switches the whole controller on and off" style="${k('on')}">on</button>
-    ${number('GAMEPAD', n, 'left:189px;top:392px')}<p class="padlegend"><b></b>notes<b></b>dials</p>`; },
+    ${number('GAMEPAD', n, 'left:189px;top:390px')}<p class="padlegend"><b></b>notes<b></b>dials</p>`; },
   mount(el, inst, host, L, pick) {
     const { p } = inst, $ = s => el.querySelector(s), live = $('.padlive'), cx = live.getContext('2d'), hint = $('.padhint'), shell = $('.shell'), front = $('.front'), now = () => pad(p.which.value - 1);
     const jacks = L.jacks.filter(j => j.slot != null), outs = [...el.querySelectorAll('.out')], amount = i => el.querySelector(`hb-knob[param="${p[`amt${i + 1}`].id}"] .lbl`);
@@ -51,7 +52,7 @@ export default await makeBody('gamepad', [24, 17], {
       const q = now(), s = p.on.value ? q?.state : null, d = inst.dev, B = L.bases[p.shape.value], P = L.pad, sound = d?.sounding, hands = host.handsOf(inst.id), playing = new Set([...sound?.values() ?? []].map(n => n.slot));
       const fingers = s && !p.shape.value ? s.touch.filter(t => t.on) : []; for (const t of fingers) trail.push([t.x, t.y, 1]); trail = trail.map(([x, y, a]) => [x, y, a - .07]).filter(t => t[2] > 0).slice(-40);
       const r2 = v => Math.round(v * 60), kept = d?.kept ?? {}, l = kept.l ?? [s?.lx ?? 0, s?.ly ?? 0], r = kept.r ?? [s?.rx ?? 0, s?.ry ?? 0];
-      const is = [l, r].flat().map(r2).join() + '|' + (s ? [r2(s.l2), r2(s.r2), Object.keys(s.b).filter(k => s.b[k]), d && s.accel && q.full ? d.lean.map(r2) : '', d ? r2(d.shaken) : ''].join() : '-') + '|' + trail.length + '|' + [...sound ?? []].map(([k, n]) => k + n.d) + '|' + hands + '|' + p.span.value + '|' + !!kept.l + !!kept.r + STICKS.left.complete + STICKS.right.complete;
+      const is = [l, r].flat().map(r2).join() + '|' + (s ? [r2(s.l2), r2(s.r2), Object.keys(s.b).filter(k => s.b[k]), d && s.accel && q.full ? d.lean.map(r2) : '', d ? [r2(d.shaken), r2(d.wound.l.v), r2(d.wound.r.v)] : ''].join() : '-') + '|' + trail.length + '|' + [...sound ?? []].map(([k, n]) => k + n.d) + '|' + hands + '|' + p.span.value + '|' + !!kept.l + !!kept.r + STICKS.left.complete + STICKS.right.complete;
       if (is === drawn && !trail.length) return; drawn = is;
       cx.setTransform(2, 0, 0, 2, 0, 0); cx.clearRect(0, 0, ...L.size);
       // the touchpad: the notes as columns or rows while it plays somebody, and where the fingers were
@@ -83,6 +84,7 @@ export default await makeBody('gamepad', [24, 17], {
         for (const [x, y, dx, dy, v] of [[g.x + 9.8, g.y - 24, 1, 0, lean[0]], [h.x + 9.8, h.y - 38, 0, -1, lean[1]]]) { cx.strokeStyle = 'rgba(35,38,43,.35)'; cx.lineWidth = 5; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x - 18 * dx, y - 18 * dy); cx.lineTo(x + 18 * dx, y + 18 * dy); cx.stroke(); cx.fillStyle = q?.full ? '#e8694f' : 'rgba(35,38,43,.5)'; cx.beginPath(); cx.arc(x + 18 * v * dx, y + 18 * v * dy, 4.5, 0, 7); cx.fill(); }
         if (d?.shaken > .03) ring(k.x + 9.8, k.y, 20 + 14 * d.shaken, LIT, d.shaken);
       }
+      for (const [k, id, side] of [['l', 'lwind', 'left'], ['r', 'rwind', 'right']]) { const w = d?.wound[k], slot = HANDS.findIndex(h => h.id === id); if (!w || (!hands.some(h => h[0] === slot) && !inst.opts.links?.[slot]) || Math.abs(w.v) < .01) continue; const [X, Y] = B[side]; cx.strokeStyle = LIT; cx.globalAlpha = .8; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(X - 1.4, Y + .9, 44, -Math.PI / 2, -Math.PI / 2 + w.v * Math.PI * 1.9, w.v < 0); cx.stroke(); cx.globalAlpha = 1; }      // how far it is wound
       for (const slot of playing) { const j = spot(HANDS[slot].id); if (j) ring(j.x - 1, j.y + 1, 11.5, NOTE, .95, 2.5); }
     };
     paint(); inst.unsubs.push(() => caf(frame));
