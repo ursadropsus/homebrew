@@ -18,12 +18,13 @@ class Choir extends AudioWorkletProcessor {
     this.air = [0, 1].map(() => Array.from({ length: 4 }, () => ({ x1: 0, x2: 0, y1: 0, y2: 0 }))); this.deep = [0, 0]; this.airs = 0; this.own = new Float64Array(128);
     this.port.onmessage = ({ data }) => this.hear(data); notes.forEach(m => this.hear(m));
   }
-  hear(m) { if (m.set) Object.assign(this.k, m.set); else if (m === 'hush') { this.q = []; this.gate = 0; } else { const x = m.on ?? m.off; this.q.push({ f: Math.round(x.at * sampleRate), ...m }); this.q.sort((a, b) => a.f - b.f); } }
+  hear(m) { if (m === 'stop') this.dead = true; else if (m.set) Object.assign(this.k, m.set); else if (m === 'hush') { this.q = []; this.gate = 0; } else { const x = m.on ?? m.off; this.q.push({ f: Math.round(x.at * sampleRate), ...m }); this.q.sort((a, b) => a.f - b.f); } }
   due(m) {
     if (m.off) { this.gate = 0; return; } const { hz, loud = 1, tie } = m.on; this.gate = 1; this.loud = loud;
     for (const v of this.who) { const semi = 12 * Math.log2(hz[v.part] / 440), fresh = v.semi == null || (!tie && v.amp < .05); if (Math.abs(semi - v.goal) > .01 || !tie) { v.flicks = this.dice() < .8; v.since = -v.late; } v.goal = semi; if (fresh) { v.semi = v.near = semi; } }
   }
   process(_, [out]) {
+    if (this.dead) return false;      // its module is gone
     const L = out[0], R = out[1] ?? out[0], n = L.length, sr = sampleRate, dt = n / sr, { s, k } = this; this.at = Math.max(this.at + n, currentFrame);
     while (this.q.length && this.q[0].f < this.at + n) this.due(this.q.shift());
     for (const id in s) s[id] += ((k[id] ?? 0) - s[id]) * (1 - Math.exp(-dt / .045));

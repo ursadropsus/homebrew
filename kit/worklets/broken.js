@@ -12,7 +12,7 @@ class Broken extends AudioWorkletProcessor {
     this.fd = [1117, 1361, 1627, 1931].map(n => new Float32Array(Math.round(n * sampleRate / 48000))); this.fi = [0, 0, 0, 0]; this.fl = [0, 0, 0, 0]; this.pre = 0;
     this.b = Array.from({ length: 8 }, () => new Float32Array(N)); Object.assign(this.set, o.processorOptions?.set); this.peak = 0; this.told = 0;
     this.port.onmessage = ({ data: d }) => {
-      if (d === 'hush') { this.wait = []; for (const v of this.on) v.off = Math.min(v.off ?? 1e9, v.i + 0.03 * sampleRate); this.cuts = []; this.arcs = []; return; }
+      if (d === 'stop') { this.dead = true; return; } if (d === 'hush') { this.wait = []; for (const v of this.on) v.off = Math.min(v.off ?? 1e9, v.i + 0.03 * sampleRate); this.cuts = []; this.arcs = []; return; }
       if (d.bank) { this.bank = d.bank; return; } if (d.set) { Object.assign(this.set, d.set); return; } if (d.arc) { this.arcs.push(d.arc); return; } if (d.cut) { d.cut.slices.forEach(q => { q.i = 0; }); this.cuts.push(d.cut); return; }
       const k = d.hit ? 'hit' : d.pix ? 'pix' : d.bass ? 'bass' : ''; if (k) this.wait.push({ k, i: 0, ...d[k] });
     };
@@ -23,6 +23,7 @@ class Broken extends AudioWorkletProcessor {
     const a = ((v.pan ?? 0) + 1) * Math.PI / 4; v.L = Math.cos(a) * 1.414; v.R = Math.sin(a) * 1.414; this.on.push(v);
   }
   process(_, [[L, R = L]]) {
+    if (this.dead) return false;      // its module is gone
     const now = Math.max(this.at, currentFrame), t0 = now / sampleRate, t1 = (now + N) / sampleRate; this.at = now + N; const [lo, tl, tr, gl, gr, el, er, bs] = this.b; for (const x of this.b) x.fill(0);
     if (this.wait.length) this.wait = this.wait.filter(v => { if (v.at >= t1) return true; if (v.at > t0 - 0.4) { v.from = Math.max(0, Math.round((v.at - t0) * sampleRate)); this.start(v); } return false; });
     while (this.arcs.length && this.arcs[0][0] < t1) this.goal = 10 ** (this.arcs.shift()[1] / 20);
