@@ -61,7 +61,11 @@ What seems to make that a good puzzle:
 - **The solution is a feature you had overlooked**, or one used for what it isn't meant for: a texture as a drum.
 - **What you're left with is a small piece of music** that nobody would have written on purpose.
 
-Open: whether puzzles are places in a career or a list of their own, and what is said when somebody is stuck.
+How one would come about (the user is leaning this way, 2026-12-27): puzzles stand alone, outside normal career play. Somebody
+asks whether you want to try one. Say yes, and you are taken to a scene and a rack that are already set up and locked in, with
+a task. Your own rack has to be there untouched when you come back.
+
+Open: who asks, and where; whether solving one gives you anything; what is said when somebody is stuck.
 
 Others that could work with what exists (not tried):
 - WARMTH (long notes, warm middle sounds) with only things that tick and click.
