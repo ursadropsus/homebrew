@@ -16,9 +16,10 @@ export function soundsOf(studio, isSource) {
 }
 
 let frame = null, kept = null;      // the hidden page; the last song, so that walking in again costs nothing
-function page() {
+export function page() {
   return (frame ??= new Promise((ok, no) => {
-    const f = document.createElement('iframe'); f.hidden = true; f.title = ''; f.tabIndex = -1; f.src = new URL('./render.html', import.meta.url).href; const late = setTimeout(() => { frame = null; f.remove(); no(new Error('the render page did not come')); }, 20000);
+    const f = document.createElement('iframe'); f.hidden = true; f.title = ''; f.tabIndex = -1; f.src = new URL('./render.html' + (new URLSearchParams(location.search).has('bench') ? '?bench' : ''), import.meta.url).href;      // (test runs have their own recordings)
+    const late = setTimeout(() => { frame = null; f.remove(); no(new Error('the render page did not come')); }, 20000);
     addEventListener('message', function here(e) { if (e.source !== f.contentWindow || e.data?.world !== 'ready') return; removeEventListener('message', here); clearTimeout(late); ok(f.contentWindow); }); document.body.append(f);
   }));
 }

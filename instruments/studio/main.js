@@ -42,6 +42,8 @@ import { LESSONS } from './lessons.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
+import { createInside } from './inside.js';
+import { createRefill } from './refill.js';
 import { createPaint, palette } from './paint.js';
 import * as pots from './pots.js';
 import { createOutside, ROOM } from './outside.js';
@@ -900,7 +902,7 @@ function keyHz(code, lead) {
   return i >= 0 ? K.degreeHz(s.length + i) : null;
 }
 // one undo for everything: knobs, cables, adding, removing and moving devices, whole racks
-const history = createHistory({ exclude: [LEVEL, LIGHT], take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => save() });
+const history = createHistory({ exclude: [LEVEL, LIGHT], take: () => studio.doc(), put: doc => studio.apply(doc), onSettle: () => { save(); refill.run(); } });
 const edited = () => { if (!loading) history.touch(); };
 // what an undo step was about
 function kindOf([a, b]) {
@@ -1163,7 +1165,7 @@ function putJar({ sample, bars, bpm, phase, name, recipe }, spot) {
   const el = els.get(inst.id); el?.classList.add('arriving'); setTimeout(() => el?.classList.remove('arriving'), 900);
   el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   const off = !first && Math.abs(bpm - studio.tempo.value) > 0.5;
-  say(name, off ? `made at ${Math.round(bpm)} bpm: it keeps that speed, and starts again on the bar` : 'on the rack · OPEN brings back what it was made of', off ? 4200 : 2600);
+  say(name, off ? `made at ${Math.round(bpm)} bpm: it keeps that speed, and starts again on the bar` : 'on the rack · OPEN goes inside it', off ? 4200 : 2600);
 }
 const jars = createJars({ studio, el: $('jarshelf'), key: modeKey('homebrew.studio.jars'), button: jarKey, say, fill: fillJar, stop: stopFilling, put: putJar, tint: tintOf,
   note: hz => fmt.note(hz).replace(/-?\d+$/, ''),
@@ -1172,13 +1174,33 @@ const jars = createJars({ studio, el: $('jarshelf'), key: modeKey('homebrew.stud
     if (x < Math.max(w.left, r.left) || x > r.right || y < w.top || y > w.bottom) return null;
     return { x: Math.max(0, Math.min(COLS - cols, Math.round((x - r.left) / fit.k / G - cols / 2))), y: Math.max(0, Math.round((y - r.top) / fit.k / G - rows / 2)) };
   } });
-// OPEN on a jar (devices/bodies/jar.js): what it holds comes back where the jar stood; whatever it covers moves down
-caseEl.addEventListener('hb-open', e => {
-  const jar = studio.inst.get(e.detail);
-  if (!jar?.opts.recipe || demo) return;
-  const held = (jar.opts.recipe.devices ?? []).filter(d => d.x != null), corner = k => Math.min(...held.map(d => d[k]));
-  replaceRack(studio.opened(jar.id, held.length ? { x: jar.x - corner('x'), y: jar.y - corner('y') } : undefined));
-  say(nameOf(jar) + ' opened', `${jar.opts.recipe.devices.length} modules back · ctrl+z puts them in again`, 2800);
+// a jar whose rack was changed is recorded again in the background (refill.js): not a step of its own for undo
+const refill = createRefill({ studio, fresh: inst => { history.amend(); save(); say(nameOf(inst), 'recorded again', 1800); }, failed: inst => say(nameOf(inst), 'could not be recorded again: it keeps its old sound', 3600) });
+const busyNow = () => (demo ? 'stop the demo first' : filling ? 'a jar is being filled' : borrowed || riding ? 'finish what is running first' : '');
+// OPEN on a jar (devices/bodies/jar.js): its rack takes the place of this one until it's closed (inside.js)
+const inside = createInside({ studio, el: $('injar'), key: modeKey('homebrew.studio.inside'), history, say, nameOf, soon: refill.soon,
+  free: () => { const why = busyNow(); if (why) say('not now', why, 2400); return !why; },
+  swap: doc => { select(null); history.hold(true); load(doc); history.hold(false); },
+  entered: () => { arrival.again(); $('rackwrap').scrollTop = 0; clearKey(); },
+  done: id => { arrival.again(); if (id) { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ block: 'nearest' }); } queueMicrotask(clearKey); refill.run(); } });
+caseEl.addEventListener('hb-open', e => inside.enter(e.detail));
+// COPY: the same jar once more, switched off (two at once would only be louder), under the next free letter
+caseEl.addEventListener('hb-copy', e => {
+  const jar = studio.inst.get(e.detail), why = busyNow(); if (!jar) return; if (why) { say('not now', why, 2400); return; }
+  const { n, index, paint: _, ...opts } = JSON.parse(JSON.stringify(jar.opts)), base = nameOf(jar).toLowerCase().replace(/ [b-z]$/, '').slice(0, 22), names = new Set([...studio.inst.values()].map(i => nameOf(i).toLowerCase()));
+  const letter = [...'bcdefghijklmnopqrstuvwxyz'].find(c => !names.has(`${base} ${c}`)) ?? 'z';
+  select({ kind: 'dev', id: jar.id }); adding = true; let inst;
+  try { inst = studio.add('jar', { opts: { ...opts, name: `${base} ${letter}` }, params: { on: 0, level: jar.p.level.base, tone: jar.p.tone.base } }); } finally { adding = false; }
+  const from = studio.channelOf(jar.id), row = studio.channelOf(inst.id); for (const k of ['level', 'send', 'pan']) row?.p[k].set(from?.p[k].base ?? (k === 'level' ? 1 : 0));
+  select({ kind: 'dev', id: inst.id }); els.get(inst.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); refill.run();
+  say(nameOf(inst), 'switched off for now · OPEN it and change it a little', 3200);
+});
+caseEl.addEventListener('hb-shelve', async e => {
+  const jar = studio.inst.get(e.detail); if (!jar || demo) return;
+  const { sample, bars, bpm, phase, recipe, redo } = jar.opts, name = nameOf(jar).toLowerCase();
+  if (redo) { say(name, 'in a moment: it is being recorded again', 2400); return; }
+  jars.toggle(true); if (jars.holds(sample)) { say(name, 'is on the shelf already', 2200); return; }
+  if (await jars.shelve({ name, sample, bars, bpm, phase, recipe: JSON.parse(JSON.stringify(recipe)) })) say(name, 'on the shelf', 2200);
 });
 
 // ---------- save code: the rack as a line of text (code.js) ----------
@@ -1197,7 +1219,10 @@ function closeCode() { codeBox.hidden = true; $('codekey').focus(); }
 async function loadCode(text) { await bring(await fromCode(text, studio)); }
 async function bring(doc) {
   replaceRack(doc);
-  const gone = await missing(studio), first = gone[0] && studio.inst.get(gone[0].id);
+  // a jar without its sound is recorded from the rack it holds
+  const lost = await missing(studio), empty = lost.map(g => studio.inst.get(g.id)).filter(i => i?.type === 'jar' && i.opts.recipe);
+  for (const i of empty) i.opts.redo = 1; if (empty.length) { history.amend(); save(); refill.run(); }
+  const gone = lost.filter(g => !empty.some(i => i.id === g.id)), first = gone[0] && studio.inst.get(gone[0].id);
   if (first) say(`${nameOf(first)} needs its ${first.type === 'video' ? 'video' : 'recording'}`, gone[0].wants ? `open ${gone[0].wants}` : 'it is not on this computer', 5000);
   else say('rack loaded', 'ctrl+z brings yours back', 2600);
 }
@@ -1494,15 +1519,15 @@ try {
     say('studio', 'rack restored');
     // recordings this rack no longer uses are forgotten (only here: never after a failed load)
     studio.samples.keepOnly([...racks().flatMap(r => samplesOf(r)), ...shelved()]).catch(() => {});      // any mode's rack and shelf keep their recordings
-  } else newMachine();
-} catch { newMachine(); }
+  } else { inside.forget(); newMachine(); }
+} catch { inside.forget(); newMachine(); }
 saveProgress();      // so the opening screen knows this mode has begun
 history.reset();
-clearKey();
+clearKey(); refill.run();
 if (lesson()) beginStep();
 Promise.all([preloadDesk(), preloadDials()]);
 arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
 const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
 if (asked) { delete document.body.dataset.demo; startDemo(asked); }
-window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build };
+window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill };

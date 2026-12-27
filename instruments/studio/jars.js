@@ -55,17 +55,21 @@ export function createJars({ studio, el, key, button, say, fill, stop, put, tint
     if (busy !== (k != null)) { busy = k != null; empty.classList.toggle('filling', busy); state(); }
     empty.style.setProperty('--fill', k ?? 0); if (busy) words.textContent = text;
   }
+  // a jar onto the shelf: { name, sample, bars, bpm, phase, recipe } → is it there now?
+  async function shelve({ recipe, ...rest }) {
+    const id = newId(), jar = { id, ...rest, key: recipe.panel.key, types: recipe.devices.map(d => d.type), needs: [...new Set([rest.sample, ...samplesOf(recipe)])] };
+    const names = new Set(read().jars.map(j => j.name)), base = jar.name.replace(/ [b-z]$/, '').slice(0, LONGEST - 2); if (names.has(jar.name)) jar.name = `${base} ${[...'bcdefghijklmnopqrstuvwxyz'].find(c => !names.has(`${base} ${c}`)) ?? 'z'}`;      // a changed one keeps its name on the rack
+    let kept = true;
+    try { await studio.samples.put(`shelf.${id}`, { recipe }); kept = change(s => { s.jars.push(jar); }); } catch { kept = false; }
+    if (!kept) { say('not on the shelf', 'the browser has no room left', 3200); return false; }
+    fresh = id; render(); return true;
+  }
   async function fillOne(bars) {
-    const { swap, jars } = read(), id = newId();
+    const { swap, jars } = read();
     let n = 1; while (jars.some(j => j.name === `jar ${n}`)) n++;
     const got = await fill(bars, { swap, name: `jar ${n}` });
     if (!got) return;
-    const { recipe, ...rest } = got, jar = { id, name: `jar ${n}`, ...rest, key: recipe.panel.key, types: recipe.devices.map(d => d.type), needs: [...new Set([got.sample, ...samplesOf(recipe)])] };
-    let kept = true;
-    try { await studio.samples.put(`shelf.${id}`, { recipe }); kept = change(s => { s.jars.push(jar); }); } catch { kept = false; }
-    if (!kept) { say('not on the shelf', 'the browser has no room left', 3200); return; }
-    fresh = id; render();
-    say(jar.name, swap ? 'took the rack\'s place, and stands on the shelf' : 'on the shelf · your rack is as it was', 3000);
+    if (await shelve({ ...got, name: `jar ${n}` })) say(`jar ${n}`, swap ? 'took the rack\'s place, and stands on the shelf' : 'on the shelf · your rack is as it was', 3000);
   }
   async function take(id, spot) {
     const jar = read().jars.find(j => j.id === id);
@@ -125,5 +129,5 @@ export function createJars({ studio, el, key, button, say, fill, stop, put, tint
 
   studio.tempo.on(state);
   render();
-  return { state, toggle, progress };
+  return { state, toggle, progress, shelve, holds: sample => read().jars.some(j => j.sample === sample) };
 }

@@ -1,5 +1,5 @@
 // JAR: a glass jar on a walnut base by Casa Lumen. Fireflies inside glow and wander with the loop it holds;
-// a paper label says what's in it; the lid opens it, and so does a double click anywhere on the jar (the rack it holds comes back: main.js, 'hb-open').
+// a paper label says what's in it; keys on the lid open it (so does a double click anywhere on the jar), copy it and keep it on the shelf (main.js: 'hb-open', 'hb-copy', 'hb-shelve').
 import { raf as nextFrame, caf } from '../../kit/frames.js';
 import { makeBody } from './body.js';
 
@@ -9,18 +9,18 @@ const at = q => `left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px`;
 
 export default await makeBody('jar', [9, 10], {
   extra: () => `<div class="fireflies" style="${at(GLASS)}"><canvas></canvas></div>
-    <button class="lidopen" data-open title="open the jar: the rack it holds comes back, under what is on the rack now · ctrl+z puts it in again" style="${at(LID)}"><span>open</span></button>
+    <div class="lidkeys" style="${at(LID)}"><button data-lid="open" title="go inside: change the rack it holds, then close it again · or take everything out">open</button><button data-lid="copy" title="another jar like this one, switched off: open it and change it a little">copy</button><button data-lid="shelve" title="keep it on the jar shelf too">shelf</button></div>
     <div class="jarlabel" style="${at(LABEL)}"><b></b><i></i></div>`,
   mount(el, inst) {
     const { opts } = inst, $ = s => el.querySelector(s);
-    const open = () => el.dispatchEvent(new CustomEvent('hb-open', { bubbles: true, detail: inst.id }));
-    $('[data-open]').addEventListener('click', e => { e.stopPropagation(); open(); });
-    $('[data-open]').hidden = !opts.recipe;
+    const tell = what => el.dispatchEvent(new CustomEvent('hb-' + what, { bubbles: true, detail: inst.id })), open = () => tell('open');
+    $('.lidkeys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); tell(b.dataset.lid); } });
     el.addEventListener('dblclick', e => { if (!e.target.closest('hb-knob, button')) open(); });
-    const label = () => {
+    const label = inst.relabel = () => {
+      $('.lidkeys').hidden = !opts.recipe;
       const held = opts.recipe?.devices?.length ?? 0;
       $('.jarlabel b').textContent = opts.name ?? `jar no. ${inst.n}`;
-      $('.jarlabel i').textContent = !opts.sample ? 'empty' : `${opts.bars} bars · ${Math.round(opts.bpm)} bpm`;
+      $('.jarlabel i').textContent = opts.redo && inst.making != null ? `recording · ${Math.round(inst.making * 100)}%` : opts.redo ? 'sounds as before' : !opts.sample ? 'empty' : `${opts.bars} bars · ${Math.round(opts.bpm)} bpm`;
       $('.jarlabel').title = held ? `${held} module${held === 1 ? '' : 's'} in it: ` + [...new Set(opts.recipe.devices.map(d => d.type))].join(', ') : '';
     };
     label();

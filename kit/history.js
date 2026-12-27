@@ -55,6 +55,12 @@ export function createHistory({ exclude = [], limit = 100, onSettle, take, put =
     redo: () => jump(future, past),
     // while held nothing is recorded: for a state that comes and goes by itself (the studio's demo). Put the old state back before letting go
     hold(on) { if (on) { commit(); if (timer) settle(); } muted = on; },
+    // for a state inside another one (a jar that is open): park() → this list, to be handed back() when the outer state is there again. back() then takes
+    // what it was as the last still state, so a touch() records what the visit changed
+    park() { commit(); if (timer) settle(); return { past, future, stable }; },
+    back(list) { still(); queued = false; ({ past, future, stable } = list); },
+    // something changed by itself that isn't a step (a recording that got ready)
+    amend() { if (!timer && !queued) stable = snap(); },
     reset() { past = []; future = []; queued = false; still(); stable = snap(); },
     get canUndo() { return past.length > 0 || !!timer; },
   };

@@ -12,7 +12,7 @@ export const MODES = {
   sandbox: { name: 'sandbox', short: 'Everything open. No goals.', line: 'Everything unlocked, no goals. Save codes from others play here.' },
 };
 // what a mode keeps (a reset takes all of these away)
-export const KEPT = ['homebrew.studio.current', 'homebrew.studio.progress', 'homebrew.discoveries', 'homebrew.studio.wallet', 'homebrew.studio.scene', 'homebrew.studio.origin', 'homebrew.studio.game', 'homebrew.studio.house', 'homebrew.studio.dollhouse', 'homebrew.studio.wayback', 'homebrew.studio.jars', 'homebrew.studio.sugar'];
+export const KEPT = ['homebrew.studio.current', 'homebrew.studio.progress', 'homebrew.discoveries', 'homebrew.studio.wallet', 'homebrew.studio.scene', 'homebrew.studio.origin', 'homebrew.studio.game', 'homebrew.studio.house', 'homebrew.studio.dollhouse', 'homebrew.studio.wayback', 'homebrew.studio.jars', 'homebrew.studio.sugar', 'homebrew.studio.inside'];
 const LAST = storeKey('homebrew.studio.mode'), MOVED = storeKey('homebrew.studio.modes');
 
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -31,7 +31,8 @@ export const modeKey = k => keyIn(mode(), k);
 export const started = m => !!get(keyIn(m, 'homebrew.studio.progress'));
 export function reset(m) { for (const k of KEPT) put(keyIn(m, k), null); }
 // every mode's rack, for keeping the recordings any of them uses
-export const racks = () => Object.keys(MODES).map(m => { try { return JSON.parse(get(keyIn(m, 'homebrew.studio.current'))); } catch { return null; } }).filter(Boolean);
+// (and the racks set aside while a jar is open, inside.js)
+export const racks = () => Object.keys(MODES).flatMap(m => ['current', 'inside'].flatMap(k => { try { const x = JSON.parse(get(keyIn(m, 'homebrew.studio.' + k))); return k === 'inside' ? x.map(f => f.rack) : x; } catch { return []; } })).filter(Boolean);
 
 // what the jars on every mode's shelf need: their recordings and the racks they came from (jars.js)
 export const shelved = () => Object.keys(MODES).flatMap(m => { try { return JSON.parse(get(keyIn(m, 'homebrew.studio.jars')))?.jars.flatMap(j => [`shelf.${j.id}`, ...j.needs]) ?? []; } catch { return []; } });

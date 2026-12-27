@@ -599,7 +599,7 @@ export const FACES = {
   jar: {
     family: 'instrument', label: 'jar', model: 'JAR', icon: 'sampler', jp: 'ジャー', deco: 'dots',
     theme: () => 'poly',
-    blurb: 'a whole rack in one loop: the top bar key INTO A JAR fills it',
+    blurb: 'a whole rack in one loop, filled on the jar shelf: go inside, change it, copy it',
     ...jarBody,
   },
   cassette: {

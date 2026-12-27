@@ -9,7 +9,9 @@ What the first players said, and what came of it.
 - [x] "Save projects as files, and exporting": SAVE / LOAD (a file with its recordings) and REC (a WAV)
 - [x] "A solo toggle on the tracks"
 - [x] A shelf for jars: a filled jar goes there and the rack stays, so one can clear it and build the next vibe; name them, click or drag them onto the rack together, SWAP WITH RACK does what INTO A JAR did (2026-12-26)
-- [ ] "A sequencer for jars, so you could arrange a song". The user's idea: a jam of jars, many vibes sequenced together. After the shelf, not agreed yet: jars that share tempo and key (short recordings of options first), bringing them in and out on the bar, recording that
+- [x] Jars you can go into: OPEN takes you inside, CLOSE THE JAR records it again by itself, COPY makes another one to vary a little (2026-12-27). The way there: the user wants to build songs from jars as sections, duplicated and slightly changed
+- [ ] "A sequencer for jars, so you could arrange a song". The user's idea: a jam of jars, many vibes sequenced together. After the shelf, not agreed yet: jars that share tempo and key (short recordings of options first), bringing them in and out on the bar, recording that. Next step: a row of jars, each playing its bars and handing over to the next, with echoes ringing on over the join
+- [ ] Beside it, for another feel in the hand: a sequencer with a timeline, clips to copy and drag, and a piano roll inside them (the user, 2026-12-27). Not planned in detail yet
 
 ## The model house: a slice of terror (agreed with the user 2026-12-23)
 A page of its own for awe-inspiring terror, played through objects in a dark model house. Plan and rules: `docs/terror.md`.
@@ -97,7 +99,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Samiya: a demo with a projector: film, lyrics (Urdu, romanised, translated) and effects over the rack; VIDEO got the colours red ink and outlines (2026-12-21)
 - [x] Astra: a demo under the author's film of a glowing map; the projector got stars, rings, a thread between the modules and a whale (2026-12-21)
 - [x] JAR: the whole rack recorded into one loop in a glass jar (fireflies glow with it), the rack it came from kept inside; OPEN brings it back, jars go in jars (2026-12-21)
-- [ ] JAR, next: takes A to D for variety, a row of jars to start on the beat (a launcher), jarring part of the rack, refilling from the recipe when a code arrives without its sound
+- [ ] JAR, next: takes A to D for variety, a row of jars to start on the beat (a launcher), jarring part of the rack (refilling from the recipe when a code arrives without its sound: done 2026-12-27)
 - [x] TANPURA by a new maker, Saaz Ghar: four strings plucked round and round with a jawari bridge, Sa on the rack's KEY; raags in every scale list (2026-12-21)
 - [x] FELT PIANO by Casa Lumen: an upright with felt between hammers and strings, made from the string's own modes, no recordings, with its demo Late Light (2026-12-21; the demo was taken out 2026-12-22)
 - [x] Demos trimmed and reordered: Marbles and Pinball first, then Flower; Bop Bop Boots and Small Tune, Big Room taken out (2026-12-21)

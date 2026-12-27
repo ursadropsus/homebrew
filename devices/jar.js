@@ -1,7 +1,7 @@
 // JAR: a whole rack, recorded and kept as one loop, so all that runs is the jar itself. The rack it came from is kept
-// too (opts.recipe, a rack doc): OPEN puts it back. The loop plays in step with the rack's bars, so a rack that turns into
+// too (opts.recipe, a rack doc): OPEN goes inside it (instruments/studio/inside.js). The loop plays in step with the rack's bars, so a rack that turns into
 // a jar carries on exactly where it was.
-//   opts: { sample, recipe, bars, bpm (the tempo it was recorded at), phase (the step it started on) }
+//   opts: { sample, recipe, bars, bpm (the tempo it was recorded at), phase (the step it started on), redo (1 = the rack was changed: record it again, refill.js) }
 // It stays as it was recorded: a different tempo doesn't stretch it, it only starts it again on the bar.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
@@ -32,10 +32,8 @@ export class Jar extends Device {
   }
   // bring back the recording named in opts (after loading a rack, or an undo)
   recall() {
-    const id = this.opts.sample;
-    this.halt(0.05);
-    this.buf = null;
-    if (id) this.host.samples.get(id).then(s => s && this.opts.sample === id && this.use(s)).catch(() => {});
+    const id = this.opts.sample, change = s => { if (this.gone || this.opts.sample !== id) return; this.halt(0.08); this.buf = null; if (s) this.use(s); };      // the old one plays until the new one is there
+    if (id) this.host.samples.get(id).then(change).catch(() => {}); else change(null);
   }
   use({ l, r, rate }) {
     const b = this.ac.createBuffer(2, l.length, rate);
@@ -96,7 +94,7 @@ export class Jar extends Device {
     src.s.onended = () => src.g.disconnect();
   }
   allNotesOff() { this.halt(0.1); }
-  dispose() { this.halt(0.05); super.dispose(); }
+  dispose() { this.gone = true; this.halt(0.05); super.dispose(); }
 }
 
 // a recording of body + SEAM seconds → exactly body seconds that loop without a seam: what came after the end fades into the start

@@ -306,6 +306,12 @@ svg.cables .spark .core { fill: #fff; }
 .shelfjar .filler { position: absolute; left: 106px; top: 20px; display: grid; gap: 7px; justify-items: start; } .filler b { font: 11px/1 "lumen label", var(--sans); text-transform: uppercase; color: #ffd98f; white-space: nowrap; }
 .filler .lengths { display: flex; gap: 7px; } .filler .lengths .key { min-width: 25px; padding: 0 5px; justify-content: center; } .jarshelf .key[hidden] { display: none; } .jarshelf .key:disabled { opacity: .45; }
 .jarhand { position: fixed; left: 0; top: 0; z-index: 60; width: 104px; height: 100px; padding: 0; border: 0; background: none; pointer-events: none; opacity: .75; } .jarhand img { width: 104px; height: 100px; } .jarhand.fits { opacity: 1; filter: drop-shadow(0 0 8px #ffd23f); }
+/* inside a jar (inside.js): the glass round the rack, and the ways out on a strip of brass at its top */
+.injar { grid-area: 2 / 2; position: relative; z-index: 28; min-width: 0; margin: 0 14px 0 2px; pointer-events: none; } .injar[hidden], .demo .injar { display: none; }
+.injar .rim { position: absolute; inset: 0; border-radius: 34px 34px 46px 46px; border: 2px solid rgba(214, 240, 235, .22); border-top: 0; box-shadow: inset 14px 0 26px -14px rgba(220, 255, 246, .38), inset -14px 0 26px -14px rgba(220, 255, 246, .26), inset 0 -26px 40px -22px rgba(170, 230, 190, .3); }
+.injar .neck { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; padding: 9px 16px 12px; border-radius: 8px 8px 14px 14px; pointer-events: auto; background: linear-gradient(#7a5a24, #d8b36a 14%, #a57c36 60%, #5e431a); box-shadow: 0 5px 14px rgba(0, 0, 0, .5), inset 0 1px 0 #ffe9b0; }
+.injar .neck b { font: 13px/1.2 "lumen label", var(--sans); text-transform: uppercase; color: #2a160e; margin-right: 6px; }
+.jar-open:not(.demo) .rackwrap { padding-top: calc(66px / var(--fit, 1)); scroll-padding-top: calc(62px / var(--fit, 1)); }      /* (the rack is zoomed, the strip isn't) */
 @media (prefers-reduced-motion: reduce) { .shelfjar i, .jarhand i, .shelfjar.landing .take { animation: none !important; } .shelfjar .take { transition: none; } }
 /* save and load */
 .codecard .files { display: flex; gap: 14px; margin: 12px 0 4px; } .codecard #filewhy { color: #b3261e; }
@@ -329,8 +335,8 @@ svg.cables .spark .core { fill: #fff; }
 @keyframes hb-gone { to { opacity: 0; } }
 
 /* ---------- hide all: the page fades, the scene stays, a small glass remote (Vantis Orbital) brings it back ---------- */
-.bar, .browser, .rackwrap, .side, .jarshelf, svg.cables, .cords { transition: opacity .9s ease; }
-.viewing :is(.bar, .browser, .side, .jarshelf, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; }
+.bar, .browser, .rackwrap, .side, .jarshelf, .injar, svg.cables, .cords { transition: opacity .9s ease; }
+.viewing :is(.bar, .browser, .side, .jarshelf, .injar, .cabletag), .viewing:not(.pulling) :is(.rackwrap, svg.cables, .cords) { opacity: 0; }
 /* over all of it lies one pane that takes the mouse. Never a rule for every element of the rack (`.viewing … *`): each time the class comes or goes that's 50 ms of nothing moving */
 .viewshield { position: fixed; inset: 0; z-index: 39; } .viewshield[hidden] { display: none; }
 /* the pull-back (pullback.js): the rack stands in the place. What the lamp throws on it goes out first and stays out for as long as anything moves: it comes from
