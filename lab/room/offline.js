@@ -40,17 +40,19 @@ const GATE = `const dice = ${dice}; registerProcessor('room-gate', class extends
   constructor(o) { super(); Math.random = dice(o.processorOptions.seed); this.port.onmessage = e => this.port.postMessage(e.data); }
   process() { return true; } });`;
 
+const RING = 0.35;      // s
 let busy = Promise.resolve();
 // rack: a rack doc. bars: how many to keep, after `lead` bars to settle. tail: seconds after the last bar, with the rack stopped.
 // stems: also what each module sends out of its OUT (mono). play: [[bar, who, note (60 = middle C), beats, how loud 0..1]]. turn: [[bar, 'puff1.cutoff', value]].
+// ring: like tail, but nobody is muted: no more steps, notes let go, sources fade within RING, and what effects still hold rings on.
 // before: the mix as it is before the output stage's tone and compressor (a JAR goes through those again). far(0..1): told how far it is. demo: an entry of DEMOS: its score plays the rack. → { rate, l, r, stems: { id: Float32Array }, seconds, bars, tempo, notes, hits, said: chords by half bar, errors, took, doc }
 export function render(rack, options = {}) { const job = busy.then(() => run(rack, options)); busy = job.catch(() => {}); return job; }
 
-async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1, rate = 48000, play = [], turn = [], demo = null, wait = 20, far = null, before = false } = {}) {
+async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1, rate = 48000, play = [], turn = [], demo = null, wait = 20, far = null, before = false, ring = 0 } = {}) {
   const began = real.now(), clock = clockwork(), errors = [], fail = e => { const m = String(e?.message ?? e); if (!errors.includes(m)) errors.push(m); };
   if (demo) { rack = demo.rack; bars = Math.min(bars, demo.bars); }
   const studio = new Studio({ space: storeKey('') }), tempo = rack.panel?.tempo ?? studio.tempo.default, bar = 240 / tempo;
-  const long = 0.06 + (lead + bars) * bar + tail, wrong = e => fail(e.reason ?? e.error ?? e.message);
+  const long = 0.06 + (lead + bars) * bar + (tail || ring), wrong = e => fail(e.reason ?? e.error ?? e.message);
   let ac;
   addEventListener('unhandledrejection', wrong); addEventListener('error', wrong);
   try {
@@ -94,10 +96,15 @@ async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1,
     const said = []; let one = 0.06; studio.conductor = { step(s, t, dur) { if (s === 0) one = t; score.step(s, t, dur); const half = s / 8 - lead * 2; if (Number.isInteger(half) && half >= 0) said[half] = studio.chordFor(null, s)?.chord ?? null; }, stop: () => score.stop?.() };
     list.forEach((id, i) => { const node = studio.inst.get(id)?.dev?.outs?.out?.node; if (!node) return; const g = ac.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; node.connect(g); g.connect(join, 0, 2 + i); });
 
+    if (ring) studio.lastStep = (lead + bars) * 16;
     const stop = (lead + bars) * bar + 0.06; let stopped = false;
     const step = async () => {
       const t = ac.currentTime; far?.(t / long); clock.run(from + t * 1000, fail);
       if (tail && !stopped && t >= stop) { stopped = true; studio.stop(); }
+      if (ring && !stopped && t >= stop + one - 0.06) {
+        stopped = true; for (const i of studio.inst.values()) i.dev?.allNotesOff?.();
+        for (const c of studio.graph.cables) { const from = c.g && studio.inst.get(splitId(c.from.id ?? '')[0]); if (from && isSource(from.type)) { c.g.gain.setValueAtTime(1, t); c.g.gain.linearRampToValueAtTime(0, t + RING); } }
+      }
       await passed();
     };
     await step();

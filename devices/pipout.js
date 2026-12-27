@@ -40,9 +40,9 @@ export class PipOut extends Device {
     this.watch();
   }
   apply() {
-    const { p } = this, on = this.host.running;
+    const { p } = this, on = this.host.running && !this.host.singing;
     this.to(this.tiltLo.gain, -p.tone.value * 7, 0.1);
     this.to(this.tiltHi.gain, p.tone.value * 9, 0.1);
-    this.to(this.master.gain, on ? p.volume.value : 0, on ? 0.4 : 0.15);
+    this.to(this.master.gain, on ? p.volume.value : 0, on ? 0.4 : this.host.singing ? 0.05 : 0.15);
   }
 }

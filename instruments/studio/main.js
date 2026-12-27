@@ -44,6 +44,7 @@ import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
 import { createInside } from './inside.js';
 import { createRefill } from './refill.js';
+import { createSong } from './song.js';
 import { createPaint, palette } from './paint.js';
 import * as pots from './pots.js';
 import { createOutside, ROOM } from './outside.js';
@@ -118,7 +119,7 @@ function gameGoes() { const g = theGame(); if (g) build.ready(); if (!g || loadi
 // RIDE, its second cartridge: over the whole window, loaded when its start is first held. While it runs the page behind rests
 // borrowed: a ride is changing the TINY boxes for a while: nothing is saved or undone until they have their own parts back
 let ride = null, riding = false, borrowed = false; const rideLoads = () => (ride ??= import('../../devices/bodies/tinygame.ride.js').then(({ createRide }) => createRide({ studio, say, power: setPower, borrow: on => { if (on === borrowed) return; if (on) { history.hold(true); borrowed = true; } else { borrowed = false; history.hold(false); } }, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
-caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } = e.detail, r = await rideLoads().catch(() => { ride = null; say('RIDE did not load', 'try again in a moment', 2500); }); if (!r) return; if (off) r.forget(); else if (go) { if (!demo && !viewing) { r.open(inst, screen); if (window.studio) window.studio.ride = r; } } else r.ready(); });
+caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } = e.detail, r = await rideLoads().catch(() => { ride = null; say('RIDE did not load', 'try again in a moment', 2500); }); if (!r) return; if (off) r.forget(); else if (go) { if (song?.on) setPower(false); if (!demo && !viewing) { r.open(inst, screen); if (window.studio) window.studio.ride = r; } } else r.ready(); });
 // TRACK WORLD: the rack's track as a place to walk about in, over the whole window like RIDE; loaded when its key is first pressed
 let land = null; const landLoads = () => (land ??= import('../../devices/bodies/world.view.js').then(({ createWorld }) => createWorld({ studio, isSource, sizeOf, nameOf, say, power: setPower, color: inst => chipColor(inst), rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
 caseEl.addEventListener('hb-world-near', () => { if (!demo && !viewing) landLoads().then(w => w.ahead()).catch(() => { land = null; }); });      // so the key has less to wait for
@@ -867,9 +868,11 @@ function lamps() {
 raf(pulse); raf(glow);
 
 // ---------- power ----------
+let song = null;                // the jar shelf playing (song.js)
 let wanted = false;             // on or off as last asked for: starting takes a moment
 async function setPower(on) {
   if (!on && demo) { endDemo(false); return; }
+  if (!on) song?.halt();
   wanted = on;
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
   else { studio.stop(); setTimeout(() => { if (!studio.running) stopRec(); }, 350); }      // after the fade
@@ -1047,6 +1050,7 @@ function sweepOut() {
 // Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step of the tutorial.
 // all: one after another. From one demo to the next the player's rack stays put away
 async function startDemo(which, all = false) {
+  if (song.on) setPower(false);
   const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id }, { title, rack, ready } = which;
   if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.beam?.stop(); cinema.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
@@ -1124,6 +1128,7 @@ async function fillJar(bars, { swap, name }) {
   if (filling) return null;
   if (demo) { say('not now', 'stop the demo first: a jar holds your own rack', 2600); return null; }
   if (!studio.inst.size) return null;
+  if (song.on) setPower(false);
   const warm = !studio.running;
   if (warm) { await setPower(true); await new Promise(r => setTimeout(r, 250)); }
   if (!studio.running || filling) return null;
@@ -1150,14 +1155,14 @@ async function fillJar(bars, { swap, name }) {
 }
 // a jar from the shelf onto the rack: at a spot, or where there is room. On a channel as flat as in jarDoc, so it sounds as its rack did;
 // the first thing on an empty rack brings its tempo and key along
-function putJar({ sample, bars, bpm, phase, name, recipe }, spot) {
+function putJar({ sample, bars, bpm, phase, name, recipe, redo }, spot) {
   if (demo) { say('not now', 'stop the demo first', 2200); return; }
   const first = !studio.inst.size;
   adding = true;
   let inst;
   try {
     if (first) { const { key, tempo, swing } = recipe.panel; studio.keyHz.set(key); studio.tempo.set(tempo); studio.swing.set(swing); }
-    inst = studio.add('jar', { opts: { sample, recipe, bars, bpm, phase, name } });
+    inst = studio.add('jar', { opts: { sample, recipe, bars, bpm, phase, name, ...(redo && { redo }) } }); if (redo) queueMicrotask(() => refill.run());
   } finally { adding = false; }
   const row = studio.channelOf(inst.id); for (const [k, v] of Object.entries({ level: 1, send: 0, pan: 0 })) row?.p[k].set(v);
   if (spot) { Object.assign(inst, beside(inst, spot.x, spot.y)); resolve(inst); layoutAll(); edited(); }      // where it's dropped it stays; what is under it makes room
@@ -1167,19 +1172,20 @@ function putJar({ sample, bars, bpm, phase, name, recipe }, spot) {
   const off = !first && Math.abs(bpm - studio.tempo.value) > 0.5;
   say(name, off ? `made at ${Math.round(bpm)} bpm: it keeps that speed, and starts again on the bar` : 'on the rack · OPEN goes inside it', off ? 4200 : 2600);
 }
-const jars = createJars({ studio, el: $('jarshelf'), key: modeKey('homebrew.studio.jars'), button: jarKey, say, fill: fillJar, stop: stopFilling, put: putJar, tint: tintOf,
+const jars = createJars({ song: () => song && { on: song.on, play: async id => { const why = busyNow(); if (why) { say('not now', why, 2400); return; } await song.play(id); jars.state(); }, stop: () => setPower(false) }, open: (jar, recipe) => inside.enterShelf(jar, recipe), ask: () => queueMicrotask(() => refill.run()), studio, el: $('jarshelf'), key: modeKey('homebrew.studio.jars'), button: jarKey, say, fill: fillJar, stop: stopFilling, put: putJar, tint: tintOf,
   note: hz => fmt.note(hz).replace(/-?\d+$/, ''),
   rackAt: (x, y) => {      // the spot whose middle is under the hand
     const w = $('rackwrap').getBoundingClientRect(), r = caseEl.getBoundingClientRect(), [cols, rows] = FACES.jar.size;
     if (x < Math.max(w.left, r.left) || x > r.right || y < w.top || y > w.bottom) return null;
     return { x: Math.max(0, Math.min(COLS - cols, Math.round((x - r.left) / fit.k / G - cols / 2))), y: Math.max(0, Math.round((y - r.top) / fit.k / G - rows / 2)) };
   } });
+song = createSong({ studio, jars: jars.list, now: jars.now, power: setPower, say });
 // a jar whose rack was changed is recorded again in the background (refill.js): not a step of its own for undo
-const refill = createRefill({ studio, fresh: inst => { history.amend(); save(); say(nameOf(inst), 'recorded again', 1800); }, failed: inst => say(nameOf(inst), 'could not be recorded again: it keeps its old sound', 3600) });
+const refill = createRefill({ studio, shelf: jars.jobs, fresh: inst => { history.amend(); save(); say(nameOf(inst), 'recorded again', 1800); }, failed: inst => say(nameOf(inst), 'could not be recorded again: it keeps its old sound', 3600) });
 const busyNow = () => (demo ? 'stop the demo first' : filling ? 'a jar is being filled' : borrowed || riding ? 'finish what is running first' : '');
 // OPEN on a jar (devices/bodies/jar.js): its rack takes the place of this one until it's closed (inside.js)
 const inside = createInside({ studio, el: $('injar'), key: modeKey('homebrew.studio.inside'), history, say, nameOf, soon: refill.soon,
-  free: () => { const why = busyNow(); if (why) say('not now', why, 2400); return !why; },
+  keepShelf: jars.keepRack, free: () => { const why = busyNow(); if (why) say('not now', why, 2400); else if (song.on) setPower(false); return !why; },
   swap: doc => { select(null); history.hold(true); load(doc); history.hold(false); },
   entered: () => { arrival.again(); $('rackwrap').scrollTop = 0; clearKey(); },
   done: id => { arrival.again(); if (id) { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ block: 'nearest' }); } queueMicrotask(clearKey); refill.run(); } });
@@ -1302,7 +1308,7 @@ function describe(id) {
 const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
 const cinema = createCinema({ studio, backdrop, pull, els, rack: caseEl, wrap: $('rackwrap'), view: on => { if (viewing !== on) view(on); }, calm: matchMedia('(prefers-reduced-motion: reduce)'), key: storeKey('homebrew.studio.camera'), button: $('rcam') });      // demos with a film in the place and a camera
 const cables = createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, still: () => pull.still, ribboned: ribbons.joined, lamp: () => backdrop.lamp, follow: pull.follow });
-till = createTill({ studio, els, till: $('till'), quiet: () => !!demo, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
+till = createTill({ studio, els, till: $('till'), quiet: () => !!demo || !!studio.singing, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 const CABLES = storeKey('homebrew.studio.hideCables');
@@ -1530,4 +1536,4 @@ arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
 const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
 if (asked) { delete document.body.dataset.demo; startDemo(asked); }
-window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill };
+window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };

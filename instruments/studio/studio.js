@@ -187,9 +187,9 @@ export class Studio extends EventTarget {
   // ---------- clock ----------
   clock(now, until) {
     const b = this.beat;
-    if (!this.running) return;
+    if (!this.running || this.singing) return;      // (singing: the jar shelf plays, song.js)
     if (b.next == null || b.next < now - 0.1) b.next = now + 0.06;      // start, or catch up after a stall
-    while (b.next < until) {
+    while (b.next < until && !(b.step >= this.lastStep)) {      // (lastStep: only in a silent render, lab/room/offline.js)
       const dur = 15 / this.tempo.value, t = b.next + (b.step % 2 ? this.swing.value * dur * 0.66 : 0), s = b.step;
       this.conductor?.step(s, t, dur);
       for (const i of this.inst.values()) i.dev?.before?.(s, t, dur);      // whoever changes what others are about to play (TINY GAME)

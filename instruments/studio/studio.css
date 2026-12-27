@@ -284,7 +284,7 @@ svg.cables .spark .core { fill: #fff; }
 .jarshelf[hidden] { display: none; } .jars-out .rackwrap { padding-bottom: 190px; scroll-padding-bottom: 170px; }
 .jarshelf::before { content: ""; position: absolute; inset: 2px 0 0; border-radius: 8px; background: linear-gradient(rgba(12, 10, 14, .78), rgba(12, 10, 14, .92)); box-shadow: 0 -4px 18px rgba(0, 0, 0, .45); }
 .jarshelf .plank { position: absolute; left: 0; right: 0; bottom: 6px; height: 68px; box-sizing: border-box; border: 0 solid transparent; border-image: none 0 158 0 104 fill / 0 79px 0 52px; pointer-events: none; }
-.jarshelf .jarrow { position: absolute; left: 34px; right: 40px; top: 0; bottom: 0; z-index: 1; display: flex; overflow: auto hidden; scrollbar-width: none; }
+.jarshelf .jarrow { position: absolute; left: 34px; right: 124px; top: 0; bottom: 0; z-index: 1; display: flex; overflow: auto hidden; scrollbar-width: none; }
 .jarshelf .full { display: flex; }
 .shelfjar { position: relative; flex: 0 0 104px; height: 158px; }
 .shelfjar img { position: absolute; left: 0; top: 0; width: 104px; height: 100px; pointer-events: none; }
@@ -300,6 +300,11 @@ svg.cables .spark .core { fill: #fff; }
 .shelfjar input:focus { outline: 2px solid #ffd23f; }
 .shelfjar small { position: absolute; left: -4px; right: -4px; bottom: 6px; text-align: center; white-space: nowrap; font: 600 9px/12px var(--sans); color: #f4e3bd; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .shelfjar .off { position: absolute; right: 0; top: 14px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #1d0a10e0; color: #ffc54a; font: 700 14px/1 var(--sans); cursor: pointer; opacity: 0; } .shelfjar:hover .off, .shelfjar .off:focus-visible { opacity: 1; }
+.shelfjar .tools { position: absolute; left: 6px; top: 16px; display: flex; gap: 2px; opacity: 0; } .shelfjar:hover .tools, .shelfjar .tools:focus-within { opacity: 1; }
+.shelfjar .tools button { height: 18px; padding: 0 4px; border: 0; border-radius: 9px; background: #1d0a10e0; color: #ffc54a; font: 10px/18px "lumen label", var(--sans); text-transform: uppercase; cursor: pointer; } .shelfjar .tools button:is(:hover, :focus-visible) { background: #ffc54a; color: #1d0a10; outline: 0; }
+.shelfjar .take .glowing { position: absolute; left: 17px; width: 72px; bottom: 13px; height: 60px; border-radius: 6px 6px 12px 12px; background: linear-gradient(rgba(255, 224, 120, .6), rgba(255, 190, 60, .35)); transform-origin: bottom; pointer-events: none; } @keyframes hb-pour { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.shelfjar.playing input { background: linear-gradient(170deg, #ffe9a8, #ffc54a); } .shelfjar { transition: margin .14s; } .shelfjar.before { margin-left: 44px; } .shelfjar.after { margin-right: 44px; }
+.jarshelf .key.playall { position: absolute; right: 34px; top: 48px; z-index: 2; }
 .shelfjar.landing .take { animation: hb-land .5s cubic-bezier(.3, 1.5, .5, 1); } @keyframes hb-land { from { transform: translateY(-46px); opacity: 0; } }
 .shelfjar.gone { flex-basis: auto; display: grid; place-items: center; padding: 0 10px; }
 .shelfjar.newjar .glowing { position: absolute; left: 17px; width: 72px; bottom: 53px; height: calc(var(--fill, 0) * 60px); border-radius: 6px 6px 12px 12px; background: linear-gradient(rgba(255, 224, 120, .75), rgba(255, 190, 60, .4)); box-shadow: 0 0 18px rgba(255, 200, 80, .6); display: none; } .shelfjar.filling .glowing { display: block; }
@@ -312,7 +317,7 @@ svg.cables .spark .core { fill: #fff; }
 .injar .neck { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; padding: 9px 16px 12px; border-radius: 8px 8px 14px 14px; pointer-events: auto; background: linear-gradient(#7a5a24, #d8b36a 14%, #a57c36 60%, #5e431a); box-shadow: 0 5px 14px rgba(0, 0, 0, .5), inset 0 1px 0 #ffe9b0; }
 .injar .neck b { font: 13px/1.2 "lumen label", var(--sans); text-transform: uppercase; color: #2a160e; margin-right: 6px; }
 .jar-open:not(.demo) .rackwrap { padding-top: calc(66px / var(--fit, 1)); scroll-padding-top: calc(62px / var(--fit, 1)); }      /* (the rack is zoomed, the strip isn't) */
-@media (prefers-reduced-motion: reduce) { .shelfjar i, .jarhand i, .shelfjar.landing .take { animation: none !important; } .shelfjar .take { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shelfjar i, .jarhand i, .shelfjar.landing .take { animation: none !important; } .shelfjar, .shelfjar .take { transition: none; } }
 /* save and load */
 .codecard .files { display: flex; gap: 14px; margin: 12px 0 4px; } .codecard #filewhy { color: #b3261e; }
 .codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
