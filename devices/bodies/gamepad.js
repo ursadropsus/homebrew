@@ -1,4 +1,4 @@
-// GAMEPAD by Kleinkram: the controller itself, of our own design, with a socket at each part of it that a hand can move. It shows what the hands do:
+// GAMEPAD by Kleinkram: the controller itself, of our own design, with two sockets at each part of it that a hand can move: its notes (brass, left) and its dial (steel, right). It shows what the hands do:
 // sticks lean, keys and triggers light up, fingers leave a trace on the touchpad, sockets ring while they play. Two bodies (SHAPES): with a touchpad and
 // without; the one that fits comes by itself when a controller is there. AMOUNT is one knob for all sockets: it is for the one touched last.
 import { makeBody } from './body.js';
@@ -7,7 +7,7 @@ import { raf, caf } from '../../kit/frames.js';
 import { pad, connect, listen } from '../../kit/pads.js';
 import { HANDS } from '../gamepad.js';
 
-const LIT = '#ffd98a', NOTE = '#ffd23f', TOUCH = '#6fe3ff', FACE = { cross: [0, 42], square: [-42, 0], triangle: [0, -42], circle: [42, 0] }, CROSS = { down: [0, 39], left: [-39, 0], up: [0, -39], right: [39, 0] };
+const LIT = '#ffd98a', NOTE = '#ffd23f', TOUCH = '#6fe3ff', FACE = { cross: [0, 47], square: [-47, 0], triangle: [0, -47], circle: [47, 0] }, CROSS = { down: [0, 47], left: [-47, 0], up: [0, -47], right: [47, 0] };
 const picture = f => { const i = new Image(); i.src = new URL(`gamepad/${f}.webp`, import.meta.url).href; return i; }, STICKS = { left: picture('stick'), right: picture('stick-r') };
 
 export default await makeBody('gamepad', [24, 17], {
@@ -15,13 +15,13 @@ export default await makeBody('gamepad', [24, 17], {
     <button class="padkey padshape" data-toggle="${q('shape')}" title="which controller this is · it changes by itself when one is there" style="${k('shape')}"></button>
     <button class="padkey padconnect" title="for a PS5 controller: adds its touchpad, tilt, shake, trigger resistance and rumble (Chrome or Edge ask which one) · any other is there as soon as you press a button on it" style="${k('connect')}">connect</button>
     <button class="padkey" data-toggle="${q('on')}" aria-label="gamepad on" title="switches the whole controller on and off" style="${k('on')}">on</button>
-    ${number('GAMEPAD', n, 'left:205px;top:392px')}`; },
+    ${number('GAMEPAD', n, 'left:189px;top:392px')}<p class="padlegend"><b></b>notes<b></b>dials</p>`; },
   mount(el, inst, host, L, pick) {
     const { p } = inst, $ = s => el.querySelector(s), live = $('.padlive'), cx = live.getContext('2d'), hint = $('.padhint'), shell = $('.shell'), front = $('.front'), now = () => pad(p.which.value - 1);
     const jacks = L.jacks.filter(j => j.slot != null), outs = [...el.querySelectorAll('.out')], amount = i => el.querySelector(`hb-knob[param="${p[`amt${i + 1}`].id}"] .lbl`);
-    outs.forEach((o, i) => { const h = HANDS[jacks[i].slot], b = o.querySelector('.jack'); o.dataset.hand = h.id; o.querySelector('i').textContent = h.sign; b.setAttribute('aria-label', h.name); b.title = `${h.name} · drag to an instrument: it plays · to a knob: it turns · to both, if you like`; });
-    const about = slot => { pick(slot); amount(slot).textContent = 'amount'; outs.forEach((o, i) => o.classList.toggle('about', jacks[i].slot === slot)); };
-    outs.forEach((o, i) => o.querySelector('.jack').addEventListener('hb-grab', () => about(jacks[i].slot))); outs.forEach((o, i) => o.addEventListener('focusin', () => about(jacks[i].slot))); about(0);
+    outs.forEach((o, i) => { const h = HANDS[jacks[i].slot], b = o.querySelector('.jack'); o.dataset.hand = h.id; o.querySelector('i').textContent = h.sign; const note = !!jacks[i].note; o.dataset.kind = note ? 'note' : 'dial'; if (note) o.querySelector('i').textContent = ''; b.setAttribute('aria-label', `${h.name}, ${note ? 'notes' : 'dial'}`); b.title = note ? `${h.name}, NOTES · drag it to an instrument: this plays it · again to another: it plays both` : `${h.name}, DIAL · drag it to a knob: this turns it · AMOUNT says how far`; });
+    const about = slot => { pick(slot); amount(slot).textContent = 'amount'; outs.forEach((o, i) => o.classList.toggle('about', !jacks[i].note && jacks[i].slot === slot)); };
+    outs.forEach((o, i) => { if (!jacks[i].note) for (const e of ['hb-grab', 'focusin']) o.querySelector('.jack').addEventListener(e, () => about(jacks[i].slot)); }); about(0);
 
     // ---------- which of the two it is ----------
     const swap = () => {
@@ -30,7 +30,7 @@ export default await makeBody('gamepad', [24, 17], {
     };
     let drawn = '', name = null;
     const met = () => { const q = now(), is = q ? q.name + !!q.full : ''; if (is + p.shape.base === name) return; name = is + p.shape.base; const v = { DualSense: 0, Xbox: 1 }[q?.name]; if (v != null && p.shape.base !== v) p.shape.set(v, 'quiet');
-      hint.textContent = !q ? (p.shape.base ? 'press a button on a controller' : 'press a button on a controller · ps5: click here') : q.name === 'DualSense' && !q.full ? 'click here to turn on the touchpad' : ''; hint.disabled = !hint.textContent || (!q && !!p.shape.base); hint.classList.toggle('ask', !!q && !hint.disabled); hint.classList.toggle('can', !q && !hint.disabled); $('.padconnect').classList.toggle('ask', q?.name === 'DualSense' && !q.full); $('.padconnect').classList.toggle('there', !!q?.full); drawn = ''; };
+      hint.textContent = !q ? (p.shape.base ? 'press a button on a controller' : 'press any button · ps5: click here') : q.name === 'DualSense' && !q.full ? 'click here to turn on the touchpad' : ''; hint.disabled = !hint.textContent || (!q && !!p.shape.base); hint.classList.toggle('ask', !!q && !hint.disabled); hint.classList.toggle('can', !q && !hint.disabled); $('.padconnect').classList.toggle('ask', q?.name === 'DualSense' && !q.full); $('.padconnect').classList.toggle('there', !!q?.full); drawn = ''; };
     inst.unsubs.push(p.shape.on(() => { swap(); met(); }), p.which.on(met), listen(met)); swap(); met();
     const bring = async () => { const t0 = performance.now();
       try { const got = await connect(); if (got === null) host.say('not in this browser', 'chrome and edge can', 3000); else if (got) host.say('connected', 'touchpad, tilt and shake play too', 2500); else if (performance.now() - t0 < 400) host.say('no list came up', 'the touchpad needs chrome or edge', 4000); else host.say('none chosen', now() ? 'sticks and buttons still work' : 'or press a button on any controller', 2500); }
@@ -42,7 +42,7 @@ export default await makeBody('gamepad', [24, 17], {
     outs.forEach((o, i) => { if (HANDS[jacks[i].slot].touch) o.querySelector('.jack').addEventListener('hb-grab', () => { const q = now(); if (q && !q.full) setTimeout(() => host.say('touchpad is off', 'click it to turn it on', 4000), 2100); }); });
 
     // ---------- what the hands do ----------
-    const at = {}; for (const j of jacks) (at[HANDS[j.slot].id] ??= {})[j.only ?? 'all'] = j; const spot = id => at[id][p.shape.value] ?? at[id].all;
+    const at = {}; for (const j of jacks) if (j.note) (at[HANDS[j.slot].id] ??= {})[j.only ?? 'all'] = j; const spot = id => at[id][p.shape.value] ?? at[id].all;
     const glow = (x, y, r, c, a) => { const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.globalAlpha = a; cx.globalCompositeOperation = 'lighter'; cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; };
     const ring = (x, y, r, c, a = 1, w = 2) => { cx.globalAlpha = a; cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); cx.globalAlpha = 1; };
     let trail = [], frame = 0;
@@ -51,20 +51,20 @@ export default await makeBody('gamepad', [24, 17], {
       const q = now(), s = p.on.value ? q?.state : null, d = inst.dev, B = L.bases[p.shape.value], P = L.pad, sound = d?.sounding, hands = host.handsOf(inst.id), playing = new Set([...sound?.values() ?? []].map(n => n.slot));
       const fingers = s && !p.shape.value ? s.touch.filter(t => t.on) : []; for (const t of fingers) trail.push([t.x, t.y, 1]); trail = trail.map(([x, y, a]) => [x, y, a - .07]).filter(t => t[2] > 0).slice(-40);
       const r2 = v => Math.round(v * 60), kept = d?.kept ?? {}, l = kept.l ?? [s?.lx ?? 0, s?.ly ?? 0], r = kept.r ?? [s?.rx ?? 0, s?.ry ?? 0];
-      const is = [l, r].flat().map(r2).join() + '|' + (s ? [r2(s.l2), r2(s.r2), Object.keys(s.b).filter(k => s.b[k]), d && s.accel && q.full ? d.lean.map(r2) : '', d ? r2(d.shaken) : ''].join() : '-') + '|' + trail.length + '|' + [...sound ?? []].map(([k, n]) => k + n.d) + '|' + hands + '|' + !!kept.l + !!kept.r + STICKS.left.complete + STICKS.right.complete;
+      const is = [l, r].flat().map(r2).join() + '|' + (s ? [r2(s.l2), r2(s.r2), Object.keys(s.b).filter(k => s.b[k]), d && s.accel && q.full ? d.lean.map(r2) : '', d ? r2(d.shaken) : ''].join() : '-') + '|' + trail.length + '|' + [...sound ?? []].map(([k, n]) => k + n.d) + '|' + hands + '|' + p.span.value + '|' + !!kept.l + !!kept.r + STICKS.left.complete + STICKS.right.complete;
       if (is === drawn && !trail.length) return; drawn = is;
       cx.setTransform(2, 0, 0, 2, 0, 0); cx.clearRect(0, 0, ...L.size);
       // the touchpad: the notes as columns or rows while it plays somebody, and where the fingers were
       if (!p.shape.value) {
         cx.save(); cx.beginPath(); cx.roundRect(P.x, P.y, P.w, P.h, 18); cx.clip(); const up = L.view.top * 2.6;
-        for (const [id, wide] of [['tx', true], ['ty', false]]) { const slot = HANDS.findIndex(h => h.id === id); if (!hands.some(h => h[0] === slot)) continue; const on = new Set([...sound?.values() ?? []].filter(n => n.slot === slot).map(n => n.d)); for (let i = 0; i < 15; i++) { cx.fillStyle = on.has(i) ? 'rgba(255,178,46,.55)' : i % 2 ? 'rgba(35,38,43,.07)' : 'rgba(35,38,43,0)'; if (wide) cx.fillRect(P.x + P.w * i / 15, P.y, P.w / 15, P.h); else cx.fillRect(P.x, P.y + P.h * (14 - i) / 15, P.w, P.h / 15); } }
+        for (const [id, wide] of [['tx', true], ['ty', false]]) { const slot = HANDS.findIndex(h => h.id === id); if (!hands.some(h => h[0] === slot)) continue; const on = new Set([...sound?.values() ?? []].filter(n => n.slot === slot).map(n => n.d)); for (let i = 0, N = p.span.value; i < N; i++) { cx.fillStyle = on.has(i) ? 'rgba(255,178,46,.55)' : i % 2 ? 'rgba(35,38,43,.07)' : 'rgba(35,38,43,0)'; if (wide) cx.fillRect(P.x + P.w * i / N, P.y, P.w / N, P.h); else cx.fillRect(P.x, P.y + P.h * (N - 1 - i) / N, P.w, P.h / N); } }
         for (const [x, y, a] of trail) { cx.fillStyle = `rgba(20,120,160,${.3 * a})`; cx.beginPath(); cx.arc(P.x + x * P.w, P.y + (1 - y) * P.h + up, 4 + 9 * a, 0, 7); cx.fill(); }
         for (const t of fingers) { const x = P.x + t.x * P.w, y = P.y + (1 - t.y) * P.h + up; cx.fillStyle = TOUCH; cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.fill(); ring(x, y, 13, '#1c7ea0', .8); }
         cx.restore();
       }
       if (s) {
-        for (const [k, [x, y]] of Object.entries(FACE)) if (s.b[k]) glow(B.face[0] + x - 2.6, B.face[1] + y + 1.7, 30, '#fff3c4', .9);
-        for (const [k, [x, y]] of Object.entries(CROSS)) if (s.b[k]) glow(B.dpad[0] + x - 2.3, B.dpad[1] + y + 1.5, 28, LIT, .95);
+        for (const [k, [x, y]] of Object.entries(FACE)) if (s.b[k]) glow(B.face[0] + x - 2.6, B.face[1] + y + 1.7, 40, '#fff3c4', .9);
+        for (const [k, [x, y]] of Object.entries(CROSS)) if (s.b[k]) glow(B.dpad[0] + x - 2.3, B.dpad[1] + y + 1.5, 38, LIT, .95);
         for (const [k, x] of [['l2', 144], ['r2', 550]]) if (s[k] > .01) { cx.fillStyle = LIT; cx.globalAlpha = .75; cx.beginPath(); cx.roundRect(x - 50, 35, 100 * s[k], 3, 1.5); cx.fill(); cx.globalAlpha = 1; glow(x, 24, 58, LIT, .5 * s[k]); }
         for (const [k, x] of [['l1', 144], ['r1', 550]]) if (s.b[k]) glow(x, 56, 58, LIT, .7);
         L.small[p.shape.value].forEach(([x, y], i) => { if (s.b[i ? 'options' : 'create']) glow(x, y, 18, LIT, .9); });
@@ -80,10 +80,10 @@ export default await makeBody('gamepad', [24, 17], {
       // how it is held: two little levels, and a ring that jumps when it's shaken
       if (!p.shape.value) {
         const lean = q?.full && d ? d.lean.map(v => Math.max(-1, Math.min(1, v / .75))) : [0, 0], g = spot('gx'), h = spot('gy'), k = spot('shake');
-        for (const [x, y, dx, dy, v] of [[g.x, g.y - 24, 1, 0, lean[0]], [h.x, h.y - 38, 0, -1, lean[1]]]) { cx.strokeStyle = 'rgba(35,38,43,.35)'; cx.lineWidth = 5; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x - 18 * dx, y - 18 * dy); cx.lineTo(x + 18 * dx, y + 18 * dy); cx.stroke(); cx.fillStyle = q?.full ? '#e8694f' : 'rgba(35,38,43,.5)'; cx.beginPath(); cx.arc(x + 18 * v * dx, y + 18 * v * dy, 4.5, 0, 7); cx.fill(); }
-        if (d?.shaken > .03) ring(k.x, k.y, 15 + 14 * d.shaken, LIT, d.shaken);
+        for (const [x, y, dx, dy, v] of [[g.x + 9.8, g.y - 24, 1, 0, lean[0]], [h.x + 9.8, h.y - 38, 0, -1, lean[1]]]) { cx.strokeStyle = 'rgba(35,38,43,.35)'; cx.lineWidth = 5; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x - 18 * dx, y - 18 * dy); cx.lineTo(x + 18 * dx, y + 18 * dy); cx.stroke(); cx.fillStyle = q?.full ? '#e8694f' : 'rgba(35,38,43,.5)'; cx.beginPath(); cx.arc(x + 18 * v * dx, y + 18 * v * dy, 4.5, 0, 7); cx.fill(); }
+        if (d?.shaken > .03) ring(k.x + 9.8, k.y, 20 + 14 * d.shaken, LIT, d.shaken);
       }
-      for (const slot of playing) { const j = spot(HANDS[slot].id); if (j) ring(j.x - 1, j.y + 1, 15, NOTE, .95, 2.5); }
+      for (const slot of playing) { const j = spot(HANDS[slot].id); if (j) ring(j.x - 1, j.y + 1, 11.5, NOTE, .95, 2.5); }
     };
     paint(); inst.unsubs.push(() => caf(frame));
   },

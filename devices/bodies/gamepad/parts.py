@@ -29,23 +29,26 @@ part('well', loft('wellring', [(circle(43, 96), 0), (circle(43, 96), 4), (circle
 part('stick', loft('stem', [(circle(12, 48), 2), (circle(11, 48), 14)], M['pit']), loft('cap', [(circle(17, 96), 12), (circle(25, 96), 15), (circle(27, 96), 18), (circle(27, 96), 20), (circle(25.6, 96), 22.4), (circle(23, 96), 23), (circle(20, 96), 21.6), (circle(14, 96), 19.8), (circle(6, 96), 19)], M['cap'], 70))
 # a key of the cross: straight outside, pointed towards the socket in the middle
 def key(i):
-    s = [(-15, 34), (-15, 8), (0, -8), (15, 8), (15, 34)]; t = np.array(s, float); c = t.mean(0); return [tuple(v) for v in smooth_in(t, i)]
+    s = [(-19, 38), (-19, 8), (0, -8), (19, 8), (19, 38)]; t = np.array(s, float); c = t.mean(0); return [tuple(v) for v in smooth_in(t, i)]
 def smooth_in(t, i, r=5):
     """a polygon with round corners, i px smaller"""
     k, out = len(t), []
     for j in range(k):
         a, b, c = t[j - 1], t[j], t[(j + 1) % k]; u, v = (a - b) / np.hypot(*(a - b)), (c - b) / np.hypot(*(c - b))
         for s in np.linspace(0, 1, 9): out.append((1 - s) ** 2 * (b + u * r) + 2 * s * (1 - s) * b + s * s * (b + v * r))
-    out = np.array(out)[::-1] if lettering.area([tuple(v) for v in out]) < 0 else np.array(out); m = np.array([0, 14.]); d = m - out; return out + d / np.maximum(np.hypot(*d.T), 1)[:, None] * i
-if V: part('cross', loft('crossdisc', soft2(lambda i: circle(50 - i, 96), 2.4), M['trim'], 60))
+    out = np.array(out)[::-1] if lettering.area([tuple(v) for v in out]) < 0 else np.array(out); m = np.array([0, 17.]); d = m - out; return out + d / np.maximum(np.hypot(*d.T), 1)[:, None] * i
+if V: part('cross', loft('crossdisc', soft2(lambda i: circle(58 - i, 96), 2.4), M['trim'], 60))
 part('dkey', loft('dkey', edge(key, -1, 9, 3, 5), M['cap'], 50))
-for n in ('k1', 'k2', 'k3', 'k4'): part('b' + n, loft('rim' + n, soft2(lambda i: circle(19 - i, 64), 1.6, 1, 3), M['trim'], 50), loft('dome' + n, edge(lambda i: circle(15.5 - i, 64), 0, 10, 4, 7), M[n], 70))
+for n in ('k1', 'k2', 'k3', 'k4'): part('b' + n, loft('rim' + n, soft2(lambda i: circle(26 - i, 64), 1.6, 1, 3), M['trim'], 50), loft('dome' + n, edge(lambda i: circle(22.5 - i, 64), 0, 9, 3, 7), M[n], 70))
 def shoulder(w, h, r, z0): return edge(lambda i: rounded(w, h, r, i, 12), z0, 0, 6, 7)
 part('trigger', loft('trigger', shoulder(120, 34, 15, -40), M['trim'], 60)); part('bumper', loft('bumper', shoulder(128, 34, 10, -34), M['cap'], 60))
 part('touch', loft('gap', soft2(lambda i: rounded(PAD['w'] + 5, PAD['h'] + 5, 20, i, 14), .8, .6, 2), M['pit'], 50), loft('touch', edge(lambda i: rounded(PAD['w'], PAD['h'], 18, i, 14), 0, 2.6, 1.8, 4), M['glasspad'], 50))
 part('small', loft('small', edge(lambda i: rounded(11, 22, 5, i, 8), 0, 4, 1.8, 4), M['cap'], 60)); part('round', loft('round', edge(lambda i: circle(9 - i, 48), 0, 4, 1.8, 4), M['cap'], 60))
 part('neck', box('neck', -46, 46, -14, 14, -D + 8, -8, M['trim']))
-S = .8; part('jack', loft('jacknut', edge(lambda i: hexagon((15 - i) * S), 0, 4, 1, 3), M['satin'], 30), loft('jackring', edge(lambda i: circle(9.5 * S - i, 48), 3, 7.4, 1.2, 4), M['metal']), loft('jackhole', [(circle(6, 48), 7.3), (circle(5.9, 48), 7.6)], M['black']))
+# two sockets side by side on every part: brass and round = its notes, steel and six-sided = its dial
+M['notes'] = material('notes', '#e0a02c', .24, 1); S = .62
+part('jack', loft('jacknut', edge(lambda i: hexagon((15 - i) * S), 0, 4, 1, 3), M['satin'], 30), loft('jackring', edge(lambda i: circle(9.8 * S - i, 48), 3, 6.6, 1, 4), M['metal']), loft('jackhole', [(circle(4.7, 48), 6.5), (circle(4.6, 48), 6.8)], M['black']))
+part('jacknote', loft('notenut', edge(lambda i: circle(14.6 * S - i, 64), 0, 4.6, 1.4, 4), M['notes'], 50), loft('notering', edge(lambda i: circle(10.4 * S - i, 48), 3, 6.6, 1, 4), M['notes'], 50), loft('notehole', [(circle(4.7, 48), 6.5), (circle(4.6, 48), 6.8)], M['black']))
 part('box', loft('boxtub', edge(lambda i: rounded(DK['w'], DK['h'], 14, i, 12), -D, 0, 4.5, 8), M['dock'], 60))
 for i, (w, h) in enumerate(SIZES := sorted({(q['w'], q['h']) for q in L['keys']})): part(f'key{i}', *lampkey(w, h, L['keylift']))
 def turned(key, deg):
@@ -59,6 +62,6 @@ def assemble():
     for i, (x, y) in enumerate(L['small'][V]): put(f'small{i}', 'round' if V else 'small', x, y)
     if not V: turned('small0', 12); turned('small1', -12)
     for side in ('left', 'right'): put('well_' + side, 'well', *B[side], 1.4 if not V else 0); put('stick_' + side, 'stick', *B[side])
-    for i in range(4): put(f'dkey{i}', 'dkey', *(B['dpad'][0] + 24 * (0, 1, 0, -1)[i], B['dpad'][1] - 24 * (1, 0, -1, 0)[i])); turned(f'dkey{i}', -90 * i)
-    for (dx, dy), n in zip(((0, 42), (-42, 0), (0, -42), (42, 0)), ('k1', 'k2', 'k3', 'k4')): put('face_' + n, 'b' + n, B['face'][0] + dx, B['face'][1] + dy)
+    for i in range(4): put(f'dkey{i}', 'dkey', *(B['dpad'][0] + 28 * (0, 1, 0, -1)[i], B['dpad'][1] - 28 * (1, 0, -1, 0)[i])); turned(f'dkey{i}', -90 * i)
+    for (dx, dy), n in zip(((0, 47), (-47, 0), (0, -47), (47, 0)), ('k1', 'k2', 'k3', 'k4')): put('face_' + n, 'b' + n, B['face'][0] + dx, B['face'][1] + dy)
     for q in L['keys']: put('key_' + q['id'], f"key{SIZES.index((q['w'], q['h']))}", q['x'] + q['w'] / 2, q['y'] + q['h'] / 2)

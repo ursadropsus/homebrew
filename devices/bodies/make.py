@@ -317,7 +317,7 @@ def put(key, name, x=None, y=None, z=0):
     objs[key] = group
 assemble()
 for j in L['jacks']:
-    if j.get('only', VARIANT) == VARIANT: put('jack_' + j['id'], 'jack', j['x'], j['y'])      # "only": a socket that just one of the variants has
+    if j.get('only', VARIANT) == VARIANT: z = j.get('z', 0); put('jack_' + j['id'], j.get('part', 'jack'), j['x'] + z * L['view']['side'], j['y'] - z * L['view']['top'], z)      # "only": a socket that just one of the variants has. "z": it sits that high, x and y are where it is seen. "part": another kind of socket
 for i, (x, y) in enumerate(L.get('screws', [])):
     put(f'screw{i}', 'screw', x, y)
     for o in objs[f'screw{i}']: o.rotation_euler.z = [0.4, 1.9, 2.6, 0.9][i]

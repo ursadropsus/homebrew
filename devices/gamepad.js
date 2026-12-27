@@ -1,5 +1,5 @@
-// GAMEPAD: a game controller as an instrument. Every part a hand can move has a socket of its own (HANDS), right where it is on the controller, and
-// what its cable is dropped on decides what it does: on an instrument it plays notes, on a knob it turns the knob. One part can do both, and play
+// GAMEPAD: a game controller as an instrument. Every part a hand can move (HANDS) has two sockets, right where it is on the controller:
+// one for notes, which goes to instruments, and one for its dial, which goes to a knob. One part can do both at once, and play
 // several instruments; different parts can play different ones. Who plays whom is `opts.hands` = [[slot, id]...], next to `opts.target` / `also`
 // (all of them together, which is what the rest of the studio asks); who turns what is `opts.links`, as on an LFO.
 // Notes are from the scale of the instrument that is played. A finger that moves on takes the next note before it leaves the last: that is a slide.
@@ -20,6 +20,7 @@ export const HANDS = [
   { id: 'dpad', name: 'arrows', sign: '', both: true, of: (s, d) => d.walk }, { id: 'face', name: 'buttons', sign: '', of: s => (FACE.findLastIndex(k => s.b[k]) + 1) / 4 },
   { id: 'gx', name: 'tilt ↔', sign: 'tilt ↔', both: true, touch: true, of: (s, d) => clamp(d.lean[0] / .75, -1) }, { id: 'gy', name: 'tilt ↕', sign: 'tilt ↕', both: true, touch: true, of: (s, d) => clamp(d.lean[1] / .75, -1) },
   { id: 'shake', name: 'shake', sign: 'shake', touch: true, of: (s, d) => d.shaken },
+  ...[['cross', 'cross / A'], ['square', 'square / X'], ['triangle', 'triangle / Y'], ['circle', 'circle / B'], ['down', 'arrow down'], ['left', 'arrow left'], ['up', 'arrow up'], ['right', 'arrow right']].map(([id, name]) => ({ id, name, sign: '', of: s => (s.b[id] ? 1 : 0) })),      // one key each; `face` and `dpad` are all four at once
 ];
 export const GRIP = ['free', 'spring', 'notch', 'steps'], SHAPES = ['touchpad', 'no touchpad'];
 export const slotOf = id => HANDS.findIndex(h => h.id === id);
@@ -30,7 +31,7 @@ export class Gamepad extends Player {
   static type = 'gamepad';
   static family = 'mover';
   static sends = true;           // it also plays notes, but only what it is plugged into
-  static hands = true;           // a socket's cable can go to an instrument or to a knob
+  static hands = true;           // every slot has a socket for notes next to the one for a knob
   static slots = HANDS.length;
   static params() {
     return [
@@ -41,6 +42,7 @@ export class Gamepad extends Player {
       { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
       { id: 'feel', label: 'rumble', min: 0, max: 1, default: .5, fmt: v => (v < .02 ? 'off' : fmt.pct(v)) },
       { id: 'grip', label: 'triggers', options: GRIP, default: 0 },
+      { id: 'span', label: 'notes', min: 3, max: 15, step: 1, default: 8, fmt: v => v + ' notes' },
       ...HANDS.map((h, i) => ({ id: `amt${i + 1}`, label: `${h.name} amount`, min: -1, max: 1, bipolar: true, default: .7, fmt: v => (v > 0 ? '+' : '') + fmt.pct(v) })),
     ];
   }
@@ -78,21 +80,24 @@ export class Gamepad extends Player {
   }
   notes(s, jolt, now) {
     const plays = new Map(); for (const [slot, id] of this.host.handsOf(this.id)) plays.set(slot, [...(plays.get(slot) ?? []), this.host.inst.get(id)]);
+    for (const [all, keys] of [['dpad', CROSS], ['face', FACE]]) for (const k of keys) { const own = plays.get(N[k])?.filter(t => !plays.get(N[all])?.includes(t)); if (own?.length) plays.set(N[k], own); else plays.delete(N[k]); }      // who gets all four doesn't get one of them twice
     this.plays = plays; if (!plays.size) { this.letGo(); return; }
     const has = k => plays.has(N[k]), shift = (s.b.r1 && !has('r1') ? 1 : 0) - (s.b.l1 && !has('l1') ? 1 : 0), go = (slot, sub, d, loud) => this.down(slot, sub, d, loud, shift);
     for (const key of [...this.sounding.keys()]) if (!plays.has(this.sounding.get(key).slot)) this.up(key);
     // four keys each, low to high; both on the same instrument: the buttons go on where the arrows end
-    const same = has('dpad') && has('face') && plays.get(N.dpad).some(t => plays.get(N.face).includes(t));
+    const same = has('face') && ['dpad', ...CROSS].some(k => plays.get(N[k])?.some(t => plays.get(N.face).includes(t)));
     for (const [id, keys, from] of [['dpad', CROSS, 0], ['face', FACE, same ? 4 : 0]]) if (has(id)) keys.forEach((k, i) => { if (s.b[k] && !this.was[k]) go(N[id], k, from + i, .8); else if (!s.b[k]) this.up(`${N[id]}:${k}`); });
+    // one key by itself plays the note it has among its four.
+    for (const k of [...CROSS, ...FACE]) if (has(k)) { if (s.b[k] && !this.was[k]) go(N[k], 'key', this.stepOf(k, plays), .8); else if (!s.b[k]) this.up(`${N[k]}:key`); }
     // a stick is a dial of eight, the root at the top: pushed out it plucks, going round it slides to the next one, let go it ends
     for (const [ids, x, y] of [[['lx', 'ly'], s.lx, s.ly], [['rx', 'ry'], s.rx, s.ry]]) for (const id of ids) if (has(id)) {
       const key = `${N[id]}:dial`, r = Math.hypot(x, y), at = this.sounding.get(key)?.d; if (r < .45) { this.up(key); continue; } if (r < .62 && at == null) continue;
       const a = ((Math.atan2(x, y) / (Math.PI / 4)) + 8) % 8, d = Math.round(a) % 8, off = Math.abs(((a - (at ?? d) + 12) % 8) - 4); if (at == null || (d !== at && off > .6)) go(N[id], 'dial', d, .8);
     }
-    // a finger runs over two octaves, one way or the other; the other way is how loud, and on a BASS how hard it bites. Two fingers: two notes
+    // a finger runs over as many notes as NOTES says (fewer = wider ones), one way or the other; the other way is how loud, and on a BASS how hard it bites. Two fingers: two notes
     for (const [id, pitch, loud] of [['tx', 'x', 'y'], ['ty', 'y', 'x']]) if (has(id)) s.touch.forEach((t, i) => {
       const key = `${N[id]}:${i}`, at = this.sounding.get(key)?.d; if (!t.on) { if (at != null) this.bite(N[id], 0); this.up(key); return; }
-      const v = t[pitch] * 15 - .5, d = clamp(Math.round(v), 0, 14); if (at == null || (d !== at && Math.abs(v - at) > .6)) go(N[id], i, d, .35 + .65 * t[loud]); if (!i) this.bite(N[id], t[loud]);
+      const n = this.p.span.value, v = t[pitch] * n - .5, d = clamp(Math.round(v), 0, n - 1); if (at == null || (d !== at && Math.abs(v - at) > .6)) go(N[id], i, d, .35 + .65 * t[loud]); if (!i) this.bite(N[id], t[loud]);
     });
     // pulled past a third it sounds, as loud as it was pulled fast: root and fifth. L1 and R1: root and the octave
     for (const [id, d] of [['l2', 0], ['r2', 4]]) if (has(id)) {
@@ -106,6 +111,11 @@ export class Gamepad extends Player {
       const d = Math.round(a) + 7; if (at == null || (d !== at && Math.abs(a + 7 - at) > .65)) go(N[id], 'lean', d, .7);
     }
     if (has('shake')) { if (jolt > .9 && now - this.shookAt > .11) { this.shookAt = now; go(N.shake, 'hit', [0, 2, 4, 2][this.shakes = ((this.shakes ?? -1) + 1) % 4], clamp(jolt / 3, .3)); } else if (now - this.shookAt > .16) this.up(`${N.shake}:hit`); }
+  }
+  // the step of the scale a single key plays. Arrows and buttons on the same instrument, whichever way they are plugged in: eight steps in a row
+  stepOf(k, plays) {
+    const i = FACE.indexOf(k); if (i < 0) return CROSS.indexOf(k); const mine = plays.get(N[k]) ?? [];
+    return i + ([...CROSS, 'dpad'].some(c => plays.get(N[c])?.some(t => mine.includes(t))) ? 4 : 0);
   }
   bite(slot, v) { if (Math.abs(v - (this.bit ?? 0)) < .02) return; this.bit = v; for (const to of this.plays.get(slot) ?? []) to.dev?.bite?.(v); }
   // a note for as long as something is held, on everybody this socket plays. The old one is let go after the new one starts, so whoever can slide does
