@@ -836,6 +836,7 @@ function glow(now) {
     const q = Math.round(v * 20) / 20;
     if (lastQ.get(el) !== q) { lastQ.set(el, q); el.style.setProperty('--pulse', q); }
   }
+  backdrop.hands(studio.forHands());
   backdrop.light(lamps(), now, { ...studio.forLight(), dark: studio.running ? studio.darkest() : null }, reliefs, turns, cinema.on ? pull.span : null);
 }
 studio.addEventListener('repeat', e => backdrop.repeat(e.detail));

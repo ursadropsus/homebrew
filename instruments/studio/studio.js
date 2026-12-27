@@ -356,6 +356,16 @@ export class Studio extends EventTarget {
     }
     return out;
   }
+  // what the hands on the GAMEPADs do, for a place that answers them (scenes/museum), plugged in or not: { finger: [x, y] 0..1 or null, lean: [right, forward], pull: [L2, R2], stick: [x, y], shake }.
+  // Several players add up. A right stick leads the light too, for controllers without a touchpad. null without a controller
+  forHands() {
+    let got = null; const most = (a, b) => (Math.abs(b) > Math.abs(a) ? b : a);
+    if (this.running) for (const i of this.inst.values()) {
+      if (i.type !== 'gamepad' || !i.dev || !i.p.on.value) continue; const h = i.dev.hands(); if (!h) continue;
+      got = got ? { finger: got.finger ?? h.finger, lean: got.lean.map((v, k) => most(v, h.lean[k])), pull: got.pull.map((v, k) => Math.max(v, h.pull[k])), stick: got.stick.map((v, k) => most(v, h.stick[k])), shake: Math.max(got.shake, h.shake) } : h;
+    }
+    return got;
+  }
   struck(track, t, from) {
     for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
     if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t, track } }));

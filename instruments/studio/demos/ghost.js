@@ -5,7 +5,8 @@
 //   buttons       great drum, big hand drum, small bell, big bell
 //   tilt, shake   rolls on the beat: bells to the left, toms to the right, wood forward, hand drums back; shake for a bell
 //   left stick    forward and back: the halo over the room
-//   arrows        have no cables, so they call the four passages, each on the next bar: stillness, the line, the drums, the swell
+//   arrows        have no cables, so they call the four passages, each on the next bar: a breath, the line, the drums, the swell. The one that's playing, pressed again: stillness
+//   small right key   stillness too: nothing goes on by itself, only the hall rings. An opening, an ending, a solo
 // The line and all else in it are our own; what it bows to is the way a village choir's throat meets a wedding song in an old film about ghosts.
 // The tempo is double what it feels like (126, felt as 63), so rolls are quick and a passage never waits long.
 import { HANDS, slotOf } from '../../../devices/gamepad.js';
@@ -41,7 +42,7 @@ const B = 8, hit = (drum, loud, ...at) => at.map(b => [Math.round(b * B), 'drums
 const sung = (at, ...line) => { const out = []; line.forEach(([n, long], i) => { if (n != null) out.push([at * B, 'choir2', n, long * B - (line[i + 1]?.[0] == null ? 1 : 0), .9]); at += long; }); return out; };
 const stab = (at, long, loud, low, ...notes) => [[at * B, 'bass1', low, long * B * .8, loud], ...notes.map(n => [at * B, 'poly1', n, long * B, loud])];
 const passages = {
-  left: { name: 'stillness', about: 'a breath, a bell, and room for you', bars: 16, then: 'up', set: { 'choir2.harmony': 2, 'choir2.voices': .04, 'choir2.waver': .04, 'choir2.mouth': .05, 'blip1.level': .34 }, turn: { 'choir2.voices': [.14, 16] },
+  left: { name: 'a breath', about: 'a low choir, a bell, and room for you', bars: 16, then: 'up', set: { 'choir2.harmony': 2, 'choir2.voices': .04, 'choir2.waver': .04, 'choir2.mouth': .05, 'blip1.level': .34 }, turn: { 'choir2.voices': [.14, 16] },
     notes: [...sung(0, [62, 7], [null, 1], [62, 5], [63, 2], [null, 1], [62, 7], [null, 1], [67, 4], [62, 3], [null, 1]), ...hit('open', .5, 0, 16), ...hit('hat', .4, 3.5, 11, 14.5, 19.5, 27), ...hit('hat', .25, 6, 22, 27.5), ...hit('kick', .55, 8, 24)] },
   up: { name: 'the line', about: 'the other choir sings', bars: 16, then: 'down', set: { 'choir2.harmony': 0, 'choir2.voices': .5, 'choir2.waver': .06, 'choir2.mouth': .2, 'blip1.level': .3 }, turn: { 'choir2.waver': [.4, 6] },
     notes: [...sung(0, [69, 2], [70, 1], [69, 3], [67, 1], [69, 1], [null, 0], [74, 7], [75, 1], [72, 1], [70, 1], [69, 5], [null, 1], [67, 2], [63, 1], [67, 1], [62, 3], [null, 1]), ...hit('kick', .9, 0, 8, 18, 24), ...hit('kick', .5, 7, 15, 23.5), ...hit('hat', .45, 3.5, 6, 11, 17, 27), ...hit('clap', .3, 21, 29, 31), ...stab(0, 7, .5, 38, 50, 57), ...stab(8, 7, .6, 34, 46, 53), ...stab(18, 5, .5, 38, 50, 57), ...stab(24, 7, .5, 31, 43, 50)] },
@@ -50,5 +51,6 @@ const passages = {
   right: { name: 'the swell', about: 'everything rises until the throats are open', bars: 16, then: 'left', set: { 'choir2.harmony': 0, 'choir2.voices': .5, 'choir2.waver': .1, 'choir2.mouth': .2, 'blip1.level': .32 }, turn: { 'choir2.voices': [1, 12], 'choir2.waver': [.85, 14], 'choir2.mouth': [.8, 14] },
     notes: [...sung(0, [69, 6], [70, 2], [72, 6], [70, 1], [72, 1], [74, 7], [75, 1], [74, 7], [null, 1]), ...stab(0, 7, .55, 38, 50, 57), ...stab(8, 7, .65, 36, 48, 55), ...stab(16, 7, .75, 34, 46, 53), ...stab(24, 6, .9, 38, 50, 57, 62),
       ...hit('kick', .8, 0, 8, 16, 20, 24, 26, 28), ...hit('kick', .5, 7, 15, 19, 23, 27, 29), ...hit('snare', .4, 12, 14, 17.5, 21.5, 25, 25.5, 27, 27.5, 29.5), ...hit('snare', .7, 30, 30.5, 31, 31.5), ...hit('hat', .5, 4, 12, 20), ...hit('open', .6, 16, 24), ...hit('tom', .5, 29, 30.25, 30.75, 31.25, 31.75)] },
+  centre: { name: 'stillness', about: 'nothing plays by itself: only you, and the hall', turn: { 'blip1.level': [0, 2] } },
 };
-export default { title: 'Ghost in the Controller', about: 'yours to play with a PS5 controller: a choir on the touchpad, bells and drums on buttons and tilt, dark stabs on the triggers, and the arrows call up passages', jam: true, scene: 'foundry', rack: RACK, first: 'left', passages, bars: 64, score: [] };
+export default { title: 'Ghost in the Controller', about: 'yours to play with a PS5 controller: a choir on the touchpad, bells and drums on buttons and tilt, dark stabs on the triggers, and the arrows call up passages, or stillness', jam: true, scene: 'museum', rack: RACK, first: 'left', passages, bars: 64, score: [] };

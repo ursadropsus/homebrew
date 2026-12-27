@@ -181,6 +181,7 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] Demo FAR SIDE (`demos/farside.js`): the author's rack with two ANT FARMs on guitars, a LOOM on a choir and RADIO CHATTER, as a flight round the Moon (2026-12-24)
 - [ ] RIDE next: a barrel roll (double A or D) that smashes a wall, forks (drum route or melody route), more tracks (open sky, storm)
 - [x] HORSEHEAD FIDDLE by Tenger: two bowed fiddles on a switch, herder and concert, both picked by the user from sketches; a LOOM plays it in long bows (2026-12-26)
+- [x] DROWNED MUSEUM, a scene: a tank under a tree of life, fired by the drums, and somebody who runs from pillar to pillar on the beat; the hands on a controller steer both. Painted over with one brush, stone tumbling as you tilt, its lamp in your eyes. STILLNESS, a fifth passage in the Ghost demo (2026-12-28)
 - [x] STEPPE, a scene: a night camp with a fire, a horse at its stall and riders thundering past in the distance (2026-12-26; instead of the view from the saddle)
 - [x] FIDDLE and BANJO by Levee & Daughters: real recordings, notes from any cable, four original tunes to play by themselves (2026-12-26)
 - [x] For the same hootenanny, taking notes or beats: UPRIGHT BASS (root and fifth, walking, long notes, slap) and BARN CROWD (boots, hands, beer mugs, hollers)

@@ -1,6 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>scene</title>
 <!-- One scene alone, for looking at it and measuring it, with three grey boxes standing in for modules:
      ?scene=beach  &skip=30 (seconds ahead)  &x=0&y=0 (mouse, -1..1)  &light=0 (no light in front)  &boxes=0 (no modules)  &cost=60 (measure)
+     &drums=126 (a made-up beat at this tempo: a kick, a snare and hats, for places that answer to drums; &busy=0..1 how much of it)
      In the console: cost() = ms a frame, backdrop.pop() = what the scene does when its sound says so (a wave, a siren, lightning...). -->
 <link rel="stylesheet" href="../instruments/studio/studio.css">
 <style>html { background: #000; } body { margin: 0; height: 100%; overflow: hidden; } #rack { position: relative; margin: 6vh 0 0 18vw; width: 64vw; height: 76vh; }
@@ -13,7 +14,15 @@ const q = new URLSearchParams(location.search), name = q.get('scene') ?? 'campfi
 localStorage.setItem(key, JSON.stringify({ scene: name, light: q.has('light') ? +q.get('light') : 0.6 }));
 const rack = document.getElementById('rack'), B = none ? [] : [[0, 0, 300, 120], [310, 0, 180, 120], [0, 130, 490, 150]];
 for (const [x, y, w, h] of B) Object.assign(rack.appendChild(document.createElement('div')).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-const backdrop = createBackdrop({ host: { running: false }, scroller: document.getElementById('scroll'), rack, key });
+// a rack that isn't there: its clock, its beat, its drums and something for the ear (scenes/ear.js) to hear
+const bpm = +q.get('drums') || 0, busy = +(q.get('busy') ?? .6), dur = 15 / (bpm || 120), t0 = performance.now() / 1000, sec = () => performance.now() / 1000, host = Object.assign(new EventTarget(), { running: !!bpm, tempo: { value: bpm }, beat: { heard: [] } });
+const PLAN = [['kick', [0, 10], 0], ['kick', [6], .5], ['kick', [3, 8, 14], .8], ['snare', [4, 12], .3], ['hat', [2, 6, 10, 14], .4]];
+if (bpm) {
+  const tap = { getFloatFrequencyData(a) { const p = (sec() - t0) / dur % 16, k = Math.max(...PLAN.filter(([n, , b]) => n === 'kick' && busy >= b).flatMap(([, l]) => l).map(s => Math.exp(-((p - s + 16) % 16) * .8))); a.forEach((_, i) => { a[i] = i < 6 ? -50 + 24 * k : -52 + 14 * busy - i * .02 + 3 * Math.sin(i * 7 + sec()); }); } };
+  host.ac = { get currentTime() { return sec(); }, outputLatency: 0, sampleRate: 48000, createAnalyser: () => ({ ...tap }) }; host.analyser = { context: host.ac, connect() {} };
+  let s = 0; setInterval(() => { while (t0 + s * dur < sec() + .15) { const t = t0 + s * dur; host.beat.heard = [{ s, t }]; for (const [track, at, from] of PLAN) if (busy >= from && at.includes(s % 16)) host.dispatchEvent(new CustomEvent('struck', { detail: { track, t, from: 'drums1' } })); s++; } }, 25);
+}
+const backdrop = createBackdrop({ host, scroller: document.getElementById('scroll'), rack, key });
 const boxes = () => new Float32Array(B.flatMap(([x, y, w, h]) => [x, y, w, h, x + 10, y + 10, 60, 30, .3, .9, .5, .2]));      // as lamps() in the studio sends them
 setInterval(() => backdrop.light(boxes(), performance.now()), 50);
 if (q.has('x')) setTimeout(() => dispatchEvent(new PointerEvent('pointermove', { clientX: (+q.get('x') + 1) / 2 * innerWidth, clientY: (+(q.get('y') ?? 0) + 1) / 2 * innerHeight })), 300);

@@ -15,6 +15,7 @@ import { pines } from './pines/sound.js';
 import { cabin } from './cabin/sound.js';
 import { paris } from './paris/sound.js';
 import { steppe } from './steppe/sound.js';
+import { museum } from './museum/sound.js';
 
 // gear: the light it throws on the devices, if it isn't the fire's (studio.css)
 // stand: where the rack stands when everything else is hidden (pullback.js): at = its feet in the picture, wide = its width there, room = from
@@ -43,6 +44,8 @@ const STANDS = {
     look: { dark: .30, sepia: .14, edge: '-1.4px -.8px .9px rgba(255, 184, 104, .80)', foot: 'transparent', shadow: 'rgba(12, 7, 26, .58)', fall: 'none', long: '64px' } },
   steppe: { at: [.258, .835], wide: .25, room: [.03, .46], depth: .62, pull: .6, step: .012,
     look: { dark: .32, sepia: .16, edge: '1.6px -.6px .9px rgba(255, 146, 56, .85)', foot: '#4d3a1a', shadow: 'rgba(8, 6, 4, .58)', fall: 'perspective(700px) rotateX(48deg) skewX(-40deg)', long: '250px' } },
+  museum: { at: [.155, .845], wide: .22, room: [.02, .295], depth: .3, pull: .6, step: .012,
+    look: { dark: .34, sepia: 0, edge: '1.4px -1.2px .9px rgba(196, 226, 240, .75)', foot: 'transparent', shadow: 'rgba(3, 8, 10, .60)', fall: 'none', long: '60px' } },
 };
 export const SCENES = [
   { id: 'none', name: 'none' },
@@ -58,6 +61,8 @@ export const SCENES = [
   { id: 'cabin', name: 'cabin', folder: 'cabin/', sound: cabin, gift: 'giftf', gear: 'radial-gradient(ellipse 70% 60% at 80% 60%, rgba(255, 150, 60, .14), rgba(255, 110, 40, .04) 60%, transparent)' },
   { id: 'paris', name: 'Paris, after the rain', folder: 'paris/', sound: paris, gear: 'radial-gradient(ellipse 70% 60% at 22% 45%, rgba(255, 176, 92, .11), rgba(120, 90, 200, .04) 60%, transparent)' },
   { id: 'steppe', name: 'steppe', folder: 'steppe/', sound: steppe },
+  // drums: its look wants to know every drum as it's heard, and what the hands on a GAMEPAD do (tell)
+  { id: 'museum', name: 'drowned museum', folder: 'museum/', sound: museum, drums: true, gear: 'radial-gradient(ellipse 70% 60% at 50% 0%, rgba(176, 214, 235, .10), rgba(90, 140, 160, .03) 60%, transparent)' },
 ].map(s => ({ ...s, stand: STANDS[s.id] }));
 export const LEVEL = 'scene.level', LIGHT = 'scene.light';
 
@@ -190,6 +195,10 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   }
   // a GLITCHER glitches: the place too (glitch.js), at the moment it is heard
   function glitch({ t, ...m }) { if (worker && !calm.matches && m.much > 0.01) worker.postMessage({ glitch: { ...m, at: t + heardAt() } }); }
+  // a drum, for a place where drums do something: told now, with the moment it comes out of the speakers. And the hands on a controller, null once there are none
+  host.addEventListener?.('struck', ({ detail: { t, track } }) => { if (worker && scene.drums && !calm.matches) worker.postMessage({ tell: { struck: { kind: track, at: t + heardAt() } } }); });
+  let held = false;
+  function hands(h) { if (!worker || !scene.drums || calm.matches) return; if (!(bright.value > 0)) beat(performance.now()); if (!h && !held) return; held = !!h; worker.postMessage({ tell: { hands: h } }); }
   scroller.addEventListener('scroll', scrolled, { passive: true });
   let sized = area().join(); addEventListener('resize', () => { const a = area(); if (a.join() === sized) return; sized = a.join(); worker?.postMessage({ resize: a }); });      // a new size empties the canvas: only when it is one
   let moved = 0;
@@ -225,7 +234,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     coat(c) { worker?.postMessage({ coat: c }); }, coated(f) { coated = f; for (const c of f()) worker?.postMessage({ coat: c }); },      // a painted module's relief, or a part of it · all of them, for a new scene
     // painted pieces that stand here (pieces.js): what to tell the worker · where what it answers goes · who sets them down when a place comes up · can one stand here at all
     stand(m, give = []) { if (m.hide != null) piecesHidden = m.hide; worker?.postMessage({ piece: m }, give); }, placed(f) { onPiece = f; }, stands(f) { standing = f; f(); }, get grounds() { return GROUNDS[scene.id]; },
-    light, repeat, glitch, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
+    light, repeat, glitch, hands, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
     // what lights the place, in px of the window, for things the page draws itself (the cables): null without a scene or with LIGHT at 0
     get lamp() { const l = up?.ready && up.lamp, k = Math.min(1.2, bright.value * 1.5); return l && k > 0 ? { x: l.at[0] * innerWidth, y: l.at[1] * innerHeight, reach: l.reach * innerWidth * 1.4, power: l.power * k, c: l.c } : null; },
     // where every DRAWPAD's spot is, every frame ([] once nobody paints): brush.js turns it into light in the place

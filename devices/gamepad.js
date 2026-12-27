@@ -78,6 +78,11 @@ export class Gamepad extends Player {
   reach(d, slot) { return this.both(slot) ? [Math.abs(d), Math.abs(d)] : d > 0 ? [0, d] : [-d, 0]; }
   // the controller's state as this module takes it: a stick that was clicked stays where it was
   state() { const s = pad(this.p.which.value - 1)?.state; if (!s) return null; const { l, r } = this.kept; return l || r ? { ...s, ...(l && { lx: l[0], ly: l[1] }), ...(r && { rx: r[0], ry: r[1] }) } : s; }
+  // for the place the rack stands in (studio.forHands)
+  hands() {
+    const s = this.state(); if (!s) return null; const t = s.touch.find(q => q.on), rx = dead(s.rx), ry = dead(s.ry), round = v => Math.round(v * 200) / 200;
+    return { finger: t ? [round(t.x), round(t.y)] : Math.hypot(rx, ry) > .25 ? [round(.5 + rx * .5), round(.5 + ry * .5)] : null, lean: this.lean.map(v => round(clamp(v / .75, -1))), pull: [round(s.l2), round(s.r2)], stick: [round(dead(s.lx)), round(dead(s.ly))], shake: round(this.shaken) };
+  }
   letGo() { for (const k of [...this.sounding.keys()]) this.up(k); this.forget(); }
   // nothing waits any more, and what the waiting ones still held stops
   forget() { for (const n of this.queue) { this.end(n.ids); n.ids = []; n.due = null; } this.queue.clear(); }
@@ -102,6 +107,7 @@ export class Gamepad extends Player {
     this.lean = [-this.pull[0], this.pull[2] - this.held];
     // a rack with passages: an arrow with no cable in it calls one up, and it comes on the next bar
     if (this.host.running && p.on.value && !this.plugged('dpad')) for (const k of CROSS) if (hit(k) && !this.plugged(k)) this.host.callUp?.(k);
+    if (this.host.running && p.on.value && hit('options') && !this.plugged('options')) this.host.callUp?.('centre');      // and the small right key its rest
     this.shaken = Math.max(this.shaken * Math.exp(-dt / .18), clamp((jolt - .25) / 2));
     if (this.host.running && p.on.value) this.notes(s, jolt, now); else if (this.sounding.size) this.letGo();
     for (const k of Object.keys(s.b)) this.was[k] = s.b[k];

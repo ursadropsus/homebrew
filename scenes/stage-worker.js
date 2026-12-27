@@ -20,6 +20,7 @@ import { Ice, Echo, COPIES } from './hold.js';
 import { Brush } from './brush.js';
 import { Glitch } from './glitch.js';
 import { Dark } from './dark.js';
+import { Brushwork } from './brushwork.js';
 import { Film } from './film.js';
 import { Pieces } from './pieces.js';
 import { GROUNDS } from './grounds.js';
@@ -149,7 +150,7 @@ function fill(prog, values) {
 }
 // where a DRAWPAD's square hangs in the picture, unless the scene's look says (look.paint): its middle, width, how far away
 const PAINTS = { x: 0.5, y: 0.36, w: 0.26, depth: 0.6 };
-const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), dark = new Dark(), pieces = new Pieces(piece => postMessage({ piece })), film = new Film(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
+const now = new Float32Array(8), replay = new Replay(), ice = new Ice(), echo = new Echo(), brush = new Brush(), glitch = new Glitch(), dark = new Dark(), brushwork = new Brushwork(), pieces = new Pieces(piece => postMessage({ piece })), film = new Film(), clock = () => (performance.timeOrigin + performance.now()) / 1000; let lit = null;
 function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
@@ -199,6 +200,7 @@ function draw(dt) {
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
   if (over) stood();
+  if (look.brushwork && plainTill < performance.now()) brushwork.draw(gl, buf[0], when, look.brushwork, [x, y, at[1] * .004, near * DOLLY * .3, ...lens.map(v => v * .5)], still);      // one brush over all of it
   if (!still && glitch.busy) { glitch.step(when); glitch.draw(gl, buf[0], when); }      // a GLITCHER, over all of it
   if (!still) dark.draw(gl, buf[0], when);      // a TSALAL MACHINE, over that
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything

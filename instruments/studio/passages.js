@@ -1,6 +1,7 @@
 // PASSAGES: a demo that somebody plays, in parts they call up. Each part goes round by itself and hands over to the next one (`then`); an arrow on a GAMEPAD (one without a cable)
 // or a click on the cross at the bottom calls another, and it comes on the next bar line, never in the middle of one.
-//   passages  { up: { name, bars, then: 'right', set: knobs that jump, turn: { knob: [to, over how many bars] }, notes: [[step, who, note (60 = middle C, or a drum: 'kick'), how many steps, how loud]] }, right, down, left }
+//   passages  { up: { name, bars, then: 'right', set: knobs that jump, turn: { knob: [to, over how many bars] }, notes: [[step, who, note (60 = middle C, or a drum: 'kick'), how many steps, how loud]] }, right, down, left, centre }
+//             centre = a rest: without `bars` it stays until another is called. The arrow of the part that is playing calls it, so does a GAMEPAD's small right key (OPTIONS)
 //   first     the one it begins with
 // The studio's clock calls step() just before its devices get the same step. A hand on a knob wins, as in demo.js. What a note still holds is let go of when a passage is left, a
 // moment after the new one has begun: a singer slides from one to the other.
@@ -27,9 +28,11 @@ export function createPassages(studio, { passages, first }, { onPart, onNext } =
   }
   return {
     get now() { return now; }, get next() { return next; },
-    call(k) { if (!passages[k]) return false; next = k; onNext?.(k); return true; },
+    call(k) {
+      if (k === now && next == null && passages.centre) k = 'centre'; if (!passages[k] || (k === 'centre' && now === 'centre')) return false; next = k; onNext?.(k); return true;
+    },
     step(s, t, dur) {
-      let leave; if (now == null || (s - start) % BAR === 0 && (next || s - start >= passages[now].bars * BAR)) leave = begin(next ?? passages[now].then ?? now, s, t, dur);
+      let leave; if (now == null || (s - start) % BAR === 0 && (next || passages[now].bars && s - start >= passages[now].bars * BAR)) leave = begin(next ?? passages[now].then ?? now, s, t, dur);
       lists[now].get(s - start)?.forEach(n => sing(n, t, dur)); leave?.();
     },
     stop() { clearInterval(turning); timers.forEach(clearTimeout); offs.forEach(f => f()); turns.clear(); for (const id of [...live.keys()]) end(id, studio.ac?.currentTime ?? 0); },
@@ -39,7 +42,7 @@ export function createPassages(studio, { passages, first }, { onPart, onNext } =
 // the cross at the bottom of the page: what each arrow calls, which one plays, which one waits for the bar line
 export function crossOf({ passages }, call) {
   const el = document.createElement('div'); el.className = 'passages'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'passages: the arrows on a controller call them, they come on the next bar');
-  for (const [k, p] of Object.entries(passages)) { const b = document.createElement('button'); b.className = k; b.textContent = p.name; b.title = `arrow ${k}: ${p.about ?? p.name} · comes on the next bar`; b.addEventListener('click', () => call(k)); el.append(b); }
+  for (const [k, p] of Object.entries(passages)) { const b = document.createElement('button'); b.className = k; b.textContent = p.name; b.title = k === 'centre' ? `${p.about} · press the arrow that's lit once more, or the small key right of the touchpad` : `arrow ${k}: ${p.about ?? p.name} · comes on the next bar`; b.addEventListener('click', () => call(k)); el.append(b); }
   document.body.append(el); const mark = (name, k) => { for (const b of el.children) b.classList.toggle(name, b.classList.contains(k)); };
   return { playing(k) { mark('now', k); mark('soon', '-'); }, waits(k) { mark('soon', k); }, remove() { el.remove(); } };
 }
