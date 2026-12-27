@@ -7,9 +7,10 @@ import { around, number, pick, place, raised } from './names.js';
 const art = f => { const i = new Image(); i.src = new URL(`tsalal/${f}.webp`, import.meta.url).href; return i; }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), COLS = 110;
 export default await makeBody('tsalal', [24, 14], {
   extra: (L, n) => {
-    const b = L.buttons[0], T = L.town, G = L.grid;
+    const [b, m] = L.buttons, T = L.town, G = L.grid;
     return `<hb-screen class="tsatown" style="${place(T)}"></hb-screen><hb-grid class="tsahouses" style="left:${G.x}px;top:${T.y}px;width:${G.pitch * 16}px;height:${T.h}px"></hb-grid>
     <button class="cap tsahold" aria-label="silence" title="press and hold: nothing is left, for as long as you do · it comes back on the next step" style="${place(b)};${raised(L, b.lift)}">silence</button>
+    <button class="cap tsamaness" aria-pressed="false" title="on: it takes everything, the whole mix · off: only what is plugged into its IN" style="${place(m)};${raised(L, m.lift)}">maness</button>
     ${around(L, 'grow', ['off', '4 bars', '8 bars', '16 bars'], 24)}${number('TSALAL MACHINE', n, 'left:626px;top:378px')}`;
   },
   mount(el, inst, host, L) {
@@ -19,6 +20,10 @@ export default await makeBody('tsalal', [24, 14], {
     grid.querySelectorAll('.cell').forEach(b => { b.title = 'click a house: its light goes out, and there is silence on that step'; }); inst.unsubs.push(p.a.on(() => grid.render()), p.b.on(() => grid.render()));
     let down = false; const press = () => { if (down) return; if (!host.running || !inst.dev) { host.say('press space', 'to start'); return; } if (!p.on.value) { host.say('it is off', 'the footswitch starts it', 2200); return; } down = true; inst.dev.hold(true); key.classList.add('busy'); }, lift = () => { if (!down) return; down = false; inst.dev?.hold(false); key.classList.remove('busy'); };
     key.addEventListener('pointerdown', e => { if (e.button) return; key.setPointerCapture(e.pointerId); press(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) key.addEventListener(k, lift); key.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } }); key.addEventListener('keyup', e => { if (e.key === 'Enter') lift(); }); inst.unsubs.push(lift);
+
+    // MANESS: all that the rack plays goes through it
+    const all_ = $('.tsamaness'), show = () => { const on = host.busOf(inst.id) === 'master'; if (all_.getAttribute('aria-pressed') !== String(on)) all_.setAttribute('aria-pressed', on); }; show(); host.addEventListener('change', show); inst.unsubs.push(() => host.removeEventListener('change', show));
+    all_.addEventListener('click', () => { const on = host.maness(inst.id); show(); if (on) host.say('MANESS', 'everything goes through it now', 2600); else host.say('only what is plugged in', host.insOf(inst.id).length ? 'its cables are back' : 'give its IN a cable', 2600); });
 
     // the light of every house, cut out of the second picture with soft sides
     const town = art('town'), lights = art('lights'), SOFT = 11, wide = G.pitch + SOFT * 2, tall = [T.h * 0.5, T.h * 0.5], glow = new Float32Array(32).fill(0.5), rise = [new Float32Array(COLS), new Float32Array(COLS)]; let lamps = null, then = 0, heard = 0;

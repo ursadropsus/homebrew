@@ -708,6 +708,18 @@ export class Studio extends EventTarget {
     this.wetOnly(id, bus === 'space');
     this.changed();
   }
+  // TSALAL MACHINE's MANESS: from wherever it is to the very end of the master, and back between the cables it had (inst.was: not saved; without it, it comes back with nothing plugged in)
+  maness(id) {
+    const i = this.inst.get(id), on = this.busOf(id) !== 'master';
+    if (on) { i.was = { ins: this.wires.filter(w => w[1] === id).map(w => w[0]), outs: this.wires.filter(w => w[0] === id).map(w => w.slice(1)) }; this.toBus(id, 'master'); return true; }
+    const { ins, outs } = i.was ?? { ins: [], outs: [] }; i.was = null; this.offBus(id);
+    const real = ([b]) => this.channels.some(c => c.id === b) || (this.inst.has(b) && !this.busOf(b)), now = a => this.wires.filter(w => w[0] === a).map(w => w.slice(1));
+    let from = ins.filter(a => this.inst.has(splitId(a)[0]) && !this.busOf(a)), to = outs.filter(real); if (!to.length && from.length) to = now(from[0]);      // what it fed is gone: it goes where its first sound goes now
+    from = from.filter(a => now(a).some(([b]) => to.some(o => o[0] === b)));                                                                                  // one that was plugged in elsewhere meanwhile stays there
+    if (from.length && !to.some(([b]) => from.some(a => a === b || this.upstream(a).includes(b)))) this.wires = [...this.wires.filter(([a, b]) => !(from.includes(a) && to.some(o => o[0] === b))), ...from.map(a => [a, id]), ...to.map(o => [id, ...o])];
+    this.changed();
+    return false;
+  }
   offBus(id) {
     if (!this.busOf(id)) return false;
     this.detach(id);

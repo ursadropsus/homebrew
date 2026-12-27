@@ -333,7 +333,7 @@ export const FACES = {
   tsalal: {
     family: 'effect', label: 'silences', model: 'TSALAL MACHINE', icon: 'wave', jp: 'ツァラル', deco: 'dots',
     theme: () => 'drums',
-    blurb: 'a sequencer the other way round: it plays silence into any sound. Put out the lights of a small town where nothing shall be heard, plug notes in to cut holes with them, or let it go hungry',
+    blurb: 'a sequencer the other way round: it plays silence into any sound. Put out the lights of a small town where nothing shall be heard, plug notes in to cut holes with them, or let it go hungry. MANESS gives it the whole mix',
     ...tsalalBody,
   },
   wreck: {
