@@ -347,6 +347,12 @@ Two instruments for a hootenanny, Irish or bluegrass, by Levee & Daughters. The 
 Both are real recordings, after computed ones all sounded "a bit odd": a violin (strokes and held notes) and a Windsor five-string from the 1920s. The fiddle has both bowings the user liked on a switch: singing (preferred) and bouncing. The banjo rolls through a held chord, or with ROLL ALONG through whatever chords the rack is on, a FIDDLE's tune too.
 In the same spirit: UPRIGHT BASS (plays what it's sent, or makes a two-beat, walking or long line out of one held note or the chords around it) and BARN CROWD (boots, hands, mugs and hollers in one module, since they are one crowd: PEOPLE, LOOSE and the barn belong to all of them; each has its own knob, and a note picks which).
 
+## TSALAL MACHINE (2026-12-27)
+By **AntiStar Techlogiq**. The user's idea: "inserts silence on beats, like an anti-sequencer", after Ligotti. What it is not: a gate that chops on a pattern of volumes (TREMOLO, WRECKER). Here silence is the thing that is played: drawn, sent as notes, or eaten.
+- HUNGER needs one bar to learn what is loud. With GROOVE MAKER and 4 a bar it takes exactly the four kicks.
+- Measured in `lab/tsalal.js`: silent to the sample when a step begins, SWING included; steps side by side leave no gap; nothing changes the sound where there is no hole; no clicks in random settings.
+- The dark in the place counts only what really goes missing: a silenced hi-hat under a full band hardly shows. A groove with holes is dusk, only a long silence is night.
+
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
 - Feedback loops (TAPE LOOP, SPRING, the model in STRINGS & BARS): a soft clipper and flat filters, then 20 s at maximum.

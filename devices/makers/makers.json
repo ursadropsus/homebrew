@@ -170,5 +170,14 @@
     "devices": ["tinydrums", "tinytune", "tinyfx", "tinybass", "tinynoise", "tinygame"],
     "label": {"w": 0.58, "weight": 0.15, "corner": 0.34, "steps": 5, "round": true, "space": 0.2},
     "display": {"w": 0.68, "weight": 0.2, "corner": 0.36, "steps": 6, "round": true, "space": 0.22}
+  },
+  "antistar": {
+    "name": "ANTISTAR TECHLOGIQ",
+    "line": "for what is not there",
+    "idea": "Nobody has met them. The parcels have no postmark and the invoices are blank. Black that gives no light back, one thin bright edge, one white key. Letters with a piece missing: a level cut through every one, always at the same height.",
+    "colors": {"body": "#0a0a0c", "deep": "#1b1b21", "ink": "#cfccd6", "accent": "#8f8a9c"},
+    "devices": ["tsalal"],
+    "label": {"w": 0.6, "weight": 0.13, "corner": 0, "space": 0.24},
+    "display": {"w": 0.74, "weight": 0.17, "thin": 0.13, "corner": 0, "space": 0.26, "cuts": [[0.6, 0.7]]}
   }
 }

@@ -25,6 +25,7 @@ for (const name of ['campfire', 'balcony', 'beach', 'orbit', 'foundry', 'coast',
   for (const [k, s] of Object.entries(look.SHADERS ?? {})) all_[name + '-' + k] = s;
 }
 { const { GLITCH_V, GLITCH_F } = await import('../scenes/glitch.js'); all_.glitch = [GLITCH_V, GLITCH_F]; }
+{ const { DARK_V, DARK_F } = await import('../scenes/dark.js'); all_.dark = [DARK_V, DARK_F]; }
 { const { SHADERS } = await import('../instruments/studio/cords.js'); for (const [k, v] of Object.entries(SHADERS)) all_['cable-' + k] = v; }
 window.all = all_;
 </script>

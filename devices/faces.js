@@ -76,6 +76,7 @@ import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
+import tsalalBody from './bodies/tsalal.js';
 import robotBody from './bodies/robot.js';
 import glitchBody from './bodies/glitch.js';
 import combineBody from './bodies/combine.js';
@@ -328,6 +329,12 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'your track as a place you can walk about in, a canyon by night, built out of the sound itself, high where it is loud. Walk through it along with the music',
     ...worldBody,
+  },
+  tsalal: {
+    family: 'effect', label: 'silences', model: 'TSALAL MACHINE', icon: 'wave', jp: 'ツァラル', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'a sequencer the other way round: it plays silence into any sound. Put out the lights of a small town where nothing shall be heard, plug notes in to cut holes with them, or let it go hungry',
+    ...tsalalBody,
   },
   wreck: {
     family: 'effect', label: 'wrecker', model: 'WRECKER', icon: 'wave', jp: 'スクラップ', deco: 'dots',
@@ -659,7 +666,7 @@ export const GROUPS = [
   ['drums and beats', ['drums', 'house', 'broken', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
   ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'roll', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],
-  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch'], '#5a4d7c'],
+  ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch', 'tsalal'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
   ['gadgets', ['combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],

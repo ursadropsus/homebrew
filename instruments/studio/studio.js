@@ -81,6 +81,7 @@ import { IndustrialBand } from '../../devices/industrial.js';
 import { Captive } from '../../devices/captive.js';
 import { Wrecker } from '../../devices/wrecker.js';
 import { RobotVoice } from '../../devices/robot.js';
+import { Tsalal } from '../../devices/tsalal.js';
 import { Glitcher } from '../../devices/glitcher.js';
 import { Combiner } from '../../devices/combiner.js';
 import { Splitter } from '../../devices/splitter.js';
@@ -98,7 +99,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
-  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
+  poly: Poly, pitch: PitchShift, follow: Follower, drawpad: Drawpad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot'];
@@ -324,6 +325,17 @@ export class Studio extends EventTarget {
       const l = i.dev.light(this.ac.currentTime);
       if (i.type === 'freeze') { if (l && !(got.hold?.at > l.at)) got.hold = { ...l, id: i.id }; }
       else if (!got.echo || l.level * l.mix > got.echo.level * got.echo.mix) got.echo = l;
+    }
+    return got;
+  }
+  // what a TSALAL MACHINE takes away right now: { c: how closed it is, share: how much of all that would be heard that is, much: its SCENERY }, the one that takes most
+  darkest() {
+    let got = null, mix = -1;
+    for (const i of this.inst.values()) {
+      if (i.type !== 'tsalal' || !i.dev || this.silent(i.id)) continue;
+      const { c, lv, much } = i.dev.dark(); if (c < 0.02 || much < 0.01 || lv < 0.002) continue;
+      if (mix < 0) { const a = this.analyser, b = (this.mixed ??= new Float32Array(a.fftSize)); a.getFloatTimeDomainData(b); let e = 0; for (const v of b) e += v * v; mix = Math.sqrt(e / b.length); }
+      const lost = lv * c * 0.6, share = lost / (lost + mix); if (!got || c * share * much > got.c * got.share * got.much) got = { c, share, much };
     }
     return got;
   }

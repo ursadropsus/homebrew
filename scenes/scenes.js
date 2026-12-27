@@ -141,12 +141,14 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   let where = null, walls = [], lookAt = 0, zoom = 1, told = '', holds = 'null', echoed = false, painting = false;
   const lit = () => { const on = bright.value > 0; for (const c of [cast, flare, gleam]) if (c) c.hidden = !on; worker?.postMessage({ amount: bright.value * 1.5, ...(!on && { hold: null }) }); if (!on) holds = 'null'; };
   bright.on(() => { lit(); remember(); });
-  function light(boxes, now, { hold = null, echo = null } = {}, maps = [], turns = [], filmed = null) {
+  let darkened = false;
+  function light(boxes, now, { hold = null, echo = null, dark = null } = {}, maps = [], turns = [], filmed = null) {
     if (!worker || !(bright.value > 0)) return;
     if (host.running && !ear && host.analyser) ear = new Ear(host.analyser);
     if (calm.matches) for (let i = 11; i < boxes.length; i += 12) boxes[i] = boxes[i] > 0 ? 0.25 : 0;      // steady light
     if (ear && !calm.matches) worker.postMessage({ heard: ear.hear(now, host.running) });
     beat(now);
+    if (dark ? !calm.matches : darkened) worker.postMessage({ dark }); darkened = !!dark;      // what a TSALAL MACHINE takes away (dark.js)
     // what FREEZE holds and DELAY echoes (hold.js)
     if (!calm.matches) {
       const text = JSON.stringify(hold);
