@@ -9,6 +9,7 @@ import { STARTER } from './starter.js';
 import { raf } from '../../kit/frames.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
+import { createMidi } from './midi.js';
 import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, getReady } from '../../devices/faces.js';
 import { unwrapped, madeToo } from '../../devices/gifts.js';
@@ -893,9 +894,9 @@ display.face = () => ({ awake: studio.running, happy: studio.running && [...stud
 const HOME = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
 const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'];
 const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
-const leadTarget = () => {
+const leadTarget = (chosen = selected?.kind === 'dev' ? selected.id : null) => {
   // a selected player (ARPEGGIATOR, SEQUENCER...) has no sound: the keys go to what it plays
-  const s = selected?.kind === 'dev' && studio.inst.get(selected.id), lead = s && isPlayable(s.type) ? s : (s && isPlayer(s.type) && studio.seqTarget(s.id)) || [...studio.inst.values()].find(i => isSynth(i.type));
+  const s = chosen && studio.inst.get(chosen), lead = s && isPlayable(s.type) ? s : (s && isPlayer(s.type) && studio.seqTarget(s.id)) || [...studio.inst.values()].find(i => isSynth(i.type));
   const part = lead && !splitId(lead.id)[1] && TYPES[lead.type].picked?.(lead.p);           // the section its keyboard is set to
   return part ? lead.parts.get(part) : lead;
 };
@@ -944,21 +945,34 @@ addEventListener('keydown', e => {
     if (v && !e.repeat) v.cue(c.at(-1) - 1, e.shiftKey);
     return;
   }
-  const lead = leadTarget(), arp = selected?.kind === 'dev' && studio.inst.get(selected.id)?.type === 'arp' ? selected.id : null;
-  if (!lead) return;
-  const hz = keyHz(c, lead);
-  if (hz == null) return;
+  const lead = leadTarget();
+  if (!lead || keyHz(c, lead) == null) return;
   e.preventDefault();
-  if (e.repeat) return;
-  if (!studio.running || !lead.dev) { say('press space', 'to start'); return; }
-  if (lead.type === 'sampler' && !lead.dev.buf) { say('press sample first', 'it records what is playing', 2500); return; }
-  if (arp && !studio.seqTarget(arp)) { say('plays nothing yet', 'plug its NOTES into an instrument', 2500); return; }
-  studio.press(lead, c, hz, arp);
-  playing.set(c, lead);
-  say(nameOf(lead), fmt.note(hz), 900);
+  if (!e.repeat) playKey(c, inst => keyHz(c, inst));
 });
-addEventListener('keyup', e => { const l = playing.get(e.code); if (l) { studio.lift(l, e.code); playing.delete(e.code); } });
-addEventListener('blur', () => { for (const [c, l] of playing) studio.lift(l, c); playing.clear(); });
+// a note by hand, from the computer's keys or a MIDI keyboard: hzOf(the instrument it goes to), loud 0..1 (left out = as ever),
+// own = the module this player keeps, whatever is selected (several people at one rack). true = it plays
+function playKey(id, hzOf, loud, own = null) {
+  const chosen = (own && studio.inst.has(own) ? own : null) ?? (selected?.kind === 'dev' ? selected.id : null), lead = leadTarget(chosen), arp = chosen && studio.inst.get(chosen)?.type === 'arp' ? chosen : null;
+  if (!lead) return false;
+  if (!studio.running || !lead.dev) { say('press space', 'to start'); return false; }
+  if (lead.type === 'sampler' && !lead.dev.buf) { say('press sample first', 'it records what is playing', 2500); return false; }
+  if (arp && !studio.seqTarget(arp)) { say('plays nothing yet', 'plug its NOTES into an instrument', 2500); return false; }
+  const hz = hzOf(lead);
+  studio.press(lead, id, hz, arp, loud);
+  playing.set(id, lead);
+  say(nameOf(lead), fmt.note(hz), 900);
+  return true;
+}
+function liftKey(id) { const l = playing.get(id); if (l) { studio.lift(l, id); playing.delete(id); } }
+addEventListener('keyup', e => liftKey(e.code));
+addEventListener('blur', () => { for (const id of [...playing.keys()]) if (!id.startsWith('midi')) liftKey(id); });      // a MIDI keyboard is heard behind other windows too
+const midi = createMidi({ button: $('midi'), store: modeKey('homebrew.studio.midi'), wanted: storeKey('homebrew.studio.midi.on'), studio, play: playKey, lift: liftKey, say, may: () => !demo,
+  chosen: () => (selected?.kind === 'dev' && studio.inst.has(selected.id) ? { id: selected.id, name: nameOf(studio.inst.get(selected.id)) } : null),
+  pad: (track, loud) => {                    // drum pads: the selected DRUMS, else the first one
+    const sel = selected?.kind === 'dev' && studio.inst.get(selected.id), d = sel?.type === 'drums' ? sel : [...studio.inst.values()].find(i => i.type === 'drums'); if (!d) return false;
+    if (studio.running && d.dev) d.dev.hit(track, undefined, loud); else say('press space', 'to start'); return true;
+  } });
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
 // a video file dropped on a VIDEO goes in there; anywhere else it gets a new one
 addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
@@ -1546,4 +1560,4 @@ arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
 const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
 if (asked) { delete document.body.dataset.demo; startDemo(asked); }
-window.studio = { labels, cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };
+window.studio = { midi, labels, cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };

@@ -6,7 +6,7 @@ See `ROADMAP.md` for direction; keep it updated when plans change. The next big 
 3D, video layer) is written up in `docs/next-chapter.md`. Creatures (the economy) are proposed in `docs/creatures.md`, the career and its shops in `docs/career.md`.
 What the game is about, and what to ask of anything new: `docs/heart-of-the-game.md`.
 
-Target: desktop browser, mouse + keyboard only (no touch, no MIDI). Look: Teenage
+Target: desktop browser, mouse + keyboard; a MIDI keyboard can join in (never needed). No touch. Look: Teenage
 Engineering aesthetic with Reason-style tactile embodiment.
 
 ## Running
@@ -79,6 +79,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   pick an heirloom (`HEIRLOOMS`), a knack (`KNACKS`, read with `knackOf`: a till `boost` or free journeys) and the first place. Kept in `progress.origin`.
   Pacing (`progress.js`): goals + unlocks derived from discoveries; steps in `homebrew.studio.progress` (`sandbox` is set from the mode). Device boxes grow to fit their measured content (`fitted` in main.js).
   Player keys go through `host.press/lift(inst, id, hz)`, never straight to `dev.noteOn`, so an ARPEGGIATOR can take them. With a player selected the keys go to what it plays, and a selected ARPEGGIATOR comes before others on the same instrument (`leadTarget` in main.js, `first`).
+  MIDI (`midi.js`, the MIDI key on the scene plate; Chrome and Edge, asked for only when pressed): real pitches (`pitchOf`: OCTAVE counts from its default), velocity = `loud`, pedal 64 holds notes, channel 10 hits DRUMS. A knob there + one under the mouse = they belong together (shift moves it on), kept per mode by param id.
+  Every hand goes through `playKey(id, hzOf, loud, own)` / `liftKey(id)` in main.js; `own` = the module a player keeps, whatever is selected (shift + a MIDI key), so several people can play one rack. A gamepad should come in the same way. To test without a keyboard: replace `navigator.requestMIDIAccess` with a made one, or call `studio.midi.heard({ data })` in the console.
   Sources report notes and hits with `host.noted?.()` / `host.struck?.()` (optional: DB-4 has neither); envelopes listen.
   Bases to extend: `Player` (sequencer.js: timed notes on a target), `Mover` (lfo.js: value + four cable outputs)
   and `Voices` (voices.js: several notes at once, chords, hold).

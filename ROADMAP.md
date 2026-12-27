@@ -14,6 +14,12 @@ What the first players said, and what came of it.
 - [x] Jars as homemade jam (2026-12-27, the user's idea): a label with the name large and what it contains, six shapes, eight papers, painted with the brush; the whole shelf goes along in save codes and files. Wait for how it feels before adding to it
 - [ ] Beside it, for another feel in the hand: a sequencer with a timeline, clips to copy and drag, and a piano roll inside them (the user, 2026-12-27). Not planned in detail yet
 
+## Playing together (2026-12-27)
+A friend with a MIDI keyboard, a second one with a game controller, each on a module of their own.
+- [x] MIDI input: notes with loudness, pedal, knobs, drum pads, and a keyboard that keeps its own module. Tested with a made keyboard only: a real one comes 2026-12-28
+- [ ] After a real keyboard: how loudness feels, pitch bend, whether knobs should wait until they meet the one on the screen
+- [ ] A game controller (the user's PS3 pad) as a second player, with a module of its own; perhaps as a gadget with note and knob outputs
+
 ## The model house: a slice of terror (agreed with the user 2026-12-23)
 A page of its own for awe-inspiring terror, played through objects in a dark model house. Plan and rules: `docs/terror.md`.
 - [x] Three recorded sketches: breathing reed, pulse and sour strings, radiant release. All three approved (2026-12-23)
