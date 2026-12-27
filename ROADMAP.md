@@ -18,7 +18,8 @@ What the first players said, and what came of it.
 A friend with a MIDI keyboard, a second one with a game controller, each on a module of their own.
 - [x] MIDI input: notes with loudness, pedal, knobs, drum pads, and a keyboard that keeps its own module. Tested with a made keyboard only: a real one comes 2026-12-28
 - [ ] After a real keyboard: how loudness feels, pitch bend, whether knobs should wait until they meet the one on the screen
-- [x] GAMEPAD: any controller, or all of a DualSense (the user's PS5 pad): eight outs and notes, each from whatever part of it the player picks; feels the drums. Tested with made controllers only, until the real one is paired
+- [x] GAMEPAD: the controller itself on the rack, a socket at every stick, trigger, key group, the touchpad, tilt and shake: a cable to an instrument plays it, to a knob turns it. Two layouts (PS5, Xbox), which change by themselves. The user's real DualSense works over Bluetooth (first version, 2026-12-27)
+- [ ] Left out of the new version, perhaps back later: winding a stick like a crank, two fingers pinching, stick clicks and the small keys as outs
 - [ ] After a real one: which way tilt goes, how strong the rumble and triggers are, delay over Bluetooth. Perhaps: finer vibration from the sound itself, its light bar in the cable's colour
 
 ## The model house: a slice of terror (agreed with the user 2026-12-23)

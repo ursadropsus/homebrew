@@ -431,7 +431,7 @@ export const FACES = {
   gamepad: {
     family: 'mover', label: 'gamepad', model: 'GAMEPAD', icon: 'cross', jp: 'ゲームパッド', deco: 'dots',
     theme: () => 'drawpad',
-    blurb: 'your game controller as an instrument: sticks, triggers, touchpad, tilt and buttons move eight knobs and play notes, any of them either way',
+    blurb: 'your game controller as an instrument: drag from a stick, trigger, button or the touchpad to an instrument and it plays, to a knob and it turns',
     ...gamepadBody,
   },
 

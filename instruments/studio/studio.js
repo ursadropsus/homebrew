@@ -37,7 +37,7 @@ import { Phrasing } from '../../devices/phrasing.js';
 import { Tremolo } from '../../devices/tremolo.js';
 import { Follower } from '../../devices/follower.js';
 import { Drawpad } from '../../devices/drawpad.js';
-import { Gamepad } from '../../devices/gamepad.js';
+import { Gamepad, FIRST } from '../../devices/gamepad.js';
 import { Poly } from '../../devices/poly.js';
 import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
@@ -137,7 +137,9 @@ export const isCreature = type => !!SPECIES[type];
 
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
 const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 }, broken: { level: 0.5 },      // BROKEN BEAT: as loud beside a PIANO as when it was worked out
-  tinydrums: TinyDrums.fresh, tinytune: TinyTune.fresh, tinybass: TinyBass.fresh, tinyfx: TinyEffects.fresh, tinynoise: TinyNoises.fresh };      // TINY boxes: other patterns every time
+  tinydrums: TinyDrums.fresh, tinytune: TinyTune.fresh, tinybass: TinyBass.fresh, tinyfx: TinyEffects.fresh, tinynoise: TinyNoises.fresh,
+  gamepad: host => { const taken = [...host.inst.values()].filter(i => i.type === 'gamepad').map(i => i.p.which.base); return { which: [1, 2, 3, 4].find(n => !taken.includes(n)) ?? 1 }; } };      // one more GAMEPAD is for one more controller
+// TINY boxes: other patterns every time
 
 // The parts of a module (the sections of an ORCHESTRA) are little instruments of their own, with sockets and an address: `orchestra1:high`.
 // Cables, targets and saves use the address; get() finds a part by it, but values() only gives whole modules.
@@ -354,7 +356,7 @@ export class Studio extends EventTarget {
     if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t, track } }));
   }
   // a player sent a note down its cable, to sound at t: for the sparks on the cables
-  sent(from, to, t, loud = 1) { this.dispatchEvent(new CustomEvent('sent', { detail: { from, to, t, loud } })); }
+  sent(from, to, t, loud = 1, slot = null) { this.dispatchEvent(new CustomEvent('sent', { detail: { from, to, t, loud, slot } })); }      // slot: which socket of a GAMEPAD
   // when audio time t is heard, in performance.now() time
   heardAt(t) { return performance.now() + (t + (this.ac.outputLatency || 0) - this.ac.currentTime) * 1000; }
   // how loud a module's OUT is right now (peak, 0..1), for the glow on its cables. Only a tap: the sound doesn't change
@@ -399,6 +401,15 @@ export class Studio extends EventTarget {
   }
   // one more cable / one less / a cable moved from one instrument to another
   aimAlso(id, t) { this.aim(id, [...this.seqTargets(id).map(x => x.id), t]); }
+  // GAMEPAD: which of its sockets plays whom, [[slot, id]...]. An instrument plugged in without saying by what is played by the buttons
+  handsOf(id) {
+    const i = this.inst.get(id), all = this.seqTargets(id).map(t => t.id), list = (i?.opts.hands ?? []).filter(([, t]) => all.includes(t));
+    return [...list, ...all.filter(t => !list.some(h => h[1] === t)).map(t => [FIRST, t])];
+  }
+  aimHand(id, slot, t, on = true) {
+    const list = this.handsOf(id).filter(h => !(h[0] === slot && h[1] === t)), { opts } = this.inst.get(id); if (on && !this.circles(id, t)) list.push([slot, t]);
+    if (list.length) opts.hands = list; else delete opts.hands; this.aim(id, list.map(h => h[1]));
+  }
   aimNot(id, t) { this.aim(id, this.seqTargets(id).map(x => x.id).filter(x => x !== t)); }
   aimInstead(id, old, t) { this.aim(id, this.seqTargets(id).map(x => (x.id === old ? t : x.id))); }
   // the mixer row a sound ends up on, as a VOLUME FOLLOWER counts them (0 = none)
@@ -531,6 +542,7 @@ export class Studio extends EventTarget {
       const { id: to, n } = ids[d.id], o = { ...d.opts, n, index: n - 1 };
       if (o.target && o.target !== 'none') o.target = rename(o.target);
       if (o.also) o.also = o.also.map(rename);
+      if (o.hands) o.hands = o.hands.map(([slot, t]) => [slot, rename(t)]);
       if (o.hears) o.hears = [rename(o.hears[0]), o.hears[1]];
       if (o.links) o.links = o.links.map(knob);
       return { ...d, id: to, prefix: to, n, opts: o, x: d.x == null ? d.x : Math.max(0, d.x + move.x), y: d.y == null ? d.y : Math.max(0, d.y + move.y) };
@@ -557,7 +569,7 @@ export class Studio extends EventTarget {
     opts = { ...DEFAULT_OPTS[type]?.(n), ...(type === 'nebula' && where?.bus === 'space' ? { wetOnly: true } : {}), ...opts, n, index: n - 1 };
     const inst = { id, type, prefix: id, n, opts, p: declare(cls, id, opts), dev: null, x, y, unsubs: [] };
     inst.parts = partsOf(inst);
-    for (const [k, v] of Object.entries(params ?? (typeof FRESH[type] === 'function' ? FRESH[type]() : FRESH[type]) ?? {})) inst.p[k]?.set(v, 'restore');
+    for (const [k, v] of Object.entries(params ?? (typeof FRESH[type] === 'function' ? FRESH[type](this) : FRESH[type]) ?? {})) inst.p[k]?.set(v, 'restore');
     this.inst.set(id, inst);
     if (where?.bus) this.busFx(where.bus).push(id);
     else if (where?.after && this.inst.has(where.after)) {

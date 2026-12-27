@@ -316,7 +316,8 @@ def put(key, name, x=None, y=None, z=0):
         o.location = ((x - W / 2) * U, (H / 2 - y) * U, z * U); group.append(o)
     objs[key] = group
 assemble()
-for j in L['jacks']: put('jack_' + j['id'], 'jack', j['x'], j['y'])
+for j in L['jacks']:
+    if j.get('only', VARIANT) == VARIANT: put('jack_' + j['id'], 'jack', j['x'], j['y'])      # "only": a socket that just one of the variants has
 for i, (x, y) in enumerate(L.get('screws', [])):
     put(f'screw{i}', 'screw', x, y)
     for o in objs[f'screw{i}']: o.rotation_euler.z = [0.4, 1.9, 2.6, 0.9][i]

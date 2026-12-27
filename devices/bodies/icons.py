@@ -394,10 +394,8 @@ def tinyfx(): tiny(['.....##.....', '.....##.....', '############', '#..........
 
 # ---------- gadgets and creatures ----------
 CORDS = ('#ff5a4a', '#ffb02e', '#38c98b', '#3fa0ff')
-def gamepad():                          # its window, with the controller drawn big and bold
-    s = L['screen']; screen(s, '#0b1d1d'); lamps_()
-    pixels(['...#######...', '..#.......#..', '.#.o.....a.#.', '.#ooo...a.a#.', '.#.o.....a.#.', '#...l...r...#', '#...........#', '#..#######..#', '.##.......##.'], s['x'] + s['w'] / 2, s['y'] + s['h'] / 2, 15, {'#': '#8fd6cd', 'o': '#ff8a3d', 'a': '#ff8fc7', 'l': '#6fe3ff', 'r': '#ffd23f'})
-    icon((s['x'] + s['w'] / 2, s['y'] + s['h'] / 2 + 4), 262, -10, 14, -5)
+def gamepad():                          # the round keys and a stick, a key lit
+    haze(566, 116, 34, '#fff3c4', .5, 14); icon((512, 206), 226, -14, 20, -8)
 def combine():
     lamps_(); J = {j['id']: j for j in L['jacks']}
     for i, k in enumerate(('in', 'b', 'c', 'd')): plug_(J[k]['x'], J[k]['y'], CORDS[i], [(J[k]['x'] + (i - 1.5) * 6, 30, 44), (J[k]['x'] + (i - 1.5) * 22, -40, 20), (J[k]['x'] + (i - 1.5) * 34, -90, 0)])
