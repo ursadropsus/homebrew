@@ -18,3 +18,10 @@ export function framed([w, h], shape) {
   const x = Math.min(1 - cw - 0.0125, Math.max(0.0125, (1 - cw) * 0.5 + (0.975 - cw) * 0.24));
   return { cw, ch, x, y: tall - ch + 0.01 };
 }
+
+// Somebody tilts a controller and the whole place tips along: tip = [right, forward, shake], -1..1. Used by the place (stage-worker.js) and by the rack that stands in it
+// (pullback.js) alike, or the two would come apart. All of it is eased by them
+export const ROLL = .042;                                                   // radians, leaned over all the way
+export const askew = (tip, now) => tip[0] * ROLL + Math.sin(now * .037) * tip[2] * .009;
+export const zoomed = (r, tip, shape) => (1 - .035 * Math.max(0, tip[1])) / (Math.cos(r) + shape * Math.abs(Math.sin(r)));      // so far in that no corner of the picture shows. shape = width / height of the window
+export const glance = (mouse, lean) => mouse * (1 - .6 * Math.abs(lean)) + 1.3 * lean;      // one looks where it leans

@@ -24,7 +24,7 @@ import { Brushwork } from './brushwork.js';
 import { Film } from './film.js';
 import { Pieces } from './pieces.js';
 import { GROUNDS } from './grounds.js';
-import { framed } from './project.js';
+import { framed, askew, zoomed, glance } from './project.js';
 
 const FPS = 30, WIDEST = 1920;
 let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
@@ -36,7 +36,7 @@ in vec2 p; out vec2 uv; void main() { uv = p * vec2(.5, -.5) + .5; gl_Position =
 const COMMON = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px, frost; uniform vec3 camera, lens; uniform vec2 dolly;      // camera: height, pitch, width seen at 1 m · dolly: how close it is, the horizon · lens: the part of the window that is seen, its middle and size
+uniform vec2 crop, offset, mouse; uniform float t, scroll, aspect, px, frost; uniform vec3 camera, lens; uniform vec2 dolly, roll;      // camera: height, pitch, width seen at 1 m · dolly: how close it is, the horizon · lens: the part of the window that is seen, its middle and size
 
 ${PAINT}
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -44,7 +44,8 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 float fbm(vec2 p) { return noise(p) * .53 + noise(p * 2.03 + 7.) * .27 + noise(p * 4.1 + 3.) * .13 + noise(p * 8.3) * .07; }
 
 // where a layer is looked at: depth 0 = infinitely far, 1 = right here
-vec2 look(float depth) { vec2 v = vec2(.5, dolly.y); return v + (offset + (lens.xy + (uv - .5) * lens.z) * crop + vec2(mouse.x * depth * .012, scroll * depth * .085 + mouse.y * depth * .004) - v) * (1. - dolly.x * depth); }
+vec2 level() { vec2 A = vec2(crop.x / crop.y * aspect, 1), c = (uv - .5) * A; return vec2(c.x * roll.x + c.y * roll.y, c.y * roll.x - c.x * roll.y) / A; }      // roll: cos, sin of how askew it stands (tip)
+vec2 look(float depth) { vec2 v = vec2(.5, dolly.y); return v + (offset + (lens.xy + level() * lens.z) * crop + vec2(mouse.x * depth * .012, scroll * depth * .085 + mouse.y * depth * .004) - v) * (1. - dolly.x * depth); }
 // which way that is from the camera: x right, y ahead, z up
 vec3 ray(vec2 q) { vec2 p = vec2(q.x - .5, (.5 - q.y) / aspect) * camera.z; float c = cos(camera.y), s = sin(camera.y); return normalize(vec3(p.x, c - p.y * s, s + p.y * c)); }
 // the light in a picture, and that light blurred, for a glow around lamps
@@ -142,7 +143,7 @@ function build(pics) {
 // the camera close to the rack (near = 1) or back where the whole place is seen (0): the closer a layer, the larger it is from near by.
 // It grows from the point everything runs towards, on the horizon (vanish)
 const DOLLY = 0.36;
-let near = 0, nearGoal = 0, vanish = 0.5, lens = [.5, .5, 1], screen = null;
+let near = 0, nearGoal = 0, vanish = 0.5, eye = [.5, .5, 1], screen = null, tip = [0, 0, 0], tipGoal = [0, 0, 0], led = null;      // led: how the pull-back's camera is tipped, [angle, how far in]
 function fill(prog, values) {
   gl.useProgram(prog.p); set(prog, values);
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -155,6 +156,7 @@ function draw(dt) {
   // the music, eased once more: light is slower than sound
   heard.forEach((v, i) => { now[i] += (v - now[i]) * (1 - Math.exp(-dt * (i === 3 ? 22 : i > 3 ? 2 : 9))); });
   const m = { low: now[0], mid: now[1], high: now[2], hit: now[3], level: now[4], unfold: now[5], x: now[6], y: now[7] };
+  const shape = size[0] / size[1], r = led ? led[0] : still ? 0 : askew(tip, performance.now()), cr = Math.cos(r), sr = Math.sin(r), lens = [eye[0], eye[1], eye[2] * (led ? led[1] : zoomed(r, tip, shape))];
   const { cw, ch, x, y } = framed(size, place.size[0] / place.size[1]), when = clock(), world = still ? { dt, jump: 0 } : ice.step(when, dt);
   for (let i = 0; i < world.jump; i++) { time += 1 / FPS; scene.frame(1 / FPS, time, at, m); }                  // a new moment: the world catches up
   time += world.dt;
@@ -173,9 +175,9 @@ function draw(dt) {
     const s = echo.s[k], old = s > 0.03 && replay.before(when - (k + 1) * echo.set.secs), side = (k % 2 ? 1 : -1) * echo.set.width * .010 * (k + 1);
     if (old) for (const d of old.dots ?? []) list.push({ ...d, x: d.x + side, y: d.y - (1 - echo.set.width) * .012 * (k + 1), c: d.c.map(v => v * s) });
   }
-  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height * lens[2], lens, dolly: [near * DOLLY, vanish], t, scroll: at[0], mouse: [at[1], at[2]], music, mood });
+  Object.assign(values, { crop: [cw, ch], offset: [x, y], px: ch / canvas.height * lens[2], lens, roll: [cr, sr], dolly: [near * DOLLY, vanish], t, scroll: at[0], mouse: [at[1], at[2]], music, mood });
   // where a point of the picture is in the window
-  const seenAt = (X, Y, depth) => { const m = 1 - near * DOLLY * depth; const s = [(.5 + (X - .5) / m - x - at[1] * depth * .012) / cw, (vanish + (Y - vanish) / m - y - at[0] * depth * .085 - at[2] * depth * .004) / ch]; return s.map((v, i) => (v - lens[i]) / lens[2] + .5); };
+  const seenAt = (X, Y, depth) => { const m = 1 - near * DOLLY * depth; const s = [(.5 + (X - .5) / m - x - at[1] * depth * .012) / cw, (vanish + (Y - vanish) / m - y - at[0] * depth * .085 - at[2] * depth * .004) / ch]; const [X_, Y_] = s.map((v, i) => (v - lens[i]) / lens[2]); return [.5 + (X_ * shape * cr - Y_ * sr) / shape, .5 + X_ * shape * sr + Y_ * cr]; };
   // a film on its screen: into the picture, and as a second lamp for the rack
   if (film.busy && look.film && screen) { const unit = Object.keys(look.pictures).length; film.step(dt, when); film.draw(gl, buf[0], unit); Object.assign(values, film.values(unit, screen)); }
   else if (look.film) Object.assign(values, { film: Object.keys(look.pictures).length, reel: [0, 0, 0, 0] });
@@ -183,7 +185,7 @@ function draw(dt) {
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.disable(gl.BLEND);
   fill(main, values);
-  const stood = () => { if (!pieces.busy) return; const zoom = d => 1 - near * DOLLY * d; pieces.draw(gl, { W: canvas.width, H: canvas.height, dt: still ? 0 : dt, time: when, id: sceneId, seenAt, tall: d => canvas.height / ch / lens[2] / zoom(d), lamp, frost: ice.frost, level: m.level, back: (X, Y, d) => { const s = [(X - .5) * lens[2] + lens[0], (Y - .5) * lens[2] + lens[1]], k = zoom(d); return [.5 + (s[0] * cw + x + at[1] * d * .012 - .5) * k, vanish + (s[1] * ch + y + at[0] * d * .085 + at[2] * d * .004 - vanish) * k]; } }); };
+  const stood = () => { if (!pieces.busy) return; const zoom = d => 1 - near * DOLLY * d; pieces.draw(gl, { W: canvas.width, H: canvas.height, dt: still ? 0 : dt, time: when, id: sceneId, seenAt, tall: d => canvas.height / ch / lens[2] / zoom(d), lamp, frost: ice.frost, level: m.level, back: (X, Y, d) => { const a = (X - .5) * shape, b = Y - .5, s = [(a * cr + b * sr) / shape * lens[2] + lens[0], (b * cr - a * sr) * lens[2] + lens[1]], k = zoom(d); return [.5 + (s[0] * cw + x + at[1] * d * .012 - .5) * k, vanish + (s[1] * ch + y + at[0] * d * .085 + at[2] * d * .004 - vanish) * k]; } }); };
   const { over } = GROUNDS[sceneId] ?? {}; if (!over) stood();
   gl.enable(gl.BLEND);
   if (list.length) {
@@ -200,7 +202,7 @@ function draw(dt) {
   }
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
   if (over) stood();
-  if (look.brushwork && plainTill < performance.now()) brushwork.draw(gl, buf[0], when, look.brushwork, [x, y, at[1] * .004, near * DOLLY * .3, ...lens.map(v => v * .5)], still);      // one brush over all of it
+  if (look.brushwork && plainTill < performance.now()) brushwork.draw(gl, buf[0], when, look.brushwork, [x, y, at[1] * .004, near * DOLLY * .3, r * .5, ...lens.map(v => v * .5)], still);      // one brush over all of it
   if (!still && glitch.busy) { glitch.step(when); glitch.draw(gl, buf[0], when); }      // a GLITCHER, over all of it
   if (!still) dark.draw(gl, buf[0], when);      // a TSALAL MACHINE, over that
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything
@@ -221,7 +223,8 @@ function loop(now) {
   const gap = now - last; if (gap < 4000) late = gap > 55 ? late + gap : Math.max(0, late - gap * 2);      // longer: nobody was looking
   if (late > 5000) { late = 0; plainTill = now + 60000; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  goal.forEach((g, i) => { at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
+  tip.forEach((v, i) => { tip[i] += (tipGoal[i] - v) * (1 - Math.exp(-dt * (i === 2 ? 14 : 5))); });
+  goal.forEach((g, i) => { if (i) g = glance(g, tipGoal[i - 1] * (i === 1 ? 1 : -1)); at[i] += (g - at[i]) * (1 - Math.exp(-dt * (i ? 2.5 : 7))); });
   near += (nearGoal - near) * (1 - Math.exp(-dt * 4));
   const glow = draw(dt);
   if (glow != null && now - reportAt > 66) { reportAt = now; postMessage({ glow, lamp: lampNow }); }      // the same light falls on the gear
@@ -247,7 +250,9 @@ onmessage = async ({ data: m }) => {
     if (m.resize) { size = m.resize; if (canvas) { fit(); if (ready && !resting) draw(0); } }
     if (m.scroll != null) goal[0] = m.scroll;
     if (m.near != null) { nearGoal = m.near; if (m.now || still) near = m.near; if (still && ready) draw(0); }
-    if (m.lens) { lens = m.lens; if (m.cut && ready && !resting) draw(0); }                // a cut: the picture changes with the rack, not a moment later
+    if (m.tip) tipGoal = m.tip;
+    if (m.led !== undefined) led = m.led;
+    if (m.lens) { eye = m.lens; if (m.cut && ready && !resting) draw(0); }                // a cut: the picture changes with the rack, not a moment later
     if (m.film) { film.tell(m.film, clock()); if (still && ready) { film.hang = film.goal; if (film.to) Object.assign(film, film.to); draw(.2); } }
     if (m.rest != null) resting = m.rest;
     if (m.mouse) [goal[1], goal[2]] = m.mouse;

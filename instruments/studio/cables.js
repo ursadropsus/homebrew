@@ -322,7 +322,9 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     return { x: k0 * a.x + k1 * p.x + k2 * q.x + k3 * b.x, y: k0 * a.y + k1 * p.y + k2 * q.y + k3 * b.y };
   };
   // a body's plug sticks out of its socket: the cable starts at its end (data-dx, data-dy)
-  const spot = (x, y, dx = 0, dy = 0, fine = false) => { const c = cam(), round = fine ? v => v : Math.round; return c ? { x: round((x - c.x) / c.k + dx), y: round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx * fit.k), y: Math.round(y + dy * fit.k) }; };
+  // the picture may stand askew (a tilted GAMEPAD, `r` of the camera): where a point would be if it didn't
+  const upright = (x, y, r) => { const X = x - innerWidth / 2, Y = y - innerHeight / 2, c = Math.cos(r), s = Math.sin(r); return [innerWidth / 2 + X * c + Y * s, innerHeight / 2 - X * s + Y * c]; };
+  const spot = (x, y, dx = 0, dy = 0, fine = false) => { const c = cam(), round = fine ? v => v : Math.round; if (c?.r) [x, y] = upright(x, y, c.r); return c ? { x: round((x - c.x) / c.k + dx), y: round((y - c.y) / c.k + dy) } : { x: Math.round(x + dx * fit.k), y: Math.round(y + dy * fit.k) }; };
   // where something is. Inside a module that rests out of sight (.away) measuring would wake it: where it is on its module is kept for a second
   const kept = new WeakMap();
   const rectOf = el => {
@@ -337,7 +339,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     const measure = () => { const r = rectOf(el); return spot(r.x + r.width / 2, end ? r.bottom : r.y + r.height / 2, dx, dy, !!s); }, s = still();
     if (!s) return measure();
     let k = held.get(el);
-    if (!k || k.key !== s.key || k.end !== end || performance.now() > k.until) { const p = measure(); held.set(el, (k = { key: s.key, end, x: p.x, y: p.y + s.scroll, until: performance.now() + 1000 + Math.random() * 500 })); }
+    if (!k || k.key !== s.key || k.end !== end || performance.now() > k.until || el.closest('.leaning')) { const p = measure(); held.set(el, (k = { key: s.key, end, x: p.x, y: p.y + s.scroll, until: performance.now() + 1000 + Math.random() * 500 })); }
     return { x: k.x, y: k.y - s.scroll };
   };
   const centre = el => place(el, false, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0));
@@ -374,9 +376,9 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   const TRAVEL = 170, RING = 300, MOST = 64;       // ms
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let sparks = [];
-  function spark(key, at, loud, lands, col) {
+  function spark(key, at, loud, lands, col, most = 1) {
     if (sparks.length >= MOST) sparks.shift().el?.remove();
-    loud = Math.max(0.25, Math.min(1, loud ?? 1));
+    loud = Math.max(0.25, Math.min(1, loud ?? 1)) * most;
     if (cords) { sparks.push({ key, at, loud, lands }); return; }
     const el = document.createElementNS(NS, 'g');
     el.setAttribute('class', 'spark');
@@ -386,7 +388,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     fx.append(el);
     sparks.push({ key, at, loud, lands, el });
   }
-  studio.addEventListener('sent', ({ detail: { from, to, t, loud, slot } }) => spark(`${from}${slot == null ? '' : '/' + slot}>${to}`, studio.heardAt(t), loud, true, NOTES));
+  studio.addEventListener('sent', ({ detail: { from, to, t, loud, slot } }) => spark(`${from}${slot == null ? '' : '/' + slot}>${to}`, studio.heardAt(t), loud, true, NOTES, slot == null ? 1 : 1.7));      // from a hand on a GAMEPAD: brighter, for whoever watches
   studio.addEventListener('struck', ({ detail: { from, t } }) => {
     const at = studio.heardAt(t);
     for (const [k, c] of drawn) if (c.src === from && k !== 'hand') spark(k, at, 0.7, false, c.col);
@@ -449,7 +451,9 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     for (const c of drawn.values()) {
       if (c.mover) {
         const d = c.mover.dev, on = studio.running && d && c.mover.p.on?.value, both = c.mover.type === 'lfo' || (c.mover.type === 'drawpad' && c.slot < 2) || !!d?.both?.(c.slot), v = d?.out ? d.out(c.slot) : d?.value;
-        c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(v)) * .5 : c.lv * fall; c.bead = on && !calm.matches ? Math.max(0, Math.min(1, both ? (v + 1) / 2 : v)) : null;
+        c.lv = on ? Math.abs(d.depth?.(c.slot) ?? 0.5) * Math.min(1, Math.abs(v)) * .5 : c.lv * fall;
+        if (hasHands(c.mover.type)) { c.stir = Math.max(on ? Math.min(1, Math.abs(v - (c.last ?? v)) * 7) : 0, (c.stir ?? 0) * Math.exp(-dt / 260)); c.last = v; c.lv = Math.max(c.lv, c.stir); }      // a hand that moves lights its cable up
+        c.bead = on && !calm.matches ? Math.max(0, Math.min(1, both ? (v + 1) / 2 : v)) : null;
       } else c.lv = c.src ? Math.max(Math.min(1, Math.sqrt(level(c.src)) * 1.1), c.lv * fall) : 0;
       if (c.lv < .004) c.lv = 0;
       c.held = c.key === 'hand' || (!!drag && drag.kind === 'knob' && !drag.snap && c.b.x === drag.x && c.b.y === drag.y);
@@ -463,7 +467,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     const rest = small && still();
     if (!rest || solidFor?.key !== rest.key || now - solidFor.at > 1000) {
       solidFor = rest ? { key: rest.key, at: now, y: rest.scroll } : null;
-      if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
+      if (!solidAt || shift.x || shift.y) { solidAt = now; solid = [...els.values(), ...document.querySelectorAll('.side .strip, .side [data-bus]')].map(e => { const r = e.getBoundingClientRect(); if (small?.r) { const [x, y] = upright(r.x + r.width / 2, r.y + r.height / 2, small.r), w = e.offsetWidth * small.k, h = e.offsetHeight * small.k; return [(x - w / 2 - small.x) / small.k, (y - h / 2 - small.y) / small.k, w / small.k, h / small.k]; } return small ? [(r.x - small.x) / small.k, (r.y - small.y) / small.k, r.width / small.k, r.height / small.k] : [r.x, r.y, r.width, r.height]; }); }
     } else if (solidFor.y !== rest.scroll) { const d = solidFor.y - rest.scroll; solid = solid.map(r => [r[0], r[1] + d, r[2], r[3]]); solidFor.y = rest.scroll; }
     cords.draw({ list: [...drawn.values()], dt, cam: small, lamp: small ? null : lamp(), solid, clip: [box.x, box.y, box.x + wrap.clientWidth * fit.k, box.bottom], top: 64, shift, sparks: sparks.filter(s => s.run >= 0 || s.ring >= 0) });
   }

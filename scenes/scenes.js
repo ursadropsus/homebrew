@@ -197,8 +197,10 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   function glitch({ t, ...m }) { if (worker && !calm.matches && m.much > 0.01) worker.postMessage({ glitch: { ...m, at: t + heardAt() } }); }
   // a drum, for a place where drums do something: told now, with the moment it comes out of the speakers. And the hands on a controller, null once there are none
   host.addEventListener?.('struck', ({ detail: { t, track } }) => { if (worker && scene.drums && !calm.matches) worker.postMessage({ tell: { struck: { kind: track, at: t + heardAt() } } }); });
-  let held = false;
-  function hands(h) { if (!worker || !scene.drums || calm.matches) return; if (!(bright.value > 0)) beat(performance.now()); if (!h && !held) return; held = !!h; worker.postMessage({ tell: { hands: h } }); }
+  let held = false, tipped = '0,0,0';
+  function hands(h) { if (!worker || calm.matches) return;
+    const tip = h ? [...h.lean, h.shake] : [0, 0, 0]; if (tip.join() !== tipped) { tipped = tip.join(); worker.postMessage({ tip }); }      // every place tips along
+    if (!scene.drums) return; if (!(bright.value > 0)) beat(performance.now()); if (!h && !held) return; held = !!h; worker.postMessage({ tell: { hands: h } }); }
   scroller.addEventListener('scroll', scrolled, { passive: true });
   let sized = area().join(); addEventListener('resize', () => { const a = area(); if (a.join() === sized) return; sized = a.join(); worker?.postMessage({ resize: a }); });      // a new size empties the canvas: only when it is one
   let moved = 0;
@@ -248,6 +250,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     // how close the camera is to the rack, 1 to 0; now = exactly this, else it glides there. Only places with a stand move
     dolly(v, now = false) { if (v === near) return; near = v; if (scene.stand) worker?.postMessage({ near: v * scene.stand.pull, now }); },
     // the camera (cinema.js): the part of the window that is seen, [middle x, y, size]; cut = all at once
+    led(v) { worker?.postMessage({ led: v }); },              // how askew the pull-back's camera stands, and how far in that is; null: the place tips by itself
     lens(v, cut = false) { worker?.postMessage({ lens: v, cut }); },
     film(m, give = []) { worker?.postMessage({ film: m }, give); },
     rest(on) { worker?.postMessage({ rest: on }); },                                    // nobody can see it (RIDE)
