@@ -11,7 +11,7 @@ const LIT = '#ffd98a', NOTE = '#ffd23f', TOUCH = '#6fe3ff', FACE = { cross: [0, 
 const picture = f => { const i = new Image(); i.src = new URL(`gamepad/${f}.webp`, import.meta.url).href; return i; }, STICKS = { left: picture('stick'), right: picture('stick-r') };
 
 export default await makeBody('gamepad', [24, 17], {
-  extra: (L, n, q) => { const k = id => { const e = L.keys.find(k => k.id === id); return `${place(e)};${raised(L, L.keylift)}`; }; return `<canvas class="padlive" width="${L.size[0] * 2}" height="${L.size[1] * 2}"></canvas><p class="padhint"></p>
+  extra: (L, n, q) => { const k = id => { const e = L.keys.find(k => k.id === id); return `${place(e)};${raised(L, L.keylift)}`; }; return `<canvas class="padlive" width="${L.size[0] * 2}" height="${L.size[1] * 2}"></canvas><button class="padhint" title="turns on the touchpad, tilt, shake, trigger resistance and rumble of a PS5 controller"></button>
     <button class="padkey padshape" data-toggle="${q('shape')}" title="which controller this is · it changes by itself when one is there" style="${k('shape')}"></button>
     <button class="padkey padconnect" title="for a PS5 controller: adds its touchpad, tilt, shake, trigger resistance and rumble (Chrome or Edge ask which one) · any other is there as soon as you press a button on it" style="${k('connect')}">connect</button>
     <button class="padkey" data-toggle="${q('on')}" aria-label="gamepad on" title="switches the whole controller on and off" style="${k('on')}">on</button>
@@ -29,14 +29,17 @@ export default await makeBody('gamepad', [24, 17], {
       outs.forEach((o, i) => { o.hidden = (jacks[i].only ?? v) !== v; }); el.dataset.pad = v ? 'plain' : 'touch'; $('.padshape').textContent = v ? 'xbox' : 'ps5'; drawn = '';
     };
     let drawn = '', name = null;
-    const met = () => { const q = now(), is = q ? q.name + !!q.full : ''; if (is === name) return; name = is; const v = { DualSense: 0, Xbox: 1 }[q?.name]; if (v != null && p.shape.base !== v) p.shape.set(v, 'quiet');
-      hint.textContent = !q ? 'press a button on a controller' : q.name === 'DualSense' && !q.full ? 'press connect for touchpad and tilt' : ''; $('.padconnect').classList.toggle('ask', q?.name === 'DualSense' && !q.full); $('.padconnect').classList.toggle('there', !!q?.full); drawn = ''; };
-    inst.unsubs.push(p.shape.on(swap), p.which.on(met), listen(met)); swap(); met();
-    $('.padconnect').addEventListener('click', async () => {
-      try { const got = await connect(); if (got === null) host.say('not in this browser', 'chrome and edge can', 3000); else if (got) host.say('connected', 'touchpad, tilt and shake play too', 2500); else host.say('none chosen', now() ? 'sticks and buttons still work' : 'or press a button on any controller', 2500); }
+    const met = () => { const q = now(), is = q ? q.name + !!q.full : ''; if (is + p.shape.base === name) return; name = is + p.shape.base; const v = { DualSense: 0, Xbox: 1 }[q?.name]; if (v != null && p.shape.base !== v) p.shape.set(v, 'quiet');
+      hint.textContent = !q ? (p.shape.base ? 'press a button on a controller' : 'press a button on a controller · ps5: click here') : q.name === 'DualSense' && !q.full ? 'click here to turn on the touchpad' : ''; hint.disabled = !hint.textContent || (!q && !!p.shape.base); hint.classList.toggle('ask', !!q && !hint.disabled); hint.classList.toggle('can', !q && !hint.disabled); $('.padconnect').classList.toggle('ask', q?.name === 'DualSense' && !q.full); $('.padconnect').classList.toggle('there', !!q?.full); drawn = ''; };
+    inst.unsubs.push(p.shape.on(() => { swap(); met(); }), p.which.on(met), listen(met)); swap(); met();
+    const bring = async () => { const t0 = performance.now();
+      try { const got = await connect(); if (got === null) host.say('not in this browser', 'chrome and edge can', 3000); else if (got) host.say('connected', 'touchpad, tilt and shake play too', 2500); else if (performance.now() - t0 < 400) host.say('no list came up', 'the touchpad needs chrome or edge', 4000); else host.say('none chosen', now() ? 'sticks and buttons still work' : 'or press a button on any controller', 2500); }
       catch { host.say('could not open it', 'is another program using it?', 3500); }
       met();
-    });
+    };
+    for (const b of [$('.padconnect'), hint]) b.addEventListener('click', bring);
+    // a cable from something that isn't coming in yet: say so, or it would just stay silent
+    outs.forEach((o, i) => { if (HANDS[jacks[i].slot].touch) o.querySelector('.jack').addEventListener('hb-grab', () => { const q = now(); if (q && !q.full) setTimeout(() => host.say('touchpad is off', 'click it to turn it on', 4000), 2100); }); });
 
     // ---------- what the hands do ----------
     const at = {}; for (const j of jacks) (at[HANDS[j.slot].id] ??= {})[j.only ?? 'all'] = j; const spot = id => at[id][p.shape.value] ?? at[id].all;

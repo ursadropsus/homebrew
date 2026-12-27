@@ -24,11 +24,12 @@ function keys(b0, b1, b2, b) {
   b.pad = !!(b2 & 2);
 }
 // a report into the state every pad has here (pads.js). accel = what pulls at it, in g. false = not one that says how it's held
-export function read(id, d, s, scale) {
+// → true, or 'short': sticks and buttons only. air: it's on Bluetooth, where Windows fills short reports up to the length of full ones
+export function read(id, d, s, scale, air = false) {
   let o = 0;
   if (id === 0x31 && d.byteLength >= 54) { if ((d.getUint8(0) & 15) > 1) return false; o = 1; }      // Bluetooth, all of it (another kind carries its microphone)
-  else if (id === 1 && d.byteLength < 63 && d.byteLength >= 9) {                                       // Bluetooth before it was asked for more
-    s.lx = axis(d.getUint8(0)); s.ly = -axis(d.getUint8(1)); s.rx = axis(d.getUint8(2)); s.ry = -axis(d.getUint8(3)); keys(d.getUint8(4), d.getUint8(5), d.getUint8(6), s.b); s.l2 = d.getUint8(7) / 255; s.r2 = d.getUint8(8) / 255; return true;
+  else if (id === 1 && (air || d.byteLength < 63) && d.byteLength >= 9) {                                       // Bluetooth before it was asked for more
+    s.lx = axis(d.getUint8(0)); s.ly = -axis(d.getUint8(1)); s.rx = axis(d.getUint8(2)); s.ry = -axis(d.getUint8(3)); keys(d.getUint8(4), d.getUint8(5), d.getUint8(6), s.b); s.l2 = d.getUint8(7) / 255; s.r2 = d.getUint8(8) / 255; return 'short';
   } else if (id !== 1 || d.byteLength < 63) return false;
   s.lx = axis(d.getUint8(o)); s.ly = -axis(d.getUint8(o + 1)); s.rx = axis(d.getUint8(o + 2)); s.ry = -axis(d.getUint8(o + 3)); s.l2 = d.getUint8(o + 4) / 255; s.r2 = d.getUint8(o + 5) / 255;
   keys(d.getUint8(o + 7), d.getUint8(o + 8), d.getUint8(o + 9), s.b);

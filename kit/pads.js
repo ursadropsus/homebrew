@@ -1,6 +1,6 @@
 // Game controllers: up to four, each always in the same place while it's connected. Every one is the same kind of state here, whatever made it:
 //   sticks lx ly rx ry (-1..1, up is +) · triggers l2 r2 (0..1) · b = buttons by their DualSense names · touch = two fingers { on, x, y } (0..1, up is +)
-//   accel in g. `full` = it has a touchpad and feels how it's held (a DualSense, connected with the CONNECT key)
+//   accel in g. `full` = its touchpad and how it's held really come in (a DualSense, connected with the CONNECT key)
 // Two ways in: the browser's own Gamepad API (any controller, there as soon as a button is pressed), and WebHID for all of a DualSense. One that is
 // here through the second is left out of the first. Everybody who listens is told of each change: listen(fn(place)) → a way to stop.
 import { SONY, MODELS, isDualSense, read, calibration, common, bluetooth, GRIPS } from './dualsense.js';
@@ -11,7 +11,7 @@ const tell = i => { for (const f of ears) f(i); };
 export const pad = i => places[i] ?? null;
 export const count = () => places.filter(Boolean).length;
 
-function come(p) { const i = places.indexOf(null); if (i < 0) return -1; places[i] = Object.assign(p, { state: blank(), full: !!p.device }); return i; }
+function come(p) { const i = places.indexOf(null); if (i < 0) return -1; places[i] = Object.assign(p, { state: blank(), full: false }); return i; }
 function go(p) { const i = places.indexOf(p); if (i < 0) return; clearTimeout(p.calm); places[i] = null; tell(i); }
 
 // ---------- any controller ----------
@@ -38,7 +38,12 @@ async function open(device) {
   p.size = 47; for (const c of device.collections ?? []) for (const r of c.outputReports ?? []) if (r.reportId === 2) p.size = Math.max(47, Math.ceil((r.items ?? []).reduce((n, i) => n + (i.reportSize ?? 0) * (i.reportCount ?? 0), 0) / 8));
   let scale = null; try { scale = calibration(await device.receiveFeatureReport(5)); } catch {}
   if (come(p) < 0) return; look();
-  device.oninputreport = e => { if (read(e.reportId, e.data, p.state, scale)) tell(places.indexOf(p)); };
+  // on Bluetooth it starts with sticks and buttons only, also after a sleep, until somebody asks for its calibration: ask until all of it comes
+  device.oninputreport = e => {
+    const got = read(e.reportId, e.data, p.state, scale, p.air); if (!got) return; p.full = got !== 'short';
+    if (!p.full) { const now = performance.now(); p.state.touch.forEach(t => { t.on = false; }); if (now - (p.asked ?? 0) > 700) { p.asked = now; device.receiveFeatureReport(5).then(v => { scale = calibration(v) ?? scale; }).catch(() => {}); } }
+    tell(places.indexOf(p));
+  };
   tell(places.indexOf(p));
 }
 const closed = e => { const p = places.find(q => q?.device === e.device); if (p) go(p); };
