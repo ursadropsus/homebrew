@@ -4,6 +4,7 @@
 // Recordings and clips don't fit in text. Their ids go along: on the computer where they are, they come back.
 // A code can come from anyone, so nothing in it is trusted: fromCode() builds a new doc from the parts it knows.
 import { isPaint } from '../../devices/paintwork.js';
+import { isLook } from '../../devices/bodies/label.js';
 import { TYPES, splitId, isSource, isEffect, noBus, otherSocket } from './studio.js';
 import { Channel } from '../../devices/mixer.js';
 import { recordingsOf } from '../../devices/jar.js';
@@ -16,21 +17,23 @@ const pipe = (bytes, how) => new Blob([bytes]).stream().pipeThrough(how);
 
 // `art` = with the brush's paint: files have it, codes don't (it made them many times as long). How much of a module is painted (`cover`)
 // stays in a code while PAINT is turned up, since then it is part of the sound.
-export function slim(studio, art = true) {
+// shelf: the jars of the jar shelf, each with its rack ([{ name, sample, bars, bpm, phase, look, paint, recipe }], jars.js): they go along, in their order.
+export function slim(studio, art = true, shelf = null) {
   const doc = studio.doc();
   return {
     d: doc.devices.map(({ id, type, n, opts, params, x, y }) => {
-      const { n: _, index, ...rest } = opts; if (!art) { delete rest.paint; if (!doc.panel.heard) delete rest.cover; }
+      const { n: _, index, ...rest } = opts; if (!art) { delete rest.paint; delete rest.labelPaint; if (!doc.panel.heard) delete rest.cover; }
       const inst = studio.inst.get(id), wants = type === 'video' && (inst.dev?.clip?.name ?? opts.wants);
       return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}), ...(rest.recipe ? { recipe: slimOf(rest.recipe, art) } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
     }),
     c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
     w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
     k: [doc.panel.key, doc.panel.tempo, doc.panel.swing, ...(doc.panel.heard ? [doc.panel.heard] : [])].map(round), ...(art && doc.paint && { b: doc.paint }),
+    ...(shelf?.length && { j: shelf.map(j => ({ n: j.name, s: j.sample, b: j.bars, t: round(j.bpm), f: j.phase, ...(j.look && { l: j.look }), ...(art && { e: j.tail, a: j.paint }), r: slimOf(j.recipe, art) })) }),
   };
 }
-export async function toCode(studio) {
-  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim(studio, false)), new CompressionStream('deflate-raw'))).arrayBuffer());
+export async function toCode(studio, shelf) {
+  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(slim(studio, false, shelf)), new CompressionStream('deflate-raw'))).arrayBuffer());
   let raw = ''; for (const b of packed) raw += String.fromCharCode(b);
   const body = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `HB${VERSION}.${body}.${check(body)}`;
@@ -40,7 +43,7 @@ export async function toCode(studio) {
 function slimOf(doc, art) {
   return {
     d: (doc.devices ?? []).map(({ id, type, n, opts = {}, params, x, y }) => {
-      const { n: _, index, ...rest } = opts; if (!art) delete rest.paint;
+      const { n: _, index, ...rest } = opts; if (!art) { delete rest.paint; delete rest.labelPaint; }
       return { id, t: type, n, x, y, o: rest.recipe ? { ...rest, recipe: slimOf(rest.recipe, art) } : rest, p: params };
     }),
     c: (doc.channels ?? []).map(c => [c.id, c.params]), w: doc.wires ?? [], s: doc.spaceFx ?? [], m: doc.masterFx ?? [], o: doc.master ?? {},
@@ -59,7 +62,14 @@ export async function fromCode(text, studio) {
   let s;
   try { s = JSON.parse(await unpack(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch { throw new Error('this code is damaged'); }
   if (!Array.isArray(s?.d)) throw new Error('this code is damaged');
-  return rebuild(s, studio);
+  return whole(s, studio);
+}
+// → a rack doc, with `shelf` beside it if there was one
+export function whole(s, studio) {
+  const doc = rebuild(s, studio), jars = [];
+  for (const j of list(s.j, 200)) { const r = j && recipe(j.r, studio, 0); if (!r?.devices.length || !OPTS.name(j.n) || !j.n.trim() || !OPTS.sample(j.s) || !num(j.b) || !num(j.t)) continue;
+    jars.push({ name: j.n, sample: j.s, bars: Math.max(1, Math.min(16, Math.round(j.b))), bpm: Math.max(10, Math.min(400, j.t)), phase: num(j.f) ? Math.max(0, Math.round(j.f)) : 0, ...(isLook(j.l) && { look: j.l }), ...(isPaint(j.a) && { paint: j.a }), ...((j.e === '' || OPTS.sample(j.e)) && { tail: j.e }), recipe: r }); }
+  return jars.length ? { ...doc, shelf: jars } : doc;
 }
 async function unpack(bytes) {
   const reader = pipe(bytes, new DecompressionStream('deflate-raw')).getReader(), parts = [];
@@ -81,6 +91,8 @@ const OPTS = {
   sample: v => typeof v === 'string' && /^[\w]{1,40}$/.test(v),
   wants: v => typeof v === 'string' && v.length <= 120,
   name: v => typeof v === 'string' && v.length <= 24 && !/[<>&"'`]/.test(v),        // what a player calls a JAR; no letters that mean something in HTML, since names are shown all over the page
+  label: isLook,        // a JAR's label: [shape, paper] (bodies/label.js), and what was painted on it: in files only
+  labelPaint: isPaint,
   target: v => v === 'none' || PART.test(v),
   also: v => Array.isArray(v) && v.length <= 60 && v.every(x => typeof x === 'string' && PART.test(x)),
   links: v => Array.isArray(v) && v.length <= 8 && v.every(x => x == null || /^[a-z]{1,12}\d{0,4}\.\w{1,24}$/.test(x)),

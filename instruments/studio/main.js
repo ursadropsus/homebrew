@@ -45,6 +45,8 @@ import { createJars } from './jars.js';
 import { createInside } from './inside.js';
 import { createRefill } from './refill.js';
 import { createSong } from './song.js';
+import { createLabels } from './labels.js';
+import { tellKitchen, lookOf } from '../../devices/bodies/label.js';
 import { createPaint, palette } from './paint.js';
 import * as pots from './pots.js';
 import { createOutside, ROOM } from './outside.js';
@@ -76,6 +78,7 @@ const COLS = 36, G = 30;
 const els = new Map();          // inst id → section element
 // modules well out of sight rest (.away, studio.css): with a big rack they are most of the page
 const rests = new IntersectionObserver(list => { for (const e of list) e.target.classList.toggle('away', !e.isIntersecting); }, { root: $('rackwrap'), rootMargin: '240px' });
+tellKitchen({ nameFor: t => FACES[t]?.model ?? t, sounds: t => !!TYPES[t] && isSource(t) });      // what the label of a jar says is in it
 let demo = null;                // while a demo plays: { which, all, rack, on, scene, beam }, rack, on and scene are what to put back afterwards
 let selected = null;            // { kind: 'dev' | 'bus', id }
 let adding = false;             // while the player adds one device: it's placed near what it's plugged to
@@ -1155,14 +1158,14 @@ async function fillJar(bars, { swap, name }) {
 }
 // a jar from the shelf onto the rack: at a spot, or where there is room. On a channel as flat as in jarDoc, so it sounds as its rack did;
 // the first thing on an empty rack brings its tempo and key along
-function putJar({ sample, bars, bpm, phase, name, recipe, redo }, spot) {
+function putJar({ sample, bars, bpm, phase, name, recipe, redo, look, paint }, spot) {
   if (demo) { say('not now', 'stop the demo first', 2200); return; }
   const first = !studio.inst.size;
   adding = true;
   let inst;
   try {
     if (first) { const { key, tempo, swing } = recipe.panel; studio.keyHz.set(key); studio.tempo.set(tempo); studio.swing.set(swing); }
-    inst = studio.add('jar', { opts: { sample, recipe, bars, bpm, phase, name, ...(redo && { redo }) } }); if (redo) queueMicrotask(() => refill.run());
+    inst = studio.add('jar', { opts: { sample, recipe, bars, bpm, phase, name, ...(redo && { redo }), ...(look && { label: look }), ...(paint && { labelPaint: paint }) } }); if (redo) queueMicrotask(() => refill.run());
   } finally { adding = false; }
   const row = studio.channelOf(inst.id); for (const [k, v] of Object.entries({ level: 1, send: 0, pan: 0 })) row?.p[k].set(v);
   if (spot) { Object.assign(inst, beside(inst, spot.x, spot.y)); resolve(inst); layoutAll(); edited(); }      // where it's dropped it stays; what is under it makes room
@@ -1172,7 +1175,8 @@ function putJar({ sample, bars, bpm, phase, name, recipe, redo }, spot) {
   const off = !first && Math.abs(bpm - studio.tempo.value) > 0.5;
   say(name, off ? `made at ${Math.round(bpm)} bpm: it keeps that speed, and starts again on the bar` : 'on the rack · OPEN goes inside it', off ? 4200 : 2600);
 }
-const jars = createJars({ song: () => song && { on: song.on, play: async id => { const why = busyNow(); if (why) { say('not now', why, 2400); return; } await song.play(id); jars.state(); }, stop: () => setPower(false) }, open: (jar, recipe) => inside.enterShelf(jar, recipe), ask: () => queueMicrotask(() => refill.run()), studio, el: $('jarshelf'), key: modeKey('homebrew.studio.jars'), button: jarKey, say, fill: fillJar, stop: stopFilling, put: putJar, tint: tintOf,
+const labels = createLabels({ say, longest: 24 });
+const jars = createJars({ label: labels.open, song: () => song && { on: song.on, play: async id => { const why = busyNow(); if (why) { say('not now', why, 2400); return; } await song.play(id); jars.state(); }, stop: () => setPower(false) }, open: (jar, recipe) => inside.enterShelf(jar, recipe), ask: () => queueMicrotask(() => refill.run()), studio, el: $('jarshelf'), key: modeKey('homebrew.studio.jars'), button: jarKey, say, fill: fillJar, stop: stopFilling, put: putJar, tint: tintOf,
   note: hz => fmt.note(hz).replace(/-?\d+$/, ''),
   rackAt: (x, y) => {      // the spot whose middle is under the hand
     const w = $('rackwrap').getBoundingClientRect(), r = caseEl.getBoundingClientRect(), [cols, rows] = FACES.jar.size;
@@ -1189,24 +1193,27 @@ const inside = createInside({ studio, el: $('injar'), key: modeKey('homebrew.stu
   swap: doc => { select(null); history.hold(true); load(doc); history.hold(false); },
   entered: () => { arrival.again(); $('rackwrap').scrollTop = 0; clearKey(); },
   done: id => { arrival.again(); if (id) { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ block: 'nearest' }); } queueMicrotask(clearKey); refill.run(); } });
+// a click on the label of a jar on the rack
+caseEl.addEventListener('hb-label', e => { const jar = studio.inst.get(e.detail); if (!jar || demo) return; labels.open(jar.labelled(), got => { const i = studio.inst.get(jar.id); if (!i) return; Object.assign(i.opts, { name: got.name, label: got.look }); if (got.paint.length) i.opts.labelPaint = got.paint; else delete i.opts.labelPaint; studio.dispatchEvent(new Event('links')); studio.dispatchEvent(new Event('change')); }); });
+studio.addEventListener('links', () => { for (const i of studio.inst.values()) i.relabel?.(); });
 caseEl.addEventListener('hb-open', e => inside.enter(e.detail));
 // COPY: the same jar once more, switched off (two at once would only be louder), under the next free letter
 caseEl.addEventListener('hb-copy', e => {
   const jar = studio.inst.get(e.detail), why = busyNow(); if (!jar) return; if (why) { say('not now', why, 2400); return; }
-  const { n, index, paint: _, ...opts } = JSON.parse(JSON.stringify(jar.opts)), base = nameOf(jar).toLowerCase().replace(/ [b-z]$/, '').slice(0, 22), names = new Set([...studio.inst.values()].map(i => nameOf(i).toLowerCase()));
+  const { n, index, paint: _, labelPaint, label, ...opts } = JSON.parse(JSON.stringify(jar.opts)), base = nameOf(jar).toLowerCase().replace(/ [b-z]$/, '').slice(0, 22), names = new Set([...studio.inst.values()].map(i => nameOf(i).toLowerCase()));
   const letter = [...'bcdefghijklmnopqrstuvwxyz'].find(c => !names.has(`${base} ${c}`)) ?? 'z';
   select({ kind: 'dev', id: jar.id }); adding = true; let inst;
-  try { inst = studio.add('jar', { opts: { ...opts, name: `${base} ${letter}` }, params: { on: 0, level: jar.p.level.base, tone: jar.p.tone.base } }); } finally { adding = false; }
+  try { inst = studio.add('jar', { opts: { ...opts, name: `${base} ${letter}`, ...(label && { label: [label[0], label[1] + 3 & 7] }) }, params: { on: 0, level: jar.p.level.base, tone: jar.p.tone.base } }); } finally { adding = false; }
   const from = studio.channelOf(jar.id), row = studio.channelOf(inst.id); for (const k of ['level', 'send', 'pan']) row?.p[k].set(from?.p[k].base ?? (k === 'level' ? 1 : 0));
   select({ kind: 'dev', id: inst.id }); els.get(inst.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); refill.run();
   say(nameOf(inst), 'switched off for now · OPEN it and change it a little', 3200);
 });
 caseEl.addEventListener('hb-shelve', async e => {
   const jar = studio.inst.get(e.detail); if (!jar || demo) return;
-  const { sample, bars, bpm, phase, recipe, redo } = jar.opts, name = nameOf(jar).toLowerCase();
+  const { sample, bars, bpm, phase, recipe, redo, label, labelPaint } = jar.opts, name = nameOf(jar).toLowerCase();
   if (redo) { say(name, 'in a moment: it is being recorded again', 2400); return; }
   jars.toggle(true); if (jars.holds(sample)) { say(name, 'is on the shelf already', 2200); return; }
-  if (await jars.shelve({ name, sample, bars, bpm, phase, recipe: JSON.parse(JSON.stringify(recipe)) })) say(name, 'on the shelf', 2200);
+  if (await jars.shelve({ name, sample, bars, bpm, phase, ...(label && { look: label }), ...(labelPaint && { paint: labelPaint }), recipe: JSON.parse(JSON.stringify(recipe)) })) say(name, 'on the shelf', 2200);
 });
 
 // ---------- save code: the rack as a line of text (code.js) ----------
@@ -1214,23 +1221,26 @@ const codeBox = $('codebox'), codeIn = $('codein');
 async function openCode() {
   codeBox.hidden = false;
   codeIn.value = $('codewhy').textContent = $('filewhy').textContent = ''; $('codeload').disabled = true;
-  const code = await toCode(studio), files = [...studio.inst.values()].filter(i => recordingsOf(i.opts).length).map(nameOf);
+  const shelf = await jars.pack(), jarsToo = $('codejars'); jarsToo.hidden = !shelf.length; $('codeout').value = '';
+  const code = await toCode(studio, jarsToo.getAttribute('aria-pressed') === 'true' ? shelf : null), files = [...studio.inst.values()].filter(i => recordingsOf(i.opts).length && !(i.type === 'jar' && i.opts.recipe)).map(nameOf);
   $('codeout').value = code; $('codesize').textContent = `${code.length} characters`;
-  const painted = Object.keys(studio.paint).length || [...studio.inst.values()].some(i => i.opts.paint);
+  const painted = Object.keys(studio.paint).length || [...studio.inst.values()].some(i => i.opts.paint || i.opts.labelPaint) || shelf.some(j => j.paint);
   $('codenote').textContent = [files.length && `Not in the code: what ${files.join(', ')} recorded or loaded. Sound and video are too big for text. The settings and cues are in it, and the names of video files.`,
+    (shelf.length || [...studio.inst.values()].some(i => i.type === 'jar' && i.opts.recipe)) && 'Jars go along as the racks they hold, and record themselves again where the code is loaded.',
     painted && 'Your painting is not in the code: a file keeps it.'].filter(Boolean).join(' ');
   $('codeout').scrollTop = 0; $('filesave').focus();
 }
+$('codejars').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); openCode(); });
 function closeCode() { codeBox.hidden = true; $('codekey').focus(); }
 async function loadCode(text) { await bring(await fromCode(text, studio)); }
-async function bring(doc) {
-  replaceRack(doc);
+async function bring({ shelf, ...doc }) {
+  replaceRack(doc); const jarred = shelf && await jars.unpack(shelf), mine = jarred && jars.aside();
   // a jar without its sound is recorded from the rack it holds
   const lost = await missing(studio), empty = lost.map(g => studio.inst.get(g.id)).filter(i => i?.type === 'jar' && i.opts.recipe);
   for (const i of empty) i.opts.redo = 1; if (empty.length) { history.amend(); save(); refill.run(); }
   const gone = lost.filter(g => !empty.some(i => i.id === g.id)), first = gone[0] && studio.inst.get(gone[0].id);
   if (first) say(`${nameOf(first)} needs its ${first.type === 'video' ? 'video' : 'recording'}`, gone[0].wants ? `open ${gone[0].wants}` : 'it is not on this computer', 5000);
-  else say('rack loaded', 'ctrl+z brings yours back', 2600);
+  else say('rack loaded', jarred ? `and ${shelf.length} jar${shelf.length === 1 ? '' : 's'}${mine ? ' · yours are set aside at the end of the shelf' : ''}` : 'ctrl+z brings yours back', jarred ? 4200 : 2600);
 }
 // the same rack as a file, with its recordings (project.js)
 let saving = false;
@@ -1239,7 +1249,7 @@ async function saveFile() {
   if (demo) { say('not now', 'stop the demo first: this saves your own rack', 2600); return; }
   saving = true; say('saving…', '', 4000);
   try {
-    const { blob, lost } = await toFile(studio);
+    const { blob, lost } = await toFile(studio, await jars.pack());
     download(blob, ENDING);
     say('saved', lost ? `${lost} recording${lost === 1 ? ' was' : 's were'} not on this computer` : `in your downloads · ${blob.size > 1e6 ? (blob.size / 1e6).toFixed(1) + ' MB' : Math.ceil(blob.size / 1e3) + ' KB'}`, 3200);
   } catch (err) { console.warn(err); say('not saved', 'it is too big for this browser', 3200); }
@@ -1536,4 +1546,4 @@ arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
 const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
 if (asked) { delete document.body.dataset.demo; startDemo(asked); }
-window.studio = { cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };
+window.studio = { labels, cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };

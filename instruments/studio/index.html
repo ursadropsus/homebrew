@@ -75,12 +75,12 @@
     <h2>Save and load</h2>
     <div class="caption">your rack is kept by this browser anyway: this is for keeping more than one, and for sending them · esc to close</div>
     <div class="files"><button class="key" id="filesave">save to a file</button><button class="key" id="fileopen">open a file</button><input type="file" id="filein" accept=".homebrew" hidden></div>
-    <p>A file holds everything: modules, cables, knobs, mixer, what you painted, and what you recorded or loaded.</p>
+    <p>A file holds everything: modules, cables, knobs, mixer, what you painted, your jar shelf, and what you recorded or loaded.</p>
     <p id="filewhy" role="alert"></p>
     <label for="codeout">or as a save code: text to paste anywhere <span id="codesize"></span></label>
     <textarea id="codeout" readonly rows="5" spellcheck="false"></textarea>
     <p id="codenote"></p>
-    <button class="key" id="codecopy">copy</button>
+    <div class="files"><button class="key" id="codecopy">copy</button><button class="key" id="codejars" aria-pressed="true" title="the jars on the jar shelf go along, in their order" hidden><span class="led"></span><span>with the jar shelf</span></button></div>
     <label for="codein">load a code</label>
     <textarea id="codein" rows="3" spellcheck="false" autocomplete="off" placeholder="paste a code here: HB1…"></textarea>
     <p id="codewhy" role="alert"></p>

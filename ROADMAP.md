@@ -11,6 +11,7 @@ What the first players said, and what came of it.
 - [x] A shelf for jars: a filled jar goes there and the rack stays, so one can clear it and build the next vibe; name them, click or drag them onto the rack together, SWAP WITH RACK does what INTO A JAR did (2026-12-26)
 - [x] Jars you can go into: OPEN takes you inside, CLOSE THE JAR records it again by itself, COPY makes another one to vary a little (2026-12-27). The way there: the user wants to build songs from jars as sections, duplicated and slightly changed
 - [x] The jar shelf as a song (2026-12-27): PLAY goes through the jars from left to right, echoes ring over the joins; jars are moved, copied and opened right on the shelf. The user wants it simple: copying is repeating, the order is the song. Asked for by a player on YouTube too. Wait for how it feels before adding anything (perhaps: jars that stand aside, one change made in all the later ones, playing the shelf live and keeping it)
+- [x] Jars as homemade jam (2026-12-27, the user's idea): a label with the name large and what it contains, six shapes, eight papers, painted with the brush; the whole shelf goes along in save codes and files. Wait for how it feels before adding to it
 - [ ] Beside it, for another feel in the hand: a sequencer with a timeline, clips to copy and drag, and a piano roll inside them (the user, 2026-12-27). Not planned in detail yet
 
 ## The model house: a slice of terror (agreed with the user 2026-12-23)

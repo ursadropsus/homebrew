@@ -35,7 +35,7 @@ export function reset(m) { for (const k of KEPT) put(keyIn(m, k), null); }
 export const racks = () => Object.keys(MODES).flatMap(m => ['current', 'inside'].flatMap(k => { try { const x = JSON.parse(get(keyIn(m, 'homebrew.studio.' + k))); return k === 'inside' ? x.map(f => f.rack) : x; } catch { return []; } })).filter(Boolean);
 
 // what the jars on every mode's shelf need: their recordings and the racks they came from (jars.js)
-export const shelved = () => Object.keys(MODES).flatMap(m => { try { return JSON.parse(get(keyIn(m, 'homebrew.studio.jars')))?.jars.flatMap(j => [`shelf.${j.id}`, ...j.needs]) ?? []; } catch { return []; } });
+export const shelved = () => Object.keys(MODES).flatMap(m => { try { const s = JSON.parse(get(keyIn(m, 'homebrew.studio.jars'))); return [...s?.jars ?? [], ...s?.aside ?? []].flatMap(j => [`shelf.${j.id}`, ...j.needs]); } catch { return []; } });
 
 // Before there were modes, the sandbox was a switch in the tutorial's own save. A player who had it on finds that rack in
 // SANDBOX now; the tutorial keeps its steps and finds. Runs once.
