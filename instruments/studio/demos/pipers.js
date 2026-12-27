@@ -15,7 +15,7 @@ const RACK = {
   devices: [
     { id: 'pipes1', type: 'pipes', n: 1, x: 0, y: 0, opts: {}, params: { tune: 3, pure: 0, level: 0.65 } },
     { id: 'crowd1', type: 'crowd', n: 1, x: 16, y: 0, opts: {}, params: { beat: 1, stomps: 0.8, claps: 0.65, mugs: 0.4, hollers: 0.2, people: 8, level: 0.65 } },
-    { id: 'gamepad1', type: 'gamepad', n: 1, x: 0, y: 17, opts: { target: played[0], also: played.slice(1), hands, links }, params: { feel: 0.01363636, ...amounts } },
+    { id: 'gamepad1', type: 'gamepad', n: 1, x: 0, y: 17, opts: { target: played[0], also: played.slice(1), hands, links }, params: amounts },
     { id: 'khuur1', type: 'khuur', n: 1, x: 24, y: 17, opts: {}, params: {} },
     { id: 'nebula1', type: 'nebula', n: 1, x: 0, y: 34, opts: { wetOnly: true }, params: {} },
     { id: 'puff2', type: 'puff', n: 2, x: 24, y: 33, opts: {}, params: { cutoff: 1027.334, res: 2.693182 } },
