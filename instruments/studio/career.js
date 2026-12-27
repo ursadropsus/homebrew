@@ -5,7 +5,7 @@ import { KINDS } from '../../devices/creature.js';
 
 // each place is a shop of the makers that belong there (makers.json says who makes what)
 export const SHOPS = {
-  campfire: ['rattle', 'saaz', 'tenger', 'levee'],
+  campfire: ['rattle', 'saaz', 'tenger', 'levee', 'blackthorn'],
   balcony: ['pokko', 'depot'],
   beach: ['sundvakt', 'nightjar', 'kleinkram', 'platinchen'],
   orbit: ['vantis', 'institut', 'perigee'],
@@ -24,9 +24,9 @@ export const welcomes = type => !!PRICES[type] && Object.values(PRICES[type]).re
 // then mid modules, then instruments in mixed points, then the rare pieces.
 const P = (s = 0, l = 0, w = 0) => Object.fromEntries([['slime', s], ['light', l], ['warmth', w]].filter(([, v]) => v));
 export const PRICES = {
-  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon, Levee & Daughters' porch
+  // CAMPFIRE: Rattle & Son's cart, the Saaz Ghar traders, Tenger's wagon, Levee & Daughters' porch, Blackthorn's shed
   // (a lone DRONE feeds a SLIME about 4 points a minute: the first one in under a minute, four by about six)
-  puff: P(3), sprout: P(6), chance: P(10), loom: P(40, 60, 40), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), khuur: P(50, 40, 30), delta: P(70, 50, 100), guitar: P(50, 20, 40), fiddle: P(50, 20, 30), banjo: P(50, 30, 20), upright: P(40, 20, 40), crowd: P(30, 10, 30), pinball: P(300, 200, 150),
+  puff: P(3), sprout: P(6), chance: P(10), loom: P(40, 60, 40), tanpura: P(9), tabla: P(14), bansuri: P(20, 0, 6), sitar: P(40, 0, 25), band: P(60, 20, 40), khuur: P(50, 40, 30), pipes: P(60, 40, 40), delta: P(70, 50, 100), guitar: P(50, 20, 40), fiddle: P(50, 20, 30), banjo: P(50, 30, 20), upright: P(40, 20, 40), crowd: P(30, 10, 30), pinball: P(300, 200, 150),
   // CITY BALCONY: Pokko, Depot 44
   air: P(15), melody: P(40), drums: P(30, 15), arp: P(0, 50), chords: P(30, 60), glitch: P(60, 80), seq: P(20, 60), sampler: P(100, 0, 60), dub: P(80, 80, 40), marbles: P(0, 200, 100),
   // BEACH: Sundvakt, Nightjar Hi-Fi's sound system
@@ -82,6 +82,7 @@ export const TRY = {
   banjo: 'plug CHORDS into it and it rolls, or set it to roll along with a FIDDLE',
   upright: 'hold one note with LINE on walking, or set it to play along with a FIDDLE',
   crowd: 'click the hat, then turn BEAT to hoedown',
+  pipes: 'plug both sticks of a GAMEPAD into it, or press BY ITSELF under piper 1 and move the tune with a key',
   khuur: 'plug a LOOM into it, or press on its neck and slide; then turn BOWING to gallop',
   pinball: 'let it play itself, then take the flippers',
   air: 'plug it into a FILTER and sweep it',

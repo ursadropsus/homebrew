@@ -21,6 +21,7 @@ import { SPECIES } from '../../devices/creature.js';
 import { HANDS } from '../../devices/gamepad.js';
 import { createCords } from './cords.js';
 const hasHands = type => !!TYPES[type]?.hands;           // GAMEPAD: notes come out at every part of it, each from a socket of its own
+const TURNS = 'hb-knob, [data-press]', paramOf = el => el.getAttribute('param') ?? el.dataset.press;      // what a knob cable fits: a knob, or a switch that a press steps on
 const slotsOf = type => TYPES[type].slots ?? SLOTS;      // how many knobs it can move
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
@@ -83,7 +84,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   }
   const rowOf = id => document.querySelector(`.strip[data-row="${id}"] .jack`);
   // a knob that is put away (another drum of DRUMS is picked) has a stand-in on its panel
-  const knobOf = id => { const k = once(id, () => document.querySelector(`hb-knob[param="${id}"]`)); return k?.hidden ? k.closest('.dev').querySelector(k.dataset.standin) : k?.querySelector('.knob'); };
+  const knobOf = id => { const k = once(id, () => document.querySelector(`hb-knob[param="${id}"], [data-press="${id}"]`)); if (k?.dataset.press) return k; return k?.hidden ? k.closest('.dev').querySelector(k.dataset.standin) : k?.querySelector('.knob'); };
   // which input of this device a cable is at. CROSSFADER: its left half is A, its right half B. COMBINER: the socket under the mouse, else the first free one
   const portAt = (dev, type, el) => {
     if (!hasTwo(type)) return null;
@@ -99,8 +100,8 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   // the knob of this panel that a knob cable dropped anywhere on it goes to
   function nearest(panel, { x, y }) {
     let best = null, d = Infinity;
-    for (const k of panel.querySelectorAll('hb-knob')) {
-      if (!getParam(k.getAttribute('param'))?.canMod) continue;
+    for (const k of panel.querySelectorAll(TURNS)) {
+      if (!getParam(paramOf(k))?.canMod) continue;
       const r = (k.querySelector('.knob') ?? k).getBoundingClientRect(), far = Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y);
       if (r.width && far < d) { d = far; best = k; }
     }
@@ -115,8 +116,8 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     const { kind, inst, slot, end, only } = drag;
     if (kind === 'knob') {
       const panel = el.closest('.dev, .strip');
-      if (panel?.dataset.id === inst.id && !el.closest('hb-knob')) return null;
-      const knob = el.closest('hb-knob') ?? (panel && nearest(panel, drag)), id = knob?.getAttribute('param');
+      if (panel?.dataset.id === inst.id && !el.closest(TURNS)) return null;
+      const knob = el.closest(TURNS) ?? (panel && nearest(panel, drag)), id = knob && paramOf(knob);
       if (!knob) return panel ? { el: panel, why: 'nothing on it can be moved' } : null;
       const why = id.split('.')[0] === inst.prefix ? "a device can't turn its own knobs" : getParam(id)?.canMod ? '' : "this knob can't be moved by a cable";
       return { el: knob, why, go: () => studio.link(inst.id, slot, id), done: describe(id) };
@@ -178,7 +179,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     jack.dispatchEvent(new Event('hb-grab'));
     document.body.classList.add('patching');
     document.body.dataset.patch = drag.kind;
-    const ends = drag.kind === 'knob' ? 'hb-knob' : drag.kind === 'audio' ? '.dev, .strip[data-row], [data-bus]' : '.dev';
+    const ends = drag.kind === 'knob' ? TURNS : drag.kind === 'audio' ? '.dev, .strip[data-row], [data-bus]' : '.dev';
     for (const el of document.querySelectorAll(ends)) { const t = target(el); el.classList.toggle('canplug', !!t && !t.why); }
     document.body.style.setProperty('--held', drag.kind === 'knob' ? cableColor(drag.inst, drag.slot) : '#ffd23f');
     document.body.dataset.end = drag.end;

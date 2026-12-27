@@ -179,5 +179,14 @@
     "devices": ["tsalal", "choir"],
     "label": {"w": 0.6, "weight": 0.13, "corner": 0, "space": 0.24},
     "display": {"w": 0.74, "weight": 0.17, "thin": 0.13, "corner": 0, "space": 0.26, "cuts": [[0.6, 0.7]]}
+  },
+  "blackthorn": {
+    "name": "BLACKTHORN",
+    "line": "heard from the next valley",
+    "idea": "Three pipe makers from three mountains who share one shed behind a thorn hedge, because nobody else would have them as neighbours. Lacquer like old heather, black wood, silver, cloth they weave themselves. Letters cut with a knife: narrow, heavy going down, pointed corners.",
+    "colors": {"body": "#6b4a5e", "deep": "#3c2634", "ink": "#f3e8d2", "accent": "#b9c86a"},
+    "devices": ["pipes"],
+    "label": {"w": 0.6, "weight": 0.17, "thin": 0.13, "corner": 0.1, "steps": 1, "space": 0.19},
+    "display": {"w": 0.72, "weight": 0.25, "thin": 0.14, "corner": 0.13, "steps": 1, "space": 0.15}
   }
 }

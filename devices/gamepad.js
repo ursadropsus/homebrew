@@ -48,6 +48,7 @@ export class Gamepad extends Player {
   static sends = true;           // it also plays notes, but only what it is plugged into
   static hands = true;           // every slot has a socket for notes next to the one for a knob
   static slots = HANDS.length;
+  static sides = HANDS.map(({ id }) => (/^(l[xy123]|lpush|lwind|dpad|down|left|up|right|create)$/.test(id) ? 'l' : /^(r[xy123]|rpush|rwind|face|cross|square|triangle|circle|options)$/.test(id) ? 'r' : null));      // which hand it is under
   static params() {
     return [
       { id: 'on', label: 'gamepad', options: ['off', 'on'], default: 1 },

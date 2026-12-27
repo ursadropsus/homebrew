@@ -342,6 +342,11 @@ No buttons on the body: it is played by mouse or keyboard. The assembly: a spark
 The morin khuur of the steppe, by Tenger, made to stand beside a LOOM and be bowed by it. Two fiddles on a switch: HERDER (a skin over the box, a grainy bow) and CONCERT (wood, a lighter bow). Both were picked from three sketches; the third, recorded cello and violin notes put through the fiddle's box, "sounds off".
 There are no free recordings of the instrument's single notes, so it is worked out live: a bow that holds the string and lets it slip. The lower string sounds along as a DRONE on the KEY or on what fits the chord. GALLOP among its bowings is the rhythm the instrument is known for; a scene seen from the saddle, paced by it, is noted in the ROADMAP.
 
+## BAGPIPES (2026-12-28)
+By **Blackthorn**: three pipe makers from three mountains who share one shed. It began with two HORSEHEAD FIDDLES on the two sticks of a GAMEPAD. Three sketches (Highland, uilleann, gaida), all three approved, so all three are in it on a switch.
+Two pipers share the bag. Each stick plays one, and HARMONY moves the second to notes that go with the first: whatever two hands do, it's a duet. Each piper can also play BY ITSELF; then its stick only steers, and the buttons, plugged into the lit keys, switch pipes, tune, harmony and the autoplay itself.
+The bag is a knob, made for a trigger: slack, the drones sag out of tune and stop; squeezed, everything gets louder and sharper.
+
 ## FIDDLE and BANJO (2026-12-26)
 Two instruments for a hootenanny, Irish or bluegrass, by Levee & Daughters. The user's wish: modules that stand on their own and take notes from any cable, not a band in a box; a few built-in tunes are an extra. So TUNE begins at "as sent", and notes from a cable or the keyboard always come before a tune.
 Both are real recordings, after computed ones all sounded "a bit odd": a violin (strokes and held notes) and a Windsor five-string from the 1920s. The fiddle has both bowings the user liked on a switch: singing (preferred) and bouncing. The banjo rolls through a held chord, or with ROLL ALONG through whatever chords the rack is on, a FIDDLE's tune too.

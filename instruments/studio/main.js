@@ -1,6 +1,7 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
 import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText, textWidth } from '../../kit/kit.js';
+import { bus } from '../../kit/params.js';
 import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo, noBus, handsOn } from './studio.js';
 import { createCables, portsFor } from './cables.js';
 import { createPullback } from './pullback.js';
@@ -997,6 +998,9 @@ for (const knob of document.querySelectorAll('.bar hb-knob, .scenebar hb-knob'))
 const CURRENT = modeKey('homebrew.studio.current');
 let loading = false;
 function save() { if (!loading && !demo && !borrowed) try { localStorage.setItem(CURRENT, JSON.stringify(studio.doc())); } catch {} }
+// a switch stepped on by a controller's button or an LFO is no step for undo, but it is kept once it has been still for a moment. During a demo or a ride the rack isn't the player's
+let stepped = 0;
+bus.addEventListener('pressed', () => { clearTimeout(stepped); stepped = setTimeout(() => { if (loading || demo || borrowed) return; history.amend(); save(); }, 800); });
 function load(doc) {
   loading = true;
   els.forEach(el => el.remove()); els.clear();

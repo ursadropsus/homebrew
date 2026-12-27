@@ -41,11 +41,13 @@ export class Param {
   get base() { return this._v; }
   // can a cable move this knob? Not ones with steps or choices, or marked mod: false.
   // (mod: true lets one through that can: it jumps from step to step)
-  get canMod() { return this.mod ?? !this.step; }
+  get canMod() { return this.press || (this.mod ?? !this.step); }
   moved() { const v = this.fromNorm(this.norm + this.offset); return this.step ? this.snap(v) : v; }
   snap(v) { return this.min + Math.round((v - this.min) / this.step) * this.step; }
   // movement added by cables, in knob travel (0..1); down, up = the furthest it can go each way
+  // press: true = a choice that a button, a pulse or an LFO steps on: past half of its way it goes to the next one (the other way: the one before) and stays there
   setMod(offset, down = 0, up = 0) {
+    if (this.press) { const way = Math.abs(offset) > 0.5 * Math.max(down, up) && offset ? Math.sign(offset) : 0; if (way && !this.pressed) { this.set((this._v + way + this.steps) % this.steps, 'quiet'); bus.dispatchEvent(new CustomEvent('pressed', { detail: this })); } this.pressed = way || (Math.abs(offset) > 0.3 * Math.max(down, up) && this.pressed); return; }
     const span = down + up;
     Object.assign(this, { span, down, up });
     this.offset = offset;

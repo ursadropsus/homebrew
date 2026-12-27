@@ -24,6 +24,9 @@ export const SCALES = {
   // dark, with the half step right above the key note: the CHOIR's own is the six-note one
   'phrygian': [0, 1, 3, 5, 7, 8, 10],
   'ritual': [0, 1, 5, 7, 8, 10],
+  // what bagpipes are bored to: Highland and Irish ones, and the Balkan gaida
+  'mixolydian': [0, 2, 4, 5, 7, 9, 10],
+  'hidjaz': [0, 1, 4, 5, 7, 8, 10],
 };
 
 // the lead's key, from the host's key centre (home, Hz) and the lead's params: works

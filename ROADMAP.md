@@ -185,6 +185,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] DROWNED MUSEUM, a scene: a tank under a tree of life, fired by the drums, and somebody who runs from pillar to pillar on the beat; the hands on a controller steer both. Painted over with one brush, stone tumbling as you tilt, its lamp in your eyes. STILLNESS, a fifth passage in the Ghost demo (2026-12-28)
 - [x] The CHOIR in DROWNED MUSEUM: its masks as huge holograms, as high as the note; stones float while it sings, the tank rears up.
 - [ ] Sound gaps when everything in Ghost in the Controller is mashed in HIDE ALL (bursts of 50 to 370 ms a second, measured 2026-12-28; older than the holograms). REVERB is the heaviest, then the two CHOIRs.
+- [x] BAGPIPES by Blackthorn: Highland, uilleann and gaida on a switch, two pipers in harmony for the two sticks of a GAMEPAD, each can play by itself and be steered; buttons step switches on (2026-12-28)
+- [ ] More switches with `press` on older modules (DRUMS' beats, SEQUENCER patterns...), so a controller's buttons can step them too
 - [x] STEPPE, a scene: a night camp with a fire, a horse at its stall and riders thundering past in the distance (2026-12-26; instead of the view from the saddle)
 - [x] FIDDLE and BANJO by Levee & Daughters: real recordings, notes from any cable, four original tunes to play by themselves (2026-12-26)
 - [x] For the same hootenanny, taking notes or beats: UPRIGHT BASS (root and fifth, walking, long notes, slap) and BARN CROWD (boots, hands, beer mugs, hollers)

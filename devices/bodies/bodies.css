@@ -715,3 +715,21 @@
 .kleinkram:has(.padlive) .out > i { top: 28px; left: 10px; font-size: 11px; color: #3a372f; font-style: normal; box-shadow: none !important; } [data-pad="plain"] .out > i, .out:is([data-hand="ly"], [data-hand="ry"], [data-hand="shake"], [data-hand="l1"], [data-hand="l2"], [data-hand="r1"], [data-hand="r2"]) > i { color: #cfd4da !important; }
 .kleinkram:has(.padlive) .out:is([data-hand="l1"], [data-hand="l2"], [data-hand="r1"], [data-hand="r2"], [data-hand^="tx"], [data-hand^="ty"], [data-hand="pinch"], [data-hand="press"], [data-hand$="push"], [data-hand$="wind"], [data-hand="l3"], [data-hand="r3"], [data-hand="gl"], [data-hand="gr"], [data-hand="gf"], [data-hand="gb"]) > i { left: 34px; top: 9px; transform: none; } .kleinkram:has(.padlive) .out[hidden] { display: none; }
 .padlegend { position: absolute; left: 338px; top: 384px; margin: 0; font: 11px/14px var(--letters); text-transform: uppercase; color: #17302e; pointer-events: none; } .padlegend b { display: inline-block; width: 9px; height: 9px; margin: 0 5px 0 0; border-radius: 50%; background: #e0a02c; box-shadow: 0 0 0 1px #17302e; vertical-align: -1px; } .padlegend b + b, .padlegend b:last-of-type { margin-left: 14px; border-radius: 2px; background: #d5d8dc; }
+
+/* ---------- Blackthorn ---------- */
+@font-face { font-family: "blackthorn label"; src: url(../makers/blackthorn-label.ttf); font-display: block; }
+.dev.blackthorn { border-radius: 10px; --ink: #f3e8d2; --muted: #cbb6bf; --letters: "blackthorn label", var(--sans); }
+.dev.blackthorn hb-knob .tick { stroke: var(--ink); stroke-opacity: .5; } .dev.blackthorn hb-knob .track { stroke: rgba(30, 12, 22, .4); } .dev.blackthorn hb-knob .fill { stroke: #c9da72; } .dev.blackthorn hb-knob .glow { display: none; } .dev.blackthorn hb-knob .val { background: #2c1a24; color: #f3e8d2; }
+.blackthorn .number { color: var(--ink); opacity: .7; }
+.blackthorn .ppkey { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; color: #1c2408; font: 11px/1 var(--letters); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.blackthorn .ppkey span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 4px; transform: translate(var(--up)); }
+.blackthorn .ppkey:hover span { background: rgba(255, 255, 255, .2); } .blackthorn .ppkey:active span { background: rgba(20, 30, 0, .3); }
+.blackthorn .ppkey[aria-pressed="true"] span { background: radial-gradient(circle, #fdffe0dd, #dcf07c99 80%); box-shadow: 0 0 14px 2px #d5ee6b88; color: #1a2006; }
+.blackthorn .ppkinds { position: absolute; pointer-events: none; } .blackthorn .ppkinds .ppkey { pointer-events: auto; }
+.patching .blackthorn .canplug[data-press] { border-radius: 6px; animation: fits 1s ease-in-out infinite alternate; pointer-events: auto; } .patching .blackthorn .canplug.plughere[data-press] { animation: none; box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--held); }
+.blackthorn .ppset { position: absolute; pointer-events: none; opacity: 0; transition: opacity .2s; } .blackthorn[data-pipes="highland"] .pp-highland, .blackthorn[data-pipes="uilleann"] .pp-uilleann, .blackthorn[data-pipes="gaida"] .pp-gaida { opacity: 1; }
+.blackthorn .ppbagpic { transform-origin: 46% 50%; filter: drop-shadow(7px 11px 7px rgba(24, 8, 18, .55)); } .blackthorn .ppreeds { filter: drop-shadow(5px 8px 4px rgba(24, 8, 18, .5)); }
+.blackthorn .pphum { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; pointer-events: none; opacity: 0; will-change: opacity; background: radial-gradient(closest-side, rgba(233, 255, 150, .6), rgba(215, 240, 120, .16) 45%, transparent); }
+.blackthorn .ppfingers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; transform: translate(var(--up)); } .blackthorn .ppfingers ellipse { fill: #dba27c; stroke: #8d5636; stroke-width: .8; }
+.blackthorn :is(.ppchanter, .ppbag) { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; touch-action: none; border-radius: 8px; } .blackthorn .ppchanter { transform: translate(var(--up)); } .blackthorn .ppbag { cursor: ns-resize; border-radius: 50%; } .blackthorn :is(.ppchanter, .ppbag):hover { background: rgba(255, 255, 255, .06); }
+.blackthorn :is(.ppchanter, .ppbag, .ppkey):focus-visible { outline: 2px dashed #e4f58d; outline-offset: 2px; }

@@ -55,6 +55,7 @@ import tanpuraBody from './bodies/tanpura.js';
 import bansuriBody from './bodies/bansuri.js';
 import sitarBody from './bodies/sitar.js';
 import khuurBody from './bodies/khuur.js';
+import pipesBody from './bodies/pipes.js';
 import fiddleBody from './bodies/fiddle.js';
 import banjoBody from './bodies/banjo.js';
 import uprightBody from './bodies/upright.js';
@@ -569,6 +570,12 @@ export const FACES = {
     blurb: 'the bowed fiddle of the steppe, two of them: raw with a skin front, or singing with a wooden one. A drone string underneath, a bow that can gallop, and with a LOOM it plays long bows',
     ...khuurBody,
   },
+  pipes: {
+    family: 'instrument', label: 'bagpipes', model: 'BAGPIPES', icon: 'note', jp: 'バグパイプ', deco: 'dots',
+    theme: () => 'poly',
+    blurb: 'two pipers in one box, always in harmony: a stick of a GAMEPAD each, or let them play by themselves and steer. Highland, uilleann and gaida, with drones that climb into tune',
+    ...pipesBody,
+  },
   piano: {
     family: 'instrument', label: 'felt piano', model: 'FELT PIANO', icon: 'chord', jp: 'フェルトピアノ', deco: 'dots',
     theme: () => 'poly',
@@ -676,7 +683,7 @@ export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
   ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'choir', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
-  ['played by hand', ['guitar', 'fiddle', 'banjo', 'upright', 'crowd', 'bansuri', 'sitar', 'khuur', 'strike', 'orchestra'], '#7b6a3f'],
+  ['played by hand', ['guitar', 'fiddle', 'banjo', 'upright', 'crowd', 'bansuri', 'sitar', 'khuur', 'pipes', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'broken', 'tabla', 'pinball'], '#7d5540'],
   ['samples and film', ['tape', 'cassette', 'chatter', 'dub', 'sampler', 'video', 'disc'], '#4c6d72'],
   ['play and move by itself', ['seq', 'chords', 'arp', 'phrase', 'chance', 'marbles', 'loom', 'ants', 'roll', 'lfo', 'env', 'follow', 'drawpad'], '#5d6b48'],

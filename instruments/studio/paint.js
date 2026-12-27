@@ -5,7 +5,7 @@
 // A stroke also paints what is loose on a thing: knobs (which take it along as they turn: live-worker.js) and pictures lying on it (a guitar, a boot, a lid).
 import { PAINTS, SIZES, ROW, NAMES, sizeCode, FULL, Hand, Coat, ground, plain, blob, canPaint, read, letter } from '../../devices/paintwork.js';
 
-const LOOSE = '.cellbars, .fdbow, .bcthing > img, .khfront, .khhead, .khbow, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap, .lambcharm > img';      // pictures that lie on a body
+const LOOSE = '.cellbars, .fdbow, .bcthing > img, .ppset, .khfront, .khhead, .khbow, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap, .lambcharm > img';      // pictures that lie on a body
 const art = f => new URL(`../../devices/bodies/${f}.webp`, import.meta.url).href, STEEL = 480, LONGBAR = 1900;      // px: how often the rails repeat · how far a stroke's numbers reach
 const GLASS = 'hb-screen, hb-ribbon, hb-grid, textarea';      // stays clean: you couldn't read or play it any more
 const tintOf = p => PAINTS[p].show?.[1] ?? (PAINTS[p].ramp ? `rgb(${PAINTS[p].ramp[2].map(v => Math.round(v * 255))})` : '#fff');
