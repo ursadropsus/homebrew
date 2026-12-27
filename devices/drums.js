@@ -170,9 +170,9 @@ export class Drums extends Hits(Device) {
     if (tr === 'kick' && p.pump.value) this.host.duck?.(this.id, t, p.pump.value * Math.min(1, v), dur);
     this.now = track; this.made = [];
     const how = { v, r: 2 ** ((p.tune.value + p[tr + 'Pitch'].value) / 12), len: p.decay.value * p[tr + 'Length'].value, home: this.host.home() };
-    if (tr === 'hat') for (const g of this.choke ?? []) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.008); }      // a closed hat cuts the open one
+    if (tr === 'hat' && !name.endsWith('bell')) for (const g of this.choke ?? []) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.008); }      // a closed hat cuts the open one (a bell doesn't)
     if (name === 'grabbed') this.cut(t, p[tr + 'Hit'].value, how); else SOUNDS[name](this, t, how);
-    if (tr === 'hat') this.choke = null;
+    if (tr === 'hat' && !name.endsWith('bell')) this.choke = null;
     if (tr === 'open') this.choke = this.made;
   }
 

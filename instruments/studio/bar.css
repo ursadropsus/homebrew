@@ -285,3 +285,12 @@ body.studio.peek .browser { width: 250px; z-index: 41; background: #17161b; box-
 @media (max-width: 1660px) { .bar .till .pot em { display: none; } .bar .till .pot b { grid-row: 1 / 3; } }
 @media (max-width: 1580px) { .bar .log > span:not(.led) { display: none; } .bar hb-display { min-width: 80px; } .bar .till { padding: 0 7px; gap: 6px; margin-left: 0; } .bar .till .pot { column-gap: 3px; } .bar .till .pot b { font-size: 11px; } }
 @media (max-width: 1400px) { .bar.section, .bar .presets { gap: 6px; } .bar.section { padding-right: 10px; } .bar hb-display { min-width: 60px; } .bar .key { padding: 0 5px; } .bar .dial.modelled { width: 80px; } }
+
+/* ---------- the passages of a demo that is played (passages.js): a cross of arrows, bottom middle ---------- */
+.passages { position: fixed; z-index: 60; left: 27%; bottom: 22px; display: grid; grid-template: "l u r" "l d r" / auto auto auto; gap: 4px; align-items: center; transform: translateX(-50%); padding: 6px; border-radius: 12px; background: rgba(8, 8, 11, .82); box-shadow: 0 8px 22px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(207, 204, 214, .16); transition: opacity .3s; }
+.passages button { min-width: 108px; padding: 9px 12px; border: 0; border-radius: 7px; background: rgba(207, 204, 214, .07); color: #cfccd6; font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.passages .left { grid-area: l; } .passages .up { grid-area: u; } .passages .right { grid-area: r; } .passages .down { grid-area: d; }
+.passages .left::before { content: "← "; } .passages .up::before { content: "↑ "; } .passages .down::before { content: "↓ "; } .passages .right::after { content: " →"; }
+.passages button:hover { background: rgba(207, 204, 214, .16); } .passages button:focus-visible { outline: 2px dashed #ffb070; outline-offset: 1px; }
+.passages button.now { background: #e9e6df; color: #17171b; } .passages button.soon:not(.now) { color: #ffb070; box-shadow: inset 0 0 0 1.5px #ffb070; }
+.viewing .passages, .riding .passages, .potting .passages { opacity: 0; pointer-events: none; }

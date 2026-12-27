@@ -6,6 +6,7 @@
 import { Studio, isSource, isEffect, splitId } from '../../instruments/studio/studio.js';
 import { getParam } from '../../kit/params.js';
 import { createConductor } from '../../instruments/studio/demo.js';
+import { createPassages } from '../../instruments/studio/passages.js';
 import { storeKey } from '../../instruments/studio/modes.js';
 
 const HOP = 512, MOST = 30;      // frames between stops; stems (mono) that fit beside the mix
@@ -45,7 +46,7 @@ let busy = Promise.resolve();
 // rack: a rack doc. bars: how many to keep, after `lead` bars to settle. tail: seconds after the last bar, with the rack stopped.
 // stems: also what each module sends out of its OUT (mono). play: [[bar, who, note (60 = middle C), beats, how loud 0..1]]. turn: [[bar, 'puff1.cutoff', value]].
 // ring: like tail, but nobody is muted: no more steps, notes let go, sources fade within RING, and what effects still hold rings on.
-// before: the mix as it is before the output stage's tone and compressor (a JAR goes through those again). far(0..1): told how far it is. demo: an entry of DEMOS: its score plays the rack. → { rate, l, r, stems: { id: Float32Array }, seconds, bars, tempo, notes, hits, said: chords by half bar, errors, took, doc }
+// before: the mix as it is before the output stage's tone and compressor (a JAR goes through those again). far(0..1): told how far it is. demo: an entry of DEMOS: its score plays the rack (one in passages: from `first` on, as if nobody called). → { rate, l, r, stems: { id: Float32Array }, seconds, bars, tempo, notes, hits, said: chords by half bar, errors, took, doc }
 export function render(rack, options = {}) { const job = busy.then(() => run(rack, options)); busy = job.catch(() => {}); return job; }
 
 async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1, rate = 48000, play = [], turn = [], demo = null, wait = 20, far = null, before = false, ring = 0 } = {}) {
@@ -91,7 +92,7 @@ async function run(rack, { bars = 8, lead = 0, tail = 0, stems = true, seed = 1,
     studio.addEventListener('sent', e => notes.push({ ...e.detail }));
     studio.addEventListener('struck', e => hits.push({ ...e.detail }));
     // notes and knobs asked for, by bar
-    const score = createConductor(studio, demo ?? { score: turn.map(([at, id, v]) => ({ at: Math.floor(at), id, v })).reduce((all, x) => { const c = all.find(c => c.at === x.at + lead); if (c) c.set[x.id] = x.v; else all.push({ at: x.at + lead, set: { [x.id]: x.v }, turn: {} }); return all; }, []),
+    const score = demo?.passages ? createPassages(studio, demo) : createConductor(studio, demo ?? { score: turn.map(([at, id, v]) => ({ at: Math.floor(at), id, v })).reduce((all, x) => { const c = all.find(c => c.at === x.at + lead); if (c) c.set[x.id] = x.v; else all.push({ at: x.at + lead, set: { [x.id]: x.v }, turn: {} }); return all; }, []),
       bars: lead + bars, page: () => ({ set: {} }), notes: play.map(([at, who, note, beats, loud = 0.8]) => [Math.round((at + lead) * 16), who, note, beats * 4, loud]) }, {});
     const said = []; let one = 0.06; studio.conductor = { step(s, t, dur) { if (s === 0) one = t; score.step(s, t, dur); const half = s / 8 - lead * 2; if (Number.isInteger(half) && half >= 0) said[half] = studio.chordFor(null, s)?.chord ?? null; }, stop: () => score.stop?.() };
     list.forEach((id, i) => { const node = studio.inst.get(id)?.dev?.outs?.out?.node; if (!node) return; const g = ac.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; node.connect(g); g.connect(join, 0, 2 + i); });

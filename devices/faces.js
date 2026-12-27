@@ -77,6 +77,7 @@ import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
 import tsalalBody from './bodies/tsalal.js';
+import choirBody from './bodies/choir.js';
 import robotBody from './bodies/robot.js';
 import glitchBody from './bodies/glitch.js';
 import combineBody from './bodies/combine.js';
@@ -330,6 +331,12 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'your track as a place you can walk about in, a canyon by night, built out of the sound itself, high where it is loud. Walk through it along with the music',
     ...worldBody,
+  },
+  choir: {
+    family: 'instrument', label: 'choir', model: 'CHOIR', icon: 'note', jp: '合唱', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'nine women behind a window, from a breath to open throats that nearly scream. One note is enough: they find the other two parts. Hold it, and let WAVER shake them',
+    ...choirBody,
   },
   tsalal: {
     family: 'effect', label: 'silences', model: 'TSALAL MACHINE', icon: 'wave', jp: 'ツァラル', deco: 'dots',
@@ -667,7 +674,7 @@ export const nameOf = inst => inst.type === 'jar' && inst.opts.name ? inst.opts.
 // name, modules, the tint behind their pictures
 export const GROUPS = [
   ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
-  ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'captive', 'robot'], '#4d5b80'],
+  ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'choir', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
   ['played by hand', ['guitar', 'fiddle', 'banjo', 'upright', 'crowd', 'bansuri', 'sitar', 'khuur', 'strike', 'orchestra'], '#7b6a3f'],
   ['drums and beats', ['drums', 'house', 'broken', 'tabla', 'pinball'], '#7d5540'],

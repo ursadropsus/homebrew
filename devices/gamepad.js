@@ -100,6 +100,8 @@ export class Gamepad extends Player {
     // nobody holds it flat: how it's held most of the time is the middle for front and back
     this.held ??= this.pull[2]; if (now - (this.first ??= now) < .6) this.held = this.pull[2]; else this.held += (this.pull[2] - this.held) * (1 - Math.exp(-dt / (Math.abs(this.pull[2] - this.held) < .25 ? 6 : 40)));
     this.lean = [-this.pull[0], this.pull[2] - this.held];
+    // a rack with passages: an arrow with no cable in it calls one up, and it comes on the next bar
+    if (this.host.running && p.on.value && !this.plugged('dpad')) for (const k of CROSS) if (hit(k) && !this.plugged(k)) this.host.callUp?.(k);
     this.shaken = Math.max(this.shaken * Math.exp(-dt / .18), clamp((jolt - .25) / 2));
     if (this.host.running && p.on.value) this.notes(s, jolt, now); else if (this.sounding.size) this.letGo();
     for (const k of Object.keys(s.b)) this.was[k] = s.b[k];

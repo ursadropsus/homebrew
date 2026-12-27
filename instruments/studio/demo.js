@@ -9,6 +9,7 @@
 //   notes   [[step, who, note (60 = middle C), how many steps, how loud]]: played on an instrument directly, for long notes a SEQUENCER would start again
 //   beam   the film thrown over the rack, with words and effects (projector.js)
 //   jam   true = somebody plays it: it goes on until it's stopped, and `play them all` leaves it out
+//   passages   in place of a score: parts that somebody calls up while playing (passages.js)
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
 import { SILENT, tokens } from './demos/notes.js';
@@ -23,10 +24,11 @@ import bubbles from './demos/bubbles.js';
 import farside from './demos/farside.js';
 import sandbox from './demos/sandbox.js';
 import chaos from './demos/chaos.js';
+import ghost from './demos/ghost.js';
 
 // played by the engine alone first, then the ones written around a film (FILMS: marked V in the list, a VIDEO plays a clip in them)
 export const FILMS = [undead, flower, flicker, samiya, astra];
-export const DEMOS = [marbles, shift, bubbles, farside, sandbox, chaos, ...FILMS];
+export const DEMOS = [marbles, shift, bubbles, farside, sandbox, chaos, ghost, ...FILMS];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;

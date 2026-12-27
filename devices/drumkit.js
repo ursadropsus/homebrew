@@ -20,6 +20,20 @@ const claps = (times, tail, f, q, loud) => (d, t, { v, r, len }) => {
 // six squares that don't fit together: the metal in old drum machines
 const metal = (loud, long) => (d, t, { v, r, len }) => d.tones(t, [410, 608, 740, 1046, 1080, 1600].map(f => f * r), loud * v, long * len, 'square', ['highpass', 7200]);
 
+// a bell: its tones ring so long that a roll would be hundreds of oscillators, so one stroke is worked out once per key and played from then on. Of one bell four strokes
+// ring at a time. partials: [times the note, how loud, s until it is a third]. LENGTH only makes it shorter
+const strokes = new Map(), bell = (name, note, partials, sec) => (d, t, { v, r, len, home }) => {
+  const f = note(home), sr = d.ac.sampleRate, key = `${name} ${f.toFixed(2)} ${sr}`; let buf = strokes.get(key);
+  if (!buf) {
+    const n = Math.round(sec * sr), x = new Float32Array(n);
+    for (const [k, a, long] of partials) { if (f * k > 16000) continue; const w = 2 * Math.PI * f * k / sr, c = 2 * Math.cos(w), fall = Math.exp(-1 / long / sr), m = Math.min(n, Math.round(long * 9 * sr)); let y1 = 0, y2 = -Math.sin(w), e = a; for (let i = 0; i < m; i++) { x[i] += y1 * e; e *= fall; const y = c * y1 - y2; y2 = y1; y1 = y; } }
+    for (let i = 0, m = Math.round(sr * 0.05); i < m; i++) x[n - 1 - i] *= i / m; for (let i = 0, m = Math.round(sr * 0.001); i < m; i++) x[i] *= i / m;
+    buf = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: sr }); buf.copyToChannel(x, 0); if (strokes.size > 12) strokes.clear(); strokes.set(key, buf);
+  }
+  const s = d.ac.createBufferSource(), g = d.env(t, v, 1000, {}), long = len < 1 ? sec * len : sec; s.buffer = buf; s.playbackRate.value = r; s.connect(g); s.start(t); s.stop(t + sec / r); if (len < 1) g.gain.setTargetAtTime(0, t + 0.002, long / 5);
+  s.onended = () => g.disconnect(); const ring = ((d.bells ??= {})[name] ??= []); ring.push([s, g]); if (ring.length > 4) { const [old, eg] = ring.shift(); eg.gain.cancelScheduledValues(t); eg.gain.setTargetAtTime(0, t, 0.08); try { old.stop(t + 0.6); } catch {} }
+};
+
 // new sounds go at the END (the settings store the place in this list)
 export const SOUNDS = {
   kit: null,                   // whatever KIT says for this drum
@@ -88,6 +102,22 @@ export const SOUNDS = {
   'wood block': (d, t, { v, r, len }) => { d.tone(t, 1180 * r, 910 * r, 0.006, 0.6 * v, 0.06 * len); d.burst(t, 'bandpass', 1900, 2, 0.3 * v, 0.01); },
   // a crash cymbal: a bright splash that falls quickly, and a long wash of metal under it
   crash: (d, t, { v, len }) => { metal(0.1, 0.9)(d, t, { v, len, r: 1 }); d.burst(t, 'highpass', 5200, 0.5, 0.3 * v, 0.9 * len); d.burst(t, 'bandpass', 3400, 0.6, 0.42 * v, 0.16 * len); },
+  // for a very large room: a skin as wide as a door, a smaller one, sticks of hard wood, and two bells (their partials don't fit together, as in cast bronze)
+  'great drum'(d, t, { v, r, len }) {
+    d.tone(t, 92 * r, 46 * r, 0.05, 1.9 * v, 2 * len, { hot: true });
+    d.tone(t, 140 * r, 74 * r, 0.04, 0.5 * v, 0.7 * len);
+    d.burst(t, 'lowpass', 700, 0, 1.1 * v, 0.07 * len, { hot: true }); d.burst(t, 'bandpass', 1500, 0.7, 0.16 * v, 0.02);
+  },
+  'big hand drum'(d, t, { v, r, len }) {
+    d.tone(t, 168 * r, 98 * r, 0.03, 1.3 * v, 0.95 * len, { hot: true });
+    d.burst(t, 'lowpass', 1300, 0, 0.8 * v, 0.05 * len, { hot: true }); d.burst(t, 'bandpass', 2400, 0.8, 0.22 * v, 0.018);
+  },
+  'hard wood'(d, t, { v, r, len }) {
+    for (const [f, a, l] of [[1480, 0.55, 0.07], [2230, 0.3, 0.045], [3710, 0.16, 0.03]]) d.tone(t, f * 1.03 * r, f * r, 0.004, a * v, l * len);
+    d.burst(t, 'bandpass', 3000, 1.2, 0.35 * v, 0.006);
+  },
+  'small bell': bell('small', f => { while (f < 900) f *= 2; return f; }, [[1, 0.2, 1.25], [2.76, 0.12, 0.72], [5.4, 0.07, 0.32], [8.93, 0.04, 0.14]], 6),
+  'big bell': bell('big', f => { while (f > 160) f /= 2; return f; }, [[1, 0.42, 2], [2, 0.3, 1.5], [2.4, 0.2, 1.1], [3, 0.13, 0.9], [4.1, 0.13, 0.65], [5.43, 0.08, 0.4], [6.8, 0.05, 0.25], [13.1, 0.05, 0.02]], 9),
 };
 export const SOUND_NAMES = Object.keys(SOUNDS);
 
@@ -99,6 +129,7 @@ export const KITS = {
   chunky: ['thick kick', 'fat snare', 'big clap', 'metal hat', 'metal open hat', 'low tom'],
   dusty: ['dusty kick', 'dusty snare', 'snap', 'dusty hat', 'dusty open hat', 'conga'],
   boom: ['boom kick', 'big clap', 'snap', 'crisp hat', 'metal open hat', 'cowbell'],
+  cathedral: ['great drum', 'big hand drum', 'hard wood', 'small bell', 'big bell', 'low tom'],
 };
 
 const limit = k => Float32Array.from({ length: 4097 }, (_, i) => k((i / 2048 - 1) * 8));

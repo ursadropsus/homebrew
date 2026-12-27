@@ -21,6 +21,9 @@ export const SCALES = {
   'kafi': [0, 2, 3, 5, 7, 9, 10],
   'bhupali': [0, 2, 4, 7, 9],
   'malkauns': [0, 3, 5, 8, 10],
+  // dark, with the half step right above the key note: the CHOIR's own is the six-note one
+  'phrygian': [0, 1, 3, 5, 7, 8, 10],
+  'ritual': [0, 1, 5, 7, 8, 10],
 };
 
 // the lead's key, from the host's key centre (home, Hz) and the lead's params: works
