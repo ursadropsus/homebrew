@@ -182,6 +182,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] RIDE next: a barrel roll (double A or D) that smashes a wall, forks (drum route or melody route), more tracks (open sky, storm)
 - [x] HORSEHEAD FIDDLE by Tenger: two bowed fiddles on a switch, herder and concert, both picked by the user from sketches; a LOOM plays it in long bows (2026-12-26)
 - [x] DROWNED MUSEUM, a scene: a tank under a tree of life, fired by the drums, and somebody who runs from pillar to pillar on the beat; the hands on a controller steer both. Painted over with one brush, stone tumbling as you tilt, its lamp in your eyes. STILLNESS, a fifth passage in the Ghost demo (2026-12-28)
+- [x] The CHOIR in DROWNED MUSEUM: its masks as huge holograms, as high as the note; stones float while it sings, the tank rears up.
+- [ ] Sound gaps when everything in Ghost in the Controller is mashed in HIDE ALL (bursts of 50 to 370 ms a second, measured 2026-12-28; older than the holograms). REVERB is the heaviest, then the two CHOIRs.
 - [x] STEPPE, a scene: a night camp with a fire, a horse at its stall and riders thundering past in the distance (2026-12-26; instead of the view from the saddle)
 - [x] FIDDLE and BANJO by Levee & Daughters: real recordings, notes from any cable, four original tunes to play by themselves (2026-12-26)
 - [x] For the same hootenanny, taking notes or beats: UPRIGHT BASS (root and fifth, walking, long notes, slap) and BARN CROWD (boots, hands, beer mugs, hollers)

@@ -3,9 +3,10 @@
 //   the beat        she runs from cover to cover and arrives exactly on a beat, more often the more is going on; between runs she waits, or leans out
 //   the swell       with much going on it now and then turns round and its guns climb the tree on the end wall. They always stop short of the crown
 //   hands           on a GAMEPAD (see hands()): a finger on the touchpad leads its light, tilting leans it, the triggers make it crouch and spin up, the left stick sends her running
+//   a choir         slows the world: what falls floats, stones rise out of the water as high as the note and drop when it ends; the tank gets up and both look up (`sung`, from chorus.js)
 // Metres: x right, y into the hall, z up from the water. She stands on the floor, FLOOR below it. Damage mends by itself, sooner when it's quiet.
 export const FLOOR = -.35, SIZE = 1.2;                               // SIZE: the tank, against figures.py
-export const HOLES = 28, RINGS = 10, PUFFS = 12, SHOTS = 6, HEATS = 5, STONES = 26;
+export const HOLES = 28, RINGS = 10, PUFFS = 12, SHOTS = 6, HEATS = 5, STONES = 40;
 const SELF = 1.06, TAU = Math.PI * 2, { sin, cos, min, max, abs, hypot, atan2, floor, exp, random, PI } = Math;
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), rnd = (a, b) => a + random() * (b - a), mix = (a, b, k) => a + (b - a) * k, ease = (rate, dt) => 1 - exp(-rate * dt), turn = d => atan2(sin(d), cos(d)), soft = v => v * v * (3 - 2 * v);
 // where she can hide, and where to from there. low: behind a fallen piece of pillar, on one knee
@@ -42,7 +43,7 @@ export class Action {
   puff(p, size, wet) { this.puffs.push({ p, size, age: 0, wet, s: random() * 40 }); if (this.puffs.length > PUFFS) this.puffs.shift(); }
   chip(p, n, wet, hot = 0) { for (let i = 0; i < n && this.chips.length < 130; i++) this.chips.push({ p: [...p], v: [rnd(-1.6, 1.6), rnd(-2.4, .6), rnd(.8, wet ? 4.6 : 3.4)], age: 0, life: rnd(.5, 1.3), wet, hot: random() < hot, s: rnd(.5, 1) }); }
   // a block comes off: tumbles, falls into the water, lies there a while and is gone
-  stone(p, size, v) { this.stones.push({ p: [...p], v, turn: [rnd(0, 6), rnd(0, 6), rnd(0, 6)], spin: [rnd(-5, 5), rnd(-5, 5), rnd(-3, 3)], size, kind: floor(random() * 3), age: 0, down: false }); if (this.stones.length > STONES) this.stones.shift(); }
+  stone(p, size, v) { this.stones.push({ p: [...p], v, turn: [rnd(0, 6), rnd(0, 6), rnd(0, 6)], spin: [rnd(-5, 5), rnd(-5, 5), rnd(-3, 3)], size, kind: floor(random() * 3), age: 0, down: false }); if (this.stones.length > STONES) this.stones.splice(max(0, this.stones.findIndex(q => !q.big)), 1); }
   // leaned over: a pillar on that side gives way
   crack(s, k) {
     const all = this.place.pillars.filter(q => q[0] * s > 0 && q[1] < 30), [px, py] = all[floor(random() * all.length)], p = [px - s * .66, py + rnd(-.35, .35), rnd(2.4, 6.8)]; this.holes.push({ p: [px - s * .63, p[1], p[2]], r: rnd(.34, .5) * (.7 + .5 * k), kind: 2, age: 0, left: 1, s: 0 }); if (this.holes.length > HOLES) this.holes.shift();
@@ -89,9 +90,13 @@ export class Action {
     const T = this.tank; if (n % 4 === 0 && random() < .6) { T.gx = rnd(-1.2, 2.8); T.gy = rnd(24.4, 27.2); }
     if (this.back > 0) this.back--; else if (busy && act > .55 && --this.nextBack <= 0) { this.back = 12; this.nextBack = 40; }
   }
+  // a voice swells: what lies under the water comes loose
+  wake() { for (let i = this.stones.filter(q => q.big).length; i < 24; i++) { const x = rnd(-5.6, 5.8), y = rnd(11, 25); this.stone([x, y, FLOOR], .2 + .75 * random() ** 1.8, [0, 0, 0]); Object.assign(this.stones.at(-1), { far: rnd(.35, 1.15), big: true }); this.todo.push({ in: rnd(0, .8), do: () => this.ring(x, y, .7) }); } }
   // ---------- one frame ----------
   step(dt, now, m) {
     this.now += dt; const t = this.now, h = this.her, T = this.tank, hand = this.hand, F = this.place.figures; for (const q of this.todo) q.in -= dt; for (const q of this.todo.filter(q => q.in <= 0)) q.do(); this.todo = this.todo.filter(q => q.in > 0);
+    const V = this.sung ?? { s: 0, p: 0, rise: 0, waver: 0 }, lift = clamp((V.s - .22) / .4), slow = 1 - .6 * lift; if (lift > .15 && !this.lifted) { this.lifted = true; this.wake(); } else if (lift < .05) this.lifted = false;
+    if (lift > .1) for (let i = 0; i < 2; i++) if (random() < lift * .6 && this.chips.length < 90) { const x = rnd(-6, 6), y = rnd(11, 30); this.chips.push({ p: [x, y, .02], v: [0, 0, rnd(.5, 1.4) + 2.4 * V.p], age: 0, life: rnd(1.6, 3.4), wet: true, hot: false, s: rnd(.4, 1), up: true }); }      // drops that fall upwards
     // what is heard: drums by their exact time, or whatever jumps out of the low end when nobody says so
     let hit = 0; this.told = this.told.filter(q => { if (q.at > now) return true; if (now - q.at < .3) hit = max(hit, q.big); return false; }); if (hit) this.heard = t; else if (t - this.heard > 3 && m.hit > .55 && t - this.hitAt > .4) hit = .3 + .7 * m.hit;
     if (hit > .3) { this.hitAt = t; this.drums.push(t); } this.drums = this.drums.filter(q => t - q < 6); const busy = !!this.beat && (m.level > .1 || this.drums.length > 0), act = busy ? clamp(.12 * m.level + this.drums.length / 6 * .13 + .22 * m.mid + .12 * m.high) : 0; this.act += (act - this.act) * ease(.7, dt);
@@ -118,13 +123,13 @@ export class Action {
     const exposed = h.run || h.lean > .5; this.alarm += ((exposed ? 1 : 0) - this.alarm) * ease(exposed ? 2.5 : .5, dt); if (exposed) this.seen = this.seen.map((v, i) => v + ([h.x, h.y, 1 + h.z][i] - v) * ease(3.2, dt));
     let look; this.swing += dt * (.45 + .5 * m.mid); const w = 1 - this.alarm; look = [this.seen[0] + w * (3.4 * sin(this.swing) + 1.6 * sin(this.swing * .37 + 1)), this.seen[1] - w * 1.0, this.seen[2] + w * (.4 + .9 * sin(this.swing * .71))];
     if (this.back > 0) { const B = this.place.tree.burst, b = B[floor(this.climb * (B.length - 1))]; look = [b[0], this.place.tree.y, this.place.tree.foot + b[1]]; }
-    if ((this.stare -= dt) > 0 && !h.run) look = this.eye;
+    if ((this.stare -= dt) > 0 && !h.run) look = this.eye; if (lift > .25 && this.back < 1) look = [.6 + 3 * sin(t * .5), 9, 3 + 15 * V.p];      // towards the voice
     if (hand?.finger) look = [mix(-9.5, 9.5, hand.finger[0]), 13.5, mix(-.5, 5.5, hand.finger[1])]; this.aim = this.aim.map((v, i) => v + (look[i] - v) * ease(hand?.finger ? 9 : 4, dt));
     const to = atan2(this.aim[0] - T.x, -(this.aim[1] - T.y)), off = turn(to - T.yaw); T.yaw += clamp(off - clamp(off, -.32, .32), -1, 1) * ease(this.back > 0 || abs(off) > 1.4 ? 2.4 : 1.1, dt);
     T.x += (T.gx - T.x) * ease(.55, dt); T.y += (T.gy - T.y) * ease(.55, dt);
     // it breathes with the low end, rises in a swell, crouches when the triggers are pulled, leans with the hands
-    const pull = hand ? max(...hand.pull) : 0, tall = 2.75 + .10 * sin(t * .9) + .16 * m.low + .75 * clamp(this.act * 1.3 - .35) * (.6 + .4 * m.mid) - .95 * pull; T.z += (tall - T.z) * ease(3.4, dt);
-    const lx = hand?.lean[0] ?? 0, ly = hand?.lean[1] ?? 0, kick = max(...this.bang); T.roll += (lx * .30 + .02 * sin(t * .7) - T.roll) * ease(5, dt); T.pitch += (.05 + ly * .24 - kick * .11 - T.pitch) * ease(kick > .3 ? 18 : 5, dt);
+    const pull = hand ? max(...hand.pull) : 0, tall = 2.75 + .10 * sin(t * .9) + .16 * m.low + .75 * clamp(this.act * 1.3 - .35) * (.6 + .4 * m.mid) - .95 * pull + lift * (.25 + 1.15 * V.p); T.z += (tall - T.z) * ease(3.4, dt);
+    const lx = hand?.lean[0] ?? 0, ly = hand?.lean[1] ?? 0, kick = max(...this.bang); T.roll += (lx * .30 + .02 * sin(t * .7) + lift * (.05 * sin(t * 1.3) + .10 * V.waver * sin(t * 9)) - T.roll) * ease(5, dt); T.pitch += (.05 + ly * .24 - kick * .11 - T.pitch) * ease(kick > .3 ? 18 : 5, dt);
     // six feet: one of two sets of three moves when it has fallen too far behind
     const busyFeet = this.feet.map((f, i) => (f.k < 1 ? i % 2 ^ (i > 2) : -1)).filter(v => v >= 0);
     this.feet.forEach((f, i) => {
@@ -134,6 +139,10 @@ export class Action {
     // leaned over far enough the hall comes down on that side, piece by piece
     this.cracked -= dt; if (abs(lx) > .42 && this.cracked < 0) { this.crack(Math.sign(lx), abs(lx)); this.cracked = .62 - .22 * abs(lx); } else if (abs(lx) < .3) this.cracked = 0;
     for (const q of this.stones) {
+      if (lift > .02) {      // carried: each has a height of its own under the note, and they turn slowly round the middle of the hall
+        q.far ??= rnd(.35, 1.15); q.down = false; q.age = 0; const z = q.p[2], to = FLOOR + lift * (.8 + q.far * (1.2 + 8.6 * clamp(V.p))), dx = q.p[0] - .4, dy = q.p[1] - 24, r = hypot(dx, dy) || 1, pull = min(1, lift * 1.6); if (z < 0 && z + q.v[2] * dt >= 0) { this.ring(q.p[0], q.p[1], .5 + q.size); this.chip([q.p[0], q.p[1], 0], 4, true); }
+        q.v[2] += (mix(-9, (to - z) * 5 - q.v[2] * 3.2, pull) + V.waver * lift * 5 * sin(t * 9 + q.far * 20)) * dt; q.v[0] += (-dy / r * .9 * lift - q.v[0]) * ease(1.4, dt); q.v[1] += (dx / r * .9 * lift - q.v[1]) * ease(1.4, dt); q.p = q.p.map((v, i) => v + q.v[i] * dt); q.p[2] = max(q.p[2], FLOOR); q.turn = q.turn.map((v, i) => v + q.spin[i] * dt * .22); q.wet = q.p[2] < 0; continue;
+      }
       q.age += dt; if (q.down) { q.p[2] -= q.age > 5 ? dt * .16 : 0; continue; } q.v[2] -= 9 * dt; q.p = q.p.map((v, i) => v + q.v[i] * dt); q.turn = q.turn.map((v, i) => v + q.spin[i] * dt);
       if (!q.wet && q.p[2] < 0) { q.wet = true; q.v = q.v.map(v => v * .35); q.spin = q.spin.map(v => v * .3); this.ring(q.p[0], q.p[1], min(1.3, .3 + q.size * 2.4)); if (q.size > .14) { this.puff([q.p[0], q.p[1], .05], .35 + q.size * 1.9, true); this.chip([q.p[0], q.p[1], 0], 4 + floor(q.size * 14), true); } }
       if (q.p[2] < FLOOR + q.size * .55) { q.p[2] = FLOOR + q.size * .55; q.down = true; q.age = 0; }
@@ -142,13 +151,13 @@ export class Action {
     for (const i of [0, 1]) { this.spin[i] += ((hand?.pull[i] ?? 0) * 22 - this.spin[i]) * ease(1.6, dt); this.turnBy[i] += this.spin[i] * dt; this.bang[i] *= exp(-dt * 11); }
     this.flash *= exp(-dt * 8.5); this.jolt *= exp(-dt * 6); this.stir += (.25 + .75 * m.mid + .5 * (hand?.shake ?? 0) + .5 * hypot(lx, ly) - this.stir) * ease(2, dt);
     const mend = dt / (busy ? 70 : 16); for (const q of this.holes) { q.age += dt; q.left -= q.age > 6 ? mend : 0; } this.holes = this.holes.filter(q => q.left > 0); if (!busy) this.climb = max(0, this.climb - dt * .03);
-    for (const q of this.rings) q.age += dt; this.rings = this.rings.filter(q => q.age < 4); for (const q of this.puffs) q.age += dt / (q.wet ? .75 : 2.2); this.puffs = this.puffs.filter(q => q.age < 1); for (const q of this.shots) q.age += dt / .16; this.shots = this.shots.filter(q => q.age < 1); for (const q of this.heats) q.age += dt / 1.1; this.heats = this.heats.filter(q => q.age < 1);
-    for (const c of this.chips) { c.age += dt; c.v[2] -= 9 * dt; c.p = c.p.map((v, i) => v + c.v[i] * dt); if (c.p[2] < 0) { c.age = 99; if (!c.wet && random() < .15) this.ring(c.p[0], c.p[1], .2); } } this.chips = this.chips.filter(c => c.age < c.life);
+    for (const q of this.rings) q.age += dt; this.rings = this.rings.filter(q => q.age < 4); for (const q of this.puffs) q.age += dt * slow / (q.wet ? .75 : 2.2); this.puffs = this.puffs.filter(q => q.age < 1); for (const q of this.shots) q.age += dt / .16; this.shots = this.shots.filter(q => q.age < 1); for (const q of this.heats) q.age += dt / 1.1; this.heats = this.heats.filter(q => q.age < 1);
+    for (const c of this.chips) { c.age += dt * (c.up ? 1 : slow); if (c.up) { c.v[2] += lift > .05 ? V.rise * 3 * dt : -9 * dt; c.v[0] = V.waver * lift * 1.2 * sin(t * 8 + c.p[1]); } else c.v[2] -= 9 * slow * slow * dt; c.p = c.p.map((v, i) => v + c.v[i] * dt * (c.up ? 1 : slow)); if (c.p[2] < 0) { c.age = 99; if (!c.wet && random() < .15) this.ring(c.p[0], c.p[1], .2); } } this.chips = this.chips.filter(c => c.age < c.life);
   }
   // ---------- for whoever draws it (actors.js) ----------
   get tankNow() { const T = this.tank, off = turn(atan2(this.aim[0] - T.x, -(this.aim[1] - T.y)) - T.yaw), d = hypot(this.aim[0] - T.x, this.aim[1] - T.y), up = atan2(this.aim[2] - T.z, d); return Float32Array.of(T.x, T.y, T.z, T.yaw, T.pitch, T.roll, clamp(off, -.8, .8), clamp(up - T.pitch, -.45, .5), clamp(off, -1, 1), clamp(up - T.pitch, -.4, .7), this.turnBy[0] % TAU, this.turnBy[1] % TAU, ...this.bang, ...this.feet.flatMap(f => [f.x, f.y, f.z])); }
   get stonesNow() { const o = new Float32Array(this.stones.length * 8); this.stones.forEach((q, i) => o.set([...q.p, ...q.turn, q.size, q.kind], i * 8)); return o; }
   // every joint where it is in the hall, then the way she looks
   get herNow() { const h = this.her, c = cos(h.yaw) * SELF, s = sin(h.yaw) * SELF, out = new Float32Array(JOINTS.length * 3 + 3), n = JOINTS.length - 1; for (let i = 0; i <= n; i++) { const [x, y, z] = h.pose.subarray(i * 3, i * 3 + 3), a = i === n ? 0 : 1; out.set([h.x * a + x * c - y * s, h.y * a + x * s + y * c, (FLOOR + h.z) * a + z * SELF], i * 3); }
-    const T = this.tank, d = h.run ? [h.run.dir[0] + .25 * Math.sign(T.x - h.x), h.run.dir[1] + .25, 0] : [T.x - h.x, (T.y - h.y) * (h.lean > .4 ? 1 : .12), .2]; out.set(d, (n + 1) * 3); return out; }
+    const T = this.tank, d = h.run ? [h.run.dir[0] + .25 * Math.sign(T.x - h.x), h.run.dir[1] + .25, 0] : [T.x - h.x, (T.y - h.y) * (h.lean > .4 ? 1 : .12), .2]; { const S = this.sung, k = S ? clamp((S.s - .22) / .4) : 0; if (k > .05 && !h.run) { const to = [.4 - h.x, 31 - h.y, 1.5 + 13 * S.p], l = hypot(...to), m = hypot(...d) || 1; d.forEach((v, i) => { d[i] = mix(v / m, to[i] / l * (i === 1 ? .5 : 1), k * .9); }); } } out.set(d, (n + 1) * 3); return out; }
 }

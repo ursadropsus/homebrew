@@ -27,7 +27,7 @@ import { GROUNDS } from './grounds.js';
 import { framed, askew, zoomed, glance } from './project.js';
 
 const FPS = 30, WIDEST = 1920;
-let gl, canvas, place, look, scene, main, top, dots, buf, ready = false, still = false;
+let gl, canvas, place, look, scene, main, top, last_, dots, buf, ready = false, still = false;
 let size = [1, 1], goal = [0, 0, 0], at = [0, 0, 0], last = 0, time = 0, reportAt = 0;
 let shine = null, room = null, amount = 0, heard = new Float32Array(8);        // the light in front, and the music
 
@@ -125,7 +125,7 @@ async function wear(n, pics) {
 }
 function build(pics) {
   const names = Object.keys(look.pictures), heads = COMMON + names.map(n => `uniform sampler2D ${n}; uniform float g_${n};\n`).join('');
-  main = program(VERT, heads + look.frag, ['p']); top = look.top && program(VERT, heads + look.top, ['p']); dots = program(DOT_V, DOT_F, ['d', 'c']);
+  main = program(VERT, heads + look.frag, ['p']); top = look.top && program(VERT, heads + look.top, ['p']); last_ = look.last && program(VERT, heads + look.last, ['p']); dots = program(DOT_V, DOT_F, ['d', 'c']);
   const { height = 1.5, pitch = 0, lens = 26 } = place.camera ?? {}, fixed = { aspect: place.size[0] / place.size[1], camera: [height, pitch, 36 / lens] };
   names.forEach((k, i) => {
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -135,7 +135,7 @@ function build(pics) {
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
     fixed[k] = i; fixed['g_' + k] = place.gain[wears[k] ?? look.pictures[k]];
   });
-  for (const p of [main, top]) if (p) { gl.useProgram(p.p); set(p, fixed); }
+  for (const p of [main, top, last_]) if (p) { gl.useProgram(p.p); set(p, fixed); }
   buf = [gl.createBuffer(), gl.createBuffer()];
   gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 }
@@ -203,6 +203,7 @@ function draw(dt) {
   if (top) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(top, values); }
   if (over) stood();
   if (look.brushwork && plainTill < performance.now()) brushwork.draw(gl, buf[0], when, look.brushwork, [x, y, at[1] * .004, near * DOLLY * .3, r * .5, ...lens.map(v => v * .5)], still);      // one brush over all of it
+  if (last_ && values.sung > .003) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fill(last_, values); gl.disable(gl.BLEND); }      // what isn't painted: a look's `last`, while its `sung` is up
   if (!still && glitch.busy) { glitch.step(when); glitch.draw(gl, buf[0], when); }      // a GLITCHER, over all of it
   if (!still) dark.draw(gl, buf[0], when);      // a TSALAL MACHINE, over that
   // the page tells where the rack is in pieces (scrolling sends only the rack): no light until it has told everything

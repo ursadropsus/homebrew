@@ -366,6 +366,8 @@ export class Studio extends EventTarget {
     }
     return got;
   }
+  // the CHOIRs that can be heard, the first one on the rack first: two at most, null when nobody sings
+  forChoir() { const out = []; if (this.running) for (const i of this.inst.values()) { if (i.type !== 'choir' || !i.dev || out.length > 1 || this.silent(i.id)) continue; const c = i.dev.chorus(); if (c || !out.length) out.push(c); } return out.some(c => c) ? out : null; }
   struck(track, t, from) {
     for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
     if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t, track } }));

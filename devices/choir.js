@@ -49,7 +49,7 @@ export class Choir extends Device {
       default: return [hz, down(first(2, 3, 4, 5)), down(first(5, 7, 8, 6, 9))];
     }
   }
-  sing(q, t, tie) { this.post({ on: { hz: this.parts(q.hz), at: t, loud: q.loud ?? 1, tie } }); }
+  sing(q, t, tie) { this.post({ on: { hz: (this.sung = this.parts(q.hz)), at: t, loud: q.loud ?? 1, tie } }); }
   again() { const q = this.held.at(-1); if (q) this.sing(q, this.ac.currentTime, true); }
   noteOn(id, hz, at = 0, loud) {
     if (!this.host.running) return false; const t = Math.max(at, this.ac.currentTime + .003), tie = !!this.held.length; this.held = [...this.held.filter(h => h.id !== id), { id, hz, loud }];
@@ -60,6 +60,8 @@ export class Choir extends Device {
     if (this.held.length) this.sing(this.held.at(-1), t, true); else { this.post({ off: { at: t } }); this.host.noted?.(this.id, false, t); }
   }
   allNotesOff() { if (this.held.length) this.host.noted?.(this.id, false, this.ac.currentTime); this.held = []; this.post('hush'); }
+  // for a place that listens to it (scenes/museum/chorus.js): who sings how loud, how high the three parts are. null = nobody
+  chorus() { const s = this.seen; return s && this.sung && s.amp.some(v => v > .01) ? { amp: s.amp, bend: s.bend, hz: this.sung, waver: s.waver, voices: s.voices, open: s.open } : null; }
   vibrato() {}
   dispose() { this.gone = true; super.dispose(); }
 }

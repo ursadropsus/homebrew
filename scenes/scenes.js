@@ -197,6 +197,8 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
   function glitch({ t, ...m }) { if (worker && !calm.matches && m.much > 0.01) worker.postMessage({ glitch: { ...m, at: t + heardAt() } }); }
   // a drum, for a place where drums do something: told now, with the moment it comes out of the speakers. And the hands on a controller, null once there are none
   host.addEventListener?.('struck', ({ detail: { t, track } }) => { if (worker && scene.drums && !calm.matches) worker.postMessage({ tell: { struck: { kind: track, at: t + heardAt() } } }); });
+  // who sings, for a place where a CHOIR does something
+  let singing = false; function choir(c) { if (!worker || !scene.drums || calm.matches || (!c && !singing)) return; singing = !!c; worker.postMessage({ tell: { sung: c } }); }
   let held = false, tipped = '0,0,0';
   function hands(h) { if (!worker || calm.matches) return;
     const tip = h ? [...h.lean, h.shake] : [0, 0, 0]; if (tip.join() !== tipped) { tipped = tip.join(); worker.postMessage({ tip }); }      // every place tips along
@@ -236,7 +238,7 @@ export function createBackdrop({ host, scroller, rack, covers = [], key, hides =
     coat(c) { worker?.postMessage({ coat: c }); }, coated(f) { coated = f; for (const c of f()) worker?.postMessage({ coat: c }); },      // a painted module's relief, or a part of it · all of them, for a new scene
     // painted pieces that stand here (pieces.js): what to tell the worker · where what it answers goes · who sets them down when a place comes up · can one stand here at all
     stand(m, give = []) { if (m.hide != null) piecesHidden = m.hide; worker?.postMessage({ piece: m }, give); }, placed(f) { onPiece = f; }, stands(f) { standing = f; f(); }, get grounds() { return GROUNDS[scene.id]; },
-    light, repeat, glitch, hands, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
+    light, repeat, glitch, hands, choir, relief(on = !relief) { relief = on; return on; }, get ear() { return ear; },
     // what lights the place, in px of the window, for things the page draws itself (the cables): null without a scene or with LIGHT at 0
     get lamp() { const l = up?.ready && up.lamp, k = Math.min(1.2, bright.value * 1.5); return l && k > 0 ? { x: l.at[0] * innerWidth, y: l.at[1] * innerHeight, reach: l.reach * innerWidth * 1.4, power: l.power * k, c: l.c } : null; },
     // where every DRAWPAD's spot is, every frame ([] once nobody paints): brush.js turns it into light in the place

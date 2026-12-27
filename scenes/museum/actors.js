@@ -1,6 +1,7 @@
 // MUSEUM: the tank and the runner, drawn as solid things into pictures of their own that lie exactly over the hall's (Blender's camera): once as they are, once upside down for the water.
 // Their light is worked out here: the same sun, with the shadows that roof, girders and pillars throw; the sky; the flash of the guns; the tank's own lamp.
 // The pillars they pass behind are in the same picture as plain boxes nobody sees: whoever is behind one is hidden by it. Stored like the hall's: the root of the light, times how much is covered.
+import { maskPicture } from './chorus.js';
 import { SIZE, JOINTS } from './action.js';
 const HERS = new Set(['hips', 'chest', 'head', 'arm2', 'fore', 'thigh2', 'shin2', 'foot', 'gun']), BRIGHT = 3;                                                   // the brightest light kept, as g_ of the other pictures
 const FIG_V = `#version 300 es
@@ -95,7 +96,8 @@ export function createActors(gl, place, data) {
   const texture = (w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
   const target = (w, h, many) => { const tex = texture(w, h), out = gl.createFramebuffer(), fb = gl.createFramebuffer(), col = gl.createRenderbuffer(), dep = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, out); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.bindRenderbuffer(gl.RENDERBUFFER, col); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, many, gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, col); gl.bindRenderbuffer(gl.RENDERBUFFER, dep); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, many, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dep); return { tex, out, fb, w, h }; };
-  gl.activeTexture(gl.TEXTURE0 + 12); const seen = target(W, H, 2), wet = target(640, 405, 0);      // no larger: at 2048 px and 4 samples the graphics card was busy enough to make the sound drop out now and then (measured), and the brush softens the edges anyway
+  gl.activeTexture(gl.TEXTURE0 + 12); const face = maskPicture(), mask = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mask); gl.texStorage2D(gl.TEXTURE_2D, 8, gl.RGBA8, face.W, face.H); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, face.W, face.H, gl.RGBA, gl.UNSIGNED_BYTE, face.data); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const seen = target(W, H, 2), wet = target(640, 405, 0);      // no larger: at 2048 px and 4 samples the graphics card was busy enough to make the sound drop out now and then (measured), and the brush softens the edges anyway
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const cam = view(place), HW = place.hall, sun = unit(place.sun), boxes = [...place.pillars.map(([x, y]) => [[x, y, 8], [.62, .62, 8.6]]), [[-6.9, 9.6, .6], [.62, .62, .7]], ...place.low], eye = [place.camera.x, 0, place.camera.height];
   return {
@@ -109,8 +111,8 @@ export function createActors(gl, place, data) {
         for (const [name, m] of list) { const [at, n] = parts[name]; gl.uniform1f(u.hers, HERS.has(name) ? 1 : 0); gl.uniformMatrix4fv(u.model, false, m); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, at * 2); }
         gl.bindVertexArray(null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, to.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.out); gl.blitFramebuffer(0, 0, to.w, to.h, 0, 0, to.w, to.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
       }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); [seen, wet].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + unit0 + i); gl.bindTexture(gl.TEXTURE_2D, q.tex); });
-      return { actors: unit0, actorsWet: unit0 + 1, g_actors: BRIGHT };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); [seen, wet, { tex: mask }].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + unit0 + i); gl.bindTexture(gl.TEXTURE_2D, q.tex); });
+      return { actors: unit0, actorsWet: unit0 + 1, mask: unit0 + 2, g_actors: BRIGHT };
     },
   };
 }

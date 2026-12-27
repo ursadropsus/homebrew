@@ -21,7 +21,7 @@ const stage = (await (await fetch('../scenes/stage-worker.js')).text()).replace(
 const { VERT, COMMON } = new Function('PAINT', stage + 'return { VERT, COMMON };')((await import('../scenes/light.js')).PAINT);
 for (const name of ['campfire', 'balcony', 'beach', 'orbit', 'foundry', 'coast', 'pines', 'cabin', 'paris', 'steppe', 'museum']) {
   const look = await import(`../scenes/${name}/look.js`), heads = COMMON + Object.keys(look.pictures).map(n => `uniform sampler2D ${n}; uniform float g_${n};\n`).join('');
-  all_[name] = [VERT, heads + look.frag]; if (look.top) all_[name + '-top'] = [VERT, heads + look.top];
+  all_[name] = [VERT, heads + look.frag]; if (look.top) all_[name + '-top'] = [VERT, heads + look.top]; if (look.last) all_[name + '-last'] = [VERT, heads + look.last];
   for (const [k, s] of Object.entries(look.SHADERS ?? {})) all_[name + '-' + k] = s;
 }
 { const { GLITCH_V, GLITCH_F } = await import('../scenes/glitch.js'); all_.glitch = [GLITCH_V, GLITCH_F]; }
