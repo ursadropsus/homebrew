@@ -14,6 +14,8 @@ export function fullRow(host) {
   for (const i of host.inst.values()) if (i.type === COLORS[0]) { const row = rowOf(host, i.id); if (COLORS.every(t => row.some(x => x.type === t))) return row; }
   return null;
 }
+// a GAMEPAD right above or below it, their left edges in line, plays it (bodies/tinygame.pads.js): only where they stand decides, so nothing has to be saved. The numbers are their heights in cells
+export const touches = (pad, game) => pad.x != null && pad.x === game.x && (pad.y + 17 === game.y || game.y + 14 === pad.y);
 const ok = s => Array.isArray(s) && s.length > COUNT && s.length < 9 && s.every(b => Array.isArray(b) && b.length <= 4) && [...Array(COUNT).keys()].every(c => s.flat().filter(x => x === c).length === 4) && s.flat().length === COUNT * 4;
 
 // one game. It works with the rack stopped too (then nothing waits for the bar), so it belongs to the panel, not to the device

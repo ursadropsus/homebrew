@@ -9,6 +9,7 @@ import { COLORS, Match } from '../tinygame.js';
 import { tuneName, worldOf } from '../tinytunes.js';
 import { MARKS, SANDS } from './tinygame.marks.js';
 import { TRACKS, trackOf } from '../ride.js';
+import { beside, byPad, createHands, signOf } from './tinygame.pads.js';
 import { PLACES } from './tinygame.places.js';
 
 const W = 280, H = 162, IN = 22, LAYER = 22, TALL = FULL * LAYER + 8, FLOOR = 146, TOP = FLOOR - TALL, PITCH = 36, GRAINS = IN * LAYER, LOOSE = 64;
@@ -65,22 +66,24 @@ let left = 58; const BUTTONS = WORDS.map(([k, name, tip]) => { const w = textWid
 // the second cartridge's words, how long its start is held, and the road on its screen
 const RIDE_WORDS = [['tunes', 'tunes', 'pick what is playing on the ride (T)'], ['swap', 'sand', 'the other cartridge: sorting sand (G)']]; let from = 58; const RIDE_BUTTONS = RIDE_WORDS.map(([k, name, tip]) => { const w = textWidth(name) + 7, b = { k, name, tip, x: from, w }; from += w + 4; return b; });
 WORDS.push(['swap', 'ride', 'the other cartridge: a race through the tune (G)']); { const w = textWidth('ride') + 7; BUTTONS.push({ k: 'swap', name: 'ride', tip: WORDS.at(-1)[2], x: left, w }); }
+// with a controller in the hands each word has the sign of its key in front
+const KEYS = { b: 'circle', again: 'options', hint: 'triangle', tunes: 'square', swap: 'create' }, signed = list => { let x = 46; return list.map(b => { const w = b.w + 6, q = { ...b, x, w, key: KEYS[b.k] }; x += w + 2; return q; }); }, PAD_BUTTONS = signed(BUTTONS), PAD_RIDE = signed(RIDE_BUTTONS);
 const HOLD = 0.9, TONE = ['#2fc4ee', '#7fd63a', '#a06bff', '#ff6ac1', '#ffb224', '#5f7bff', '#ff6a4a'];
 
 export default await makeBody('tinygame', [24, 14], {
-  extra: L => `<button class="gamecart" aria-label="change the cartridge" title="change the cartridge: SAND or RIDE"><i></i></button><hb-screen class="sandscreen" px="2" led="lcd" tabindex="0" role="application" aria-label="sand game: left and right pick a bottle, enter lifts and pours, backspace takes a pour back, H is a hint, R starts the level again, T lists the tunes" style="${place(L.screen)}"></hb-screen>
+  extra: L => `<button class="gamecart" aria-label="change the cartridge" title="change the cartridge: SAND or RIDE"><i></i></button><hb-screen class="sandscreen" px="2" led="lcd" tabindex="0" role="application" aria-label="sand game: left and right pick a bottle, enter lifts and pours, backspace takes a pour back, H is a hint, R starts the level again, T lists the tunes; a GAMEPAD right above or below it plays too" style="${place(L.screen)}"></hb-screen>
     ${L.gems.map((g, c) => `<i class="gamegem" style="left:${g.x}px;top:${g.y}px;--c:${SANDS[c][0]};${raised(L, 4)}"></i>`).join('')}`,
   mount(el, inst, host) {
     const m = inst.match = new Match(host, inst), still = matchMedia('(prefers-reduced-motion: reduce)'), screen = el.querySelector('.sandscreen'), gems = [...el.querySelectorAll('.gamegem')], gemWas = [];
     let glasses = [], lifts = [], shown = '', at = 0, over = -1, onWord = null, keys = false, held = null, list = false, line = 0, tip = null, pourings = [], intro = 0, boot = null, name = null, idle = 0, last = 0, spare = 0, no = null, heldAt = 0, charge = 0, launched = false, away = 0, travel = 0, party = 0, wait = 0, told = 0, level = 0, pic = null, px = null, bg = null, back = null, bgWorld = -1, bits = [], rings = [], marks = [], corks = [], shake = 0, just = { i: -1, ms: 0 }, hands = false, auto = 0, dog = { x: 20, dir: 1, goal: null, t: 0, hop: 0 };
-    const N = () => m.sand.length, x0 = i => Math.round(W / 2 - N() * PITCH / 2 + i * PITCH + (PITCH - IN) / 2), slot = c => W - 6 - (5 - c) * 13;
+    const buttons = () => (byPad() ? (m.o.game ? PAD_RIDE : PAD_BUTTONS) : m.o.game ? RIDE_BUTTONS : BUTTONS), N = () => m.sand.length, x0 = i => Math.round(W / 2 - N() * PITCH / 2 + i * PITCH + (PITCH - IN) / 2), slot = c => W - 6 - (5 - c) * 13;
     const flowing = i => pourings.some(q => q.a === i || q.b === i), book = () => JSON.stringify(m.sand);
     const rebuild = () => { pourings = []; marks = []; glasses = m.sand.map(b => { const g = new Glass(); g.fill(b); return g; }); lifts = m.sand.map((_, i) => lifts[i] ?? { y: 0, v: 0 }); corks = m.sand.map(b => (done(b) ? 1 : 0)); shown = book(); };
     const lines = () => [...(m.o.mine ? [0] : []), ...Array.from({ length: m.known }, (_, i) => i + 1).filter(n => m.has(n))];
-    const refuse = i => { no = { i, t: 0.25 }; held = null; };
+    const refuse = i => { no = { i, t: 0.25 }; held = null; if (byPad()) grips.feel(0.35, 0, 70); };
     const burst = (x, y, c, n, v, up = 0) => { if (still.matches) return; for (let k = 0; k < n && bits.length < 260; k++) { const a = Math.random() * Math.PI * 2, s = v * (0.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - up, c: SANDS[c][rnd(4)], t: 0.35 + Math.random() * 0.5, big: n > 12 && k % 4 === 0 }); } };
     function pourNow(a, b) {
-      const c = m.sand[a].at(-1), n = m.pour(a, b); held = null; tip = null; if (!n) { refuse(b); return; } just = { i: a, ms: performance.now() };
+      const c = m.sand[a].at(-1), n = m.pour(a, b); held = null; tip = null; if (!n) { refuse(b); return; } if (byPad()) grips.feel(0, 0.3, 260); just = { i: a, ms: performance.now() };
       if (still.matches) { rebuild(); return; }
       shown = book(); pourings.push({ a, b, c, n, t: 0, left: n * GRAINS, state: 'wait', full: done(m.sand[b]) }); dog.goal = x0(b) + 6; dog.t = 2;
     }
@@ -109,7 +112,7 @@ export default await makeBody('tinygame', [24, 14], {
     // two bright notes as the name stands on the screen
     const cheer = () => { const b = m.boxes('tinytune')[0]; if (!inst.on() || !b?.dev) return; const at = m.soon(0.02); for (const [k, d] of [[0, 14], [1, 18]]) { const { t, dur, i } = at(k); b.dev.note(b.dev.root((b.dev.now ?? 0) + 1, i >> 3) % 7 + d, t, dur * 1.6, 0.4, i); } };
     const cell = e => { const r = screen.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-    const wordAt = ([x, y]) => (y < 15 ? (m.o.game ? RIDE_BUTTONS : BUTTONS).find(b => x >= b.x - 2 && x < b.x + b.w + 2) : null), bottleAt = ([x, y]) => { const i = Math.floor((x - (W / 2 - N() * PITCH / 2)) / PITCH); return y < 16 || y > FLOOR + 8 || i < 0 || i >= N() ? -1 : i; };
+    const wordAt = ([x, y]) => (y < 15 ? buttons().find(b => x >= b.x - 2 && x < b.x + b.w + 2) : null), bottleAt = ([x, y]) => { const i = Math.floor((x - (W / 2 - N() * PITCH / 2)) / PITCH); return y < 16 || y > FLOOR + 8 || i < 0 || i >= N() ? -1 : i; };
     const first = () => Math.max(0, Math.min(lines().length - 10, line - 5)), lineAt = y => (y < 24 ? -1 : first() + Math.floor((y - 24) / 12));
     screen.addEventListener('pointerdown', e => {
       if (boot != null) { boot = null; intro = 0; return; }
@@ -141,16 +144,31 @@ export default await makeBody('tinygame', [24, 14], {
       const lean = Math.round(Math.sin(ms / 700) * (calm ? 0 : 5)), x = W / 2 + lean, y = 134; cx.fillStyle = '#dff8ff'; for (let k = 0; k < 13; k++) { cx.fillRect(Math.round(x - k * 1.3), y - 13 + k, 2, 1); cx.fillRect(Math.round(x + k * 1.3) - 1, y - 13 + k, 2, 1); } cx.fillRect(x - 15, y, 31, 1); cx.fillStyle = c; for (const k of [-6, 5]) cx.fillRect(x + k, y + 1, 2, 3 + rnd(4) + Math.round(charge * 9));
       edged(cx, 'ride', W / 2, 18, 3, charge > 0 ? '#fff3c4' : '#eaf6ff'); const k0 = track(), T = trackOf(k0), shut = locked(); cx.fillStyle = 'rgba(8, 8, 28, .82)'; cx.fillRect(10, 38, W - 20, 36);
       for (const [x, d] of [[18, -1], [W - 19, 1]]) { cx.fillStyle = '#cfd8ff'; for (let q = 0; q < 8; q++) cx.fillRect(x + d * (q - 4), 56 - 7 + q, 1, 15 - q * 2); }
-      pixelText(cx, T.name, W / 2, 42, 2, shut ? '#6b74ac' : '#ffd46b', 'center'); pixelText(cx, shut ? `finish the ${trackOf(k0 - 1).name} first` : T.tunes ? T.tunes.map(tuneName).join(' > ') : m.playing ? tuneName(m.playing) : 'your own tune', W / 2, 56, 1, shut ? '#6b74ac' : '#cfd8ff', 'center'); pixelText(cx, m.o.tops?.[T.name] ? `best ${m.o.tops[T.name]}` : T.tunes ? `track ${k0 + 1} of ${TRACKS.length}` : 'what the boxes play now', W / 2, 65, 1, '#8f9ad0', 'center'); cx.fillStyle = 'rgba(8, 8, 24, .72)'; cx.fillRect(0, 0, W, 15); const t = m.playing; pixelText(cx, 'cart 2', 6, 5, 1, '#ffd46b'); for (const q of RIDE_BUTTONS) { const o = onWord === q || (q.k === 'tunes' && list); cx.fillStyle = o ? '#ffd46b' : '#2c3060'; cx.fillRect(q.x, 3, q.w, 9); pixelText(cx, q.name, q.x + 4, 5, 1, o ? '#1a1430' : '#dbe2ff'); } pixelText(cx, t ? tuneName(t) : 'your own tune', W - 6, 5, 1, '#aab4e0', 'right');
-      cx.fillStyle = 'rgba(8, 8, 24, .8)'; cx.fillRect(W / 2 - 53, 147, 106, 11); cx.fillStyle = '#ffd46b'; cx.fillRect(W / 2 - 52, 148, Math.round(104 * charge), 9); pixelText(cx, charge > 0 ? 'keep holding' : shut ? 'not open yet' : 'hold to ride', W / 2, 150, 1, charge > 0.5 ? '#1a1430' : '#fff3c4', 'center');
+      pixelText(cx, T.name, W / 2, 42, 2, shut ? '#6b74ac' : '#ffd46b', 'center'); pixelText(cx, shut ? `finish the ${trackOf(k0 - 1).name} first` : T.tunes ? T.tunes.map(tuneName).join(' > ') : m.playing ? tuneName(m.playing) : 'your own tune', W / 2, 56, 1, shut ? '#6b74ac' : '#cfd8ff', 'center'); pixelText(cx, m.o.tops?.[T.name] ? `best ${m.o.tops[T.name]}` : T.tunes ? `track ${k0 + 1} of ${TRACKS.length}` : 'what the boxes play now', W / 2, 65, 1, '#8f9ad0', 'center'); cx.fillStyle = 'rgba(8, 8, 24, .72)'; cx.fillRect(0, 0, W, 15); const t = m.playing; pixelText(cx, 'cart 2', 6, 5, 1, '#ffd46b'); for (const q of buttons()) { const o = onWord?.k === q.k || (q.k === 'tunes' && list); cx.fillStyle = o ? '#ffd46b' : '#2c3060'; cx.fillRect(q.x, 3, q.w, 9); word(cx, q, o ? '#1a1430' : '#dbe2ff'); } pixelText(cx, t ? tuneName(t) : 'your own tune', W - 6, 5, 1, '#aab4e0', 'right');
+      cx.fillStyle = 'rgba(8, 8, 24, .8)'; cx.fillRect(W / 2 - 53, 147, 106, 11); cx.fillStyle = '#ffd46b'; cx.fillRect(W / 2 - 52, 148, Math.round(104 * charge), 9); pixelText(cx, charge > 0 ? 'keep holding' : shut ? 'not open yet' : byPad() ? `hold ${grips.letters ? 'a' : 'cross'} to ride` : 'hold to ride', W / 2, 150, 1, charge > 0.5 ? '#1a1430' : '#fff3c4', 'center');
     }
     screen.addEventListener('wheel', e => { if (!list) return; e.preventDefault(); e.stopPropagation(); line = Math.max(0, Math.min(lines().length - 1, line + Math.sign(e.deltaY))); }, { passive: false });
     screen.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Backspace: 'b', Enter: 'a', h: 'hint', r: 'again', t: 'tunes', g: 'swap' }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); if (m.o.game && k === 'a' && !list) { if (!e.repeat) hold(true); return; } if (!e.repeat || k === 'left' || k === 'right' || k === 'up' || k === 'down') go(k); });
 
+    // ---------- a GAMEPAD right above or below: it plays ----------
+    const MEANS = { cross: 'a', pad: 'a', circle: 'b', square: 'tunes', triangle: 'hint', options: 'again', create: 'swap', left: 'left', right: 'right', l1: 'left', r1: 'right', up: 'up', down: 'down' };
+    const busy = () => m.ride || document.hidden || el.classList.contains('building') || ['riding', 'potting', 'visualising'].some(c => document.body.classList.contains(c));
+    // from bottle to bottle, but only to those one can do something with
+    const walk = by => { idle = 0; keys = true; for (let k = 0; k < N(); k++) { at = (at + by + N()) % N(); if (held != null ? at === held || m.can(held, at) : m.sand[at].length && !done(m.sand[at])) return; } };
+    const grips = createHands({ host, stick: true, pads: () => beside(host, inst),
+      down(key) {
+        const k = MEANS[key]; if (busy() || !k && key !== 'r2') return; if (boot != null) { boot = null; name = null; intro = 0; return; }
+        if (m.o.game && !list && (k === 'a' || !k)) { hold(true); return; } if (!k) return; if (!m.o.game && !list && (k === 'left' || k === 'right')) walk(k === 'left' ? -1 : 1); else go(k);
+      },
+      up(key) { if (heldAt && ['cross', 'pad', 'r2'].includes(key)) hold(false); },
+      // a finger on the touchpad runs over the bottles, or down the list of tunes; pressing the pad is the click
+      touch(x, y) { if (busy() || boot != null) return; if (list) { const n = lines().length; line = Math.min(n - 1, Math.floor((1 - y) * n)); } else if (!m.o.game) { idle = 0; keys = true; at = Math.min(N() - 1, Math.floor(x * N())); } } });
+    inst.unsubs.push(() => grips.stop());
+
     // ---------- time ----------
     // may this pour begin? Not while its bottle is still being filled or in the air; two may pour into one
     const free = q => glasses[q.a].still && !pourings.slice(0, pourings.indexOf(q)).some(p => p.b === q.a || p.a === q.a || p.a === q.b);
-    function finished(q) { const x = x0(q.b) + IN / 2; corks[q.b] = 0.001; lifts[q.b].v = -70; shake = 0.16; rings.push({ x, y: FLOOR - 40, t: 0, c: SANDS[q.c][3] }); burst(x, TOP + 8, q.c, 34, 85, 30); marks.push({ c: q.c, x, y: TOP + 20, t: 0 }); dog.hop = 0.5; }
+    function finished(q) { if (byPad()) grips.feel(0.8, 0.3, 150); const x = x0(q.b) + IN / 2; corks[q.b] = 0.001; lifts[q.b].v = -70; shake = 0.16; rings.push({ x, y: FLOOR - 40, t: 0, c: SANDS[q.c][3] }); burst(x, TOP + 8, q.c, 34, 85, 30); marks.push({ c: q.c, x, y: TOP + 20, t: 0 }); dog.hop = 0.5; }
     function advance(dt, calm) {
       if (m.level !== level) { level = m.level; intro = calm ? 9 : 0; party = 0; held = null; tip = null; lifts = []; rebuild(); }
       if (shown !== book()) { held = null; rebuild(); }
@@ -202,9 +220,10 @@ export default await makeBody('tinygame', [24, 14], {
     }
     const art = (cx, rows, x, y, ink) => { cx.fillStyle = ink; rows.forEach((r, j) => { for (let k = 0; k < r.length; k++) if (r[k] === '#') cx.fillRect(Math.round(x) + k, Math.round(y) + j, 1, 1); }); };
     const edged = (cx, s, x, y, k, ink, back = '#0b0a1c') => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 2]]) pixelText(cx, s, x + a, y + b, k, back, 'center'); pixelText(cx, s, x, y, k, ink, 'center'); };
+    const word = (cx, b, ink) => { if (b.key) art(cx, signOf(b.key, grips.letters), b.x + 3, 5, ink); pixelText(cx, b.name, b.x + (b.key ? 10 : 4), 5, 1, ink); };
     function words(cx, calm, ms) {
       cx.fillStyle = 'rgba(8, 8, 24, .72)'; cx.fillRect(0, 0, W, 15); pixelText(cx, `level ${m.level}`, 6, 5, 1, '#ffd46b');
-      for (const b of BUTTONS) { const on = onWord === b || (b.k === 'tunes' && list), dim = b.k === 'b' && !m.past.length; cx.fillStyle = on ? '#ffd46b' : '#2c3060'; cx.fillRect(b.x, 3, b.w, 9); cx.fillStyle = on ? '#c98f2e' : '#1a1d42'; cx.fillRect(b.x, 11, b.w, 1); pixelText(cx, b.name, b.x + 4, 5, 1, on ? '#1a1430' : dim ? '#6b74ac' : '#dbe2ff'); }
+      for (const b of buttons()) { const on = onWord?.k === b.k || (b.k === 'tunes' && list), dim = b.k === 'b' && !m.past.length; cx.fillStyle = on ? '#ffd46b' : '#2c3060'; cx.fillRect(b.x, 3, b.w, 9); cx.fillStyle = on ? '#c98f2e' : '#1a1d42'; cx.fillRect(b.x, 11, b.w, 1); word(cx, b, on ? '#1a1430' : dim ? '#6b74ac' : '#dbe2ff'); }
       COLORS.forEach((_, c) => { const x = slot(c), away = marks.some(k => k.c === c) || pourings.some(q => q.full && q.c === c), full = m.full >> c & 1 && !away, off = !full || (m.waiting >> c & 1 && !calm && ms % 240 < 120); cx.fillStyle = SANDS[c][0]; cx.fillRect(x, 3, 11, 9); if (off) { cx.fillStyle = '#12142c'; cx.fillRect(x + 1, 4, 9, 7); } art(cx, MARKS[c], x + 3, 5, off ? SANDS[c][0] : DARK[c]); });
     }
     // the screen starts: a line opens, the name falls together out of sand, the dog runs by, and the sand drops away

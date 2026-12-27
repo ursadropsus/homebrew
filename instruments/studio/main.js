@@ -35,7 +35,7 @@ const MODE = mode();
 let till = null;      // the points (till.js), set once the page is built
 const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
 import { createRibbons } from './ribbons.js';
-import { fullRow } from '../../devices/tinygame.js';
+import { fullRow, touches } from '../../devices/tinygame.js';
 import { createVisuals } from './visuals.js';
 import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
@@ -113,10 +113,11 @@ function gameComes() {
   const row = fullRow(studio); if (!row && ribbons.pairs().length > 1) build.ready(); if (!row || theGame()) return false;
   const [w, h] = FACES.tinygame.size, xs = row.map(i => i.x), ys = row.map(i => i.y), L = Math.min(...xs), T = Math.min(...ys), R = Math.max(...row.map(i => i.x + sizeOf(i)[0])), B = Math.max(...row.map(i => i.y + sizeOf(i)[1])), low = Math.max(...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1])); let best = null;
   // the gap the row leaves, else the nearest free place; nothing moves for it
-  for (let y = Math.max(0, T - h); y <= low; y++) for (let x = 0; x + w <= COLS; x++) if (fits({ x, y, w, h })) { const out = Math.max(0, L - x) + Math.max(0, x + w - R) + Math.max(0, T - y) + Math.max(0, y + h - B), cost = out * 3 + Math.min(...row.map(i => Math.abs(i.x + sizeOf(i)[0] - x) + Math.abs(i.y - y))); if (!best || cost < best.cost) best = { x, y, cost }; }
+  for (let y = Math.max(0, T - h); y <= low; y++) for (let x = 0; x + w <= COLS; x++) if (fits({ x, y, w, h })) { const out = Math.max(0, L - x) + Math.max(0, x + w - R) + Math.max(0, T - y) + Math.max(0, y + h - B), cost = out * 3 + Math.min(...row.map(i => Math.abs(i.x + sizeOf(i)[0] - x) + Math.abs(i.y - y))) - ([...studio.inst.values()].some(i => i.type === 'gamepad' && touches(i, { x, y })) ? 20 : 0); if (!best || cost < best.cost) best = { x, y, cost }; }
   let opts = {}; try { opts = JSON.parse(localStorage.getItem(GAME)) ?? {}; } catch {}
   const inst = studio.add('tinygame', { id: 'tinygame1', n: 1, opts, x: best.x, y: best.y }), el = els.get(inst.id);
-  build.come(inst, () => say('TINY GAME', 'sort the sand: each colour you finish gives its box a new part', 4200)); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const hint = ribbons.plugs().length ? 'your GAMEPAD plays it: each colour you finish gives its box a new part' : [...studio.inst.values()].some(i => i.type === 'gamepad') ? 'sort the sand · drag your GAMEPAD right below it and it plays too' : 'sort the sand: each colour you finish gives its box a new part';
+  build.come(inst, () => say('TINY GAME', hint, 4200)); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   say('all five together', 'something is putting itself together', 4000); return true;
 }
 // after any change: without the whole row there is no game
@@ -151,6 +152,7 @@ function kin(inst) {
 function placeNear(inst) {
   const [w, h] = sizeOf(inst), wrap = $('rackwrap');
   const hook = belowAnts(inst); if (hook) { inst.x = hook.x; inst.y = hook.y; return; }
+  const game = inst.type === 'gamepad' && !ribbons.plugs().length && theGame(), dock = game && [game.y + sizeOf(game)[1], game.y - h].find(y => y >= 0 && fits({ x: game.x, y, w, h }, inst)); if (game && dock != null) { inst.x = game.x; inst.y = dock; return; }      // a GAMEPAD goes where it plays TINY GAME
   const placed = [...studio.inst.values()].filter(o => o !== inst && o.x != null);
   if (!placed.length) return autoPlace(inst);
   let near = kin(inst); if (!near.length && ribbons.isTiny(inst)) near = placed.filter(ribbons.isTiny);
@@ -335,13 +337,13 @@ function bindDrag(el, inst) {
       if (!moved) { select({ kind: 'dev', id: inst.id }); return; }
       el.classList.remove('dragging');
       ghost.remove();
-      const were = ribbons.pairs(), jars = [...studio.inst.values()].filter(j => j.type === 'sugar'), mine = inst.type === 'ants' && jars.find(j => under(inst, j)), hung = f => [...studio.inst.values()].some(a => a.type === 'ants' && under(a, f)), was = inst.type === 'sugar' && hung(inst); inst.x = inst.dropX; inst.y = inst.dropY;
+      const were = ribbons.pairs(), plugs = ribbons.plugs(), jars = [...studio.inst.values()].filter(j => j.type === 'sugar'), mine = inst.type === 'ants' && jars.find(j => under(inst, j)), hung = f => [...studio.inst.values()].some(a => a.type === 'ants' && under(a, f)), was = inst.type === 'sugar' && hung(inst); inst.x = inst.dropX; inst.y = inst.dropY;
       // an ANT FARM takes its SUGAR JAR along, if there is room for it
       if (mine) { const [w, h] = sizeOf(mine), q = { x: inst.x + UNDER[0], y: inst.y + UNDER[1], w, h }; if (q.x + w <= COLS && fits(q, mine)) { mine.x = q.x; mine.y = q.y; } else say('the SUGAR JAR stays behind', 'no room for it below the ants there', 2600); }
       resolve(inst);
       if (inst.type === 'sugar' && hung(inst) !== was) { document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: !was, x: innerWidth / 2 } })); say(was ? 'the jar is off' : 'the jar hangs under the ants', was ? 'no sugar falls into it here' : 'set to CARRY, they fill it', 2600); }
       layoutAll();
-      ribbons.moved(were, inst.id);
+      ribbons.moved(were, inst.id); ribbons.plugged(plugs);
       edited();
     };
     el.addEventListener('pointermove', move);
@@ -414,7 +416,7 @@ function addOne(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, type === 'gamepad' ? 'brass sockets play instruments, steel ones turn knobs' : FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'sugar' ? ([...studio.inst.values()].some(f => f.type === 'ants' && under(f, inst)) ? 'it hangs under the ants: set them to CARRY' : 'drag it to the middle, right below an ANT FARM') : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, type === 'gamepad' ? ribbons.plugs().length ? 'it plays TINY GAME · its sockets play instruments and turn knobs' : 'brass sockets play instruments, steel ones turn knobs' : FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'sugar' ? ([...studio.inst.values()].some(f => f.type === 'ants' && under(f, inst)) ? 'it hangs under the ants: set them to CARRY' : 'drag it to the middle, right below an ANT FARM') : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);

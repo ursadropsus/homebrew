@@ -21,6 +21,7 @@ A friend with a MIDI keyboard, a second one with a game controller, each on a mo
 - [x] GAMEPAD: the controller itself on the rack, two sockets at every stick, trigger, single key, the touchpad, tilt and shake: one for notes, one for a knob. NOTES makes the touchpad's notes wider. Two layouts (PS5, Xbox), which change by themselves. The user's real DualSense works over Bluetooth (first version, 2026-12-27)
 - [x] CHOIR by AntiStar Techlogiq: nine masks that sing, from a breath to open throats, shaken by WAVER; a CATHEDRAL kit for DRUMS (great drum, big hand drum, hard wood, two bells); passages: parts of a demo called up with the arrows of a GAMEPAD, on the next bar; the demo Ghost in the Controller (2026-12-28)
 - [x] GAMEPAD, more plugs: pushing, winding and clicking a stick, touchpad press, pinch and second finger, the two small keys, each way of tilting by itself; IN TIME (notes wait for the beat) and CHORD (notes of the chord the rack is on); it hits DRUMS, which have a crash now. The demo CHAOS MACHINE has a cable in nearly every socket (first version, 2026-12-27)
+- [x] GAMEPAD plays TINY GAME: right above or below it they click together, SAND and RIDE both, with nothing to plug in (first version, 2026-12-28). Tested with a made controller only
 - [ ] After a real one: which way tilt goes, how strong the rumble and triggers are, delay over Bluetooth. Perhaps: finer vibration from the sound itself, its light bar in the cable's colour
 
 ## The model house: a slice of terror (agreed with the user 2026-12-23)

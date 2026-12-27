@@ -60,8 +60,9 @@ export async function connect() {
 const send = (p, state) => { p.chain = p.chain.then(() => { if (p.air) return p.device.sendReport(0x31, bluetooth(state, p.seq = (p.seq + 1) & 15)); const r = new Uint8Array(p.size); r.set(common(state)); return p.device.sendReport(2, r); }).catch(() => {}); };
 
 // ---------- what a hand feels ----------
-export function rumble(i, heavy, light, ms) {
-  const p = places[i]; if (!p) return; const c = v => Math.max(0, Math.min(1, v));
+// first: nothing else may end this one early
+export function rumble(i, heavy, light, ms, first = false) {
+  const p = places[i]; if (!p) return; const now = performance.now(); if (!first && now < (p.busy ?? 0)) return; if (first) p.busy = now + ms; const c = v => Math.max(0, Math.min(1, v));
   if (p.device) { send(p, { rumble: [Math.round(c(heavy) * 255), Math.round(c(light) * 255)] }); clearTimeout(p.calm); p.calm = setTimeout(() => send(p, { rumble: [0, 0] }), ms); }
   else { try { navigator.getGamepads()[p.index]?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: c(heavy), weakMagnitude: c(light) })?.catch?.(() => {}); } catch {} }
 }

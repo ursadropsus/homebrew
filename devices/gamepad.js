@@ -215,7 +215,7 @@ export class Gamepad extends Player {
 
   // 50 times a second, for the knobs. A controller that isn't there leaves them where they were
   advance(now) {
-    const s = this.state(), dt = Math.min(.1, now - (this.last ?? now)), soft = this.p.smooth.value; this.last = now; grip(this.p.which.value - 1, this.p.grip.option); if (!s) return;
+    const s = this.state(), dt = Math.min(.1, now - (this.last ?? now)), soft = this.p.smooth.value; this.last = now; grip(this.p.which.value - 1, this.pedals && !this.p.grip.value ? 'spring' : this.p.grip.option); if (!s) return;      // pedals: while it drives RIDE (bodies/tinygame.pads.js)
     if (performance.now() / 1000 - (this.felt ?? 0) > .1) this.shaken *= Math.exp(-dt / .18);
     const by = soft < .01 ? 1 : 1 - Math.exp(-dt / (soft * soft * 1.5 + .004));
     HANDS.forEach((h, i) => { this.vals[i] += (clamp(h.of(s, this), -1) - this.vals[i]) * by; }); this.value = this.vals[0];
