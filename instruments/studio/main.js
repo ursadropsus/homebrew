@@ -973,7 +973,7 @@ function playKey(id, hzOf, loud, own = null) {
 function liftKey(id) { const l = playing.get(id); if (l) { studio.lift(l, id); playing.delete(id); } }
 addEventListener('keyup', e => liftKey(e.code));
 addEventListener('blur', () => { for (const id of [...playing.keys()]) if (!id.startsWith('midi')) liftKey(id); });      // a MIDI keyboard is heard behind other windows too
-const latency = createLatency({ key: storeKey('homebrew.studio.buffer'), button: $('delay'), card: $('delaycard'), studio, again: () => { endDemo(); save(); location.reload(); } });      // how long from a key to its sound
+const latency = createLatency({ key: storeKey('homebrew.studio.sound'), button: $('delay'), card: $('delaycard'), studio, say, again: () => { endDemo(); save(); try { sessionStorage.setItem('homebrew.back', MODE); } catch {} location.reload(); } });      // how long from a key to its sound, and the way it goes
 const midi = createMidi({ played: t => latency.played(t), button: $('midi'), store: modeKey('homebrew.studio.midi'), wanted: storeKey('homebrew.studio.midi.on'), studio, play: playKey, lift: liftKey, say, may: () => !demo,
   chosen: () => (selected?.kind === 'dev' && studio.inst.has(selected.id) ? { id: selected.id, name: nameOf(studio.inst.get(selected.id)) } : null),
   pad: (track, loud) => {                    // drum pads: the selected DRUMS, else the first one
@@ -1444,6 +1444,7 @@ function showScene() {
   pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
+clicks.via = () => latency.direct.ac;      // through the sound helper they go its way too
 const arrival = createArrival({ els, wrap: $('rackwrap'), cables, clicks, place: () => !!backdrop.scene.folder, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // how it all comes up, and START
 // The way into the dollhouse (../terror, a page of its own): the rack falls silent, everything goes black, and the house is there.
 // Paid once, it stays open in this mode until that is started over. Coming back starts the studio in the mode one left, with the rack as it was

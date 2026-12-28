@@ -60,6 +60,7 @@ function load() { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) d
 
 function begin() {
   if (MODES[new URLSearchParams(location.search).get('mode')]) return load();
+  try { const back = sessionStorage.getItem('homebrew.back'); sessionStorage.removeItem('homebrew.back'); if (back && back === mode()) return load(); } catch {}      // only the sound settings changed (latency.js): straight in again
   const last = mode();
   // each way to play is a whole sheet of paper with its own ink drawing (the modules' sketch.webp, laid out by DRAWN)
   const draw = () => {

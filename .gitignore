@@ -9,3 +9,4 @@ renders/
 # project-local Python (dev server only)
 .venv/
 __pycache__/
+tools/sound/bin/

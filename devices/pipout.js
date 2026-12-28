@@ -23,8 +23,8 @@ export class PipOut extends Device {
     this.master.connect(normal).connect(ret); // insert normalled: dry through until patched
     this.tiltLo = this.biquad('lowshelf', 280);
     this.tiltHi = this.biquad('highshelf', 3200);
-    // defaults: the loudness v0 was tuned against. With the smallest sound buffer (somebody plays live) one that doesn't wait 6 ms to look ahead
-    this.comp = host.hint === 0 ? new AudioWorkletNode(ac, 'hb-quickcomp', { outputChannelCount: [2] }) : ac.createDynamicsCompressor();
+    // defaults: the loudness v0 was tuned against. With a small sound buffer (somebody plays live) one that doesn't wait 6 ms to look ahead
+    this.comp = host.quick ? new AudioWorkletNode(ac, 'hb-quickcomp', { outputChannelCount: [2] }) : ac.createDynamicsCompressor();
     this.analyser = ac.createAnalyser();
     this.analyser.fftSize = 2048;
     ret.connect(this.tiltLo).connect(this.tiltHi).connect(this.comp).connect(this.analyser).connect(ac.destination);

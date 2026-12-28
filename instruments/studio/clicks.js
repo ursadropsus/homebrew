@@ -41,11 +41,12 @@ export function createClicks({ key, button }) {
   const show = () => button.setAttribute('aria-pressed', on);
   function play(name, x = innerWidth / 2, rate = 1) {
     if (!on) return;
-    if (!ac) { ac = new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = 0.3; out.connect(ac.destination); }
-    if (ac.state !== 'running') ac.resume();
-    clearTimeout(rest); rest = setTimeout(() => ac.suspend(), 20000);      // nothing pressed for a while: let the sound card rest
-    if (!made.has(name)) made.set(name, Array.from({ length: 3 }, () => { const d = compute(name, ac.sampleRate), b = ac.createBuffer(1, d.length, ac.sampleRate); b.copyToChannel(d, 0); return b; }));
-    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
+    // the sound helper has the sound card (direct.js): then they go its way too, past everything that is recorded
+    const other = api.via?.(); if (other) { if (other.state !== 'running') return; } else if (out && out.context !== ac) out = null;
+    if (other ? out?.context !== other : !out) { if (other) { out = other.createGain(); out.gain.value = 0.3; out.connect(other.destination); } else { ac ??= new AudioContext({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = 0.3; out.connect(ac.destination); } }
+    const cx = other ?? ac; if (!other) { if (ac.state !== 'running') ac.resume(); clearTimeout(rest); rest = setTimeout(() => ac.suspend(), 20000); }      // nothing pressed for a while: let the sound card rest
+    if (!made.has(name)) made.set(name, Array.from({ length: 3 }, () => { const d = compute(name, cx.sampleRate), b = cx.createBuffer(1, d.length, cx.sampleRate); b.copyToChannel(d, 0); return b; }));
+    const s = cx.createBufferSource(), g = cx.createGain(), p = cx.createStereoPanner();
     s.buffer = made.get(name)[Math.random() * 3 | 0]; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = 0.85 + Math.random() * 0.15;      // never twice quite the same
     p.pan.value = (x / innerWidth - 0.5) * 0.6;
     s.connect(g).connect(p).connect(out); s.start(); s.onended = () => p.disconnect();

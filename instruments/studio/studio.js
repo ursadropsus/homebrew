@@ -802,9 +802,9 @@ export class Studio extends EventTarget {
     }
   }
 
-  hint = 'interactive';      // the size of the sound buffer (latency.js), read once: a context keeps the one it was made with
+  context() { return new AudioContext({ latencyHint: 'interactive' }); }      // latency.js puts its own here: another buffer, or the sound helper. `quick` = somebody plays live (pipout.js)
   async init() {
-    const ac = (this.ac = new AudioContext({ latencyHint: this.hint }));
+    const made = this.context(), ac = (this.ac = made.then ? await made : made);
     await Promise.all(['shifter', 'crusher', 'capture', 'freeze', 'clip', 'repeat', 'strike', 'ripples', 'players', 'tanpura', 'bansuri', 'tabla', 'sitar', 'khuur', 'piano', 'house', 'bass', 'singer', 'tape', 'band', 'dub', 'riddim', 'ethio', 'chicha', 'delta', 'industrial', 'captive', 'wreck', 'glitch', 'slime', 'trem', 'reel', 'chatter', 'space-band', 'tiny', 'strokes', 'quickcomp', ...Object.values(TYPES).flatMap(t => t.worklets ?? [])].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
