@@ -4,12 +4,12 @@
 // A buffer can't be changed while an AudioContext lives, so another size loads the page again. Below what the sound card allows in the shared
 // mode of the system (10 ms on most Windows computers) nothing on a page can go.
 const SIZES = [                                                             // stored by id
-  { id: 'small', name: 'smallest', hint: 0, says: 'as small as this sound card lets a browser go' },
+  { id: 'small', name: 'smallest', hint: 0, says: 'for playing live: least delay, and hits come through a little harder' },
   { id: 'normal', name: 'normal', hint: 'interactive', says: 'what the browser takes for playing live' },
   { id: 'steady', name: 'steady', hint: 0.02, says: 'about 20 ms: when the sound crackles' },
   { id: 'safe', name: 'steadiest', hint: 0.04, says: 'about 40 ms: for a very full rack, or an old computer' },
 ];
-const OURS = 6 + 3;                                                         // ms: OUTPUT's compressor looks 6 ms ahead, an instrument starts a note 3 ms on
+const ours = hint => (hint === 0 ? 0 : 6) + 3;                              // ms: OUTPUT's compressor looks 6 ms ahead (not with the smallest buffer), an instrument starts a note 3 ms on
 const HEARD = 24;                                                           // so many notes back
 const half = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 
@@ -22,7 +22,7 @@ export function createLatency({ key, button, card, studio, again }) {
   const now = () => {
     const { ac } = studio; if (!ac || !ac.baseLatency) return null;
     const buffer = ac.baseLatency * 1000, out = (ac.outputLatency || 0) * 1000, wait = waits.length ? half(waits) : null;
-    return { buffer, out, wait, worst: waits.length ? Math.max(...waits) : null, all: buffer + out + OURS + (wait ?? 0) };
+    return { buffer, out, wait, worst: waits.length ? Math.max(...waits) : null, all: buffer + out + ours(size.hint) + (wait ?? 0) };
   };
   const ms = v => (v == null ? '–' : v < 10 ? v.toFixed(1) : Math.round(v)) + ' ms';
   const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
@@ -36,7 +36,7 @@ export function createLatency({ key, button, card, studio, again }) {
   function show() {
     const n = now(); put(button.querySelector('.ms'), n ? Math.round(n.all) + ' ms' : 'delay'); if (!card.matches(':popover-open')) return;
     const at = id => card.querySelector(`[data-ms="${id}"]`);
-    put(at('all'), n ? ms(n.all) : '–'); put(at('ours'), ms(OURS)); put(at('buffer'), ms(n?.buffer)); put(at('out'), ms(n?.out));
+    put(at('all'), n ? ms(n.all) : '–'); put(at('ours'), ms(ours(size.hint))); put(at('buffer'), ms(n?.buffer)); put(at('out'), ms(n?.out));
     put(at('wait'), n?.wait == null ? 'play a note' : `${ms(n.wait)} (up to ${ms(n.worst)})`);
     put(card.querySelector('.tip'), !n ? 'Press START to see it.'
       : n.wait > 12 || n.worst > 40 ? 'Your notes wait for the picture: a smaller window, or fewer modules in sight, helps.'

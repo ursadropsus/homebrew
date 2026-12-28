@@ -17,7 +17,7 @@ What the first players said, and what came of it.
 ## Playing together (2026-12-27)
 A friend with a MIDI keyboard, a second one with a game controller, each on a module of their own.
 - [x] MIDI input: notes with loudness, pedal, knobs, drum pads, and a keyboard that keeps its own module. A real one (KeyLab 61 mk3) plays since 2026-12-28
-- [x] DELAY key: how long from a key to its sound, where the time goes, and the size of the sound buffer. On Windows about 40 ms of it is the browser's shared sound output, which a page can't get below
+- [x] DELAY key: how long from a key to its sound, where the time goes, and the size of the sound buffer. With Microsoft's own sound driver and SMALLEST about 18 ms in all; a native sound helper was tried and gained only 3
 - [ ] After a real keyboard: how loudness feels, pitch bend, whether knobs should wait until they meet the one on the screen
 - [x] GAMEPAD: the controller itself on the rack, two sockets at every stick, trigger, single key, the touchpad, tilt and shake: one for notes, one for a knob. NOTES makes the touchpad's notes wider. Two layouts (PS5, Xbox), which change by themselves. The user's real DualSense works over Bluetooth (first version, 2026-12-27)
 - [x] CHOIR by AntiStar Techlogiq: nine masks that sing, from a breath to open throats, shaken by WAVER; a CATHEDRAL kit for DRUMS (great drum, big hand drum, hard wood, two bells); passages: parts of a demo called up with the arrows of a GAMEPAD, on the next bar; the demo Ghost in the Controller (2026-12-28)
