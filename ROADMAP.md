@@ -17,7 +17,8 @@ What the first players said, and what came of it.
 ## The Wee Piper (2026-12-29)
 Two Pipers and a Horse as a battle: a tiny piper, a huge fight, and what is played is the story. No winning, no score. `docs/wee-piper.md`
 - [x] First playable sketch, as a demo in the list. Tested with a made controller only
-- [ ] After the user has played it: how it feels in the hands, loudness of drums and tin, what to keep of a song; then real bodies
+- [x] Second version after they played it: rolls on through gaps, four places on the arrows, stillness, buttons that call things, fuller beats, depth of field, weather, lettering of its own
+- [ ] After the user has played that: how it feels in the hands, loudness of drums and tin, what to keep of a song; then real bodies
 
 ## Playing together (2026-12-27)
 A friend with a MIDI keyboard, a second one with a game controller, each on a module of their own.

@@ -1,7 +1,9 @@
 # The Wee Piper
 
 A mini-game out of Two Pipers and a Horse (the user, 2026-12-29: that demo is "way way too much fun", go further into it). First playable
-sketch the same day: a demo in the list. Tested with a made controller, the mouse and the keyboard; not yet with a real one or by ear.
+sketch the same day: a demo in the list ("Absolutely incredible, wow"). The second version, also the same day, is what they asked for after
+playing it: it rolls on through gaps, four places on the arrows, more on the four buttons, fuller beats, light and weather. That one has been
+tested with a made controller, the mouse and the keyboard, not yet with a real one or by ear.
 
 ## The idea
 A very small, very cute piper in the middle of a very large battle. **He is a bard.** There is nothing to win or lose, no "press this now",
@@ -17,24 +19,31 @@ that everybody wears while you play.
 | a note on the left stick | yarn strikes where the stick points: up = far side, right = ahead, down = near side, left = behind |
 | right stick / harmony | his sister strikes along with him |
 | a long note | everybody holds their breath, the tin closes in, the drums roll. The next note lets it go: the longer held, the wider the blow |
-| silence | everything stops, and all of them look at him. Sheep pass |
+| a gap | the battle rolls on by itself, calmer and calmer, while the clan sings his last phrase back without a sound (yarn on the beat) and the controller taps it into the hand. After 26 s they stop and look at him |
+| the drums | every place has a beat of its own, busier the fiercer it gets: a kick shoves camera, crowd and lamps, a snare is a sword blow |
 | many notes / few | a charge / a slow walk; the drums go along |
 | the same phrase again, later | the clan knows it by now: hits land wider. Three times: the tin knows it too, and both sides dance |
-| square: the pipes | highland = the clan · uilleann = ghosts, and tin that is hit floats until a breath is let go · gaida = a stampede of cows |
-| triangle: "close, rubbing" | the tin can't stand it and runs |
+| arrows: four places | up The Glen (sun, pines, a tin castle) · right The Loch (rain, moon, lightning) · down The Burning Keep (night and fire) · left The Snow Pass. Each brings its pipes, harmony, beat, light and weather, on the next bar |
+| the same arrow again | stillness: no beat, no fight, only him and what he plays. Any arrow goes on |
+| square: the pipes, a clap | steel: a row of blows. highland = the clan · uilleann = ghosts, and tin that is hit floats until a breath is let go · gaida = a stampede of cows |
+| triangle: harmony, mugs | sixteen mugs in the air. On "close, rubbing" the tin can't stand it and runs |
 | R2 / L2: the bag | he swells, and so do his blows / he sags, and so does the clan |
-| arrows: the crowd | stomps throw them up, claps are sword blows, mugs are thrown, a holler is a charge |
+| circle: the tune, a holler | calls what lives there: cows in the glen, her of the loch, stones of fire, an avalanche |
 | touchpad: the fiddle | ponies, on the side where the finger is |
-| tilt, shake | the hill tips and the tin slides off; the ground jumps |
-| cross: drones stay | mist |
+| tilt | sweeps the FILTER, for the whole picture too: closed = as if under water, open = glare and a ring of colour. The tin slides off the hill |
+| shake | the ground jumps |
+| cross: drones stay, a stomp | throws them all up; mist |
 
-It ends when you stop for good (8 s): how you stopped says how the story closes, and the ballad of that song stands there next to its tartan.
+It ends when you stop for good (26 s): how you stopped says how the story closes, and the ballad of that song stands there next to its tartan.
 The next note begins another one. None of this is explained in the game, on purpose.
 
-Without a controller: hold the mouse and point round him, or A S D F G H J K; Z X C V = pipes, harmony, tune, drones, B = by itself, 1 to 4 = the crowd,
-space = squeeze the bag, arrows = tilt, T = shake. esc = the rack that plays it all.
+Without a controller: hold the mouse and point round him, or A S D F G H J K; Z X C V = square, triangle, circle, cross, B = by itself, 1 to 4 = the crowd,
+space = squeeze the bag, arrows = the four places (also a click on their names), shift + arrows = tilt, T = shake. esc = the rack that plays it all.
+
+Its lettering is ours (`tools/uncial.py`): an uncial as monks on Iona wrote it, drawn with a broad nib. The user asked for "something unusual".
 
 ## Open, for the user to decide
+- Is each place's beat right, and is it loud enough? Does the rumble in a gap invite, or nag?
 - Does aiming by pitch feel like fighting with the tune, or does it get in the way of the tune?
 - How loud the drums, thuds and tin should be against the pipes
 - Should the ballad's Scots stay, and should anything be kept: a wall of the tartans and ballads one has played?
