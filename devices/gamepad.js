@@ -8,7 +8,7 @@
 // L1 and R1, as long as nothing is plugged into them: an octave down, up. A stick that is clicked in stays where it is, until it's clicked again (unless its CLICK is plugged in).
 // The controller itself is kit/pads.js; several modules can share one, or have one each (WHICH PAD).
 import { fmt } from '../kit/params.js';
-import { Player } from './sequencer.js';
+import { Hands, TIMES, TUNES } from './hands.js';
 import { pad, listen, rumble, grip } from '../kit/pads.js';
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)), dead = v => (Math.abs(v) < .08 ? 0 : (v - Math.sign(v) * .08) / .92);
@@ -32,22 +32,18 @@ export const HANDS = [
   { id: 'gl', name: 'tilt left', sign: '←', touch: true, of: (s, d) => clamp(-d.lean[0] / .75) }, { id: 'gr', name: 'tilt right', sign: '→', touch: true, of: (s, d) => clamp(d.lean[0] / .75) },
   { id: 'gf', name: 'tilt forward', sign: '↑', touch: true, of: (s, d) => clamp(d.lean[1] / .75) }, { id: 'gb', name: 'tilt back', sign: '↓', touch: true, of: (s, d) => clamp(-d.lean[1] / .75) },
 ];
-// IN TIME: a note waits for the next one of these (in steps of the rack). New ones at the END
-export const TIMES = { free: 0, '1/16': 1, '1/8': 2, '1/4': 4 }, TUNES = ['scale', 'chord'];
-const LATE = .025, EARLY = .03;      // s: this shortly after a beat still counts as on it, and this shortly before it's already the next one's
 // which of DRUMS' six a part hits: 0 kick, 1 snare, 2 clap, 3 hi-hat, 4 open hat, 5 tom. What isn't here goes through all of them
 const DRUM = { cross: 0, square: 1, triangle: 3, circle: 4, down: 5, left: 2, up: 3, right: 4, l1: 3, r1: 2, l2: 0, r2: 1, l3: 0, r3: 1, press: 0, create: 5, options: 2, shake: 4, gl: 4, gr: 5, gf: 2, gb: 1 }, FOUR = [0, 1, 3, 4, 5, 2, 3, 4];
 export const GRIP = ['free', 'spring', 'notch', 'steps'], SHAPES = ['touchpad', 'no touchpad'];
 export const slotOf = id => HANDS.findIndex(h => h.id === id);
-export const FIRST = slotOf('face');      // what plays an instrument that was plugged in without saying by what
 const N = Object.fromEntries(HANDS.map((h, i) => [h.id, i]));
 
-export class Gamepad extends Player {
+export class Gamepad extends Hands {
   static type = 'gamepad';
   static family = 'mover';
   static sends = true;           // it also plays notes, but only what it is plugged into
   static hands = true;           // every slot has a socket for notes next to the one for a knob
-  static slots = HANDS.length;
+  static slots = HANDS.length; static list = HANDS; static first = slotOf('face');      // first: what plays an instrument that was plugged in without saying by what
   static sides = HANDS.map(({ id }) => (/^(l[xy123]|lpush|lwind|dpad|down|left|up|right|create)$/.test(id) ? 'l' : /^(r[xy123]|rpush|rwind|face|cross|square|triangle|circle|options)$/.test(id) ? 'r' : null));      // which hand it is under
   static params() {
     return [
@@ -64,19 +60,14 @@ export class Gamepad extends Player {
       ...HANDS.map((h, i) => ({ id: `amt${i + 1}`, label: `${h.name} amount`, min: -1, max: 1, bipolar: true, default: .7, fmt: v => (v > 0 ? '+' : '') + fmt.pct(v) })),
     ];
   }
-  value = 0; vals = Array(HANDS.length).fill(0);
-  kept = { l: null, r: null }; walk = 0; count2 = 0;
-  finger = { x: .5, y: .5 }; finger2 = { x: .5, y: .5 }; apart = 0; wound = { l: { v: 0, d: 0, by: 0 }, r: { v: 0, d: 0, by: 0 } }; held = null; queue = new Set(); chord = ''; rolls = {}; lean = [0, 0]; pull = [0, 1, 0]; shaken = 0; shookAt = 0; was = {}; sounding = new Map(); full = {}; last = null;
+  kept = { l: null, r: null }; walk = 0;
+  finger = { x: .5, y: .5 }; finger2 = { x: .5, y: .5 }; apart = 0; wound = { l: { v: 0, d: 0, by: 0 }, r: { v: 0, d: 0, by: 0 } }; held = null; rolls = {}; lean = [0, 0]; pull = [0, 1, 0]; shaken = 0; shookAt = 0; was = {}; full = {}; last = null;
   constructor(host, p, opts) {
     super(host, p, opts);
     const mine = () => p.which.value - 1, thud = ({ detail: { t, track } }) => { const f = p.feel.value; if (f < .02 || !p.on.value || !pad(mine())) return; this.later(t + .012, () => rumble(mine(), track === 'kick' || track === 'tom' ? f : 0, f * .4, track === 'kick' ? 80 : 40)); };
     host.addEventListener?.('struck', thud);
     this.unsubs.push(listen(i => { if (i === mine()) this.moved(); }), () => host.removeEventListener?.('struck', thud), p.on.on(() => { this.forget(); this.sounding.clear(); }), p.which.on(() => { this.letGo(); this.was = {}; }));
   }
-  depth(slot) { const a = this.p[`amt${slot + 1}`].value; return a * Math.abs(a); }
-  both(slot) { return !!HANDS[slot].both; }
-  out(slot) { return this.vals[slot] ?? 0; }
-  reach(d, slot) { return this.both(slot) ? [Math.abs(d), Math.abs(d)] : d > 0 ? [0, d] : [-d, 0]; }
   // the controller's state as this module takes it: a stick that was clicked stays where it was
   state() { const s = pad(this.p.which.value - 1)?.state; if (!s) return null; const { l, r } = this.kept; return l || r ? { ...s, ...(l && { lx: l[0], ly: l[1] }), ...(r && { rx: r[0], ry: r[1] }) } : s; }
   // for the place the rack stands in (studio.forHands)
@@ -84,9 +75,6 @@ export class Gamepad extends Player {
     const s = this.state(); if (!s) return null; const t = s.touch.find(q => q.on), rx = dead(s.rx), ry = dead(s.ry), round = v => Math.round(v * 200) / 200;
     return { finger: t ? [round(t.x), round(t.y)] : Math.hypot(rx, ry) > .25 ? [round(.5 + rx * .5), round(.5 + ry * .5)] : null, lean: this.lean.map(v => round(clamp(v / .75, -1))), pull: [round(s.l2), round(s.r2)], stick: [round(dead(s.lx)), round(dead(s.ly))], shake: round(this.shaken) };
   }
-  letGo() { for (const k of [...this.sounding.keys()]) this.up(k); this.forget(); }
-  // nothing waits any more, and what the waiting ones still held stops
-  forget() { for (const n of this.queue) { this.end(n.ids); n.ids = []; n.due = null; } this.queue.clear(); }
 
   // ---------- something moved ----------
   moved() {
@@ -169,44 +157,11 @@ export class Gamepad extends Player {
   plugged(id) { return !!this.opts.links?.[N[id]] || this.host.handsOf(this.id).some(h => h[0] === N[id]); }
 
   // ---------- notes ----------
-  // One for as long as something is held, on everybody this socket plays. With IN TIME it waits for its beat; whatever comes until then takes its place
-  down(slot, sub, d, loud, shift = 0) {
-    const key = `${slot}:${sub}`, n = this.sounding.get(key) ?? { ids: [] }; for (const q of this.queue) if (q.key === key && q !== n) { this.queue.delete(q); n.ids.push(...q.ids); q.ids = []; }      // what it still held ends when this one sounds
-    Object.assign(n, { key, slot, d, due: { loud, shift } }); this.sounding.set(key, n);
-    const at = this.when(this.ac.currentTime); if (at == null) this.queue.add(n); else { this.queue.delete(n); this.fire(n, at); }
-  }
-  // when a note that is played now may sound: at once, or null = with the next beat that is handed out
-  when(now) {
-    const every = TIMES[this.p.time.option]; if (!every) return now;
-    const dur = 15 / this.host.tempo.value, past = (((this.host.position(now) % every) + every) % every) * dur, left = every * dur - past;
-    return past < Math.min(LATE, .4 * every * dur) ? now : left < EARLY ? now + left : null;
-  }
-  // The old one is let go after the new one starts, so whoever can slide does. again: only the chord has changed, so nothing is hit
-  fire(n, t, again = false) {
-    const { host } = this, { loud, shift } = (n.last = n.due ?? n.last), old = n.ids, now = this.ac.currentTime; n.due = null; n.ids = []; t = Math.max(t, now);
-    for (const to of this.plays?.get(n.slot) ?? []) {
-      if (!to?.dev) continue;
-      if (to.type === 'drums') { if (!again) { to.dev.hit(this.drum(n), Math.max(t, now + .004), .3 + .8 * loud); host.sent?.(this.id, to.id, t, loud, n.slot); } continue; }
-      const id = `${this.id}:${n.key}:${this.count2 = (this.count2 + 1) % 10000}:${to.id}`; if (to.dev.noteOn(id, this.pitch(to, n.d, t) * 2 ** (this.p.oct.value + shift), t, loud) === false) continue;
-      host.sent?.(this.id, to.id, t, loud, n.slot); this.live.set(id, to); n.ids.push(id);
-    }
-    this.end(old, t); if (n.gone) this.later(t + .14, () => this.end(n.ids, t + .14));
-  }
   drum(n) { const { id } = HANDS[n.slot]; return id === 'face' || id === 'dpad' ? FOUR[n.d % 8] : DRUM[id] ?? n.d % 6; }
-  // the pitch of step d: of the instrument's scale, or up the notes of the chord that is heard at t (its root, third, fifth, root...)
-  pitch(to, d, t) {
-    const { host } = this, chord = this.p.tune.value ? host.chordFor?.(null, Math.floor(host.position(t) + .3))?.chord : null; if (!chord?.length) return host.noteOf(to, d);
-    const mod = x => ((x % 12) + 12) % 12, root = mod(chord[0]), up = [...new Set(chord.map(c => mod(c - root)))].sort((a, b) => a - b), n = up.length;
-    return host.home() * 2 ** (host.tuning(to).oct.value + ((root > 6 ? root - 12 : root) + up[d % n] + 12 * Math.floor(d / n)) / 12);
-  }
-  end(ids, t = this.ac.currentTime) { for (const id of ids) { this.live.get(id)?.dev?.noteOff(id, t); this.live.delete(id); } }
-  up(key) { const n = this.sounding.get(key); if (!n) return; this.sounding.delete(key); if (n.due) n.gone = true; else this.end(n.ids); }
 
   // the rack's clock: what waited for this beat, held notes that move on with the chord, and rolls: tilted one way it hits again and again, the further the faster
   step(s, t, dur) {
-    if (!this.p.on.value) return; const every = TIMES[this.p.time.option];
-    if (every && s % every === 0) this.later(t, () => { for (const n of [...this.queue]) { this.queue.delete(n); this.fire(n, t); } });
-    if (this.p.tune.value) { const is = String(this.host.chordFor?.(null, s)?.chord ?? ''); if (is !== this.chord) { this.chord = is; this.later(t, () => { for (const n of this.sounding.values()) if (n.ids.length && !n.due) this.fire(n, t, true); }); } }
+    if (!this.p.on.value) return; super.step(s, t, dur);
     if (!pad(this.p.which.value - 1) || !this.plays) return;
     for (const [id, a] of [['gl', -this.lean[0]], ['gr', this.lean[0]], ['gf', this.lean[1]], ['gb', -this.lean[1]]]) {
       if (!this.plays.has(N[id])) continue; const v = clamp(a / .75), div = v < .35 ? 0 : v < .6 ? 4 : v < .85 ? 2 : 1; if (!div) { this.rolls[id] = 0; continue; } if (s % div) continue;
@@ -221,6 +176,5 @@ export class Gamepad extends Player {
     const by = soft < .01 ? 1 : 1 - Math.exp(-dt / (soft * soft * 1.5 + .004));
     HANDS.forEach((h, i) => { this.vals[i] += (clamp(h.of(s, this), -1) - this.vals[i]) * by; }); this.value = this.vals[0];
   }
-  allNotesOff() { this.forget(); super.allNotesOff(); this.sounding.clear(); }
   dispose() { grip(this.p.which.value - 1, 'free'); super.dispose(); }
 }

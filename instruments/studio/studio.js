@@ -37,7 +37,8 @@ import { Phrasing } from '../../devices/phrasing.js';
 import { Tremolo } from '../../devices/tremolo.js';
 import { Follower } from '../../devices/follower.js';
 import { Drawpad } from '../../devices/drawpad.js';
-import { Gamepad, FIRST } from '../../devices/gamepad.js';
+import { Gamepad } from '../../devices/gamepad.js';
+import { MidiKeys } from '../../devices/midikeys.js';
 import { Poly } from '../../devices/poly.js';
 import { Freeze } from '../../devices/freeze.js';
 import { PitchShift } from '../../devices/pitch.js';
@@ -102,7 +103,7 @@ import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
   drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
-  poly: Poly, choir: Choir, pitch: PitchShift, follow: Follower, drawpad: Drawpad, gamepad: Gamepad, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, pipes: Bagpipes, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
+  poly: Poly, choir: Choir, pitch: PitchShift, follow: Follower, drawpad: Drawpad, gamepad: Gamepad, midikeys: MidiKeys, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, pipes: Bagpipes, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot', 'choir', 'pipes'];
@@ -422,7 +423,7 @@ export class Studio extends EventTarget {
   // GAMEPAD: which of its sockets plays whom, [[slot, id]...]. An instrument plugged in without saying by what is played by the buttons
   handsOf(id) {
     const i = this.inst.get(id), all = this.seqTargets(id).map(t => t.id), list = (i?.opts.hands ?? []).filter(([, t]) => all.includes(t));
-    return [...list, ...all.filter(t => !list.some(h => h[1] === t)).map(t => [FIRST, t])];
+    return [...list, ...all.filter(t => !list.some(h => h[1] === t)).map(t => [TYPES[i.type].first ?? 0, t])];
   }
   aimHand(id, slot, t, on = true) {
     const list = this.handsOf(id).filter(h => !(h[0] === slot && h[1] === t)), { opts } = this.inst.get(id); if (on && !this.circles(id, t)) list.push([slot, t]);

@@ -18,7 +18,6 @@ import { getParam } from '../../kit/params.js';
 import { SLOTS } from '../../devices/lfo.js';
 import { isMover, isPlayable, takesHands, isEffect, isSource, hasTwo, hasOuts, SOCKETS, isPlayer, splitId, TYPES } from './studio.js';
 import { SPECIES } from '../../devices/creature.js';
-import { HANDS } from '../../devices/gamepad.js';
 import { createCords } from './cords.js';
 const hasHands = type => !!TYPES[type]?.hands;           // GAMEPAD: notes come out at every part of it, each from a socket of its own
 const TURNS = 'hb-knob, [data-press]', paramOf = el => el.getAttribute('param') ?? el.dataset.press;      // what a knob cable fits: a knob, or a switch that a press steps on
@@ -131,7 +130,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       const why = !isPlayer(player.type) ? 'it sends no notes' : plays.type === 'env' ? 'it hears every note already: see TRIGGERED BY' : !takesHands(player.type, plays.type) ? "it doesn't play notes" : studio.circles(player.id, plays.id) ? 'its notes would come back to it' : '';
       if (hasHands(player.type)) {
         const by = slot ?? (why ? 0 : handAt(player)), again = studio.handsOf(player.id).some(([s, t]) => s === by && t !== only && t !== plays.id);
-        return { el: dev, why, go: () => studio.batch(() => { if (only) studio.aimHand(player.id, by, only, false); studio.aimHand(player.id, by, plays.id); }), done: `${HANDS[by].name} ${again ? 'also plays' : 'plays'} ${nameOf(plays)}` };
+        return { el: dev, why, go: () => studio.batch(() => { if (only) studio.aimHand(player.id, by, only, false); studio.aimHand(player.id, by, plays.id); }), done: `${TYPES[player.type].list[by].name} ${again ? 'also plays' : 'plays'} ${nameOf(plays)}` };
       }
       return { el: dev, why, go: () => (only ? studio.aimInstead(player.id, only, plays.id) : studio.aimAlso(player.id, plays.id)), done: `${nameOf(player)} ${had ? 'also plays' : 'plays'} ${nameOf(plays)}` };
     }

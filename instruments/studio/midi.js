@@ -5,28 +5,26 @@
 // Several people at one rack: shift and a key on the keyboard = it keeps the module that is selected now, whatever anybody selects later;
 // the same with nothing selected, and it follows the selection again.
 // The browser asks the player before it lets a page listen, so nothing is asked until the MIDI key is pressed.
+// A MIDI KEYBOARD on the rack gets every message first (`take`): what has a cable there is played there, the rest goes on as said above.
 import { getParam } from '../../kit/kit.js';
+import { hear, pitchOf, studioPort, quiet as rest } from '../../kit/midikeys.js';
+
+export { pitchOf };
 
 const PADS = { 35: 0, 36: 0, 38: 1, 40: 1, 37: 1, 39: 2, 42: 3, 44: 3, 46: 4, 49: 4, 51: 4, 41: 5, 43: 5, 45: 5, 47: 5, 48: 5, 50: 5 };      // General MIDI → TRACKS in drums.js
-const PEDAL = 64, TAKEN = new Set([0, 6, 32, 38, PEDAL, 96, 97, 98, 99, 100, 101]);                  // banks and fine tuning: never a knob
+const PEDAL = 64, TAKEN = new Set([0, 6, 32, 38, PEDAL]);                  // banks: never a knob
 const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch { return or; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-// the key's pitch: tuned with the rack where KEY lies between two notes, and as far up or down as OCTAVE is turned from where it starts
-export function pitchOf(n, home, oct) {
-  const key = 69 + 12 * Math.log2(home / 440), off = key - Math.round(key);
-  return 440 * 2 ** ((n + off - 69) / 12 + (oct.value - (oct.default ?? oct.value)));
-}
-
 // play(id, hzOf, loud, own) and lift(id) are the studio's, the same as for the computer's keys; pad(track, loud) → true if there was a drum to hit
-export function createMidi({ button, store, wanted, studio, play, lift, pad, chosen, say, may = () => true, played = () => {} }) {
+export function createMidi({ button, store, wanted, studio, play, lift, pad, chosen, say, may = () => true, played = () => {}, press = () => {} }) {
   const links = read(store, {}), down = new Set(), kept = new Set();      // keys under a finger, and those only the pedal still holds
   let own = null, access = null, pedal = false, shift = false;
   for (const k of ['keydown', 'keyup', 'pointermove']) addEventListener(k, e => { shift = e.shiftKey; }, { capture: true, passive: true });
 
   const inputs = () => (access ? [...access.inputs.values()].filter(i => i.state === 'connected') : []);
   const off = id => { down.delete(id); if (pedal) kept.add(id); else lift(id); };
-  const quiet = () => { pedal = false; for (const id of [...down, ...kept]) lift(id); down.clear(); kept.clear(); };
+  const quiet = () => { rest(); pedal = false; for (const id of [...down, ...kept]) lift(id); down.clear(); kept.clear(); };
 
   function turned(ch, cc, v) {
     const id = `${ch}.${cc}`, under = [...document.querySelectorAll(':hover')].at(-1)?.closest?.('hb-knob')?.getAttribute('param'), has = getParam(links[id]);
@@ -37,8 +35,13 @@ export function createMidi({ button, store, wanted, studio, play, lift, pad, cho
     const to = p.fromNorm(v / 127); p.set(p.detent ? p.detent(to) : to, 'ui');
   }
 
-  function heard({ data, timeStamp }) {
+  function heard({ data, timeStamp, target }) {
     if (!data || data[0] >= 0xf0) return;                                  // clock and the like
+    const m = hear(data, target?.name); if (m?.learnt) return;
+    let taken = false; if (m?.part) for (const i of studio.inst.values()) if (i.type === 'midikeys' && i.dev?.take(m)) taken = true;
+    if (taken) { if (m.kind === 'key' && m.v) played(timeStamp); return; }
+    if (m?.kind === 'hit' && m.v && press(m.part)) return;                 // STOP, PLAY, REC, TAP and the rest
+    if (studioPort(target?.name)) { if (/^[kf]\d|^dial$/.test(m?.part) && m.kind === 'turn') turned('d', m.part, Math.round(m.v * 127)); return; }      // the port for studio programs: its notes are buttons, no music
     const what = data[0] >> 4, ch = data[0] & 15, n = data[1], v = data[2] ?? 0, id = `midi${ch}.${n}`;
     if (what === 9 && v) {
       if (ch === 9 && n in PADS && pad(PADS[n], v / 127)) return;

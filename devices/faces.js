@@ -95,6 +95,7 @@ import foodBody from './bodies/food.js';
 import tapeBody from './bodies/tape.js';
 import drawpadBody from './bodies/drawpad.js';
 import gamepadBody from './bodies/gamepad.js';
+import midikeysBody from './bodies/midikeys.js';
 import slimeBody from './bodies/slime.js';
 import firefliesBody from './bodies/fireflies.js';
 import polypBody from './bodies/polyp.js';
@@ -442,6 +443,12 @@ export const FACES = {
     blurb: 'your game controller as an instrument: every stick, trigger, button and the touchpad has a brass socket that plays instruments and a steel one that turns knobs. Right above or below TINY GAME it plays that too',
     ...gamepadBody,
   },
+  midikeys: {
+    family: 'mover', label: 'midi keyboard', model: 'MIDI KEYBOARD', icon: 'cross', jp: 'MIDIキーボード', deco: 'dots',
+    theme: () => 'drawpad',
+    blurb: 'your real MIDI keyboard on the rack: every knob, slider, pad, wheel and button of it has a brass socket that plays instruments and a steel one that turns knobs. Two instruments side by side on the keys, too',
+    ...midikeysBody,
+  },
 
   video: {
     family: 'instrument', label: 'video', model: 'VIDEO', icon: 'video', jp: 'ビデオ', deco: 'dots',
@@ -690,6 +697,6 @@ export const GROUPS = [
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch', 'tsalal'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
-  ['gadgets', ['gamepad', 'combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],
+  ['gadgets', ['gamepad', 'midikeys', 'combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],
   ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];

@@ -11,6 +11,7 @@ import { raf } from '../../kit/frames.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
 import { createMidi } from './midi.js';
+import { tapper } from '../../devices/tap.js';
 import { createLatency } from './latency.js';
 import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, getReady } from '../../devices/faces.js';
@@ -300,7 +301,7 @@ function junk(rows) {
 // drag a device by its plate (not by its controls); a click without moving selects it
 function bindDrag(el, inst) {
   el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('hb-knob, a, button, textarea, hb-ribbon, hb-screen, hb-grid, .pads, .pianokeys, .pianolid, .hall, .x')) return;
+    if (e.button !== 0 || e.target.closest('hb-knob, a, button, textarea, hb-ribbon, hb-screen, hb-grid, .pads, .mkhands, .pianokeys, .pianolid, .hall, .x')) return;
     e.preventDefault();
     // the rack scrolls under the hand (wheel, or holding it near an edge): the module stays with the hand, in rack coordinates
     const wrap = $('rackwrap'), start = { x: e.clientX, y: e.clientY, ix: inst.x, iy: inst.y, scroll: wrap.scrollTop };
@@ -418,7 +419,7 @@ function addOne(type) {
   // in the tutorial, the first filter covers every drone
   if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
-  say(`${nameOf(inst)} added`, type === 'gamepad' ? ribbons.plugs().length ? 'it plays TINY GAME · its sockets play instruments and turn knobs' : 'brass sockets play instruments, steel ones turn knobs' : FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'sugar' ? ([...studio.inst.values()].some(f => f.type === 'ants' && under(f, inst)) ? 'it hangs under the ants: set them to CARRY' : 'drag it to the middle, right below an ANT FARM') : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
+  say(`${nameOf(inst)} added`, type === 'midikeys' ? 'press MIDI on the plate below, then LEARN on it if a knob does nothing' : type === 'gamepad' ? ribbons.plugs().length ? 'it plays TINY GAME · its sockets play instruments and turn knobs' : 'brass sockets play instruments, steel ones turn knobs' : FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'sugar' ? ([...studio.inst.values()].some(f => f.type === 'ants' && under(f, inst)) ? 'it hangs under the ants: set them to CARRY' : 'drag it to the middle, right below an ANT FARM') : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
   el?.classList.add('arriving');
   setTimeout(() => el?.classList.remove('arriving'), 900);
@@ -974,12 +975,22 @@ function liftKey(id) { const l = playing.get(id); if (l) { studio.lift(l, id); p
 addEventListener('keyup', e => liftKey(e.code));
 addEventListener('blur', () => { for (const id of [...playing.keys()]) if (!id.startsWith('midi')) liftKey(id); });      // a MIDI keyboard is heard behind other windows too
 const latency = createLatency({ key: storeKey('homebrew.studio.sound'), button: $('delay'), card: $('delaycard'), studio, say, again: () => { endDemo(); save(); try { sessionStorage.setItem('homebrew.back', MODE); } catch {} location.reload(); } });      // how long from a key to its sound, and the way it goes
-const midi = createMidi({ played: t => latency.played(t), button: $('midi'), store: modeKey('homebrew.studio.midi'), wanted: storeKey('homebrew.studio.midi.on'), studio, play: playKey, lift: liftKey, say, may: () => !demo,
+// STOP, PLAY, REC, TAP, BACK and FORWARD on a MIDI keyboard, as long as no cable is in them (devices/midikeys.js)
+const keyTaps = tapper(studio, () => {}, { idle: true, then: 'the whole rack follows' });
+function midiPress(id) {
+  if (id === 'play' || id === 'stop') { if (studio.running !== (id === 'play')) setPower(id === 'play'); return true; }
+  if (id === 'rec') { if (!demo) rec(); return true; } if (id === 'tap') { if (!demo) keyTaps.tap({ timeStamp: performance.now() }); return true; }
+  if (id !== 'back' && id !== 'on') return false;
+  const all = [...studio.inst.values()].filter(i => i.x != null && isPlayable(i.type)).sort((a, b) => a.y - b.y || a.x - b.x); if (!all.length) return true;      // from one instrument to the next
+  const at = selected?.kind === 'dev' ? all.findIndex(i => i.id === selected.id) : -1, to = all[(at + (id === 'on' ? 1 : at < 0 ? 0 : -1) + all.length) % all.length]; select({ kind: 'dev', id: to.id }); els.get(to.id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); say(nameOf(to), 'plays now', 1500); return true;
+}
+const midi = createMidi({ played: t => latency.played(t), button: $('midi'), press: midiPress, store: modeKey('homebrew.studio.midi'), wanted: storeKey('homebrew.studio.midi.on'), studio, play: playKey, lift: liftKey, say, may: () => !demo,
   chosen: () => (selected?.kind === 'dev' && studio.inst.has(selected.id) ? { id: selected.id, name: nameOf(studio.inst.get(selected.id)) } : null),
   pad: (track, loud) => {                    // drum pads: the selected DRUMS, else the first one
     const sel = selected?.kind === 'dev' && studio.inst.get(selected.id), d = sel?.type === 'drums' ? sel : [...studio.inst.values()].find(i => i.type === 'drums'); if (!d) return false;
     if (studio.running && d.dev) d.dev.hit(track, undefined, loud); else say('press space', 'to start'); return true;
   } });
+studio.midiOn = () => $('midi').getAttribute('aria-pressed') === 'true';
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
 // a video file dropped on a VIDEO goes in there; anywhere else it gets a new one
 addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
