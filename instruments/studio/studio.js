@@ -9,6 +9,7 @@
 //  Whatever isn't plugged into an effect gets a mixer row of its own; a row nothing feeds goes
 //  away (tidy()). A device may feed several places, and an effect or row may take several cables.
 //  Effects on the two busses are plain lists, outside the cables.
+import { keepTime } from './awake.js';
 import { define, undefine, getParam } from '../../kit/params.js';
 import { declare, fullId, Graph, RACK_FORMAT } from '../../kit/device.js';
 import { createRecorder } from '../../kit/recorder.js';
@@ -829,12 +830,13 @@ export class Studio extends EventTarget {
     this.meters = this.master.dev.meters;
     this.recorder = await createRecorder(ac, this.master.dev.comp);
     this.rewire();
-    setInterval(() => this.modulate(), 20);
-    setInterval(() => {
+    const every = [[20, () => this.modulate()], [50, () => {
       const now = this.ac.currentTime;
       this.clock(now, now + 0.15);
       for (const i of this.inst.values()) i.dev?.tick?.(now, now + 0.15);
-    }, 50);
+    }]];
+    for (const [ms, go] of every) setInterval(go, ms);
+    if (ac instanceof AudioContext) keepTime(every);      // also while the page is covered (not when a rack is only worked out, lab/room)
   }
   // a module that came along while the page runs (devices/gifts.js)
   async learn(type) { if (!this._init) return; await this._init; for (const w of TYPES[type].worklets ?? []) await this.ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url)); }

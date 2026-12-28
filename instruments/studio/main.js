@@ -1,5 +1,6 @@
 // Homebrew studio: wiring for the page. Browser (add devices) · chaotic rack (place, drag,
 // remove) · mixer (channel strips, space bus, master) · keyboard · autosave.
+import { awake } from './awake.js';
 import { mountKit, bindToggle, fmt, getParam, createHistory, pixelText, textWidth } from '../../kit/kit.js';
 import { bus } from '../../kit/params.js';
 import { Studio, TYPES, splitId, isSource, isEffect, isPlayable, isPlayer, isSynth, hasTwo, noBus, handsOn } from './studio.js';
@@ -887,6 +888,7 @@ async function setPower(on) {
   wanted = on;
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
   else { studio.stop(); setTimeout(() => { if (!studio.running) stopRec(); }, 350); }      // after the fade
+  awake(on);
   if (on) arrival.wake();
   document.body.classList.toggle('powered', on);
   $('rpower').setAttribute('aria-pressed', on);
@@ -895,6 +897,7 @@ async function setPower(on) {
   backdrop.power();
 }
 $('power').addEventListener('click', () => setPower(!studio.running));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && studio.running) awake(true); });      // the browser lets go of it when the page is hidden
 display.face = () => ({ awake: studio.running, happy: studio.running && [...studio.inst.values()].some(i => i.dev?.held?.length), ouch: false });
 
 // ---------- keyboard: notes go to the selected lead or sampler, else the first one ----------
