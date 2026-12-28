@@ -1,0 +1,33 @@
+{
+  "about": "HARMONIZER by Veloura: black lacquer with a chrome rim, a stage microphone from the fifties (violet velvet behind chrome ribs) that is the MIC key, and a wide dark window where every voice is a line of light at its pitch. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
+  "size": [754, 394], "depth": 34, "corner": 12,
+  "view": {"side": 0.26, "top": 0.17}, "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70}, "sweep": [-135, 270], "plug": 33, "maker": "veloura",
+  "window": {"x": 32, "y": 66, "w": 536, "h": 154},
+  "mic": {"x": 660, "y": 140, "w": 108, "h": 176, "up": 34, "ribs": 13},
+  "holdkey": {"x": 566, "y": 344, "w": 62, "h": 28},
+  "stripe": {"y": 378, "h": 5},
+  "knobs": [
+    {"id": "sound", "x": 84, "y": 276, "kind": "huge", "color": "chrome"},
+    {"id": "you", "x": 184, "y": 268, "kind": "big", "color": "chrome"},
+    {"id": "correct", "x": 248, "y": 268, "kind": "big", "color": "chrome"},
+    {"id": "double", "x": 320, "y": 270, "kind": "small", "color": "jet"},
+    {"id": "chord", "x": 374, "y": 270, "kind": "small", "color": "jet"},
+    {"id": "low", "x": 428, "y": 270, "kind": "small", "color": "jet"},
+    {"id": "high", "x": 482, "y": 270, "kind": "small", "color": "jet"},
+    {"id": "air", "x": 536, "y": 270, "kind": "small", "color": "jet"},
+    {"id": "by", "label": "chord from", "x": 84, "y": 346, "kind": "tiny", "color": "jet"},
+    {"id": "lay", "x": 184, "y": 336, "kind": "small", "color": "chrome"},
+    {"id": "scale", "x": 248, "y": 336, "kind": "small", "color": "chrome"},
+    {"id": "oct", "x": 312, "y": 336, "kind": "small", "color": "chrome"},
+    {"id": "glide", "x": 374, "y": 336, "kind": "small", "color": "chrome"},
+    {"id": "room", "x": 428, "y": 336, "kind": "small", "color": "chrome"},
+    {"id": "level", "x": 482, "y": 336, "kind": "small", "color": "chrome"}
+  ],
+  "kinds": {
+    "huge": {"r": 27, "h": 21, "style": "knurled"}, "big": {"r": 21, "h": 18, "style": "knurled"}, "small": {"r": 15, "h": 14, "style": "knurled"}, "tiny": {"r": 12, "h": 12, "style": "pointer"}
+  },
+  "jacks": [{"id": "listen", "x": 610, "y": 288, "label": [602, 312]}, {"id": "notes", "x": 660, "y": 288, "label": [652, 312]}, {"id": "out", "x": 710, "y": 288, "label": [702, 312]}],
+  "title": {"text": "HARMONIZER", "cap": 17, "at": [32, 46]}, "maker_at": [236, 46, 7],
+  "screws": [[14, 14], [740, 14], [14, 380], [740, 380]],
+  "colors": {"paint": "#17141c", "metal": "#cfd3da", "chrome": "#d6dae1", "jet": "#16131b", "glass": "#2b2238"}, "finish": {"chrome": [0.2, 1, 0], "jet": [0.18, 0, 0.8]}
+}

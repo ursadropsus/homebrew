@@ -370,6 +370,11 @@
 .veloura hb-ribbon .marks line { stroke: rgba(243, 214, 255, .16); stroke-width: 1.5; stroke-dasharray: 3 3; } .veloura hb-ribbon .marks line.major { stroke: rgba(255, 143, 210, .5); }
 .veloura hb-ribbon .marks text { font: 10px/1 var(--letters); fill: rgba(243, 233, 255, .6); paint-order: stroke; stroke: rgba(38, 14, 62, .75); stroke-width: 5px; } .veloura hb-ribbon .marks text.major { fill: #ffb3df; }
 .veloura hb-ribbon .puck { width: 34px; height: 34px; margin: -17px 0 0 -17px; background: radial-gradient(circle at 50% 45%, rgba(12, 0, 26, .6), rgba(12, 0, 26, 0) 68%); box-shadow: none; }
+.veloura hb-screen.hzwindow, .powered .dev.veloura hb-screen.hzwindow { position: absolute; border-radius: 4px; background: #0c0814; animation: none; } .veloura hb-screen.hzwindow::after { display: none; }
+.veloura .hzmic { border: 0; padding: 0; border-radius: 54px; background: none; cursor: pointer; transform: translate(var(--up)); } .veloura .hzmic:hover { box-shadow: 0 0 0 2px rgba(255, 143, 210, .35); } .veloura .hzmic:focus-visible, .veloura .hzhold:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 2px; }
+.veloura .hzlight { border-radius: 54px; mix-blend-mode: screen; background: radial-gradient(ellipse at 46% 46%, rgba(255, 120, 205, .95), rgba(255, 60, 170, .6) 45%, rgba(170, 40, 255, .25) 72%, transparent 80%); }
+.veloura .hzhold { border: 0; padding: 0; border-radius: 4px; background: none; cursor: pointer; font: 10px/1 var(--letters); text-transform: uppercase; letter-spacing: .06em; color: #4a3a66; transform: translate(var(--up)); }
+.veloura .hzhold[aria-pressed="true"] { color: #fff; background: linear-gradient(#ff6cc6, #e8329f); box-shadow: 0 0 14px 3px rgba(255, 79, 184, .6), inset 0 1px 0 rgba(255, 255, 255, .5); }
 @media (prefers-reduced-motion: reduce) { .veloura .sec.next { animation: none; background: rgba(255, 79, 184, .25); } .veloura .tile i { transition: none; } }
 
 /* creatures (creatures.js): the live picture lies between the stand and its glass; the still only when it can't be drawn */
