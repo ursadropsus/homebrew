@@ -11,6 +11,7 @@ import { raf } from '../../kit/frames.js';
 import { createDesk, preloadDesk } from './desk.js';
 import { createClicks } from './clicks.js';
 import { createMidi } from './midi.js';
+import { createLatency } from './latency.js';
 import { mountDials, preloadDials } from './bar.js';
 import { FACES, GROUPS, nameOf, getReady } from '../../devices/faces.js';
 import { unwrapped, madeToo } from '../../devices/gifts.js';
@@ -953,7 +954,7 @@ addEventListener('keydown', e => {
   const lead = leadTarget();
   if (!lead || keyHz(c, lead) == null) return;
   e.preventDefault();
-  if (!e.repeat) playKey(c, inst => keyHz(c, inst));
+  if (!e.repeat && playKey(c, inst => keyHz(c, inst))) latency.played(e.timeStamp);
 });
 // a note by hand, from the computer's keys or a MIDI keyboard: hzOf(the instrument it goes to), loud 0..1 (left out = as ever),
 // own = the module this player keeps, whatever is selected (several people at one rack). true = it plays
@@ -972,7 +973,8 @@ function playKey(id, hzOf, loud, own = null) {
 function liftKey(id) { const l = playing.get(id); if (l) { studio.lift(l, id); playing.delete(id); } }
 addEventListener('keyup', e => liftKey(e.code));
 addEventListener('blur', () => { for (const id of [...playing.keys()]) if (!id.startsWith('midi')) liftKey(id); });      // a MIDI keyboard is heard behind other windows too
-const midi = createMidi({ button: $('midi'), store: modeKey('homebrew.studio.midi'), wanted: storeKey('homebrew.studio.midi.on'), studio, play: playKey, lift: liftKey, say, may: () => !demo,
+const latency = createLatency({ key: storeKey('homebrew.studio.buffer'), button: $('delay'), card: $('delaycard'), studio, again: () => { endDemo(); save(); location.reload(); } });      // how long from a key to its sound
+const midi = createMidi({ played: t => latency.played(t), button: $('midi'), store: modeKey('homebrew.studio.midi'), wanted: storeKey('homebrew.studio.midi.on'), studio, play: playKey, lift: liftKey, say, may: () => !demo,
   chosen: () => (selected?.kind === 'dev' && studio.inst.has(selected.id) ? { id: selected.id, name: nameOf(studio.inst.get(selected.id)) } : null),
   pad: (track, loud) => {                    // drum pads: the selected DRUMS, else the first one
     const sel = selected?.kind === 'dev' && studio.inst.get(selected.id), d = sel?.type === 'drums' ? sel : [...studio.inst.values()].find(i => i.type === 'drums'); if (!d) return false;
@@ -1572,4 +1574,4 @@ arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there
 const asked = document.body.dataset.demo && DEMOS.find(d => d.title === document.body.dataset.demo);
 if (asked) { delete document.body.dataset.demo; startDemo(asked); }
-window.studio = { midi, labels, cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };
+window.studio = { midi, latency, labels, cinema, visuals, arrival, studio, cables, backdrop, pull, clicks, paint, select, load, discover, build, inside, refill, jars, song };

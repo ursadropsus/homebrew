@@ -57,6 +57,11 @@
 .demos small { grid-column: 1 / -1; font: 500 11.5px/1.3 var(--sans); color: #c9c4b4; }
 .demos button:hover { background: rgba(255, 255, 255, .12); } .demos button:focus-visible { outline: 2px dashed #ffd23f; outline-offset: -2px; }
 .demos .now b, .demos .stop b { color: #ff9a55; }
+/* the delay from key to sound (latency.js) */
+.delaycard { width: 330px; } .delaycard h3 { display: flex; justify-content: space-between; margin: 4px 10px 8px; font: 13px/1.1 "grundwerk label", var(--sans); text-transform: uppercase; } .delaycard h3 b { font-size: 15px; color: #ff9a55; }
+.delaycard .way { display: flex; justify-content: space-between; gap: 10px; padding: 4px 10px; font: 500 12px/1.3 var(--sans); } .delaycard .way b { font: 12px/1.3 "grundwerk label", var(--sans); text-transform: none; white-space: nowrap; }
+.delaycard p { margin: 6px 10px; font: 500 11.5px/1.35 var(--sans); color: #c9c4b4; } .delaycard .tip { color: #f1d27a; } .delaycard .tip:empty { display: none; }
+.delaycard h4 { color: inherit; } .delaycard [aria-pressed="true"] b { color: #ff9a55; } .scenebar .pair #delay .ms { min-width: 38px; text-align: center; }
 /* demos written around a film: grouped under a heading, each marked with a green V */
 .demos h4 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 12px 10px 6px; border-top: 1px solid rgba(0, 0, 0, .5); font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #8fe39a; }
 .demos h4 + button { border-top: 0; } .demos [data-demo="all"] { margin-top: 6px; border-top: 1px solid rgba(0, 0, 0, .5); }
@@ -80,8 +85,8 @@ hb-knob.beacon { border-radius: 50%; }
 /* everything must fit the column, also a career's SHOP key beside a long name: then the name is cut short, never the plate */
 .scenebar .dial.modelled { width: 60px; } .hw .scenebar .dial.modelled hb-knob :is(.lbl, .val) { left: calc(100% + 5px); } .hw .scenebar .dial.modelled hb-knob .val { font-size: 11px; } .scenebar .key { flex: none; padding: 0 7px; gap: 5px; }
 .scenebar > :not(#scene) { flex: none; } .scenebar #scene { flex: 0 1 auto; min-width: 60px; }
-/* PAINT and CLICKS: one above the other */
-.scenebar .pair { display: grid; grid-template-columns: auto auto; gap: 3px; } .scenebar .pair #paintkey { grid-column: 1 / 3; } .scenebar .pair .key { height: 20px; min-height: 0; padding: 0 6px; font-size: 10px; justify-content: center; }
+/* PAINT, the delay, CLICKS and MIDI: two above two */
+.scenebar .pair { display: grid; grid-template-columns: auto auto; gap: 3px; } .scenebar .pair .key { height: 20px; min-height: 0; padding: 0 6px; font-size: 10px; justify-content: center; }
 /* HIDE ALL: a pane of Vantis glass with the place and your own rack in it (window.js), like the remote it brings up */
 .scenebar #viewkey { --cap: url(../../devices/bodies/key/body-4.webp); height: 36px; margin-left: 3px; padding: 0 8px 0 5px; gap: 7px; color: #cfe8ff; }
 .scenebar #viewkey span { font: 9px/1.25 "vantis label", var(--sans); letter-spacing: .14em; text-align: left; text-transform: uppercase; }

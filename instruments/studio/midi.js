@@ -19,7 +19,7 @@ export function pitchOf(n, home, oct) {
 }
 
 // play(id, hzOf, loud, own) and lift(id) are the studio's, the same as for the computer's keys; pad(track, loud) → true if there was a drum to hit
-export function createMidi({ button, store, wanted, studio, play, lift, pad, chosen, say, may = () => true }) {
+export function createMidi({ button, store, wanted, studio, play, lift, pad, chosen, say, may = () => true, played = () => {} }) {
   const links = read(store, {}), down = new Set(), kept = new Set();      // keys under a finger, and those only the pedal still holds
   let own = null, access = null, pedal = false, shift = false;
   for (const k of ['keydown', 'keyup', 'pointermove']) addEventListener(k, e => { shift = e.shiftKey; }, { capture: true, passive: true });
@@ -37,14 +37,14 @@ export function createMidi({ button, store, wanted, studio, play, lift, pad, cho
     const to = p.fromNorm(v / 127); p.set(p.detent ? p.detent(to) : to, 'ui');
   }
 
-  function heard({ data }) {
+  function heard({ data, timeStamp }) {
     if (!data || data[0] >= 0xf0) return;                                  // clock and the like
     const what = data[0] >> 4, ch = data[0] & 15, n = data[1], v = data[2] ?? 0, id = `midi${ch}.${n}`;
     if (what === 9 && v) {
       if (ch === 9 && n in PADS && pad(PADS[n], v / 127)) return;
       if (shift) { const c = chosen(); own = c?.id ?? null; say('midi keys', c ? 'keep ' + c.name : 'follow what is selected', 2500); return; }
       if (down.has(id) || kept.has(id)) { kept.delete(id); lift(id); }     // struck again while the pedal holds it
-      if (play(id, inst => pitchOf(n, studio.home(), studio.tuning(inst).oct), Math.max(0.08, v / 127), own)) down.add(id);
+      if (play(id, inst => pitchOf(n, studio.home(), studio.tuning(inst).oct), Math.max(0.08, v / 127), own)) { down.add(id); played(timeStamp); }
     } else if (what === 8 || what === 9) { if (down.has(id)) off(id); }
     else if (what === 11) {
       if (n === PEDAL) { pedal = v >= 64; if (!pedal) { for (const k of kept) lift(k); kept.clear(); } }
