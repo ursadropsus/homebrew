@@ -2,6 +2,7 @@
 // What has no cable in it does what it did before the module was there: keys play what is selected, knobs turn the knob they were given (midi.js),
 // pads hit DRUMS, and STOP, PLAY, REC and TAP work the rack.
 // KEYS are the real notes, a C is that C, held on by the pedal. With a cable in LOW KEYS the keyboard is two: below SPLIT and above.
+// The pedal goes on holding while its dial turns a knob; only a cable in its notes ends that. On a PIANO it is the real thing: it works the foot there, so PEDAL on it goes to up.
 // A knob, slider or wheel with a cable in its notes plucks a step of the scale (or of the chord) each time it gets to the next one.
 // What comes in and which part it is: kit/midikeys.js. instruments/studio/midi.js brings every message here first (`take`).
 import { fmt } from '../kit/params.js';
@@ -36,8 +37,13 @@ export class MidiKeys extends Hands {
       ...HANDS.map((h, i) => ({ id: `amt${i + 1}`, label: `${h.name} amount`, min: -1, max: 1, bipolar: true, default: 1, fmt: v => (v > 0 ? '+' : '') + fmt.pct(v) })),
     ];
   }
-  under = new Set(); kept = new Set(); high = { keys: .5, low: .5 }; idle = {}; last = null; walk = 0;      // under: keys a finger is on, kept: those only the pedal still holds
-  constructor(host, p, opts) { super(host, p, opts); this.unsubs.push(p.on.on(() => { this.letGo(); this.under.clear(); this.kept.clear(); })); }
+  under = new Set(); kept = new Set(); high = { keys: .5, low: .5 }; idle = {}; last = null; walk = 0; pressed = new Set();      // under: keys a finger is on, kept: those only the pedal still holds
+  constructor(host, p, opts) { super(host, p, opts); this.unsubs.push(p.on.on(() => { this.letGo(); this.under.clear(); this.kept.clear(); this.feet(false); })); }
+  // the pedals of the PIANOs the keys play. One whose PEDAL has a cable in it is worked by that
+  feet(on) {
+    if (!on) { for (const d of this.pressed) d.foot(false); this.pressed.clear(); return; }
+    for (const slot of [N.keys, N.low]) for (const to of this.plays.get(slot) ?? []) if (to?.type === 'pianos' && to.dev && !to.p.pedal.span && !this.pressed.has(to.dev)) { to.p.pedal.set(0, 'ui'); to.dev.foot(true); this.pressed.add(to.dev); }
+  }
   plugged(id) { return !!this.opts.links?.[N[id]] || this.host.handsOf(this.id).some(h => h[0] === N[id]); }
   loud(v) { const t = TOUCH[this.p.touch.option]; return t ? clamp(v ** t, .05) : .8; }
 
@@ -49,11 +55,11 @@ export class MidiKeys extends Hands {
     const has = id => plays.has(N[id]), { part, v } = m;
     if (m.kind === 'key') {
       const key = 'n' + m.n, low = has('low') && m.n < this.p.split.value ? 'low' : 'keys', of = [...this.sounding.keys()].filter(k => k.endsWith(':' + key));
-      if (!m.v) { this.under.delete(key); if (state.pedal && !this.plugged('pedal')) { if (of.length) this.kept.add(key); } else of.forEach(k => this.up(k)); return of.length > 0; }
+      if (!m.v) { this.under.delete(key); if (state.pedal && !has('pedal')) { if (of.length) this.kept.add(key); } else of.forEach(k => this.up(k)); return of.length > 0; }
       this.high[low] = clamp((m.n - 21) / 87); if (!has(low) || !host.running) return false;
       this.under.add(key); this.kept.delete(key); this.down(N[low], key, m.n, this.loud(v)); this.sounding.get(`${N[low]}:${key}`).exact = true; return true;
     }
-    if (part === 'pedal' && !this.plugged('pedal')) { if (!v) { for (const key of this.kept) for (const k of [...this.sounding.keys()]) if (k.endsWith(':' + key)) this.up(k); this.kept.clear(); } return false; }
+    if (part === 'pedal' && !has('pedal')) { this.feet(state.pedal && host.running); if (!state.pedal) { for (const key of this.kept) for (const k of [...this.sounding.keys()]) if (k.endsWith(':' + key)) this.up(k); this.kept.clear(); } return false; }
     if (!has(part) || !host.running) return this.plugged(part);
     if (m.kind === 'hit') { const i = /^p(\d+)/.exec(part)?.[1] - 1, d = i >= 0 ? i : BUTTONS.includes(part) ? BUTTONS.indexOf(part) : 0; if (v) this.down(N[part], 'hit', d, i >= 0 ? this.loud(v) : .8); else this.up(`${N[part]}:hit`); return true; }
     if (m.kind === 'press') { for (const to of plays.get(N[part])) to.dev?.bite?.(v); return true; }
@@ -73,5 +79,5 @@ export class MidiKeys extends Hands {
     const dt = Math.min(.1, now - (this.last ?? now)), soft = this.p.smooth.value, by = soft < .01 ? 1 : 1 - Math.exp(-dt / (soft * soft * 1.5 + .004)); this.last = now;
     HANDS.forEach((h, i) => { const to = h.of ? h.of() : this.high[h.id]; this.vals[i] += (clamp(to, -1) - this.vals[i]) * by; }); this.value = this.vals[0];
   }
-  allNotesOff() { for (const q of Object.values(this.idle)) clearTimeout(q.off); this.idle = {}; this.under.clear(); this.kept.clear(); super.allNotesOff(); }
+  allNotesOff() { for (const q of Object.values(this.idle)) clearTimeout(q.off); this.idle = {}; this.under.clear(); this.kept.clear(); this.feet(false); super.allNotesOff(); }
 }
