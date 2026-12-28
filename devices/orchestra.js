@@ -102,7 +102,7 @@ export const TEMPLATES = {
 // all settings a template decides about: { id: value }. Who joins in, the keyboard, scale, conductor and the whole level stay yours
 export function template(name, p) {
   const t = TEMPLATES[name], want = {};
-  for (const id in p) if (!/Join$/.test(id) && !['keys', 'scale', 'conduct', 'level', 'beat', 'round', 'hover'].includes(id)) want[id] = Orchestra.fresh[id] ?? p[id].default;
+  for (const id in p) if (!/Join$/.test(id) && !['pitch', 'keys', 'scale', 'conduct', 'level', 'beat', 'round', 'hover'].includes(id)) want[id] = Orchestra.fresh[id] ?? p[id].default;
   for (const k of PARTS) for (const group of [t.each, SECTIONS[k].struck ? t.struck : t.bowed]) for (const id in group ?? {}) want[k + id] = group[id];
   for (const id in t) if (id in want) want[id] = typeof t[id] === 'string' ? PLUGIN_NAMES.indexOf(t[id]) : t[id];
   return want;
@@ -128,12 +128,13 @@ class Section extends Device {
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.ins.notes = { kind: 'note', node: this };
     this.hand = null;                                            // who is played by hand on the stage, { who, seat }: they play that note, whatever the knob says
-    this.watch([p.level, p.vib, p.tone, p.conduct, p.real, p.size, p.slow, p.loose, p.pan, ...SLOTS.flatMap(i => [p['fx' + i], p['amt' + i], p['set' + i]])]);
+    this.watch([p.level, p.vib, p.tone, p.conduct, p.pitch, p.real, p.size, p.slow, p.loose, p.pan, ...SLOTS.flatMap(i => [p['fx' + i], p['amt' + i], p['set' + i]])]);
   }
   apply() {
     const { p } = this, set = this.node.parameters;
     this.to(this.lvl.gain, p.level.value ** 2 * 1.5, 0.04);
     this.to(set.get('dyn'), p.conduct.value, 0.03); this.to(set.get('vib'), p.vib.value, 0.03); this.to(set.get('tone'), p.tone.value, 0.03);
+    this.to(set.get('bend'), p.pitch.value, 0.02);
     for (const k of ['real', 'size', 'slow', 'loose']) this.to(set.get(k), p[k].value, 0.03);
     this.to(this.pan.pan, p.pan.value, 0.04);
     SLOTS.forEach((i, at) => this.slots[at].use(p['fx' + i].option, p['amt' + i].value, p['set' + i].value));
@@ -225,6 +226,8 @@ export class Orchestra extends Device {
       { id: 'hover', label: 'moving over the players plays them', options: ['off', 'on'], default: 1, mod: false },
       { id: 'round', label: 'a click: holds the note, or it comes back every', options: Object.keys(ROUNDS), default: 2, mod: false },
       ...strip('all', 'orchestra'),
+      // everything that sounds glides along, held notes too: for the pitch wheel of a keyboard
+      { id: 'pitch', label: 'pitch', min: -12, max: 12, bipolar: true, default: 0, fmt: v => (Math.abs(v) < 0.05 ? 'as played' : (v > 0 ? '+' : '') + v.toFixed(1) + ' half-tones') },
       ...PARTS.flatMap(k => { const { label, players, oct, struck, names, ways, late } = SECTIONS[k]; return [
         { id: k + 'How', label: `${label} how`, options: ways ?? WAYS, mod: true, default: 0 },
         struck ? { id: k + 'Players', label: `${label} who`, options: names, mod: true, default: players } : { id: k + 'Players', label: `${label} players`, min: 1, max: 12, step: 1, mod: true, default: players, fmt: v => (v === 1 ? 'solo' : v + ' players') },
@@ -247,7 +250,7 @@ export class Orchestra extends Device {
     ];
   }
   // a section's own settings, by their short names
-  static partParams(p, k) { const own = {}; for (const id in p) if (id.startsWith(k) && /^[A-Z]/.test(id.slice(k.length))) own[id[k.length].toLowerCase() + id.slice(k.length + 1)] = p[id]; return { ...own, scale: p.scale, conduct: p.conduct }; }
+  static partParams(p, k) { const own = {}; for (const id in p) if (id.startsWith(k) && /^[A-Z]/.test(id.slice(k.length))) own[id[k.length].toLowerCase() + id.slice(k.length + 1)] = p[id]; return { ...own, scale: p.scale, conduct: p.conduct, pitch: p.pitch }; }
   // which part the keyboard plays: its name, or null = everyone
   static picked(p) { return PARTS[p.keys.base - 1] ?? null; }
   constructor(host, p, opts) {

@@ -287,6 +287,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   `startTape` plays them (neighbouring notes at the same time = a section; `jump` finds a place to go on instead of a loop), `startMade` the made players; REAL fades between them. Until a recording is there the made ones play.
   The recordings called `plain` (no vibrato) are taken for long notes when VIBRATO is low. `trill` in a message = how many times as high the other note is (`above()` takes it from the scale).
   `wave` on an instrument = the shape a made one starts from (woodwinds: 3 hollow, 4 nearly pure).
+  PITCH = one dial for the whole orchestra (`bend` in the worklet, ±12 half-tones): what already sounds glides along, plucked strings and struck things too; at 0 the sound is the same to the last sample. TEMPLATES leave it alone.
   `MEANS` turns the words on HOW into messages for the worklet. Its desk: `SLOTS` plug-ins per strip (`devices/plugins.js`: grows at the END; a class as in `fx.js` + what SHAPE does), `all…` = the whole orchestra, after the hall.
   `TEMPLATES` name only what differs from a new module; after changing one, compare loudness with the others. In the worklet never raise something that can be a hair below 0 to a power: NaN.
   Played by hand on the stage, by moving over it (`hover`) or with the button down: `touch` (waits for the next step the clock gives out, see `steps`), `lock` / `free`. Who is locked in is `opts.locked` = [part, seat, who, step, when (0..31)],

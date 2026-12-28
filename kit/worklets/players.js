@@ -7,7 +7,7 @@
 // An instrument with `modes` is struck: a bank of tones that ring and fade, as many hits as you like on the same one. One with `harp` is plucked.
 // For both: how 0 lets it ring, 1 is stopped at once, 3 repeats until `off`. ring: how long they sound (0..1); bow: soft or hard sticks.
 // Knobs that move while notes sound: dyn (how loud the conductor wants it: louder is brighter too), vib, tone, real (0 made here, 1 recorded),
-// size (-1 tiny .. 1 giant instruments), loose (0.5 as people are, 1 all over the place), slow (how long notes come and go).
+// bend (half-tones: everything that sounds is moved by that much), size (-1 tiny .. 1 giant instruments), loose (0.5 as people are, 1 all over the place), slow (how long notes come and go).
 // Also in a message: take = which kind of recording (long, short, pluck, tremble, mute, hit), kind = what the made players play on (0 = their own
 // instrument, see KINDS), mute, grow (starts soft and swells), trill (goes to and fro between this note and one this many times as high).
 // Recordings come once as { record: name, rate, L, R, takes } (kit/recordings.js) and are shared by all sections.
@@ -31,7 +31,7 @@ const L_ = new Float32Array(128), R_ = new Float32Array(128);
 
 class Players extends AudioWorkletProcessor {
   static get parameterDescriptors() {
-    return [['dyn', 0.6], ['vib', 0.5], ['tone', 0.5], ['real', 0], ['size', 0], ['loose', 0.5], ['slow', 0]].map(([name, defaultValue]) => ({ name, defaultValue, minValue: name === 'size' ? -1 : 0, maxValue: 1, automationRate: 'k-rate' }));
+    return [['dyn', 0.6], ['vib', 0.5], ['tone', 0.5], ['real', 0], ['size', 0], ['loose', 0.5], ['slow', 0], ['bend', 0]].map(([name, defaultValue]) => ({ name, defaultValue, minValue: name === 'bend' ? -12 : name === 'size' ? -1 : 0, maxValue: name === 'bend' ? 12 : 1, automationRate: 'k-rate' }));
   }
   constructor({ processorOptions: { instruments, first = [] } }) {
     super();
@@ -164,7 +164,7 @@ class Players extends AudioWorkletProcessor {
       const cents = d.det * loose + Math.min(40, 2.5 * loose) * Math.sin(d.dr + age * d.dv * 6.28) + (vib ? vib * Math.sin(d.vp + age * d.vr * 6.28) : 0);
       for (const r of d.reads) {
         if (r.done) continue;
-        const bite = r.role === 'bite', inc = (v.t.fixed ? 2 ** -k.size : v.hz * (v.trill ? v.to : 1) / r.x.hz) * (1 + cents * 0.00057779) * tape.rate / sampleRate;
+        const bite = r.role === 'bite', inc = k.up * (v.t.fixed ? 2 ** -k.size : v.hz * (v.trill ? v.to : 1) / r.x.hz) * (1 + cents * 0.00057779) * tape.rate / sampleRate;
         // soft and loud are two recordings: the conductor goes from one to the other
         const w = bite ? (v.bow - 0.6) * 2 : r.of === 1 ? 1 : r.of === 2 ? Math.sin((r.layer ? ease((kd - 0.15) / 0.6) : 1 - ease((kd - 0.15) / 0.6)) * Math.PI / 2) : Math.max(0, 1 - Math.abs(kd - r.layer) * (r.of - 1)) ** 0.5;
         const w0 = r.g ?? w; r.g = w;
@@ -193,12 +193,13 @@ class Players extends AudioWorkletProcessor {
   // a plucked string: its shape runs round a delay line and loses its edge
   pluck(v) {
     const { t, n } = v, spot = 0.23, ring = t.ring * (220 / v.hz) ** 0.45 * (t.harp ? 2 ** ((v.ring - 0.5) * 3) : 1);
+    const up = this.k?.up ?? 1;
     v.lines = Array.from({ length: n }, (_, i) => {
-      const hz = v.hz * 2 ** (v.det[i] * 0.5 / 1200), soft = Math.min(0.97, (t.harp ?? 0.34) + (t.harp ? 0.12 : 0.4) * v.loud + Math.min(t.harp ? 0.1 : 0.2, hz / 5000)), wait = sampleRate / hz - (1 - soft) / soft - 0.5, size = Math.ceil(wait) + 2;
+      const hz = up * v.hz * 2 ** (v.det[i] * 0.5 / 1200), soft = Math.min(0.97, (t.harp ?? 0.34) + (t.harp ? 0.12 : 0.4) * v.loud + Math.min(t.harp ? 0.1 : 0.2, hz / 5000)), wait = sampleRate / hz - (1 - soft) / soft - 0.5, size = Math.ceil(wait) + 2;
       const line = new Float32Array(LINE); let y = 0, sum = 0; const edge = t.harp ? 0.1 + 0.5 * v.bow * v.loud : 0.18 + 0.5 * v.loud ** 1.5;
       for (let k = 0; k < size; k++) { const u = k / size, x = (u < spot ? 1 - spot : -spot) + (this.dice() - 0.5) * 0.22; y += (x - y) * edge; line[k] = y; sum += y; }
       for (let k = 0; k < size; k++) line[k] -= sum / size;
-      return { line, w: size, wait, soft, y: 0, keep: 10 ** (-3 / (ring * hz)), late: Math.round(v.late[i] * sampleRate) };
+      return { line, w: size, wait, soft, y: 0, per: sampleRate / hz * up, open: wait - sampleRate / hz, up, keep: 10 ** (-3 / (ring * hz)), late: Math.round(v.late[i] * sampleRate) };
     });
     v.off = v.at + ring * 1.3;
   }
@@ -210,7 +211,7 @@ class Players extends AudioWorkletProcessor {
     if (!v) {
       const live = this.voices.filter(v => v.D && !v.hush), A = () => new Float64Array(modes.length);
       if (live.length >= STRUCK) live.reduce((a, b) => (b.peak < a.peak ? b : a)).hush = true;
-      v = { ins: m.ins, t, hz, t0: m.at, off: Infinity, hush: false, damp: Infinity, peak: 1, c: A().fill(1), s: A(), cw: A(), sw: A(), D: A(), B: A(), d: A(), b: A(), l: A(), r: A(), nz: 0, nd: 0, hi: 0, lo: 0, from: m.at };
+      v = { ins: m.ins, t, hz, t0: m.at, off: Infinity, hush: false, damp: Infinity, peak: 1, c: A().fill(1), s: A(), w: A(), cw: A(), sw: A(), D: A(), B: A(), d: A(), b: A(), l: A(), r: A(), nz: 0, nd: 0, hi: 0, lo: 0, from: m.at };
       this.voices.push(v);
     }
     const f = m.loud * (0.2 + 0.8 * k.dyn ** 1.3), cut = (t.stuff ? Math.max(t.tone, hz * 3) : t.tone) * 2 ** -(this.k?.size ?? 0) * 2 ** ((k.tone - 0.5) * 3 + (f - 0.5) * 2.2 + (m.bow - 0.5) * 2.4), long = 2 ** ((m.ring - 0.5) * 4) * (t.fixed && !t.stuff ? 1 : (ref / hz) ** 0.45), come = (this.k?.slow ?? 0) ** 2 * 0.9;
@@ -218,7 +219,7 @@ class Players extends AudioWorkletProcessor {
     modes.forEach(([ratio, amp, sec, rise = 0.0012], i) => {
       const w = hz * ratio; if (w > sampleRate * 0.43) return;
       const add = (t.stuff ? 1.15 : 1) * f * amp * t.gain * 0.5 / (1 + (w / cut) ** 2), was = v.D[i] - v.B[i], pan = (t.seat[0] + t.seat[1] * Math.sin(i * 2.4) + 1) * Math.PI / 4;
-      v.cw[i] = Math.cos(TAU * w / sampleRate); v.sw[i] = Math.sin(TAU * w / sampleRate);
+      v.w[i] = w; v.up = 0;                                                              // tuned in playStruck
       v.D[i] = Math.hypot(v.D[i], add); v.B[i] = v.D[i] - was;                          // what rings goes on, and more comes to it
       v.d[i] = Math.exp(-6.9078 / (sec * long * sampleRate)); v.b[i] = Math.exp(-1 / ((rise + come) * sampleRate));
       v.l[i] = Math.cos(pan); v.r[i] = Math.sin(pan);
@@ -229,6 +230,7 @@ class Players extends AudioWorkletProcessor {
   playStruck(v, N, t) {
     const { L, R } = v.t, wet = this.k.real > 0 && tapes[v.t.name] ? Math.cos(this.k.real * Math.PI / 2) : 1, from = Math.max(0, Math.min(N, Math.round((v.from - t) * sampleRate))), stop = v.hush ? Math.exp(-1 / (0.008 * sampleRate)) : t > v.damp ? Math.exp(-1 / (0.05 * sampleRate)) : 1;
     let top = 0;
+    if (v.up !== this.k.up) { v.up = this.k.up; for (let i = 0; i < v.D.length; i++) { const w = Math.min(TAU * v.w[i] * v.up / sampleRate, 3); v.cw[i] = Math.cos(w); v.sw[i] = Math.sin(w); } }
     for (let i = 0; i < v.D.length; i++) {
       let D = v.D[i]; if (D < 1e-6) continue;
       const cw = v.cw[i], sw = v.sw[i], d = v.d[i] * stop, b = v.b[i] * stop, l = v.l[i], r = v.r[i]; let c = v.c[i], s = v.s[i], B = v.B[i];
@@ -259,7 +261,7 @@ class Players extends AudioWorkletProcessor {
       for (let i = 0; i < v.n; i++) {
         const mine = age - v.late[i] * loose, sway = 1 + 0.1 * Math.sin(v.jp[i] + age * 5.3 * v.dv[i] * 3);
         const cents = v.det[i] * loose + Math.min(40, 4 * loose) * Math.sin(v.dr[i] + age * v.dv[i] * TAU) + (vib ? vib * Math.sin(v.vp[i] + age * v.vr[i] * TAU) : 0) + (mine > 0 ? v.scoop[i] * Math.exp(-mine / 0.035) : v.scoop[i]) * (clean ? 0 : 1);
-        v.inc[i] = v.hz * (v.trill ? v.to : 1) * (1 + cents * 0.00057779) / sampleRate;
+        v.inc[i] = k.up * v.hz * (v.trill ? v.to : 1) * (1 + cents * 0.00057779) / sampleRate;
         const shake = how === TREMBLE ? 0.16 + 1.04 * Math.abs(Math.sin(v.tp[i] + age * v.tr[i] * Math.PI)) ** 0.8 : 1, goal = mine < 0 || ended ? 0 : sway * shake;
         const was = v.amp[i]; v.goal[i] = was + (goal - was) * (goal > was ? (how === TREMBLE && age > 0.3 ? 0.14 : kOn) : ended ? kOff : 0.14);
         top = Math.max(top, v.goal[i]);
@@ -291,14 +293,15 @@ class Players extends AudioWorkletProcessor {
   playPluck(v, from, to, t, k) {
     const { L, R } = v.t, lev = v.loud * (0.2 + 0.8 * k.dyn ** 1.3) * v.scale * (k.real > 0 && tapes[v.t.name] ? Math.cos(k.real * Math.PI / 2) : 1), swell = k.slow > 0.02 ? k.slow ** 2 * 3 * sampleRate : 0, start = Math.round((t - v.t0) * sampleRate);
     v.lines.forEach((q, i) => {
-      const { line, wait, soft } = q, keep = v.hush ? 0.97 : q.keep, whole = Math.floor(wait), part = wait - whole, gl = lev * v.l[i], gr = lev * v.r[i]; let { w, y } = q;
+      const { line, wait, soft } = q, keep = v.hush ? 0.97 : q.keep, gl = lev * v.l[i], gr = lev * v.r[i], goal = q.up === k.up ? wait : clamp(q.open + q.per / k.up, 1.05, LINE - 200), step = (goal - wait) / (to - from); let { w, y } = q, long = wait, whole = Math.floor(wait), part = wait - whole;
       for (let s = from; s < to; s++) {
+        if (step) { long += step; whole = Math.floor(long); part = long - whole; }
         if (start + s < q.late) continue;
         const a = line[(w - whole + LINE) & LINE - 1], b = line[(w - whole - 1 + LINE) & LINE - 1], x = a + (b - a) * part;
         y += (x - y) * soft; const o = y * keep; line[w & LINE - 1] = o; w++;
         const e = swell ? 1 - Math.exp(-(start + s - q.late) / swell) : Math.min(1, (start + s - q.late) / 40); L[s] += o * gl * e; R[s] += o * gr * e;
       }
-      q.w = w; q.y = y;
+      q.w = w; q.y = y; q.wait = goal; q.up = k.up;
     });
     v.peak = t > v.off ? 0 : 1;
     if (v.hush || t > v.damp) { v.fade = (v.fade ?? 1) * (v.hush ? 0.8 : 0.94); if (v.fade < 0.02) v.peak = 0; }
@@ -308,7 +311,7 @@ class Players extends AudioWorkletProcessor {
     if (this.dead) return false;
     const [L, R] = out, N = L.length, t = this.at = Math.max(this.at + N / sampleRate, currentTime), end = t + N / sampleRate;
     // the conductor's hand is never jerky
-    const k = { dyn: this.dyn ?? p.dyn[0], vib: p.vib[0], tone: p.tone[0], real: p.real[0], size: p.size[0], loose: p.loose[0], slow: p.slow[0] };
+    const k = { dyn: this.dyn ?? p.dyn[0], vib: p.vib[0], tone: p.tone[0], real: p.real[0], size: p.size[0], loose: p.loose[0], slow: p.slow[0], up: 2 ** (p.bend[0] / 12) };
     this.dyn = k.dyn + (p.dyn[0] - k.dyn) * 0.06; this.k = k;
     if (this.waiting.length) {
       const due = this.waiting.filter(m => m.at < end).sort((a, b) => a.at - b.at); this.waiting = this.waiting.filter(m => m.at >= end);
