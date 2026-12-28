@@ -718,7 +718,7 @@
 /* MIDI KEYBOARD: built like GAMEPAD */
 .mkhands { position: absolute; inset: 0; touch-action: none; } .kleinkram:has(.mkhands) .out { z-index: 2; } .kleinkram:has(.mkhands) hb-knob, .kleinkram:has(.mkhands) .padkey { z-index: 2; }
 .kleinkram .out:is([data-hand="keys"], [data-hand="low"], [data-hand="vel"], [data-hand="after"], [data-hand="pedal"], [data-hand="dial"], [data-hand="push"]) > i { left: 34px !important; top: 9px !important; transform: none !important; } .kleinkram .out[data-kind="dial"]:is([data-hand^="f"], [data-hand="bend"], [data-hand="mod"], [data-hand="stop"], [data-hand="play"], [data-hand="rec"], [data-hand="loop"], [data-hand="back"], [data-hand="on"], [data-hand="click"], [data-hand="tap"]) > i { left: -20px !important; right: auto; width: 60px; text-align: center; transform: none !important; }
-.mklegend { left: 690px; top: 244px; color: #3a372f; } .mklegend b, .mklegend b:last-of-type { box-shadow: 0 0 0 1px #3a372f; }
+.mklegend { left: 734px; top: 244px; color: #3a372f; } .mklegend b, .mklegend b:last-of-type { box-shadow: 0 0 0 1px #3a372f; }
 .mkhint { position: absolute; left: 30px; top: 52px; margin: 0; padding: 5px 9px; border-radius: 5px; background: #ff5a3c; color: #fff; font: 12px/1 var(--letters); text-transform: uppercase; pointer-events: none; } .mkhint[hidden] { display: none; }
 
 /* ---------- Blackthorn ---------- */

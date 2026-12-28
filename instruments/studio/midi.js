@@ -7,7 +7,7 @@
 // The browser asks the player before it lets a page listen, so nothing is asked until the MIDI key is pressed.
 // A MIDI KEYBOARD on the rack gets every message first (`take`): what has a cable there is played there, the rest goes on as said above.
 import { getParam } from '../../kit/kit.js';
-import { hear, pitchOf, studioPort, quiet as rest } from '../../kit/midikeys.js';
+import { hear, pitchOf, studioPort, quiet as rest, state, bus as parts } from '../../kit/midikeys.js';
 
 export { pitchOf };
 
@@ -24,6 +24,7 @@ export function createMidi({ button, store, wanted, studio, play, lift, pad, cho
 
   const inputs = () => (access ? [...access.inputs.values()].filter(i => i.state === 'connected') : []);
   const off = id => { down.delete(id); if (pedal) kept.add(id); else lift(id); };
+  const treads = () => { pedal = state.pedal; if (!pedal) { for (const k of kept) lift(k); kept.clear(); } }; parts.addEventListener('reverse', treads);
   const quiet = () => { rest(); pedal = false; for (const id of [...down, ...kept]) lift(id); down.clear(); kept.clear(); };
 
   function turned(ch, cc, v) {
@@ -50,7 +51,7 @@ export function createMidi({ button, store, wanted, studio, play, lift, pad, cho
       if (play(id, inst => pitchOf(n, studio.home(), studio.tuning(inst).oct), Math.max(0.08, v / 127), own)) { down.add(id); played(timeStamp); }
     } else if (what === 8 || what === 9) { if (down.has(id)) off(id); }
     else if (what === 11) {
-      if (n === PEDAL) { pedal = v >= 64; if (!pedal) { for (const k of kept) lift(k); kept.clear(); } }
+      if (n === PEDAL) treads();
       else if (n >= 120) quiet();
       else if (!TAKEN.has(n)) turned(ch, n, v);
     }

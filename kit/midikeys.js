@@ -4,13 +4,19 @@
 export const PADS = 12, KNOBS = 9, BUTTONS = ['stop', 'play', 'rec', 'loop', 'back', 'on', 'click', 'tap'];
 // the parts in the order LEARN goes through them; what isn't here (keys, pedal, wheels) is the same on every keyboard
 export const PARTS = [...Array.from({ length: KNOBS }, (_, i) => `k${i + 1}`), ...Array.from({ length: KNOBS }, (_, i) => `f${i + 1}`), ...Array.from({ length: PADS }, (_, i) => `p${i + 1}`), ...BUTTONS, 'dial', 'push'];
-const KEY = 'homebrew.midi.parts', clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)), num = (list, id, cc) => { const i = list.indexOf(cc); return i < 0 ? null : id + (i + 1); };
+const KEY = 'homebrew.midi.parts', FLIP = 'homebrew.midi.pedal', clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)), num = (list, id, cc) => { const i = list.indexOf(cc); return i < 0 ? null : id + (i + 1); };
 const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 // [message] = part, { way: message } = how it counts: 1 = steps round 64, 2 = steps round 0, 3 = steps with a sign bit (Mackie)
 let map = read(), ways = {}, learning = null, last = {}, twice = {};
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(map)); } catch {} };
 export const state = { v: { bend: 0 }, on: {}, held: new Map(), pedal: false, name: '' }, bus = new EventTarget();
 for (const p of PARTS) state.v[p] = 0;
+// a pedal wired the other way round says 127 while nobody stands on it: REVERSE, kept per browser like the parts, because it belongs to the pedal and not to a rack
+let flip = false, foot = null; try { flip = localStorage.getItem(FLIP) === 'reverse'; } catch {}
+const treads = () => { const v = flip ? 127 - foot : foot; state.pedal = v >= 64; state.v.pedal = v / 127; return { part: 'pedal', kind: 'hit', v: v / 127 }; };
+export const reversed = () => flip;
+// gives what the pedal says now, or null as long as it hasn't said anything
+export function reverse(on) { flip = on; try { localStorage.setItem(FLIP, on ? 'reverse' : ''); } catch {} const m = foot == null ? null : treads(); bus.dispatchEvent(new Event('reverse')); return m; }
 
 // messages: 'c74' = controller 74, 'n36' = a pad's or button's note, 'e' = pitch wheel, 'a' = pressing on after; the channel in front; d = from the port for studio programs (Mackie)
 function guess(d, ch, k, n) {
@@ -51,7 +57,7 @@ export function hear(data, port = '') {
   if (k === 'e') { const x = ((n + v * 128) - 8192) / 8192; state.v.bend = Math.abs(x) < .01 ? 0 : clamp(x, -1); return { part: 'bend', kind: 'turn', v: state.v.bend }; }
   if (k === 'a') { state.v.after = n / 127; return { part: 'after', kind: 'turn', v: n / 127 }; }
   if (k === 'c' && n === 1) { state.v.mod = v / 127; return { part: 'mod', kind: 'turn', v: v / 127 }; }
-  if (k === 'c' && n === 64) { state.pedal = v >= 64; state.v.pedal = v / 127; return { part: 'pedal', kind: 'hit', v: v / 127 }; }
+  if (k === 'c' && n === 64) { foot = v; return treads(); }
   return null;
 }
 export const quiet = () => { state.held.clear(); state.on = {}; state.pedal = false; };

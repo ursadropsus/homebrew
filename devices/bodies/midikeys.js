@@ -3,7 +3,7 @@
 import { makeBody } from './body.js';
 import { number, place, raised } from './names.js';
 import { raf, caf } from '../../kit/frames.js';
-import { state, learn, learns, forgetAll, bus, PARTS, BUTTONS } from '../../kit/midikeys.js';
+import { state, learn, learns, forgetAll, bus, PARTS, BUTTONS, reverse, reversed } from '../../kit/midikeys.js';
 import { HANDS } from '../midikeys.js';
 
 const NOTE = '#ffc22e', LOW = '#4fc3d9', ASK = '#ff5a3c', DARK = [1, 3, 6, 8, 10], img = new Image(); img.src = new URL('./midikeys/caps.webp', import.meta.url).href;
@@ -13,6 +13,7 @@ export default await makeBody('midikeys', [36, 16], {
     <button class="padkey" data-toggle="${q('tune')}" title="on: pads, buttons, knobs and sliders play notes of the chord the rack is on · off: any note of the scale" style="${k('tune')}">chord</button>
     <button class="padkey" data-toggle="${q('on')}" aria-label="midi keyboard on" title="switches the whole module on and off" style="${k('on')}">on</button>
     <button class="padkey mkforget" title="forgets everything LEARN was shown" style="${k('forget')}">forget</button>
+    <button class="padkey mkreverse" title="for a pedal that works the wrong way round: press it if notes ring on while your foot is off the pedal" style="${k('reverse')}">reverse</button>
     ${number('MIDI KEYBOARD', n, 'left:38px;top:235px')}<p class="padlegend mklegend"><b></b>notes<b></b>dials</p><p class="mkhint" role="status"></p>`; },
   mount(el, inst, host, L, pick) {
     const { p } = inst, $ = s => el.querySelector(s), live = $('.padlive'), cx = live.getContext('2d'), hands = $('.mkhands'), hint = $('.mkhint'), B = L.board, K = B.keys;
@@ -54,6 +55,9 @@ export default await makeBody('midikeys', [36, 16], {
     $('.mkforget').addEventListener('click', () => { forgetAll(); host.say('forgotten', 'LEARN shows it again', 2000); });
     const next = e => { show(); if (e.detail && !learns()) host.say('all learnt', 'every part is where it belongs', 2500); }; bus.addEventListener('learn', next);
     inst.unsubs.push(() => bus.removeEventListener('learn', next), () => { if (![...host.inst.values()].some(i => i !== inst && i.type === 'midikeys')) learn(null); }); show();
+
+    const flipped = () => { $('.mkreverse').classList.toggle('there', reversed()); $('.mkreverse').setAttribute('aria-pressed', reversed()); }; bus.addEventListener('reverse', flipped); inst.unsubs.push(() => bus.removeEventListener('reverse', flipped)); flipped();
+    $('.mkreverse').addEventListener('click', () => { const m = reverse(!reversed()); if (m) for (const i of host.inst.values()) if (i.type === 'midikeys') i.dev?.take(m); host.say(reversed() ? 'pedal reversed' : 'pedal as it comes', 'foot down: notes ring on', 2500); });
 
     // ---------- what the hands do ----------
     const up = (z, x, y) => [x - L.view.side * z, y + L.view.top * z]; let frame = 0;
