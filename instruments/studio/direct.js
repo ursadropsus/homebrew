@@ -1,13 +1,14 @@
 // The studio's sound straight to the sound card, through the sound helper (tools/sound: a small program on this computer), as a music program
 // with an ASIO driver does it. The browser then only works the sound out: its own way to the sound card is switched off, a tap on the output
 // hands every block to a worker, the worker to the helper. Only on one's own computer; without the helper everything goes the browser's way.
-// The helper has the sound card only while the rack runs, so other programs get it back on STOP.
+// The helper has the sound card only while the rack runs, so other programs get it back on STOP. While the screen is recorded it shares the card,
+// or the film would be silent (`filming`, worked out by the helper).
 const HELPER = 'ws://127.0.0.1:8421', nap = ms => new Promise(r => setTimeout(r, ms));
 export const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
 
 // get() = { out: 'browser' | 'shared' | 'exclusive', size, safety }
 export function createDirect({ studio, get, say }) {
-  let worker = null, joined = false, stats = null, asked = [], ac = null, tap = null, bus = null, live = false, opening = false;
+  let worker = null, joined = false, stats = null, asked = [], ac = null, tap = null, bus = null, live = false, opening = false, filmed = false;
   function join() {
     return new Promise(done => {
       worker?.terminate(); joined = false; worker = new Worker(new URL('./direct-worker.js', import.meta.url)); const late = setTimeout(() => done(false), 1500);
@@ -40,7 +41,7 @@ export function createDirect({ studio, get, say }) {
     Object.defineProperty(ac, 'destination', { get: () => bus }); live = true;
     Object.defineProperty(ac, 'outputLatency', { configurable: true, get: () => after() / 1000 });      // pictures follow what is heard
     ac.addEventListener('statechange', () => { if (!live) return; if (ac.state === 'running') open(); else ask('close'); });
-    setInterval(async () => { if (!live || ac.state !== 'running' || opening) return; const q = await ask('?'); if (live && !opening && q?.mode === 'closed' && ac.state === 'running') { await nap(300); open(); } }, 1000);      // headphones pulled out, another output picked: again
+    setInterval(async () => { if (!live || ac.state !== 'running' || opening) return; const q = await ask('?'); if (q && !opening && !!q.filming !== filmed) { filmed = !!q.filming; say(filmed ? 'the recording hears you' : 'sound card taken alone again', filmed ? 'the sound card is shared for as long as it runs' : 'no recording any more', 4000); } if (live && !opening && q?.mode === 'closed' && ac.state === 'running') { await nap(300); open(); } }, 1000);      // headphones pulled out, another output picked: again
     return ac;
   }
   // ms from the moment a block is worked out until it is heard

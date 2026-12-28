@@ -2,6 +2,7 @@
 // The studio (instruments/studio/direct.js) connects to it on this computer only and sends its mix, a few milliseconds at a time.
 //   exclusive = the sound card belongs to the helper alone: least delay, other programs are silent meanwhile
 //   shared    = beside other programs, with the smallest block Windows allows
+// Alone, no screen recorder hears anything. So while one runs (Filming()) the card is shared, and taken alone again afterwards.
 // The card is only taken while the studio is connected and plays. Built by tools/sound/start.py with the C# compiler that is part of Windows.
 // What comes in over the connection: binary = sound (float, left right left right), text = "open exclusive 144" | "close" | "cushion 96" | "clear" | "?".
 // Every text is answered with the numbers in Stats().
@@ -89,12 +90,41 @@ unsafe static class Helper {
       }
     } catch (Exception e) { error = e.Message; } finally { if (c != null) c.Stop(); Free(r); Free(clock); Free(vol); Free(c); if (turn == mine) mode = "closed"; }
   }
-  static void Open(string how, uint want) { lock (door) { Close(); int mine = turn; dropped = 0; player = new Thread(() => Play(how, want, mine)); player.IsBackground = true; player.SetApartmentState(ApartmentState.MTA); player.Start(); for (int i = 0; i < 200 && mode == "closed" && player.IsAlive; i++) Thread.Sleep(5); } }
-  static void Close() { lock (door) { turn++; if (player != null) player.Join(1500); player = null; mode = "closed"; } }
+  static void Open(string how, uint want) { lock (door) { asked = how; askedSize = want; Start(); } }
+  static void Start() { lock (door) { Stop(); int mine = turn; dropped = 0; string how = filming ? "shared" : asked; uint want = askedSize; player = new Thread(() => Play(how, want, mine)); player.IsBackground = true; player.SetApartmentState(ApartmentState.MTA); player.Start(); for (int i = 0; i < 200 && mode == "closed" && player.IsAlive; i++) Thread.Sleep(5); } }
+  static void Close() { asked = ""; Stop(); }
+  static void Stop() { lock (door) { turn++; if (player != null) player.Join(1500); player = null; mode = "closed"; } }
 
   static string N(double v) { return (Math.Round(v * 100) / 100).ToString(CultureInfo.InvariantCulture); }
-  static string Stats() { int r = rate > 0 ? rate : 48000; var s = "{\"mode\":\"" + mode + "\",\"error\":\"" + error.Replace("\\", "").Replace("\"", "'") + "\",\"rate\":" + (mode == "closed" ? Rate() : r) + ",\"block\":" + block + ",\"buffer\":" + buffer + ",\"bits\":" + bits + ",\"card\":" + N(cardMs) + ",\"waiting\":" + N(waiting * 1000 / r) + ",\"cushion\":" + cushion
+  static string Stats() { int r = rate > 0 ? rate : 48000; string m = moving ? "shared" : mode; var s = "{\"mode\":\"" + m + "\",\"filming\":" + (filming ? "true" : "false") + ",\"error\":\"" + error.Replace("\\", "").Replace("\"", "'") + "\",\"rate\":" + (m == "closed" ? Rate() : r) + ",\"block\":" + block + ",\"buffer\":" + buffer + ",\"bits\":" + bits + ",\"card\":" + N(cardMs) + ",\"waiting\":" + N(waiting * 1000 / r) + ",\"cushion\":" + cushion
       + ",\"dropped\":" + dropped + ",\"jumped\":" + jumped + ",\"gap\":" + N(gapMs) + ",\"drift\":" + N((ratio - 1) * 1e6) + ",\"soft\":" + (soft ? "true" : "false") + "}"; gapMs = 0; return s; }
+
+  // ---------- is the screen being recorded? ----------
+  // The graphics card (NVIDIA) says how many programs film with it. But a recorder looks for the sound as it starts, so its keys count too, the moment
+  // they go down: alt+Z and alt+F9 (NVIDIA), win+alt+R and win+G (Windows). Only these are asked for, and only while the card is taken alone or would be.
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr w, StringBuilder s, int most);
+  [DllImport("nvml.dll")] static extern int nvmlInit_v2();
+  [DllImport("nvml.dll")] static extern int nvmlDeviceGetCount_v2(out uint n);
+  [DllImport("nvml.dll")] static extern int nvmlDeviceGetHandleByIndex_v2(uint i, out IntPtr d);
+  [DllImport("nvml.dll")] static extern int nvmlDeviceGetEncoderStats(IntPtr d, out uint sessions, out uint fps, out uint delay);
+  static volatile string asked = ""; static volatile uint askedSize; static volatile bool filming, moving;      // asked: how the page wants the card
+  static bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+  static void Filming() {
+    var cards = new IntPtr[0]; try { uint n; if (nvmlInit_v2() == 0 && nvmlDeviceGetCount_v2(out n) == 0) { cards = new IntPtr[n]; for (uint i = 0; i < n; i++) nvmlDeviceGetHandleByIndex_v2(i, out cards[i]); } } catch (Exception) { }      // no such card
+    const int STAY = 10; long until = 0, sec = Stopwatch.Frequency, look = 0; var title = new StringBuilder(64);
+    while (true) {
+      if (asked != "exclusive") { filming = false; until = 0; Thread.Sleep(200); continue; }
+      Thread.Sleep(10); long now = Stopwatch.GetTimestamp(); bool win = Down(0x5B) || Down(0x5C), alt = Down(0x12);
+      if (alt && (Down(0x5A) || Down(0x78)) || win && (Down(0x47) || alt && Down(0x52))) until = now + STAY * sec;
+      if (now > look) { look = now + sec / 2;
+        foreach (var d in cards) { uint n, a, b; if (d != IntPtr.Zero && nvmlDeviceGetEncoderStats(d, out n, out a, out b) == 0 && n > 0) until = Math.Max(until, now + 3 * sec); }
+        if (filming) { title.Length = 0; GetWindowTextW(GetForegroundWindow(), title, 64); if (title.ToString().StartsWith("NVIDIA")) until = Math.Max(until, now + 3 * sec); } }      // its menu is still open
+      bool yes = now < until; if (yes == filming) continue;
+      filming = yes; lock (door) if (mode != "closed" && asked == "exclusive") { moving = true; Start(); moving = false; }
+    }
+  }
 
   // ---------- the connection: a WebSocket, only from pages of this computer ----------
   static bool Fill(NetworkStream s, byte[] b, int n) { int k = 0; while (k < n) { int g = s.Read(b, k, n - k); if (g <= 0) return false; k += g; } return true; }
@@ -126,6 +156,7 @@ unsafe static class Helper {
     int port = a.Length > 0 ? int.Parse(a[0]) : 8421, server = a.Length > 1 ? int.Parse(a[1]) : 8420; var L = new TcpListener(IPAddress.Loopback, port); try { L.Start(); } catch (SocketException) { return 0; }      // one is there already
     timeBeginPeriod(1); System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High; } catch { }
     new Thread(() => { int gone = 0; while (true) { Thread.Sleep(15000); gone = clients == 0 && !Alive(server) ? gone + 1 : 0; if (gone >= 4) Environment.Exit(0); } }) { IsBackground = true }.Start();
+    new Thread(Filming) { IsBackground = true, Priority = ThreadPriority.AboveNormal }.Start();
     while (true) { var t = L.AcceptTcpClient(); var u = new Thread(() => Serve(t)); u.IsBackground = true; u.Priority = ThreadPriority.Highest; u.Start(); }
   }
 }

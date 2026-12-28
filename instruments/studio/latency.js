@@ -9,7 +9,7 @@ const SIZES = [128, 160, 192, 256, 384, 480, 512, 768, 1024, 1536, 2048], SAFE =
 const WAYS = [
   { id: 'browser', name: 'browser', says: 'nothing extra needed' },
   { id: 'shared', name: 'helper', says: 'beside other programs' },
-  { id: 'exclusive', name: 'helper alone', says: 'least delay: other programs are silent while the rack runs' },
+  { id: 'exclusive', name: 'helper alone', says: 'least delay: other programs are silent while the rack runs. Shared while you record the screen' },
 ];
 const HEARD = 24;                                                           // so many notes back
 const half = a => [...a].sort((x, y) => x - y)[a.length >> 1], near = (list, v) => list.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(list[b] - v) ? i : b), 0);
@@ -42,7 +42,7 @@ export function createLatency({ key, button, card, studio, again, say }) {
     const n = now(), s = direct.live ? direct.stats : null, rate = studio.ac?.sampleRate ?? 48000; put(button.querySelector('.ms'), n ? Math.round(n.all) + ' ms' : 'delay');
     if (!card.matches(':popover-open')) return;
     for (const id of ['all', 'ours', 'buffer', 'out']) put(at(id), n ? ms(n[id]) : '–'); put(at('wait'), n?.wait == null ? 'play a note' : `${ms(n.wait)} (up to ${ms(n.worst)})`);
-    for (const b of card.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', b.dataset.way === set.out); put($('.says'), WAYS.find(w => w.id === set.out).says);
+    for (const b of card.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', b.dataset.way === set.out); put($('.says'), s?.filming ? 'a recording is running: shared, so that it hears you' : WAYS.find(w => w.id === set.out).says);
     const real = s && s.mode !== 'closed' ? s.block : n ? Math.round(n.buffer * rate / 1000) : set.size; if (document.activeElement !== size || !size.matches(':active')) size.value = near(SIZES, set.size ?? real ?? 480);
     put(at('size'), `${SIZES[size.value]} samples · ${ms(SIZES[size.value] / rate * 1000)}`); safety.closest('label').hidden = !viaHelper(); if (!safety.matches(':active')) safety.value = near(SAFE, set.safety); put(at('safety'), s && s.cushion > SAFE[safety.value] ? `${SAFE[safety.value]}, now ${s.cushion} samples` : `${SAFE[safety.value]} samples · ${ms(SAFE[safety.value] / rate * 1000)}`);
     put(at('is'), !studio.ac ? '' : s && s.mode !== 'closed' ? `${s.rate} Hz · ${s.bits ? s.bits === 32 ? '24' : s.bits : 'float'} bit · blocks of ${s.block} · ${ms(s.card)} in the card` : `${rate} Hz · blocks of ${Math.round((n?.buffer ?? 0) * rate / 1000)}`);
