@@ -24,6 +24,8 @@ that everybody wears while you play.
 | many notes / few | a charge / a slow walk; the drums go along |
 | the same phrase again, later | the clan knows it by now: hits land wider. Three times: the tin knows it too, and both sides dance |
 | arrows: four places | up The Glen (sun, pines, a tin castle) · right The Loch (rain, moon, lightning) · down The Burning Keep (night and fire) · left The Snow Pass. Each brings its pipes, harmony, beat, light and weather, on the next bar |
+| up: the gathering | (the user's idea) two lines face each other. He walks up and down between them, somebody runs out and thinks better of it, and what you play works them up: closer, louder, swords higher. After about 40 s of busy playing they can't wait any longer and fight for 15 s; then they stand there again and glower |
+| down: the clash | (the user's idea) every new pitch runs the two lines into each other, and they spring apart for the next. Slow notes = single great crashes, fast ones = a brawl; a long note draws them back for the biggest one |
 | the same arrow again | stillness: no beat, no fight, only him and what he plays. Any arrow goes on |
 | square: the pipes, a clap | steel: a row of blows. highland = the clan · uilleann = ghosts, and tin that is hit floats until a breath is let go · gaida = a stampede of cows |
 | triangle: harmony, mugs | sixteen mugs in the air. On "close, rubbing" the tin can't stand it and runs |

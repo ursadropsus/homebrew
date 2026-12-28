@@ -61,6 +61,7 @@ const LINES = {
   back: ['Right. Where were we.', 'And on it went.'], ghosts: ['The auld yins got up tae hear it.', 'Even the tin went light as air.'], cows: ['Somebody had left the gate open.', 'The coos had aye liked this yin.'], clan: ['The clan came doon the brae.'],
   knows: ['They kent the tune by now.', 'That bit again. They sang it back.'], rub: ['It was a terrible noise. It worked.'], ride: ['There were ponies. Naebody asked.'], holler: ['Somebody shouted, and they all ran.'],
   tilt: ['The hill itsel took a side.'], shake: ['The ground had had enough.'], swell: ['He was aboot tae burst.'], flat: ['The bag went flat. So did the clan.'], near: ['That yin landed close. He didnae notice.', 'Arrows. How rude.'], castle: ['And there stood the castle, tin tae the top.'], dance: ['By then the tin kent it as well. They danced.', 'Naebody could mind whit the fight was aboot.'], fight: ['Then somebody stood on somebody\'s foot.'],
+  gather: ['They stood, and looked at each ither.', 'Naebody wanted tae be first.', 'Somebody asked if it was time yet.'], dare: ['Yin o them ran oot, had a wee think, and ran back.', 'Words were said aboot mithers.'], loose: ['And that did it.', 'Somebody couldnae wait.'], apart: ['They went back tae where they stood, and glowered.'], clash: ['Wool met tin.', 'Every note, they hit each ither again.'],
   glen: ['It was a braw mornin in the glen.', 'Back tae the heather.'], loch: ['Doon by the loch the rain had opinions.', 'The watter was awfy still. Too still.'], keep: ['The keep was burnin afore they got there.', 'It was warm, onyway.'], snow: ['Up in the pass it had snawed since Tuesday.', 'Snaw. And mair snaw.'],
   beast: ['Somethin in the loch was peckish.', 'She only cam for the music.'], fire: ['The sky fell doon, in bits.'], avalanche: ['The hill let go as weel.'], still: ['And then, naethin at a.', 'Just him, and the wind.'],
   endlong: ['He let the last note go, and naebody picked up a spear.'], endslow: ['They carried their ain hame, baith sides, and hummed it.'], endfast: ['He stopped in the middle, and that was the end o it.'], enddance: ['They danced till the peat was oot. That\'s the hale story.'],
@@ -73,7 +74,7 @@ export class Battle {
   // on(what, ...) tells the picture: 'yarn', 'blow', 'clank', 'rock', 'word', 'knock', 'dance', 'end', 'fire'
   constructor({ on = () => {} } = {}) {
     this.on = on; this.ear = new Ear(); this.t = 0; this.x = 0; this.v = 0; this.beat = 0; this.fury = 0; this.tilt = [0, 0]; this.bag = .6; this.kind = 0; this.sour = false; this.knows = 0; this.charge = 0; this.riding = 0; this.lane = 0; this.held = 0;
-    this.goal = 46; this.dancing = false; this.over = false; this.times = 0; this.stopped = false; this.still = false; this.place = 0; this.want = null; this.phrase = []; this.nth = 0; this.beast = null; this.pos = 0; this.half = 0; this.begun = false; this.said = {}; this.saidAt = -99; this.ballad = [];
+    this.goal = 46; this.dancing = false; this.over = false; this.times = 0; this.stopped = false; this.still = false; this.place = 0; this.want = null; this.stir = .15; this.loose = 0; this.front = 0; this.walk = 0; this.turn = 0; this.gap = 1; this.surge = 0; this.dare = null; this.lastD = null; this.phrase = []; this.nth = 0; this.beast = null; this.pos = 0; this.half = 0; this.begun = false; this.said = {}; this.saidAt = -99; this.ballad = [];
     this.clan = Array.from({ length: CLAN }, (_, i) => agent(i, { a: i * 2.39996, r: 2.7 + 7.2 * Math.sqrt((i + 1) / CLAN), hue: Math.random(), big: R(.9, 1.2) })); this.tin = Array.from({ length: TIN }, (_, i) => agent(i, { a: i * 2.39996, r: R(3, 9), head: true, big: R(.92, 1.12) }));
     this.ghosts = Array.from({ length: GHOSTS }, (_, i) => agent(i, { a: i * 2.39996, r: R(2.5, 9), hue: Math.random(), big: R(.9, 1.15), up: 0 })); this.herd = Array.from({ length: HERD }, (_, i) => agent(i, { pony: false, hue: Math.random() })); this.sheep = Array.from({ length: SHEEP }, (_, i) => agent(i));
     this.bits = Array.from({ length: BITS }, (_, i) => agent(i, { kind: 0 })); this.rocks = Array.from({ length: ROCKS }, (_, i) => agent(i)); this.shafts = Array.from({ length: SHAFTS }, (_, i) => agent(i)); this.mugs = Array.from({ length: MUGS }, (_, i) => agent(i)); this.next = { bits: 0, rocks: 0, shafts: 0, mugs: 0 };
@@ -91,6 +92,23 @@ export class Battle {
   enter(q, far = false) { const side = Math.random(); q.state = 'go'; q.head = true; q.tip = q.roll = q.spin = 0; q.vx = q.vy = q.vz = 0; q.x = this.x + (far ? R(9, 30) : side < .7 ? R(17, 26) : R(-4, 16)); q.z = side < .7 || far ? R(-11, 9) : R(-20, -14); q.y = ground(q.x, q.z); q.r = R(2.6, 9.5); if (lie.dip > .3 && q.z < -5.5) { q.z = R(-5.5, 8); q.x = this.x + R(16, 24); q.y = ground(q.x, q.z); } }
   bit(kind, x, y, z, vx, vy, vz, c = 0) { const b = this.bits[this.next.bits++ % BITS]; Object.assign(b, { kind, x, y, z, vx, vy, vz, c, state: 'fly', t: 0, roll: R(0, 6), tip: R(0, 6), spin: R(-14, 14), long: R(2.5, 5) }); }
 
+  // ---------- two lines ----------
+  // the glen is the gathering: both sides face each other and pace, he walks up and down between them, and what he plays works them up (stir). When it's full they can't wait any longer
+  // (loose, for some bars), and then they stand there again. The keep is the clash: every new pitch runs the lines into each other, and they spring apart for the next (gap: 1 = apart, 0 = locked)
+  get mild() { return this.place === 0 && this.loose <= 0 && !this.dancing; }
+  get clashing() { return this.place === 2 && !this.dancing; }
+  rouse(v) { if (this.mild && !this.still && this.begun) this.stir = Math.min(1, this.stir + v); }
+  // where somebody stands in his line. side -1 = wool, 1 = tin
+  spot(q, side) {
+    const deep = 5.2 * ((q.i * .7549) % 1) ** .8, z = -7.6 + 11.6 * ((q.i * .618034) % 1); if (this.clashing) return [this.x + .3 + side * (.45 + 2.3 * this.gap + deep), z];
+    const s = this.stir, w = this.t * (.5 + .7 * s) + q.i * 2.4, bold = this.dare?.q === q ? this.dare.far : 0; return [this.front + side * (4.3 - 1.1 * s - bold + deep + .35 * Math.sin(w * 1.3) * (1 + s)), z + Math.sin(w) * (1.3 - .5 * s)];
+  }
+  clash(x, z, how) {
+    const hard = how * (.3 + .7 * Math.min(1.4, this.gap)), cx = this.x + .3 + (x - this.x) * .45; this.surge = .2; this.say('clash');
+    for (const [list, side] of [[this.clan, -1], [this.tin, 1]]) { let n = Math.round((side < 0 ? 1.4 : 3.5) * hard + .4); for (const q of list) if (q.state === 'go') { const far = Math.abs(q.x - this.x); if (far < 11) q.vx -= side * 7 * hard; if (Math.random() < .3) q.arm = 1; } for (const q of [...list].filter(q => q.state === 'go' && Math.abs(q.x - this.x) < 7).sort((a, b) => (a.x - cx) ** 2 + (a.z - z) ** 2 - (b.x - cx) ** 2 - (b.z - z) ** 2).slice(0, n)) this.knock(q, side, R(-.7, .7), .8 + .45 * hard, side < 0); }
+    this.on('clash', cx, z, hard);
+  }
+
   // ---------- somebody is sent flying ----------
   knock(q, dx, dz, how = 1, wool = false) {
     if (q.state === 'fly' || q.state === 'off') return false; const l = Math.hypot(dx, dz) || 1, v = R(2.5, 5) * how; q.state = 'fly'; q.t = 0; q.vx = dx / l * v + R(-1, 1); q.vz = dz / l * v + R(-1, 1); q.vy = R(4.2, 7) * Math.sqrt(how); q.spin = R(4, 11) * (Math.random() < .5 ? -1 : 1); q.hang = !wool && this.kind === 1 && this.tin.reduce((n, o) => n + (o.state === 'fly' && o.hang ? 1 : 0), 0) < 15;
@@ -99,6 +117,7 @@ export class Battle {
   }
   // everything in reach is thrown away from x, z. wool: the clan goes up in the air as well
   blow(x, z, r, how, wool = false) {
+    if (this.mild && how < 1.4) { for (const q of this.tin) if (q.state === 'go' && (q.x - x) ** 2 + (q.z - z) ** 2 < (r + 1.6) ** 2) { q.state = 'hop'; q.vy = R(2.2, 4.4) * how; } for (const c of this.clan) if (c.state === 'go' && (c.x - x) ** 2 + (c.z - z) ** 2 < (r + 2) ** 2) c.arm = 1; this.on('blow', x, z, r, how, 0); return 0; }      // not yet: they only jump
     let n = 0; for (const q of this.tin) { const dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz < r * r && q.state !== 'lie' && this.knock(q, dx + .01, dz, how)) n++; }
     if (wool) for (const c of this.clan) { const dx = c.x - x, dz = c.z - z; if (c.state === 'go' && dx * dx + dz * dz < r * r * .5) this.knock(c, dx, dz, how * .8, true); }
     if (this.place % 2 === 0 && Math.abs(this.goal - x) < r + 7) for (const b of this.blocks) if (b.state === 'wall' && Math.hypot(b.x - x, b.z - z) < r + 1.4 && Math.random() < .8) { b.state = 'fly'; b.vx = (b.x - x) * R(.5, 1.6) * how; b.vy = R(3, 8) * how; b.vz = (b.z - z) * R(.5, 1.6) * how; b.spin = R(-6, 6); this.on('knock', b.x, b.y, b.z); }
@@ -113,25 +132,26 @@ export class Battle {
     if (this.still) { if (!v) this.ear.note(d); this.on('yarn', v, x, z, mod(d, 8), loud); this.on('glow', x, z, mod(d, 8)); return; }
     if (v) { this.on('yarn', 1, x, z, mod(d, 8)); if (!this.dancing) this.blow(x, z, .95 * big, .8); return; }
     const { breath, knows, same } = this.ear.note(d); if (same) return; this.phrase.push({ d, far, at: Math.round(this.pos * 2) }); if (this.phrase.length > 8) this.phrase.shift(); this.nth = 0; this.on('yarn', 0, x, z, mod(d, 8), loud); if (knows && ++this.times >= 3 && !this.sour) this.dance(true); if (knows) { this.knows = 9; this.charge = Math.max(this.charge, 2.5); this.say('knows'); this.on('knows'); }
-    if (breath > .12) this.release(breath); else if (!this.dancing) this.blow(x, z, 1.35 * big, .85 + .3 * loud);
+    if (breath > .12) this.release(breath); else if (!this.dancing) { this.blow(x, z, 1.35 * big, .85 + .3 * loud); if (this.clashing && d !== this.lastD) this.clash(x, z, .6 + .5 * loud); } this.rouse(.0032 + .03 * breath); this.lastD = d;
   }
   off(v) { if (v) return; this.lastly = this.ear.off(); }
   // a lapse: the clan goes on with the last phrase, in its own rhythm (eighths). A strike without a sound; the picture and the hand get it
   echo(h) {
     const L = this.phrase; if (L.length < 3 || this.dancing) return; const from = L[0].at, long = Math.max(4, Math.ceil((L.at(-1).at - from + 1) / 4) * 4), i = mod(h - (this.echoed ??= h), Math.min(long, 16)); for (const q of L) if (Math.min(q.at - from, 15) === i) {
-      const a = mod(q.d, 8) * TAU / 8, x = this.x + Math.sin(a) * (q.far + .8), z = -Math.cos(a) * (q.far + .8) * .92; let c = null, low = 99; for (const o of this.clan) if (o.state === 'go') { const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < low) { low = d; c = o; } } if (c) c.arm = 1; this.blow(x, z, 1.25, .8); this.on('echo', c?.x ?? this.x, c?.y ?? 0, c?.z ?? 0, x, z, mod(q.d, 8)); return; }
+      const a = mod(q.d, 8) * TAU / 8, x = this.x + Math.sin(a) * (q.far + .8), z = -Math.cos(a) * (q.far + .8) * .92; let c = null, low = 99; for (const o of this.clan) if (o.state === 'go') { const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < low) { low = d; c = o; } } if (c) c.arm = 1; this.blow(x, z, 1.25, .8); if (this.clashing && q.d !== this.lastD) this.clash(x, z, .5); this.lastD = q.d; this.on('echo', c?.x ?? this.x, c?.y ?? 0, c?.z ?? 0, x, z, mod(q.d, 8)); return; }
   }
   // ---------- places and buttons ----------
   // an arrow: comes on the next beat. The one he's in = stillness, and back
   go(k) { const i = typeof k === 'number' ? k : WAYS.indexOf(k); if (k === 'centre' || (i === this.place && this.want == null)) { this.hush(!this.still); return; } if (i < 0) return; this.want = i; if (!this.begun) this.arrive(); }
-  hush(on) { if (on === this.still) return; this.still = on; this.want = null; if (on) { this.stopped = true; this.dance(false); this.charge = 0; this.beast = null; this.stampede = 0; this.say('still'); this.flock(); } else { this.stopped = !this.begun; this.charge = 2.5; if (this.begun) this.say('back'); } this.on('still', on); }
+  hush(on) { if (on === this.still) return; this.still = on; this.want = null; if (on) { this.stillAt = this.t; this.stopped = true; this.dance(false); this.charge = 0; this.beast = null; this.stampede = 0; this.say('still'); this.flock(); } else { this.stopped = !this.begun; this.charge = 2.5; if (this.begun) this.say('back'); } this.on('still', on); }
   arrive() {
-    const was = this.still; this.place = this.want; this.want = null; this.still = false; if (this.begun) this.stopped = false; if (this.dancing) { this.dancing = false; this.times = 0; } this.beast = null; this.stampede = 0; this.charge = 3; this.ear.quiet = Math.min(this.ear.quiet, 1); const p = PLACES[WAYS[this.place]];
+    const was = this.still; this.place = this.want; this.want = null; this.still = false; if (this.begun) this.stopped = false; if (this.dancing) { this.dancing = false; this.times = 0; } this.beast = null; this.stampede = 0; this.charge = 3; this.stir = .15; this.loose = 0; this.front = this.x + .5; this.walk = 0; this.gap = 1; this.surge = 0; this.dare = null; this.lastD = null; this.ear.quiet = Math.min(this.ear.quiet, 1); const p = PLACES[WAYS[this.place]];
     if (this.begun) { this.blow(this.x, 0, 4.5, 1.1); this.saidAt = -99; this.say(p.line); } this.on('place', this.place, p, was);
   }
   act(k) {
-    if (this.still || this.over || !this.begun) { this.on('act', k, false); return; } this.on('act', k, true); if (this.dancing) return; this.ear.quiet = Math.min(this.ear.quiet, 1);
+    if (this.still || this.over || !this.begun) { this.on('act', k, false); return; } this.on('act', k, true); if (this.dancing) return; this.ear.quiet = Math.min(this.ear.quiet, 1); this.rouse(k === 'square' ? .14 : .08);
     if (k === 'cross') { this.blow(this.x, 0, 3.2, .8); for (const q of this.tin) if (q.state === 'go' && Math.hypot(q.x - this.x, q.z) < 12) { q.state = 'hop'; q.vy = R(4, 7.5); } for (const c of this.clan) if (c.state === 'go' && Math.random() < .5) c.arm = 1; }
+    if (k === 'square' && this.mild) { for (const q of [...this.clan, ...this.tin]) if (Math.random() < .8) q.arm = R(.7, 1); return; }
     if (k === 'square') { this.charge = Math.max(this.charge, 1.2); let n = 26; for (const c of this.clan) { c.arm = 1; if (n && c.foe && c.state === 'go' && c.foe.state === 'go') { this.knock(c.foe, c.foe.x - c.x, c.foe.z - c.z, 1.15); n--; } } }
     if (k === 'triangle') this.crowd('mug', 16);
     if (k === 'circle') this.call();
@@ -142,7 +162,7 @@ export class Battle {
     if (k === 'fire') { for (let i = 0; i < 6; i++) this.stone(at, at + 2 + i * .5); this.say('fire'); } if (k === 'snow') { this.slide = 6; this.say('avalanche'); }
   }
   stone(from, to) { const a = R(0, TAU), d = R(3.2, 8), k = this.rocks[this.next.rocks++ % ROCKS], tx = this.x + this.v * 1.2 + Math.cos(a) * d, tz = Math.max(Math.sin(a) * d * .8, lie.dip > .3 ? -5 : -99); if (k.state === 'off') { Object.assign(k, { state: 'fly', from, to, ax: tx + 19, az: tz - R(5, 12), tx, tz, close: d < 3.8 }); this.on('fire', k); } }
-  release(b) { this.held = 0; if (this.dancing && b > .5) this.dance(false); if (this.dancing) { this.on('release', b); return; } const n = this.blow(this.x, 0, 2.6 + 7.5 * b, 1 + .9 * b); this.on('release', b, n); if (b > .3) this.say('release'); for (const q of this.tin) if (q.hang) q.hang = false; if (b > .4) this.charge = Math.max(this.charge, 1 + 2 * b); }
+  release(b) { this.held = 0; if (this.dancing && b > .5) this.dance(false); if (this.dancing) { this.on('release', b); return; } const n = this.blow(this.x, 0, 2.6 + (this.mild ? 3.2 : 7.5) * b, 1 + .9 * b); this.surge = .5; this.rouse(.1 * b); this.on('release', b, n); if (b > .3) this.say('release'); for (const q of this.tin) if (q.hang) q.hang = false; if (b > .4) this.charge = Math.max(this.charge, 1 + 2 * b); }
   // both sides know the tune: they dance. And back to it: whoever held a breath, rubbed or changed the pipes has broken the spell
   dance(on) {
     if (on === this.dancing) return; this.dancing = on; if (!on) { this.times = 0; this.charge = 2; this.say('fight'); this.on('fight'); return; } let i = 0; this.say('dance');
@@ -156,7 +176,7 @@ export class Battle {
     if (k === 'stomp') { for (const q of this.tin) if (q.state === 'go' && near(q, 9) && Math.random() < .5) { q.vy = R(1.2, 2.6); q.state = 'hop'; } this.on('blow', this.x, 0, 3.5, 0, 0); }
     if (k === 'clap') { let n = many; for (const c of this.clan) if (n && c.foe && c.state === 'go' && c.foe.state === 'go') { c.arm = 1; this.knock(c.foe, c.foe.x - c.x, c.foe.z - c.z, .9); n--; } }
     if (k === 'mug') { let n = many; for (const c of this.clan) if (n && c.state === 'go' && Math.random() < .4) { const q = this.tin[Math.floor(Math.random() * TIN)]; if (q.state !== 'go' || !near(q, 11)) continue; const m = this.mugs[this.next.mugs++ % MUGS], t = R(.55, .9); Object.assign(m, { state: 'fly', x: c.x, y: c.y + 1.3, z: c.z, vx: (q.x - c.x) / t, vz: (q.z - c.z) / t, vy: (q.y + .6 - c.y - 1.3) / t + 7 * t, t: 0, spin: R(-12, 12), roll: 0 }); c.arm = 1; n--; } }
-    if (k === 'holler') { this.charge = Math.max(this.charge, 1.5); this.say('holler'); }
+    if (k === 'holler') { this.charge = Math.max(this.charge, 1.5); this.rouse(.006); this.say('holler'); }
   }
   // the fiddle: for as long as it sounds, ponies. at = how high its note is, -1..1: which side they come by on
   ride(on, at = 0) { if (on && this.riding <= 0 && !this.dancing) this.say('ride'); this.riding = on && !this.still ? .5 : 0; this.lane = at; }
@@ -168,6 +188,10 @@ export class Battle {
   // ---------- on every beat ----------
   onBeat(n) {
     const { ear, dancing: won } = this; if (won || this.stopped || !this.begun) return; const f = this.fury;
+    if (this.mild) {      // somebody runs out, waves it about and thinks better of it
+      if (n % 4 === 0 && Math.random() < .55 + .4 * this.stir) { const wool = Math.random() < .5, side = wool ? -1 : 1, list = (wool ? this.clan : this.tin).filter(q => q.state === 'go' && (this.front - q.x) * -side < 8 && q.z < 1); if (list.length) { const q = list[Math.floor(Math.random() * list.length)]; this.dare = { q, wool, till: n + 3, far: Math.max(0, Math.abs(q.x - this.front) - 1.9) }; if (Math.random() < .3) this.say('dare'); } } if (this.dare) { this.dare.q.arm = 1; if (n >= this.dare.till) this.dare = null; }
+      for (const q of n % 2 ? this.tin : this.clan) if (Math.random() < .1 + .5 * this.stir) q.arm = 1; if (n % 16 === 9) this.say('gather'); if (n % 64 > 60) this.run(false); return;
+    }
     // whoever has somebody in front of them hits, most of them on the beat. Both sides fall, the tin more often
     for (const c of [...this.clan, ...(this.kind === 1 ? this.ghosts : [])]) { const q = c.foe; if (!q || q.state !== 'go' || c.state !== 'go') continue; const r = Math.random(); if (r < .3) c.arm = 1; if (r < .04 + .1 * f + (this.knows > 0 ? .15 : 0)) this.knock(q, q.x - c.x, q.z - c.z, .8); else if (r > .95 - .03 * f && !c.up && ear.breath < .1) { q.arm = 1; this.knock(c, c.x - q.x, c.z - q.z, .7, true); } else if (r > .7) q.arm = 1; }
     // stones from far off: they land on a beat, and never on him
@@ -189,13 +213,18 @@ export class Battle {
     const breath = ear.breath, playing = ear.on || ear.quiet < 1.1, rolls = this.rolls = this.begun && !this.still && !this.over && (ear.quiet < REST || this.riding > 0); this.pos = pos; this.held = breath;
     if (ear.slip && this.t && ear.t - ear.slip.t >= .2) { const b = ear.slip.breath; ear.slip = null; if (b > .12 && !this.still) this.release(b * .7); } if (breath > .35) this.say('hold'); if (bag > .92 && ear.on) this.say('swell'); if (bag < .08 && this.begun) this.say('flat');
     if (this.begun && !this.stopped && !rolls) { this.stopped = true; this.say('stop'); this.flock(); this.on('stop'); }
-    if (this.stopped && !this.over && ear.quiet > (this.still ? 9 : REST + 7) && ear.notes > 11) { this.over = true; this.say(this.dancing ? 'enddance' : this.lastly > .3 ? 'endlong' : this.kind === 1 || this.wasFury < .4 ? 'endslow' : 'endfast'); ear.notes = 0; this.times = 0; this.dancing = false; this.on('end', [...this.ballad]); }
+    if (this.stopped && !this.over && (this.still ? Math.min(ear.quiet, this.t - this.stillAt) > 9 : ear.quiet > REST + 7) && ear.notes > 11) { this.over = true; this.say(this.dancing ? 'enddance' : this.lastly > .3 ? 'endlong' : this.kind === 1 || this.wasFury < .4 ? 'endslow' : 'endfast'); ear.notes = 0; this.times = 0; this.dancing = false; this.on('end', [...this.ballad]); }
     if (ear.on) this.wasFury = this.fury;
     if (this.volleyed && this.t > this.volleyed) { this.volleyed = 0; this.say('near'); }
-    const least = PLACES[WAYS[this.place]].floor, aimed = rolls ? least + (1 - least) * ear.speed : 0; this.fury += (aimed - this.fury) * ease(dt, !rolls ? .5 : aimed > this.fury ? 1.2 : 5);      // it swells quickly and ebbs slowly
+    const least = PLACES[WAYS[this.place]].floor, aimed = rolls && this.mild ? .14 + .62 * this.stir + .12 * ear.speed : rolls ? least + (1 - least) * ear.speed : 0; this.fury += (aimed - this.fury) * ease(dt, !rolls ? .5 : aimed > this.fury ? 1.2 : 5);      // it swells quickly and ebbs slowly
     lie.dip += ((this.place === 1 ? 1 : 0) - lie.dip) * ease(dt, .5); this.knows = Math.max(0, this.knows - dt); this.charge = Math.max(0, this.charge - dt); this.stampede = Math.max(0, (this.stampede ?? 0) - dt);
-    // the march
-    const want = this.dancing || !rolls ? 0 : (.8 + 1.9 * ear.speed + (this.knows > 0 ? .5 : 0)) * (1 - .85 * breath); this.v += (want - this.v) * ease(dt, .35); this.x += this.v * dt; if (this.place % 2 === 0 && this.x > this.goal - 16 && this.x < this.goal) this.say('castle'); if (this.x > this.goal + 26) { this.goal += ROAD; this.build(); }
+    // the lines
+    if (this.loose > 0 && rolls) { this.loose -= dt; if (this.loose <= 0) { this.loose = 0; this.stir = .2; this.front = this.x + .5; this.walk = 0; this.say('apart'); this.on('apart'); } }
+    if (this.mild && rolls) { this.stir = clamp(this.stir + dt * (ear.on ? .005 + .012 * breath : -.004), .1); if (this.stir >= 1) { this.loose = 15; this.charge = 4; this.dare = null; this.saidAt = -99; this.say('loose'); this.on('loose'); } }
+    if (this.surge > 0 && (this.surge -= dt) <= 0) { this.surge = 0; if (this.clashing) for (const [list, side] of [[this.clan, -1], [this.tin, 1]]) for (const q of list) if (q.state === 'go' && Math.abs(q.x - this.x) < 9) q.vx += side * R(2.5, 6); }      // and they bounce off each other
+    this.gap += ((this.surge > 0 ? 0 : breath > .12 ? 1 + .7 * breath : 1) - this.gap) * ease(dt, this.surge > 0 ? .05 : .24);
+    // the march. In the gathering he walks up and down between them
+    const want = this.dancing || !rolls ? 0 : (.8 + 1.9 * ear.speed + (this.knows > 0 ? .5 : 0)) * (1 - .85 * breath); if (this.mild && rolls) { const w = .5 + .35 * this.stir; this.walk += dt * w * (1 - .8 * breath); this.v += (clamp(1.7 * Math.sin(this.walk) + this.front - this.x, -1.5) * 1.1 * (1 - .8 * breath) - this.v) * ease(dt, .25); } else this.v += (want - this.v) * ease(dt, .35); this.turn += ((this.v < -.12 ? 1 : 0) - this.turn) * ease(dt, .22); this.x += this.v * dt; if (this.place % 2 === 0 && this.x > this.goal - 16 && this.x < this.goal) this.say('castle'); if (this.x > this.goal + 26) { this.goal += ROAD; this.build(); }
     const b = Math.floor(pos); if (b !== this.beat) { this.beat = b; if (this.want != null) this.arrive(); this.onBeat(b); this.on('beat', b); }
     const h = Math.floor(pos * 2); if (h !== this.half) { this.half = h; if (rolls && !ear.on && ear.quiet > .7 && this.riding <= 0) this.echo(h); else this.echoed = null; }
     this.tilt = lean.map((v, i) => { const a = Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82; return this.tilt[i] + (a - this.tilt[i]) * ease(dt, .1); }); if (Math.hypot(...this.tilt) > .5) this.say('tilt');
@@ -227,11 +256,13 @@ export class Battle {
     };
     const aside = q => { const dx = q.x - X; if (q.z > .1 && Math.abs(dx) < 2.9) q.x += (dx < 0 ? -1 : 1) * 2.6 * dt; };      // the fallen roll out of the way too
     const look = q => { q.want = Math.atan2(q.z, X - q.x); }, RINGED = [18, 30, 42, 56, 68], dance = q => { let ring = 0, k = q.slot; while (k >= RINGED[ring]) k -= RINGED[ring++]; const a = k / RINGED[ring] * TAU + this.round * (ring % 2 ? -1 : 1) * 2.4 / (1 + ring * .6), r = 3.3 + ring * 2.05; walk(q, X + Math.cos(a) * r, Math.sin(a) * r * .9, 5, 0); q.want = Math.atan2(Math.sin(a), -Math.cos(a)); q.dance = playing; };
+    const lines = this.begun && !idle && (this.mild || this.clashing), ram = (q, x) => { if (!this.clashing) return; q.x += this.v * dt; if (Math.abs(q.x - X) < 9) q.x += (x - q.x) * ease(dt, this.surge > 0 ? .075 : .3); };      // legs alone are too slow for it
     for (const c of this.clan) {
       q: { if (c.state === 'fly' || c.state === 'lie') { if (c.state === 'fly') { if (fall(c)) { c.state = 'lie'; c.t = 0; } } else { c.t += dt; c.roll += ((Math.round((c.roll - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2) - c.roll) * ease(dt, .08); c.x += tilt[0] * 2 * dt; aside(c); c.y = ground(c.x, c.z); if (c.t > 2.2 + c.hue * 2.5 && !idle) { c.state = 'go'; c.roll = 0; } } break q; }
-        c.dance = false; if (won && !idle) { dance(c, true); settle(c, 0); break q; } c.foe = null; let low = this.charge > 0 ? 30 : 7; if (this.begun && !idle) for (const q of this.tin) { if (q.state !== 'go') continue; const d = (q.x - c.x) ** 2 + (q.z - c.z) ** 2 + ((q.x - X) ** 2 + q.z ** 2) * .03; if (d < low) { low = d; c.foe = q; } }
+        c.dance = false; if (won && !idle) { dance(c, true); settle(c, 0); break q; } c.foe = null; let low = this.clashing ? 5 : this.charge > 0 ? 30 : 7; if (this.begun && !idle && !this.mild && (!this.clashing || this.gap < .45)) for (const q of this.tin) { if (q.state !== 'go') continue; const d = (q.x - c.x) ** 2 + (q.z - c.z) ** 2 + ((q.x - X) ** 2 + q.z ** 2) * .03; if (d < low) { low = d; c.foe = q; } }
         const rush = this.charge > 0 ? 5.2 : 2.4 + 1.6 * this.fury, limp = this.bag < .12 ? .4 : 1;
-        if (idle) { c.vx *= Math.exp(-dt * 6); c.vz *= Math.exp(-dt * 6); c.go = 0; look(c); } else if (breath > .12) { const a = c.a, r = 2.1 + c.r * .32; walk(c, X + Math.cos(a) * r, Math.sin(a) * r, 2.6); if (c.go < .5) c.want = Math.atan2(-(c.z), c.x - X); }      // a long note: they stand close round him, facing outwards
+        if (idle) { c.vx *= Math.exp(-dt * 6); c.vz *= Math.exp(-dt * 6); c.go = 0; look(c); } else if (breath > .12 && !lines) { const a = c.a, r = 2.1 + c.r * .32; walk(c, X + Math.cos(a) * r, Math.sin(a) * r, 2.6); if (c.go < .5) c.want = Math.atan2(-(c.z), c.x - X); }
+        else if (lines) { const [x, z] = this.spot(c, -1); ram(c, x); walk(c, x, z, (this.surge > 0 ? 12 : this.dare?.q === c ? 5 : c.x > X ? 6 : 3.6 + this.v) * limp, 0); c.want = c.go > 3.8 && c.vx < -2 && !this.clashing ? Math.PI : .12 * Math.sin(this.t + c.i); }      // a long note: they stand close round him, facing outwards
         else if (c.foe && Math.hypot(c.x - X, c.z) < 13) { const q = c.foe, dx = c.x - q.x, dz = c.z - q.z, d = Math.hypot(dx, dz) || 1; walk(c, q.x + dx / d * .95, q.z + dz / d * .95, rush * limp, 0); c.want = Math.atan2(dz, -dx); }
         else walk(c, X - .6 + Math.cos(c.a) * c.r + (this.charge > 0 ? 6 : 0), Math.sin(c.a) * c.r * .85, (Math.hypot(c.x - X, c.z) > 11 ? 6 : 3.2 + this.v) * limp); settle(c, 1.2); if (c.x < X - 26) { c.x = X - 17; c.z = R(-9, 7); } }
     }
@@ -244,6 +275,7 @@ export class Battle {
       q.dance = false; if (won && !idle) { dance(q); settle(q, 0); continue; } if ( Math.hypot(...tilt) > .62 && Math.random() < dt * 2.2) { this.knock(q, tilt[0], -tilt[1], .6); continue; }
       if (idle || !this.begun) { q.vx *= Math.exp(-dt * 6); q.vz *= Math.exp(-dt * 6); q.go = 0; look(q); if (!this.begun && q.x - X > 13) walk(q, X + 11 + q.r * .5, q.z, 1.1); }
       else if (this.sour) { const dx = q.x - X, d = Math.hypot(dx, q.z) || 1; q.shy = true; walk(q, q.x + dx / d * 6, q.z + q.z / d * 6, 4.6); if (d > 17) q.vx = q.vz = 0; }
+      else if (lines) { q.shy = false; const [x, z] = this.spot(q, 1); ram(q, x); walk(q, x, z, this.surge > 0 ? 12 : this.dare?.q === q ? 5 : q.x < X ? 6 : 3.4 + Math.abs(this.v), 0); q.want = Math.PI + .12 * Math.sin(this.t + q.i); }
       else { q.shy = false; const a = q.a + this.t * .05 * (q.i % 2 ? 1 : -1), r = q.r * (1 - .72 * breath) + 2.1 * breath, fx = X + Math.cos(a) * r + (1 - breath) * 1.6, fz = Math.sin(a) * r * .9; walk(q, fx, fz, (1.7 + 1.5 * this.fury + (Math.hypot(q.x - X, q.z) > 12 ? 1.8 : 0)) * (1 - .45 * breath)); if (Math.hypot(q.x - X, q.z) < 7) look(q); }
       settle(q, 6.5); if (q.x < X - 19 || Math.abs(q.z) > 24) this.enter(q);
     }
