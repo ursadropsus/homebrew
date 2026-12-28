@@ -49,6 +49,8 @@ export class Param {
   setMod(offset, down = 0, up = 0) {
     if (this.press) { const way = Math.abs(offset) > 0.5 * Math.max(down, up) && offset ? Math.sign(offset) : 0; if (way && !this.pressed) { this.set((this._v + way + this.steps) % this.steps, 'quiet'); bus.dispatchEvent(new CustomEvent('pressed', { detail: this })); } this.pressed = way || (Math.abs(offset) > 0.3 * Math.max(down, up) && this.pressed); return; }
     const span = down + up;
+    // gate: true = a cable makes it a switch, wherever the knob is set: the first choice, and past half of the cable's way the last one, never one between
+    if (this.gate && span) { const n = this.norm, on = (offset + down) / span > 0.5; offset = (on ? 1 : 0) - n; down = n; up = 1 - n; }
     Object.assign(this, { span, down, up });
     this.offset = offset;
     const e = span ? this.moved() : undefined;

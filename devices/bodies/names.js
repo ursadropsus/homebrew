@@ -9,7 +9,7 @@ export const around = (L, id, names, far) => {
 };
 export const number = (name, n, style) => `<span class="number" aria-label="${name} ${n}" style="${style}">no. ${n}</span>`;
 export function pick(el, inst, id) {
-  const all = [...el.querySelectorAll(`.option[data-of="${id}"]`)], show = () => all.forEach((o, i) => o.classList.toggle('picked', i === inst.p[id].base));
+  const all = [...el.querySelectorAll(`.option[data-of="${id}"]`)], show = () => all.forEach((o, i) => o.classList.toggle('picked', i === (inst.p[id].gate ? inst.p[id].value : inst.p[id].base)));
   inst.unsubs.push(inst.p[id].on(show)); show();
 }
 // on a module that plays others: which ones. say: the words before it, none: what it says without a cable

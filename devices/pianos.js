@@ -1,6 +1,6 @@
 // PIANO: two real pianos, an old upright and a concert grand, from recordings of single notes at several loudnesses (kit/worklets/pianos.js plays them). INSTRUMENT picks which one stands there;
 // all knobs mean the same on each. PEDAL is a foot: it can stay up, stay down, or follow the harmony, which is what a pianist's does: up for a moment
-// whenever the chord changes, so that chords ring on but never into each other. TOUCH is the hand: the same notes, played more softly or harder.
+// whenever the chord changes, so that chords ring on but never into each other. With a cable in it, it's a real sustain pedal: up or down, nothing else (`gate` in params.js). TOUCH is the hand: the same notes, played more softly or harder.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { recordPiano } from '../kit/recordings.js';
@@ -23,7 +23,7 @@ export class RealPiano extends Device {
     return [
       { id: 'kind', label: 'instrument', options: Object.keys(PIANOS), default: 0 },
       { id: 'touch', label: 'touch', min: 0, max: 1, default: 0.5, fmt: v => (v < 0.45 ? 'softer ' + fmt.pct(1 - v * 2) : v > 0.55 ? 'harder ' + fmt.pct(v * 2 - 1) : 'as played') },
-      { id: 'pedal', label: 'pedal', options: PEDALS, mod: true, default: 1 },
+      { id: 'pedal', label: 'pedal', options: PEDALS, mod: true, gate: true, default: 1 },
       { id: 'lid', label: 'lid', min: 0, max: 1, default: 0.7, fmt: v => (v < 0.02 ? 'shut' : v > 0.98 ? 'wide open' : fmt.pct(v) + ' open') },
       { id: 'noise', label: 'key noise', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
       { id: 'room', label: 'room', min: 0, max: 1, default: 0.25, fmt: fmt.pct },

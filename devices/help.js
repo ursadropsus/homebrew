@@ -93,7 +93,7 @@ export const HELP = {
   bansuri: { breath: 'How much air you hear around the note', meend: 'How slowly it slides from one note to the next when you play them joined', kan: 'How often a note starts with a quick touch of the note above',
     andolan: 'A slow sway of the pitch on long notes', tone: 'Darker to brighter', oct: 'Higher or lower by an octave', scale: 'The notes a SEQUENCER or the keyboard plays: a raag, or any other scale', level: loud },
   pianos: { kind: 'Which piano it is. Down: an old upright, close and a little worn. Up: a concert grand, wide and clear', touch: 'How hard the keys are struck: softer is darker and quieter, harder is brighter and louder',
-    pedal: 'The pedal that lets notes ring on. Up: they stop with their key. Chords: it changes with the harmony, as a pianist\'s foot does. Down: everything rings together',
+    pedal: 'The pedal that lets notes ring on. Up: they stop with their key. Chords: it changes with the harmony, as a pianist\'s foot does. Down: everything rings together. With a cable in it, it is a sustain pedal: foot down rings on, foot up stops',
     lid: 'Shut, it sounds dull and far away; open, bright and close. You can also drag the lid itself', noise: 'The piano\'s own sounds: keys coming up, dampers falling, the pedal', room: 'The room around it',
     scale: 'The notes a SEQUENCER or the keyboard plays. The keys on the front play every note', oct: 'Lower or higher by whole octaves', level: loud },
   piano: { felt: 'The strip of felt between hammers and strings: more is softer, darker and closer, none is the plain piano',
