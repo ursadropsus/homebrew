@@ -24,10 +24,10 @@ export const ground = (x, z) => -2.4 * lie.dip * shore(z) + .55 * Math.sin(x * .
 // ---------- where it happens: on the arrows ----------
 // rack: what each brings along in the rack (the glen = the user's own settings); floor: how fierce it is by itself; call: what the fourth button calls
 export const REST = 26, PLACES = {
-  up: { name: 'The Glen', call: 'cows', floor: .36, line: 'glen', rack: { kind: 0, harmony: 0, always: 0, beat: 1, send: .35 } },
-  right: { name: 'The Loch', call: 'beast', floor: .28, line: 'loch', rack: { kind: 1, harmony: 1, always: 1, beat: 0, send: .6 } },
-  down: { name: 'The Burning Keep', call: 'fire', floor: .6, line: 'keep', rack: { kind: 2, harmony: 0, always: 1, beat: 3, send: .28 } },
-  left: { name: 'The Snow Pass', call: 'snow', floor: .32, line: 'snow', rack: { kind: 0, harmony: 4, always: 1, beat: 0, send: .62 } },
+  up: { name: 'Whetstone Glen', call: 'cows', floor: .36, line: 'glen', rack: { kind: 0, harmony: 0, always: 0, beat: 1, send: .35 } },
+  right: { name: 'Longneck Loch', call: 'beast', floor: .28, line: 'loch', rack: { kind: 1, harmony: 1, always: 1, beat: 0, send: .6 } },
+  down: { name: 'Keep of Seven Fires', call: 'fire', floor: .6, line: 'keep', rack: { kind: 2, harmony: 0, always: 1, beat: 3, send: .28 } },
+  left: { name: 'Goosedown Pass', call: 'snow', floor: .32, line: 'snow', rack: { kind: 0, harmony: 4, always: 1, beat: 0, send: .62 } },
 }, WAYS = Object.keys(PLACES);
 
 // ---------- what the tune is like ----------
@@ -54,18 +54,43 @@ export class Ear {
   get speed() { return clamp(this.pace / 1.1); }
 }
 
-// ---------- the ballad: what happened, in the order it did ----------
+// ---------- the lay: what happened, in the order it did ----------
+// The user (2026-12-29) wanted the first words gone ("weaksauce"): "something more esoteric", "bardic". So: half-lines that lean on each other, as in Blind Harry's Wallace, Barbour's Bruce and the Gododdin, with kennings and riddles. All of it is ours.
+// Rules for a new one: two halves of a breath each, one hard picture, nothing explained, no jokes that wink. Wool = the loom-kin, ram-coats; tin = kettles, lids, rivets, the forge's sons; the bag = a dead sheep that sings. What one line starts another may finish (the wren, the goose)
 const LINES = {
-  first: ['He was nae bigger than a boot. He took a breath.'], hold: ['One note. Naebody breathed.', 'He held it, and they came closer.', 'The hale glen leaned in tae listen.'],
-  release: ['And then he let it go.', 'That yin was heard in Norway.', 'There had been a lot of them. There were fewer.'], stop: ['He stopped. So everybody stopped.', 'It got awfy quiet.', 'Somebody coughed.'],
-  back: ['Right. Where were we.', 'And on it went.'], ghosts: ['The auld yins got up tae hear it.', 'Even the tin went light as air.'], cows: ['Somebody had left the gate open.', 'The coos had aye liked this yin.'], clan: ['The clan came doon the brae.'],
-  knows: ['They kent the tune by now.', 'That bit again. They sang it back.'], rub: ['It was a terrible noise. It worked.'], ride: ['There were ponies. Naebody asked.'], holler: ['Somebody shouted, and they all ran.'],
-  tilt: ['The hill itsel took a side.'], shake: ['The ground had had enough.'], swell: ['He was aboot tae burst.'], flat: ['The bag went flat. So did the clan.'], near: ['That yin landed close. He didnae notice.', 'Arrows. How rude.'], castle: ['And there stood the castle, tin tae the top.'], dance: ['By then the tin kent it as well. They danced.', 'Naebody could mind whit the fight was aboot.'], fight: ['Then somebody stood on somebody\'s foot.'],
-  gather: ['They stood, and looked at each ither.', 'Naebody wanted tae be first.', 'Somebody asked if it was time yet.'], dare: ['Yin o them ran oot, had a wee think, and ran back.', 'Words were said aboot mithers.'], loose: ['And that did it.', 'Somebody couldnae wait.'], apart: ['They went back tae where they stood, and glowered.'], clash: ['Wool met tin.', 'Every note, they hit each ither again.'],
-  glen: ['It was a braw mornin in the glen.', 'Back tae the heather.'], loch: ['Doon by the loch the rain had opinions.', 'The watter was awfy still. Too still.'], keep: ['The keep was burnin afore they got there.', 'It was warm, onyway.'], snow: ['Up in the pass it had snawed since Tuesday.', 'Snaw. And mair snaw.'],
-  beast: ['Somethin in the loch was peckish.', 'She only cam for the music.'], fire: ['The sky fell doon, in bits.'], avalanche: ['The hill let go as weel.'], still: ['And then, naethin at a.', 'Just him, and the wind.'],
-  endlong: ['He let the last note go, and naebody picked up a spear.'], endslow: ['They carried their ain hame, baith sides, and hummed it.'], endfast: ['He stopped in the middle, and that was the end o it.'], enddance: ['They danced till the peat was oot. That\'s the hale story.'],
+  first: ['A small breath, borrowed|from a dead sheep\'s belly.', 'Sing, skin that grazed once,|of the grief of kettles.', 'Nine reeds were cut for him.|He kept the one that bit.', 'Before the iron was, breath was.|Hear it said by a boot-high man.'],
+  hold: ['One thread of wind,|and ten thousand hung from it.', 'The air stood up|like a hare in barley.', 'Who holds the note holds|the wolf by one whisker.', 'Long, long the thread.|The spider forgot her house.'],
+  release: ['Then went the word out|that has no letters.', 'The sky was uncorked.|Iron learned swallows.', 'As chaff from the flail-floor,|the sons of the forge.', 'Bellow of bull, birth of bell:|the field lay combed.', 'He opened his hand|and the winter flew out.'],
+  stop: ['Quiet, the oldest king,|sat down among them.', 'No wind in the wool.|The ravens did their sums.'],
+  back: ['Breath came home to him|by the low road.', 'Again the dead sheep|opened her mouth.', 'The thread was not cut.|It was only behind the moon.'],
+  ghosts: ['Up came the grass-sleepers,|owing nobody.', 'Gold at the throat, mead in the bone,|late from Catraeth.', 'Lighter than husks|are those who paid already.'],
+  cows: ['Red hills with horns on|walked through the war.', 'The thatch-browed sisters|asked no man\'s leave.', 'Older than kings, that tread.|Sweeter, that breath.'],
+  clan: ['Down came the loom-kin,|thistle in the teeth.', 'Ram-coat, oat-heart,|and the hill behind them.'],
+  knows: ['The tune had a house now.|They knew which stair creaked.', 'What is sung thrice|may be sworn upon.', 'Old wine, that turn of it.|They drank it standing.'],
+  rub: ['Two winds in one skin|like cats in a creel.', 'He wed the wrong notes.|The rivets wept.'],
+  ride: ['Horsehair cried out|and the horses heard their name.', 'Hoof under moon, hoof under grass:|the fiddle\'s own daughters.'],
+  holler: ['One throat was a gate.|The whole herd went through.', 'Yell of heron, yell of hame:|the slope let go its feet.'],
+  tilt: ['The hill shrugged,|as a mare shrugs flies.', 'Whoever carries the world|changed hands.'],
+  shake: ['She that lies under the hill|turned in her stone blanket.', 'The table of the world|had one leg short.'],
+  swell: ['A moon in a goatskin|and no room for the night.'], flat: ['The bag lay down|like a field after hay.'],
+  near: ['Goose-feathers planted|where no goose had been.', 'Eighteen thorns,|and the rose not looking.'], castle: ['A house of lids,|the rain\'s own drum.'],
+  dance: ['Ram-coat and rivet|went round the one sun.', 'Hand asked of hand|whose hand it was.'], fight: ['Then somebody remembered|whose father it had been.', 'The ring broke, as rings do,|at the smallest finger.'],
+  glen: ['Morning, the grey mare,|let down her milk.', 'Heather held its purple breath|the length of the glen.'],
+  loch: ['Here comes the rain|to visit its mother.', 'Black water, black bread.|Ask not who kneads it.'],
+  keep: ['Seven windows had the keep|and a guest at each: fire.', 'Red bird on the roof-straw,|who let you in?'],
+  snow: ['The sky was plucked,|and the goose not dead.', 'White, the old arithmetic:|many into none.'],
+  beast: ['Long-neck, loch\'s daughter,|rose for the reel.', 'What wears one ripple|and a hundred fathoms?', 'She counts by drowned bells.|She had counted enough.'],
+  fire: ['The night shed its nails|and they fell point down.', 'Hot crows, homing,|the coal still in their beaks.'], avalanche: ['The mountain drew its shirt|over its head.', 'Slow, slow, said the snow,|and then did not.'],
+  still: ['Here is the stone|at the middle of the plum.', 'Nothing, and the wind\'s hand|asleep in it.', 'The wheel has a place|that does not turn.'],
+  gather: ['Two walls, one of wool,|and a wren\'s width between.', 'They whetted the silence|on both its sides.', 'First foot is a song.|Last foot sings it.', 'Iron smelled the thistle.|Thistle smelled the rain.'],
+  dare: ['One ran out, a flame.|One ran home, a candle.', 'A cock crowed at a wall,|and the wall was a while answering.'], loose: ['The wren flew up.|The walls fell inward.', 'A drop too many, said the cup,|and was the sea.'],
+  apart: ['Each took back his shadow|and counted its legs.', 'The tide went out of them.|It knew the way.'], clash: ['Ram met anvil.|Both claimed the ringing.', 'Shear-song, shield-song,|two mouths at one loaf.', 'Strike, and the spark asks|which of you was its mother.'],
+  howl: ['A white dog sang the third part,|long, and to the moon.', 'The least of the pack|had the most of the grief.'], poke: ['A thumb came out of heaven|and tried the crust.', 'Who presses the world down|to see it rise?'],
+  edge: ['There is a rim to the world.|Tin found it.', 'They marched off the map|into the tablecloth.'],
+  endlong: ['The last note walked home|alone, over water.'], endslow: ['They bore away what they had been,|and a tune that weighed less.'], endfast: ['The thread was bitten through.|Ask the moth who wore it.'], enddance: ['The peat burned down to blue.|None could say what the war was called.'],
 };
+// what a song is called when it's over: the two things in it that nobody will forget
+const CALLED = { beast: 'the Long Neck', cows: 'the Red Hills Walking', ghosts: 'the Grass-Sleepers', dance: 'the One Sun', avalanche: 'the White Shirt', loose: 'the Wren', fire: 'the Hot Crows', ride: 'the Horsehair Daughters', still: 'the Plum Stone', rub: 'Two Winds', howl: 'the White Dog', edge: 'the World\'s Rim', shake: 'the Stone Blanket', keep: 'Seven Fires', snow: 'the Plucked Goose', loch: 'the Black Bread', release: 'the Word with No Letters', hold: 'the One Thread', glen: 'the Grey Mare' };
 
 const agent = (i, more) => ({ i, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, face: 0, roll: 0, spin: 0, tip: 0, state: 'off', t: 0, arm: 0, step: Math.random() * TAU, ...more });
 const R = (a, b) => a + Math.random() * (b - a);
@@ -73,8 +98,8 @@ const R = (a, b) => a + Math.random() * (b - a);
 export class Battle {
   // on(what, ...) tells the picture: 'yarn', 'blow', 'clank', 'rock', 'word', 'knock', 'dance', 'end', 'fire'
   constructor({ on = () => {} } = {}) {
-    this.on = on; this.ear = new Ear(); this.t = 0; this.x = 0; this.v = 0; this.beat = 0; this.fury = 0; this.tilt = [0, 0]; this.bag = .6; this.kind = 0; this.sour = false; this.knows = 0; this.charge = 0; this.riding = 0; this.lane = 0; this.held = 0;
-    this.goal = 46; this.dancing = false; this.over = false; this.times = 0; this.stopped = false; this.still = false; this.place = 0; this.want = null; this.stir = .15; this.loose = 0; this.front = 0; this.walk = 0; this.turn = 0; this.gap = 1; this.surge = 0; this.dare = null; this.lastD = null; this.phrase = []; this.nth = 0; this.beast = null; this.pos = 0; this.half = 0; this.begun = false; this.said = {}; this.saidAt = -99; this.ballad = [];
+    this.on = on; this.ear = new Ear(); this.t = 0; this.x = 0; this.v = 0; this.beat = 0; this.fury = 0; this.tilt = [0, 0]; this.bag = .6; this.kind = 0; this.sour = false; this.knows = 0; this.charge = 0; this.riding = 0; this.lane = 0; this.held = 0; this.look = 0;
+    this.goal = 46; this.dancing = false; this.over = false; this.times = 0; this.stopped = false; this.still = false; this.place = 0; this.want = null; this.stir = .15; this.loose = 0; this.front = 0; this.walk = 0; this.turn = 0; this.gap = 1; this.surge = 0; this.dare = null; this.lastD = null; this.phrase = []; this.nth = 0; this.beast = null; this.pos = 0; this.half = 0; this.begun = false; this.said = {}; this.saidAt = -99; this.ballad = []; this.bags = {};
     this.clan = Array.from({ length: CLAN }, (_, i) => agent(i, { a: i * 2.39996, r: 2.7 + 7.2 * Math.sqrt((i + 1) / CLAN), hue: Math.random(), big: R(.9, 1.2) })); this.tin = Array.from({ length: TIN }, (_, i) => agent(i, { a: i * 2.39996, r: R(3, 9), head: true, big: R(.92, 1.12) }));
     this.ghosts = Array.from({ length: GHOSTS }, (_, i) => agent(i, { a: i * 2.39996, r: R(2.5, 9), hue: Math.random(), big: R(.9, 1.15), up: 0 })); this.herd = Array.from({ length: HERD }, (_, i) => agent(i, { pony: false, hue: Math.random() })); this.sheep = Array.from({ length: SHEEP }, (_, i) => agent(i));
     this.bits = Array.from({ length: BITS }, (_, i) => agent(i, { kind: 0 })); this.rocks = Array.from({ length: ROCKS }, (_, i) => agent(i)); this.shafts = Array.from({ length: SHAFTS }, (_, i) => agent(i)); this.mugs = Array.from({ length: MUGS }, (_, i) => agent(i)); this.next = { bits: 0, rocks: 0, shafts: 0, mugs: 0 };
@@ -87,8 +112,11 @@ export class Battle {
     for (let k = 0; k < 4; k++) for (let i = 0; i < 8; i++) if (k > 2 || Math.abs(i - 3.5) > 1) put(-3.5 + i, -5.6, .5 + k * 1.02, 1, k === 3 && i % 2 === 0); this.blocks.length = Math.min(BLOCKS, this.blocks.length);
   }
   say(k) {
-    if (!LINES[k] || (this.said[k + 'At'] ?? -99) > this.t - 24 || (this.t - this.saidAt < 5.5 && !/^(end|first|dance)/.test(k))) return; const n = this.said[k] ?? 0, line = LINES[k][n % LINES[k].length]; this.said[k] = n + 1; this.said[k + 'At'] = this.t; this.saidAt = this.t; if (!this.ballad.includes(line)) this.ballad.push(line); this.on('word', line);
+    if (!LINES[k] || (this.said[k + 'At'] ?? -99) > this.t - 24 || (this.t - this.saidAt < 6.5 && !/^(end|first|dance|loose)/.test(k))) return; const bag = this.bags[k]?.length ? this.bags[k] : (this.bags[k] = [...LINES[k]].sort(() => Math.random() - .5)), line = bag.pop(); this.said[k] = (this.said[k] ?? 0) + 1; this.said[k + 'At'] = this.t; this.saidAt = this.t; if (!this.ballad.includes(line)) this.ballad.push(line); this.on('word', line);
   }
+  // at most six couplets: how it began, how it ended, and what lies evenly between
+  told() { const l = this.ballad, n = Math.min(6, l.length); return n < 2 ? [...l] : Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]); }
+  get called() { const l = Object.keys(CALLED).filter(k => this.said[k]).slice(0, 2).map(k => CALLED[k]); return 'The Lay of ' + (l.join(' and ') || 'the Small Breath'); }
   enter(q, far = false) { const side = Math.random(); q.state = 'go'; q.head = true; q.tip = q.roll = q.spin = 0; q.vx = q.vy = q.vz = 0; q.x = this.x + (far ? R(9, 30) : side < .7 ? R(17, 26) : R(-4, 16)); q.z = side < .7 || far ? R(-11, 9) : R(-20, -14); q.y = ground(q.x, q.z); q.r = R(2.6, 9.5); if (lie.dip > .3 && q.z < -5.5) { q.z = R(-5.5, 8); q.x = this.x + R(16, 24); q.y = ground(q.x, q.z); } }
   bit(kind, x, y, z, vx, vy, vz, c = 0) { const b = this.bits[this.next.bits++ % BITS]; Object.assign(b, { kind, x, y, z, vx, vy, vz, c, state: 'fly', t: 0, roll: R(0, 6), tip: R(0, 6), spin: R(-14, 14), long: R(2.5, 5) }); }
 
@@ -156,6 +184,10 @@ export class Battle {
     if (k === 'triangle') this.crowd('mug', 16);
     if (k === 'circle') this.call();
   }
+  // a thumb comes down on the world at x, z (metres from him): a click of the touchpad. It never lands on him
+  poke(x, z) {
+    const far = Math.hypot(x, z); if (far < 3) { const k = 3 / (far || 1); x = (far ? x : 1) * k; z *= k; } x += this.x; if (!this.begun || this.still || this.over) { this.on('poke', x, z); return; } this.blow(x, z, 3.1, 1.5, true); for (const q of [...this.tin, ...this.clan]) if (q.state === 'go' && Math.hypot(q.x - x, q.z - z) < 9) { q.state = 'hop'; q.vy = R(2, 5); } this.rouse(.08); this.ear.quiet = Math.min(this.ear.quiet, 1); this.say('poke'); this.on('poke', x, z);
+  }
   call() {
     const k = PLACES[WAYS[this.place]].call, at = Math.floor(this.pos);
     if (k === 'cows') { this.stampede = Math.max(this.stampede ?? 0, 3.5); this.say('cows'); } if (k === 'beast' && !this.beast) { this.beast = { from: this.pos, bite: at + 4, to: at + 8, x: this.x + 2.6 + this.v, z: -3.6, done: false }; for (const q of this.tin) q.hang = false; this.say('beast'); this.on('rise', this.beast.x); }
@@ -213,7 +245,7 @@ export class Battle {
     const breath = ear.breath, playing = ear.on || ear.quiet < 1.1, rolls = this.rolls = this.begun && !this.still && !this.over && (ear.quiet < REST || this.riding > 0); this.pos = pos; this.held = breath;
     if (ear.slip && this.t && ear.t - ear.slip.t >= .2) { const b = ear.slip.breath; ear.slip = null; if (b > .12 && !this.still) this.release(b * .7); } if (breath > .35) this.say('hold'); if (bag > .92 && ear.on) this.say('swell'); if (bag < .08 && this.begun) this.say('flat');
     if (this.begun && !this.stopped && !rolls) { this.stopped = true; this.say('stop'); this.flock(); this.on('stop'); }
-    if (this.stopped && !this.over && (this.still ? Math.min(ear.quiet, this.t - this.stillAt) > 9 : ear.quiet > REST + 7) && ear.notes > 11) { this.over = true; this.say(this.dancing ? 'enddance' : this.lastly > .3 ? 'endlong' : this.kind === 1 || this.wasFury < .4 ? 'endslow' : 'endfast'); ear.notes = 0; this.times = 0; this.dancing = false; this.on('end', [...this.ballad]); }
+    if (this.stopped && !this.over && (this.still ? Math.min(ear.quiet, this.t - this.stillAt) > 9 : ear.quiet > REST + 7) && ear.notes > 11) { this.over = true; this.say(this.dancing ? 'enddance' : this.lastly > .3 ? 'endlong' : this.kind === 1 || this.wasFury < .4 ? 'endslow' : 'endfast'); ear.notes = 0; this.times = 0; this.dancing = false; this.on('end', this.told(), this.called); }
     if (ear.on) this.wasFury = this.fury;
     if (this.volleyed && this.t > this.volleyed) { this.volleyed = 0; this.say('near'); }
     const least = PLACES[WAYS[this.place]].floor, aimed = rolls && this.mild ? .14 + .62 * this.stir + .12 * ear.speed : rolls ? least + (1 - least) * ear.speed : 0; this.fury += (aimed - this.fury) * ease(dt, !rolls ? .5 : aimed > this.fury ? 1.2 : 5);      // it swells quickly and ebbs slowly
@@ -251,7 +283,7 @@ export class Battle {
       if (!won && q.z > 4.2) q.z += (4.2 - q.z) * ease(dt, .5);      // the near side stays thin: the camera stands there
       if (lie.dip > .3 && q.z < -6) q.z += (-6 - q.z) * ease(dt, .3);
       const dx = q.x - X, dz = q.z, d = Math.hypot(dx, dz * 1.1); if (d < 1.75 && d > 0) { q.x += dx / d * (1.75 - d) * ease(dt, .12); q.z += dz / d * (1.75 - d) * ease(dt, .12); }      // nobody ever touches him
-      if (!won && q.z > .2 && q.z < 11 ) { const side = q.x - X + .3, lane = 2.8 + .16 * q.z + (idle || breath > .1 ? .35 : 0); if (Math.abs(side) < lane) q.x += (side < 0 ? -1 : 1) * Math.min(4.5 * dt, lane - Math.abs(side)); }      // and nobody stands between him and us: he is small
+      if (!won && q.z > .2 && q.z < 11 ) { const side = q.x - X + .3 - q.z * this.look, lane = 2.8 + .16 * q.z + (idle || breath > .1 ? .35 : 0); if (Math.abs(side) < lane) q.x += (side < 0 ? -1 : 1) * Math.min(4.5 * dt, lane - Math.abs(side)); }      // and nobody stands between him and us: he is small
       q.x += (q.vx + tilt[0] * slip) * dt; q.z += (q.vz - tilt[1] * slip) * dt; q.y = ground(q.x, q.z); const t = Math.atan2(Math.sin((q.want ?? 0) - q.face), Math.cos((q.want ?? 0) - q.face)); q.face += t * ease(dt, .13); q.arm = Math.max(0, q.arm - dt * 3.2);
     };
     const aside = q => { const dx = q.x - X; if (q.z > .1 && Math.abs(dx) < 2.9) q.x += (dx < 0 ? -1 : 1) * 2.6 * dt; };      // the fallen roll out of the way too

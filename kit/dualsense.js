@@ -56,7 +56,9 @@ export function resist(forces) {
   let active = 0, packed = 0; forces.forEach((f, i) => { if (f > 0) { active |= 1 << i; packed = (packed | (((Math.min(8, f) - 1) & 7) << (3 * i))) >>> 0; } });
   return active ? [0x21, active & 255, active >> 8, packed & 255, (packed >>> 8) & 255, (packed >>> 16) & 255, packed >>> 24, 0, 0, 0, 0] : OFF;
 }
-export const GRIPS = { free: OFF, spring: resist([0, 1, 2, 3, 4, 5, 6, 7, 8, 8]), notch: resist([0, 0, 0, 8, 0, 0, 0, 0, 0, 0]), steps: resist([0, 5, 0, 5, 0, 5, 0, 5, 0, 5]) };
+// the same zones, but it trembles in them: hz times a second (public knowledge about effect 0x26; not tried on a real one yet, 2026-12-29)
+export function tremble(forces, hz) { const r = [...resist(forces)]; if (r[0] === 0x21) { r[0] = 0x26; r[9] = hz; } return r; }
+export const GRIPS = { free: OFF, spring: resist([0, 1, 2, 3, 4, 5, 6, 7, 8, 8]), notch: resist([0, 0, 0, 8, 0, 0, 0, 0, 0, 0]), steps: resist([0, 5, 0, 5, 0, 5, 0, 5, 0, 5]), bag: resist([0, 1, 1, 2, 2, 3, 3, 4, 5, 6]), drone: tremble([0, 1, 1, 2, 2, 3, 3, 3, 4, 4], 38), wall: resist([0, 3, 5, 7, 8, 8, 8, 8, 8, 8]) };
 
 // only what is named is changed: { rumble: [heavy, light] 0..255, grip: 11 bytes, light: [r, g, b] }
 export function common({ rumble, grip, light }) {

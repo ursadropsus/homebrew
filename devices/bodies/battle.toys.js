@@ -22,7 +22,7 @@ export function felt(L, more = {}) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 eye = normalize(vViewPosition); float edge = 1. - max(0., dot(normal, eye)); vec3 back = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
           if (fiery) totalEmissiveRadiance += diffuseColor.rgb * (2.2 + .9 * sin(time * 9. + vW.x * 3.) * sin(time * 5.3 + vW.x)); else if (tin) { float h = smoothstep(-.25, .5, back.y); totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.05, .06, .05), mix(skyLow, skyUp, smoothstep(.1, .9, back.y)) * 1.15, h) * (.55 + .8 * edge * edge); }
-          else totalEmissiveRadiance += diffuseColor.rgb * mix(skyLow, sunny, .5) * pow(edge, 2.4) * .85; }`);
+          else totalEmissiveRadiance += diffuseColor.rgb * (mix(skyLow, sunny, .5) * pow(edge, 2.4) * .85 + (plaid ? .3 * sunny : vec3(0.))); }`);
   };
   return m;
 }
@@ -104,3 +104,14 @@ export function piper(mat, hair, girl) {
   const legs = [.11, -.11].map(z => add(toy([[tube(.06, .065, .2, 8), SKIN, 4, 0, -.05, 0], [tube(.075, .07, .14, 8), '#f3ead6', 0, 0, -.14, 0], [tube(.082, .082, .035, 8), '#d8392d', 0, 0, -.08, 0], [ball(10), '#33241c', 0, .04, -.22, 0, { s: [.12, .06, .075] }]]), 0, .27, z));
   return { all, body, head, lids, eyes, brows, cheeks, bag, drones, cords, pipe, legs };
 }
+
+// ---------- his dog, who sings along; and a thumb out of heaven, in a mitten ----------
+export function pup(mat) {
+  const all = new THREE.Group(), add = (g, x = 0, y = 0, z = 0, to = all) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; }, W1 = '#fbf6ea', W2 = '#e9e0cd', body = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group(); all.add(body); body.position.y = .2; head.position.set(.2, .17, 0); body.add(head); jaw.position.set(.13, -.02, 0); head.add(jaw);
+  const fur = []; for (let i = 0; i < 16; i++) fur.push([ball(7), i % 2 ? W1 : W2, 0, -.2 + (i % 8) * .055, .02 + .05 * Math.sin(i * 2.1), (i < 8 ? 1 : -1) * .09, { s: [.075, .1, .06] }]);
+  add(toy([[ball(12), W1, 0, 0, .04, 0, { s: [.25, .14, .13] }], ...fur, [tube(.115, .12, .05, 12), '#ffffff', 2, .17, .1, 0, { r: [0, 0, -.9] }]]), 0, 0, 0, body);
+  add(toy([[ball(12), W1, 0, .02, .05, 0, { s: [.145, .13, .135] }], ...[0, 1, 2, 3, 4, 5].map(i => [ball(6), i % 2 ? W1 : W2, 0, .03, .04 + .1 * Math.sin(i * 1.05), .1 * Math.cos(i * 1.05), { s: .06 }]), [ball(8), W2, 0, .15, .02, 0, { s: [.09, .05, .065] }], [ball(7), '#17110d', 4, .235, .045, 0, { s: .03 }], ...[.055, -.055].flatMap(z => [[ball(6), '#17110d', 4, .14, .1, z, { s: .021 }], [cone(.045, .12, 5), W1, 0, -.02, .2, z * 1.4, { r: [z * 3, 0, .1] }]])]), 0, 0, 0, head);
+  add(toy([[ball(7), W1, 0, .035, -.02, 0, { s: [.07, .03, .05] }], [ball(6), '#d9606a', 4, .06, 0, 0, { s: [.045, .012, .03] }]]), 0, 0, 0, jaw); const tail = add(toy([[cone(.04, .2, 6), W1, 0, 0, .09, 0]]), -.22, .1, 0, body), legs = [[.13, .07], [.13, -.07], [-.14, .07], [-.14, -.07]].map(([x, z]) => add(toy([[tube(.04, .035, .18, 7), W1, 0, 0, -.07, 0], [ball(6), W2, 0, .015, -.15, 0, { s: [.05, .03, .04] }]]), x, .18, z));
+  return { all, body, head, jaw, tail, legs };
+}
+export const thumb = () => toy([[new THREE.CapsuleGeometry(1.15, 2.6, 8, 20), SKIN, 4, 0, 2.45, 0], [ball(16), '#f3c3a8', 4, 0, 1.35, -.86, { s: [.72, .98, .35] }], [ring(1.16, .05), '#c98a68', 4, 0, 2.75, 0, { r: [H, 0, 0] }], [tube(1.75, 1.5, 3, 20), '#ffffff', 2, 0, 5.1, 0], [ring(1.5, .2), '#a32a24', 0, 0, 3.65, 0, { r: [H, 0, 0] }], [ring(1.5, .2), '#c8362c', 0, 0, 3.95, 0, { r: [H, 0, 0] }], [tube(2.1, 1.75, 7, 20), '#ffffff', 2, 0, 10, 0]]);

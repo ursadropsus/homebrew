@@ -18,6 +18,7 @@ What the first players said, and what came of it.
 Two Pipers and a Horse as a battle: a tiny piper, a huge fight, and what is played is the story. No winning, no score. `docs/wee-piper.md`
 - [x] First playable sketch, as a demo in the list. Tested with a made controller only
 - [x] Second version after they played it: rolls on through gaps, four places on the arrows, stillness, buttons that call things, fuller beats, depth of field, weather, lettering of its own. The glen is the gathering before the fight, the keep the clash, a crash per pitch
+- [x] Third version, after "super fun to play with": from far away it is a slab of earth on a table by candlelight (R1; it opens and ends there), a dog that sings along, a thumb out of the sky, sparks, a tin on the lens, triggers and light bar, and the words are a lay now
 - [ ] After the user has played that: how it feels in the hands, loudness of drums and tin, what to keep of a song; then real bodies
 
 ## Playing together (2026-12-27)
