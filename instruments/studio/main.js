@@ -134,6 +134,13 @@ caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } 
 let land = null; const landLoads = () => (land ??= import('../../devices/bodies/world.view.js').then(({ createWorld }) => createWorld({ studio, isSource, sizeOf, nameOf, say, power: setPower, color: inst => chipColor(inst), rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
 caseEl.addEventListener('hb-world-near', () => { if (!demo && !viewing) landLoads().then(w => w.ahead()).catch(() => { land = null; }); });      // so the key has less to wait for
 caseEl.addEventListener('hb-world', async e => { if (demo || viewing) return; const w = await landLoads().catch(() => { land = null; say('TRACK WORLD did not load', 'try again in a moment', 2500); }); if (!w) return; if (window.studio) window.studio.world = w; w.open(e.detail.key); });
+// THE WEE PIPER: a demo that is played as a battle over the whole window; esc shows its rack, the key at the bottom goes back in
+let war = null; const warLoads = () => (war ??= import('../../devices/bodies/battle.view.js').then(({ createBattle }) => createBattle({ studio, say, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
+async function toBattle(mine) {
+  const w = await warLoads().catch(() => { war = null; say('the battle did not load', 'try again in a moment', 2500); }); if (!w || demo !== mine || viewing) return; if (window.studio) window.studio.battle = w; mine.door?.remove(); if (!studio.running) await setPower(true);
+  mine.war = w; w.open(() => { if (demo !== mine) return; mine.door = Object.assign(document.createElement('button'), { className: 'battlekey', textContent: 'back to the battle' }); mine.door.addEventListener('click', () => toBattle(mine)); document.body.append(mine.door); });
+}
+function leaveBattle(d) { const w = d?.war; if (d) d.war = null; w?.close(); d?.door?.remove(); }
 function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine, game, at, tracks, tops, tunes } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine, game, at, tracks, tops, tunes })); } catch {} }
 // a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
@@ -1094,6 +1101,7 @@ function sweepOut() {
 async function startDemo(which, all = false) {
   if (song.on) setPower(false);
   const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id }, { title, rack, ready } = which;
+  leaveBattle(demo); if (which.battle) warLoads().catch(() => { war = null; });
   if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.cross?.remove(); demo.beam?.stop(); cinema.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
   getReady(rack.devices.map(d => d.type));
@@ -1121,11 +1129,13 @@ async function startDemo(which, all = false) {
     if (part.scene && part.scene !== backdrop.scene.id) { backdrop.set(part.scene); showScene(); }
     if (!mine.still && !pull.cam) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }, onEnd: () => { if (which.jam) return; const next = mine.all && DEMOS.slice(DEMOS.indexOf(which) + 1).find(d => !d.jam); if (next) startDemo(next, true); else endDemo(); } });
+  if (which.battle) toBattle(mine);
 }
 // on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
 function endDemo(on = demo?.on) {
   if (!demo) return;
   const { rack, scene } = demo;
+  leaveBattle(demo);
   studio.conductor?.stop(); demo.cross?.remove(); cinema.stop();
   if (scene !== backdrop.scene.id) { backdrop.set(scene); showScene(); }
   studio.conductor = null;

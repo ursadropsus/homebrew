@@ -14,6 +14,11 @@ What the first players said, and what came of it.
 - [x] Jars as homemade jam (2026-12-27, the user's idea): a label with the name large and what it contains, six shapes, eight papers, painted with the brush; the whole shelf goes along in save codes and files. Wait for how it feels before adding to it
 - [ ] Beside it, for another feel in the hand: a sequencer with a timeline, clips to copy and drag, and a piano roll inside them (the user, 2026-12-27). Not planned in detail yet
 
+## The Wee Piper (2026-12-29)
+Two Pipers and a Horse as a battle: a tiny piper, a huge fight, and what is played is the story. No winning, no score. `docs/wee-piper.md`
+- [x] First playable sketch, as a demo in the list. Tested with a made controller only
+- [ ] After the user has played it: how it feels in the hands, loudness of drums and tin, what to keep of a song; then real bodies
+
 ## Playing together (2026-12-27)
 A friend with a MIDI keyboard, a second one with a game controller, each on a module of their own.
 - [x] MIDI input: notes with loudness, pedal, knobs, drum pads, and a keyboard that keeps its own module. A real one (KeyLab 61 mk3) plays since 2026-12-28

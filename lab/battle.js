@@ -1,0 +1,25 @@
+// Measures THE WEE PIPER (devices/battle.js). In any page's console: const b = await import('/lab/battle.js'); b.dry() plays a made-up song to it without a picture:
+// what was said and when, how often each thing happened, ms per frame, and whether a number ever broke.
+// b.robot() = a made controller that plays it with everything a PS5 one has: robot.stop() ends it, robot.set = what it holds right now instead.
+import { Battle } from '../devices/battle.js';
+export function dry(seconds = 300) {
+  const did = {}, said = []; let t = 0, next = 1, d = 0, i = 0, last = [], worst = 0; const b = new Battle({ on: (w, l) => { did[w] = (did[w] ?? 0) + 1; if (w === 'word') said.push(`${b.t.toFixed(0)} ${l}`); } }), riff = [0, 2, 4, 3, 7, 4, 1, 2], t0 = performance.now(); let n = 0;
+  while (t < seconds) {
+    t += 1 / 60; n++; const rest = t % 100 > 88; if (t > next && !rest) { const p = Math.random(); if (p < .04) { b.off(0); next = t + 1.6; } else { d = t % 40 < 20 ? riff[i++ % 8] : Math.max(0, Math.min(7, d + Math.round((Math.random() - .5) * 4))); b.note(0, d, .8); b.note(1, d + 2, .8); next = t + (p > .95 ? 3.5 : .2 + Math.random() * .3); } } else if (rest && b.ear.on) b.off(0);
+    if (Math.random() < .0007) b.bagpipes(Math.floor(Math.random() * 3)); if (Math.random() < .01) b.crowd(['stomp', 'clap', 'mug', 'holler'][Math.floor(Math.random() * 4)]); b.ride(t % 30 > 26, .3);
+    const a = performance.now(); b.update(1 / 60, t * 104 / 60, { bag: .3 + .7 * Math.abs(Math.sin(t / 9)), lean: [t % 50 > 47 ? .9 : 0, 0], shake: t % 41 < .1 ? 1 : 0, sour: t % 70 > 66 }); worst = Math.max(worst, performance.now() - a);
+    for (const q of [...b.clan, ...b.tin, ...b.ghosts]) { if (!Number.isFinite(q.x + q.y + q.z + q.roll + q.face)) throw new Error(`broken: ${q.state}`); if (q.state === 'go' && q.y > -50 && Math.hypot(q.x - b.x, q.z) < 1.2) did.tooclose = (did.tooclose ?? 0) + 1; } last = b.ballad;
+  }
+  return { did, said, last, x: Math.round(b.x), ms: +((performance.now() - t0) / n).toFixed(3), worst: +worst.toFixed(1) };
+}
+const KEYS = ['cross', 'circle', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', 'create', 'options', 'l3', 'r3', 'up', 'down', 'left', 'right', 'ps', 'pad'];
+export function robot() {
+  const real = navigator.getGamepads, t0 = performance.now(), it = { set: null, stop() { navigator.getGamepads = real; } }, line = [0, 2, 4, 5, 4, 2, 3, 1];
+  navigator.getGamepads = () => { const t = (performance.now() - t0) / 1000, k = Math.floor(t / .288), n = Math.floor(t / 14) % 3, d = n === 2 && t % 14 > 8 ? 4 : line[k % 8], a = d * Math.PI / 4, h = it.set ?? { lx: Math.sin(a), ly: Math.cos(a) }, b = h.b ?? {};
+    return [{ index: 0, id: 'robot', connected: true, timestamp: t + 1, axes: [h.lx ?? 0, -(h.ly ?? 0), h.rx ?? 0, -(h.ry ?? 0)], buttons: KEYS.map(q => ({ pressed: !!b[q], value: q === 'l2' ? h.l2 ?? 0 : q === 'r2' ? h.r2 ?? 0 : b[q] ? 1 : 0 })) }, null, null, null]; }; dispatchEvent(new Event('gamepadconnected')); return it;
+}
+// The preview pane draws about once a second: in the studio's console, pump(studio.battle) draws the open battle at full speed instead. → { cost: ms per frame, stop() }
+export function pump(battle) {
+  let last = performance.now(), on = true; const cost = [], c = new MessageChannel(); c.port1.onmessage = () => { const s = battle.show; if (!s || !on) return; const n = performance.now(); if (n - last >= 15) { s.paint(Math.min(.05, (n - last) / 1000)); cost.push(performance.now() - n); if (cost.length > 600) cost.shift(); last = n; } c.port2.postMessage(0); }; c.port2.postMessage(0);
+  return { cost, stop() { on = false; } };
+}

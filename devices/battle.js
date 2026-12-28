@@ -1,0 +1,205 @@
+// THE WEE PIPER: a very small piper leads a clan of wool against an army of tin, and whatever he plays is what happens. Pure sums, no picture and no sound (those are bodies/battle.view.js); a prototype (2026-12-29).
+// Nothing is ever asked for, right, wrong or late, and he can't be hurt. The battle listens to the tune instead (`Ear`) and makes a story of it:
+//   a note         a strand of yarn lashes out, the way the stick points: up = far side, right = ahead, down = near side, left = behind. What it hits, flies
+//   a long note    everybody holds their breath and the tin closes in round him. The next note lets it go: the longer it was held, the wider the blow
+//   silence        everything stops, and all of them look at him
+//   many notes     the clan runs, the march is quicker; few: a slow walk
+//   the same few notes again, later on: the clan knows the tune by now, and for a while hits land twice as wide
+//   pipes          highland: the clan · uilleann: the fallen get up as ghosts, and tin that is hit hangs in the air until a breath is let go · gaida: cows
+//   rubbing harmony: tin can't stand it and runs · bag: he swells, and so do his blows · crowd, fiddle, tilting, shaking: see `crowd`, `ride`, `update`
+// He is a bard: there is nothing to win or lose, only a song, and each song is a story (the user, 2026-12-29). So nobody counts anything, and the ending is the player's:
+//   a tune both sides have come to know (three times back to it): they forget to fight and dance, for as long as nobody holds a breath, rubs or changes the pipes
+//   stopping for good: the song is over, and how it stopped says how the story ends. The next note begins another one
+// Tin castles stand along the road, only because they fall down so well.
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n, ease = (dt, s) => 1 - Math.exp(-dt / s);
+export const CLAN = 84, TIN = 130, GHOSTS = 34, HERD = 14, BITS = 240, ROCKS = 10, SHAFTS = 60, MUGS = 24, SHEEP = 5, BLOCKS = 150, ROAD = 120;
+export const COLOURS = ['#c8362c', '#e8b23a', '#2f6f4f', '#4fa3c7', '#8a4a9c', '#f0e6cf', '#e07a35', '#27406f'];      // one per step of the stick's circle: the yarn, and the threads of the tartan
+// the hill everybody stands on. The picture's shaders have the same sum (GROUND in battle.view.js): change both
+export const ground = (x, z) => .55 * Math.sin(x * .11) + .35 * Math.sin(z * .19 + x * .05) + .16 * Math.sin(x * .37 + z * .29) - .0035 * z * Math.abs(z) * (z > 0 ? 1 : -.8) + .55 * Math.exp(-z * z * .3);
+
+// ---------- what the tune is like ----------
+export class Ear {
+  constructor() { this.t = 0; this.on = false; this.since = 0; this.quiet = 99; this.pace = 0; this.line = []; this.known = -99; this.sett = []; this.notes = 0; this.longest = 0; }
+  // d = the step of the scale. → { breath: how long a breath this note lets go (0..1), knows: they have heard this before }
+  note(d) {
+    const breath = this.breath, last = this.line.at(-1); if (last && this.on) last.long = this.t - last.t; this.longest = Math.max(this.longest, this.on ? this.t - this.since : 0);
+    this.line.push({ d, t: this.t, long: 0 }); if (this.line.length > 200) this.line.shift(); this.on = true; this.since = this.t; this.quiet = 0; this.pace += .17; this.notes++; this.weave(d);
+    return { breath, knows: this.again() };
+  }
+  off() { const breath = this.breath, last = this.line.at(-1); if (last && this.on) { last.long = this.t - last.t; this.longest = Math.max(this.longest, last.long); } this.on = false; return breath; }
+  get breath() { return this.on ? clamp((this.t - this.since - .8) / 3.2) : 0; }
+  // five notes that were there before, not only up or down the scale, and not what has just been played
+  again() {
+    const L = this.line.filter((n, i) => n.long > .11 || i === this.line.length - 1).map(n => n.d), last = L.slice(-5); if (last.length < 5 || new Set(last).size < 3 || this.t - this.known < 14) return false;
+    const ways = last.slice(1).map((d, i) => Math.sign(d - last[i])); if (ways.every(w => w === ways[0])) return false;
+    for (let i = L.length - 11; i >= 0; i--) if (last.every((d, k) => L[i + k] === d)) { this.known = this.t; return true; } return false;
+  }
+  // the tartan: a stripe per note, as wide as it was long. Only the last ones are kept, so it goes on changing
+  weave(d) { const s = this.sett, c = mod(d, 8), was = this.line.at(-2); if (s.length) s.at(-1).w = clamp((was?.long ?? .2) * 9, 1.5, 12); s.push({ c, w: 2 }); if (s.length > 11) s.shift(); }
+  update(dt) { this.t += dt; if (!this.on) this.quiet += dt; this.pace *= Math.exp(-dt / 1.1); }
+  get speed() { return clamp(this.pace / 1.1); }
+}
+
+// ---------- the ballad: what happened, in the order it did ----------
+const LINES = {
+  first: ['He was nae bigger than a boot. He took a breath.'], hold: ['One note. Naebody breathed.', 'He held it, and they came closer.', 'The hale glen leaned in tae listen.'],
+  release: ['And then he let it go.', 'That yin was heard in Norway.', 'There had been a lot of them. There were fewer.'], stop: ['He stopped. So everybody stopped.', 'It got awfy quiet.', 'Somebody coughed.'],
+  back: ['Right. Where were we.', 'And on it went.'], ghosts: ['The auld yins got up tae hear it.', 'Even the tin went light as air.'], cows: ['Somebody had left the gate open.', 'The coos had aye liked this yin.'], clan: ['The clan came doon the brae.'],
+  knows: ['They kent the tune by now.', 'That bit again. They sang it back.'], rub: ['It was a terrible noise. It worked.'], ride: ['There were ponies. Naebody asked.'], holler: ['Somebody shouted, and they all ran.'],
+  tilt: ['The hill itsel took a side.'], shake: ['The ground had had enough.'], swell: ['He was aboot tae burst.'], flat: ['The bag went flat. So did the clan.'], near: ['That yin landed close. He didnae notice.', 'Arrows. How rude.'], castle: ['And there stood the castle, tin tae the top.'], dance: ['By then the tin kent it as well. They danced.', 'Naebody could mind whit the fight was aboot.'], fight: ['Then somebody stood on somebody\'s foot.'],
+  endlong: ['He let the last note go, and naebody picked up a spear.'], endslow: ['They carried their ain hame, baith sides, and hummed it.'], endfast: ['He stopped in the middle, and that was the end o it.'], enddance: ['They danced till the peat was oot. That\'s the hale story.'],
+};
+
+const agent = (i, more) => ({ i, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, face: 0, roll: 0, spin: 0, tip: 0, state: 'off', t: 0, arm: 0, step: Math.random() * TAU, ...more });
+const R = (a, b) => a + Math.random() * (b - a);
+
+export class Battle {
+  // on(what, ...) tells the picture: 'yarn', 'blow', 'clank', 'rock', 'word', 'knock', 'dance', 'end', 'fire'
+  constructor({ on = () => {} } = {}) {
+    this.on = on; this.ear = new Ear(); this.t = 0; this.x = 0; this.v = 0; this.beat = 0; this.fury = 0; this.tilt = [0, 0]; this.bag = .6; this.kind = 0; this.sour = false; this.knows = 0; this.charge = 0; this.riding = 0; this.lane = 0; this.held = 0;
+    this.goal = 46; this.dancing = false; this.over = false; this.times = 0; this.stopped = false; this.begun = false; this.said = {}; this.saidAt = -99; this.ballad = [];
+    this.clan = Array.from({ length: CLAN }, (_, i) => agent(i, { a: i * 2.39996, r: 2.7 + 7.2 * Math.sqrt((i + 1) / CLAN), hue: Math.random(), big: R(.9, 1.2) })); this.tin = Array.from({ length: TIN }, (_, i) => agent(i, { a: i * 2.39996, r: R(3, 9), head: true, big: R(.92, 1.12) }));
+    this.ghosts = Array.from({ length: GHOSTS }, (_, i) => agent(i, { a: i * 2.39996, r: R(2.5, 9), hue: Math.random(), big: R(.9, 1.15), up: 0 })); this.herd = Array.from({ length: HERD }, (_, i) => agent(i, { pony: false, hue: Math.random() })); this.sheep = Array.from({ length: SHEEP }, (_, i) => agent(i));
+    this.bits = Array.from({ length: BITS }, (_, i) => agent(i, { kind: 0 })); this.rocks = Array.from({ length: ROCKS }, (_, i) => agent(i)); this.shafts = Array.from({ length: SHAFTS }, (_, i) => agent(i)); this.mugs = Array.from({ length: MUGS }, (_, i) => agent(i)); this.next = { bits: 0, rocks: 0, shafts: 0, mugs: 0 };
+    for (const c of this.clan) { c.state = 'go'; c.x = -2.5 - Math.abs(Math.cos(c.a)) * c.r; c.z = Math.sin(c.a) * c.r; c.y = ground(c.x, c.z); } for (const q of this.tin) this.enter(q, true); this.build();
+  }
+  // the castle: rings of blocks on two towers and a wall between them, along the far side of the road: what stands on this side would hide him
+  build() {
+    this.blocks = []; const X = this.goal, put = (x, z, h, big, cap) => this.blocks.push(agent(this.blocks.length, { state: 'wall', x: X + x, z, y: ground(X + x, z) + h, h, big, cap, face: 0 }));
+    for (const [x, z] of [[-5, -5.6], [5, -5.6]]) for (let k = 0; k < 7; k++) for (let i = 0; i < 6; i++) put(x + Math.cos(i * TAU / 6 + k * .5) * 1.25, z + Math.sin(i * TAU / 6 + k * .5) * 1.25, .5 + k * 1.02, 1, k === 6);
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 8; i++) if (k > 2 || Math.abs(i - 3.5) > 1) put(-3.5 + i, -5.6, .5 + k * 1.02, 1, k === 3 && i % 2 === 0); this.blocks.length = Math.min(BLOCKS, this.blocks.length);
+  }
+  say(k) {
+    if (!LINES[k] || (this.said[k + 'At'] ?? -99) > this.t - 24 || (this.t - this.saidAt < 5.5 && !/^(end|first|dance)/.test(k))) return; const n = this.said[k] ?? 0, line = LINES[k][n % LINES[k].length]; this.said[k] = n + 1; this.said[k + 'At'] = this.t; this.saidAt = this.t; if (!this.ballad.includes(line)) this.ballad.push(line); this.on('word', line);
+  }
+  enter(q, far = false) { const side = Math.random(); q.state = 'go'; q.head = true; q.tip = q.roll = q.spin = 0; q.vx = q.vy = q.vz = 0; q.x = this.x + (far ? R(9, 30) : side < .7 ? R(17, 26) : R(-4, 16)); q.z = side < .7 || far ? R(-11, 9) : R(-20, -14); q.y = ground(q.x, q.z); q.r = R(2.6, 9.5); }
+  bit(kind, x, y, z, vx, vy, vz, c = 0) { const b = this.bits[this.next.bits++ % BITS]; Object.assign(b, { kind, x, y, z, vx, vy, vz, c, state: 'fly', t: 0, roll: R(0, 6), tip: R(0, 6), spin: R(-14, 14), long: R(2.5, 5) }); }
+
+  // ---------- somebody is sent flying ----------
+  knock(q, dx, dz, how = 1, wool = false) {
+    if (q.state === 'fly' || q.state === 'off') return false; const l = Math.hypot(dx, dz) || 1, v = R(2.5, 5) * how; q.state = 'fly'; q.t = 0; q.vx = dx / l * v + R(-1, 1); q.vz = dz / l * v + R(-1, 1); q.vy = R(4.2, 7) * Math.sqrt(how); q.spin = R(4, 11) * (Math.random() < .5 ? -1 : 1); q.hang = !wool && this.kind === 1;
+    if (wool) return true; if (q.head && Math.random() < .55) { q.head = false; this.bit(0, q.x, q.y + 1.2, q.z, q.vx * R(.4, 1.5), q.vy + R(1, 3), q.vz * R(.4, 1.5)); }
+    for (let i = 0; i < 2; i++) this.bit(1 + Math.floor(Math.random() * 3), q.x, q.y + .7, q.z, q.vx + R(-2, 2), q.vy * R(.5, 1.2), q.vz + R(-2, 2)); this.on('knock', q.x, q.y + .7, q.z); return true;
+  }
+  // everything in reach is thrown away from x, z. wool: the clan goes up in the air as well
+  blow(x, z, r, how, wool = false) {
+    let n = 0; for (const q of this.tin) { const dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz < r * r && q.state !== 'lie' && this.knock(q, dx + .01, dz, how)) n++; }
+    if (wool) for (const c of this.clan) { const dx = c.x - x, dz = c.z - z; if (c.state === 'go' && dx * dx + dz * dz < r * r * .5) this.knock(c, dx, dz, how * .8, true); }
+    if (Math.abs(this.goal - x) < r + 7) for (const b of this.blocks) if (b.state === 'wall' && Math.hypot(b.x - x, b.z - z) < r + 1.4 && Math.random() < .8) { b.state = 'fly'; b.vx = (b.x - x) * R(.5, 1.6) * how; b.vy = R(3, 8) * how; b.vz = (b.z - z) * R(.5, 1.6) * how; b.spin = R(-6, 6); this.on('knock', b.x, b.y, b.z); }
+    for (let i = 0; i < Math.min(8, 1 + r * 1.1); i++) { const a = R(0, TAU); this.bit(4, x + Math.cos(a) * r * .3, ground(x, z) + .1, z + Math.sin(a) * r * .3, Math.cos(a) * R(1, 4) * how, R(3, 7) * how, Math.sin(a) * R(1, 4) * how); } this.on('blow', x, z, r, how, n); return n;
+  }
+
+  // ---------- the tune ----------
+  // v = which piper, d = the step of the scale, loud 0..1
+  note(v, d, loud = .8) {
+    if (!this.begun || this.over) { this.begun = true; this.over = false; this.said = {}; this.ballad = []; this.times = 0; this.on('song'); this.say('first'); } else if (this.stopped) this.say('back'); this.stopped = false;
+    const a = mod(d, 8) * TAU / 8, far = R(2.9, 3.9) + (d > 7 ? 1.6 : 0) + (d < 0 ? -.4 : 0), x = this.x + Math.sin(a) * far, z = -Math.cos(a) * far * .92, big = (this.knows > 0 ? 1.55 : 1) * (.75 + .5 * loud) * (this.bag > .65 ? 1 + (this.bag - .65) * 1.6 : this.bag < .12 ? .35 : 1);
+    if (v) { this.on('yarn', 1, x, z, mod(d, 8)); if (!this.dancing) this.blow(x, z, .95 * big, .8); return; }
+    const { breath, knows } = this.ear.note(d); this.on('yarn', 0, x, z, mod(d, 8), loud); if (knows && ++this.times >= 3 && !this.sour) this.dance(true); if (knows) { this.knows = 9; this.charge = Math.max(this.charge, 2.5); this.say('knows'); this.on('knows'); }
+    if (breath > .12) this.release(breath); else if (!this.dancing) this.blow(x, z, 1.35 * big, .85 + .3 * loud);
+  }
+  off(v) { if (v) return; const b = this.ear.off(); this.lastly = b; if (b > .12) this.release(b * .7); }
+  release(b) { this.held = 0; if (this.dancing && b > .5) this.dance(false); if (this.dancing) { this.on('release', b); return; } const n = this.blow(this.x, 0, 2.6 + 7.5 * b, 1 + .9 * b); this.on('release', b, n); if (b > .3) this.say('release'); for (const q of this.tin) if (q.hang) q.hang = false; if (b > .4) this.charge = Math.max(this.charge, 1 + 2 * b); }
+  // both sides know the tune: they dance. And back to it: whoever held a breath, rubbed or changed the pipes has broken the spell
+  dance(on) {
+    if (on === this.dancing) return; this.dancing = on; if (!on) { this.times = 0; this.charge = 2; this.say('fight'); this.on('fight'); return; } let i = 0; this.say('dance');
+    for (const q of this.tin) { q.hang = false; q.head = true; } const near = (a, b) => Math.hypot(a.x - this.x, a.z) - Math.hypot(b.x - this.x, b.z), wool = [...this.clan].sort(near), tin = [...this.tin].sort(near); while (wool.length || tin.length) { for (const l of [wool, tin]) if (l.length) l.shift().slot = i++; } this.on('dance');      // one of wool, one of tin, all the way round
+  }
+
+  // ---------- the others in the rack ----------
+  crowd(k) {
+    if (this.dancing) return; const near = (q, r) => (q.x - this.x) ** 2 + q.z ** 2 < r * r;
+    if (k === 'stomp') { for (const q of this.tin) if (q.state === 'go' && near(q, 9) && Math.random() < .8) { q.vy = R(2.5, 4); q.state = 'hop'; } this.on('blow', this.x, 0, 4.5, .4, 0); }
+    if (k === 'clap') { let n = 9; for (const c of this.clan) if (n && c.foe && c.state === 'go' && c.foe.state === 'go') { c.arm = 1; this.knock(c.foe, c.foe.x - c.x, c.foe.z - c.z, .9); n--; } }
+    if (k === 'mug') { let n = 7; for (const c of this.clan) if (n && c.state === 'go' && Math.random() < .3) { const q = this.tin[Math.floor(Math.random() * TIN)]; if (q.state !== 'go' || !near(q, 11)) continue; const m = this.mugs[this.next.mugs++ % MUGS], t = R(.55, .9); Object.assign(m, { state: 'fly', x: c.x, y: c.y + 1.3, z: c.z, vx: (q.x - c.x) / t, vz: (q.z - c.z) / t, vy: (q.y + .6 - c.y - 1.3) / t + 7 * t, t: 0, spin: R(-12, 12), roll: 0 }); c.arm = 1; n--; } }
+    if (k === 'holler') { this.charge = 3; this.say('holler'); }
+  }
+  // the fiddle: for as long as it sounds, ponies. at = how high its note is, -1..1: which side they come by on
+  ride(on, at = 0) { if (on && this.riding <= 0 && !this.dancing) this.say('ride'); this.riding = on ? .5 : 0; this.lane = at; }
+  run(pony) { const q = this.herd.find(h => h.state === 'off'); if (!q) return; const side = pony ? (this.lane < 0 ? -1 : 1) : Math.random() < .6 ? -1 : 1; Object.assign(q, { state: 'run', pony, x: this.x - R(17, 22), z: side * (pony ? 2.6 + Math.abs(this.lane) * 4 + R(-.5, .5) : R(2.6, 8)), v: R(8.5, 11), t: 0, face: 0 }); if (q.z > 5.5) q.z = 5.5; }
+  bagpipes(k) { if (k === this.kind) return; this.kind = k; this.dance(false); for (const q of this.tin) q.hang = false; this.say(['clan', 'ghosts', 'cows'][k] ?? 'clan'); if (k === 2) this.stampede = 9; if (k === 0) this.charge = 2.5; }
+
+  // ---------- on every beat ----------
+  onBeat(n) {
+    const { ear, dancing: won } = this; if (won || this.stopped || !this.begun) return; const f = this.fury;
+    // whoever has somebody in front of them hits, most of them on the beat. Both sides fall, the tin more often
+    for (const c of [...this.clan, ...(this.kind === 1 ? this.ghosts : [])]) { const q = c.foe; if (!q || q.state !== 'go' || c.state !== 'go') continue; const r = Math.random(); if (r < .5) c.arm = 1; if (r < .1 + .2 * f + (this.knows > 0 ? .15 : 0)) this.knock(q, q.x - c.x, q.z - c.z, .8); else if (r > .95 - .03 * f && !c.up && ear.breath < .1) { q.arm = 1; this.knock(c, c.x - q.x, c.z - q.z, .7, true); } else if (r > .7) q.arm = 1; }
+    // stones from far off: they land on a beat, and never on him
+    if (n % 2 === 0 && f > .3 && ear.breath < .2 && Math.random() < .3 + .6 * f) { const a = R(0, TAU), d = Math.random() < .3 ? 2.7 : R(3.5, 8), k = this.rocks[this.next.rocks++ % ROCKS], tx = this.x + this.v * 1.6 + Math.cos(a) * d, tz = Math.sin(a) * d * .8; if (k.state === 'off') { Object.assign(k, { state: 'fly', from: n, to: n + 3, ax: tx + 19, az: tz - R(5, 12), tx, tz, close: d < 3 }); this.on('fire', k); } }
+    if (n % 16 === 9 && f > .25) this.volley();
+    if (this.kind === 2 && n % 2 && f > .1) this.run(false);
+  }
+  // arrows: they come down in a neat ring round him, and he walks on
+  volley() { for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, s = this.shafts[this.next.shafts++ % SHAFTS], x = this.x + this.v * 1.1 + Math.cos(a) * 1.25 + R(-.06, .06), z = Math.sin(a) * 1.05 + R(-.06, .06); Object.assign(s, { state: 'fly', t: 0, long: 1.1 + i * .012, tx: x, tz: z, ax: x + 15, az: z - 5 }); } this.volleyed = this.t + 1.3; }
+
+  // ---------- time ----------
+  // pos = where the rack is, in beats
+  update(dt, pos, { bag = .6, lean = [0, 0], shake = 0, sour = false } = {}) {
+    dt = Math.min(dt, .05); const { ear } = this; ear.update(dt); this.t += dt; this.bag = bag; this.lean = lean; if (sour && !this.sour && ear.on) { this.say('rub'); this.dance(false); } this.sour = sour && ear.on;
+    const breath = ear.breath, playing = ear.on || ear.quiet < 1.1; this.held = breath; if (breath > .35) this.say('hold'); if (bag > .92 && ear.on) this.say('swell'); if (bag < .08 && this.begun) this.say('flat');
+    if (this.begun && !this.stopped && ear.quiet > 1.1 && this.riding <= 0) { this.stopped = true; this.say('stop'); this.flock(); this.on('stop'); }
+    if (this.stopped && !this.over && ear.quiet > 8 && ear.notes > 11) { this.over = true; this.say(this.dancing ? 'enddance' : this.lastly > .3 ? 'endlong' : this.kind === 1 || this.wasFury < .4 ? 'endslow' : 'endfast'); ear.notes = 0; this.times = 0; this.dancing = false; this.on('end', [...this.ballad]); }
+    if (ear.on) this.wasFury = this.fury;
+    if (this.volleyed && this.t > this.volleyed) { this.volleyed = 0; this.say('near'); }
+    this.fury += ((playing && this.begun ? .18 + .82 * ear.speed : 0) - this.fury) * ease(dt, playing ? 1.6 : .5); this.knows = Math.max(0, this.knows - dt); this.charge = Math.max(0, this.charge - dt); this.stampede = Math.max(0, (this.stampede ?? 0) - dt);
+    // the march
+    const want = this.dancing || !this.begun || !playing ? 0 : (.45 + 1.9 * ear.speed + (this.knows > 0 ? .5 : 0)) * (1 - .85 * breath); this.v += (want - this.v) * ease(dt, .35); this.x += this.v * dt; if (this.x > this.goal - 16 && this.x < this.goal) this.say('castle'); if (this.x > this.goal + 26) { this.goal += ROAD; this.build(); }
+    const b = Math.floor(pos); if (b !== this.beat) { this.beat = b; this.onBeat(b); }
+    this.tilt = lean.map((v, i) => { const a = Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82; return this.tilt[i] + (a - this.tilt[i]) * ease(dt, .1); }); if (Math.hypot(...this.tilt) > .5) this.say('tilt');
+    if (shake > .55 && this.t - (this.shook ?? -9) > .35) { this.shook = this.t; if (this.begun) this.say('shake'); if (!this.dancing) for (const q of this.tin) if (q.state === 'go' && Math.hypot(q.x - this.x, q.z) < 13) { if (Math.random() < .4) this.knock(q, R(-1, 1), R(-1, 1), .9); else { q.state = 'hop'; q.vy = R(3, 6); } } this.on('shake', shake); }
+    if (this.riding > 0) { this.pony = (this.pony ?? 0) - dt; if (this.pony < 0 && !this.dancing) { this.pony = .24; this.run(true); } } if (this.stampede > 0) { this.cow = (this.cow ?? 0) - dt; if (this.cow < 0) { this.cow = .3; this.run(false); } }
+    this.people(dt, breath, playing); this.things(dt, pos);
+  }
+  flock() { this.sheep.forEach((s, i) => Object.assign(s, { state: 'walk', x: this.x - 9 - i * 1.1 - R(0, .5), z: 2.1 + R(-.35, .35), face: 0 })); }
+
+  people(dt, breath, playing) {
+    const { x: X, tilt, dancing: won } = this, grid = new Map(), key = (x, z) => Math.floor(x / 1.1) * 4096 + Math.floor(z / 1.1), idle = !playing && !won, swing = this.ear.speed;
+    if (won) this.round = (this.round ?? 0) + dt * (playing ? .25 + .5 * swing : 0) * (Math.floor(this.beat / 16) % 2 ? -1 : 1);
+    for (const list of [this.clan, this.tin]) for (const q of list) if (q.state === 'go') { const k = key(q.x, q.z); grid.has(k) ? grid.get(k).push(q) : grid.set(k, [q]); }
+    const fall = q => {      // through the air, down, and still for a while. → landed for good
+      const g = q.hang ? 1.2 : 15; q.t += dt; q.vy -= g * dt; if (q.hang) { q.vx *= Math.exp(-dt * 1.6); q.vz *= Math.exp(-dt * 1.6); q.vy *= Math.exp(-dt * .9); if (q.y - ground(q.x, q.z) < 2.2) q.vy += 3.4 * dt; q.spin *= Math.exp(-dt * .8); if (Math.abs(q.spin) < .7) q.spin = .7 * Math.sign(q.spin || 1); if (q.t > 9) q.hang = false; if (q.z > .3 && Math.abs(q.x - X) < 3.4) q.vx += (q.x < X ? -3 : 3) * dt; }
+      q.vx += tilt[0] * 12 * dt; q.vz -= tilt[1] * 9 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.roll += q.spin * dt; const h = ground(q.x, q.z);
+      if (q.y < h && q.vy < 0) { q.y = h; if (q.vy < -5 && q.state !== 'lie') { q.vy *= -.35; q.vx *= .6; q.vz *= .6; q.spin *= .5; this.on('clank', q.x, h, q.z, q.head != null); } else { q.vy = 0; return true; } } return false;
+    };
+    const walk = (q, tx, tz, v, turn = .12) => { const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz), s = d > .12 ? Math.min(v, d * 3) / d : 0; q.vx += (dx * s - q.vx) * ease(dt, .14); q.vz += (dz * s - q.vz) * ease(dt, .14); const go = Math.hypot(q.vx, q.vz); q.step += go * dt * 5.2; q.go = go; if (go > .35 && turn) q.want = Math.atan2(-q.vz, q.vx); };
+    const settle = (q, slip) => {
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of grid.get(key(q.x + i * 1.1, q.z + j * 1.1)) ?? []) { if (o === q) continue; const dx = q.x - o.x, dz = q.z - o.z, d = dx * dx + dz * dz; if (d < .72 && d > 1e-6) { const l = Math.sqrt(d), push = (.85 - l) * 3.2 * dt / l; q.x += dx * push; q.z += dz * push; } }
+      const dx = q.x - X, dz = q.z, d = Math.hypot(dx, dz * 1.1); if (d < 1.75 && d > 0) { q.x += dx / d * (1.75 - d) * ease(dt, .12); q.z += dz / d * (1.75 - d) * ease(dt, .12); }      // nobody ever touches him
+      if (!won && q.z > .2 && q.z < 11 && (!slip || slip < 3 || q.z < 2.3 || breath > .1 || idle)) { const side = q.x - X + .3, lane = 2 + .1 * q.z + (idle || breath > .1 ? .35 : 0); if (Math.abs(side) < lane) q.x += (side < 0 ? -1 : 1) * Math.min(4.5 * dt, lane - Math.abs(side)); }      // and nobody stands between him and us: he is small
+      q.x += (q.vx + tilt[0] * slip) * dt; q.z += (q.vz - tilt[1] * slip) * dt; q.y = ground(q.x, q.z); const t = Math.atan2(Math.sin((q.want ?? 0) - q.face), Math.cos((q.want ?? 0) - q.face)); q.face += t * ease(dt, .13); q.arm = Math.max(0, q.arm - dt * 3.2);
+    };
+    const look = q => { q.want = Math.atan2(q.z, X - q.x); }, RINGED = [18, 30, 42, 56, 68], dance = q => { let ring = 0, k = q.slot; while (k >= RINGED[ring]) k -= RINGED[ring++]; const a = k / RINGED[ring] * TAU + this.round * (ring % 2 ? -1 : 1) * 2.4 / (1 + ring * .6), r = 3.3 + ring * 2.05; walk(q, X + Math.cos(a) * r, Math.sin(a) * r * .9, 5, 0); q.want = Math.atan2(Math.sin(a), -Math.cos(a)); q.dance = playing; };
+    for (const c of this.clan) {
+      q: { if (c.state === 'fly' || c.state === 'lie') { if (c.state === 'fly') { if (fall(c)) { c.state = 'lie'; c.t = 0; } } else { c.t += dt; c.roll += ((Math.round((c.roll - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2) - c.roll) * ease(dt, .08); c.x += tilt[0] * 2 * dt; c.y = ground(c.x, c.z); if (c.t > 2.2 + c.hue * 2.5 && !idle) { c.state = 'go'; c.roll = 0; } } break q; }
+        c.dance = false; if (won) { dance(c, true); settle(c, 0); break q; } c.foe = null; let low = this.charge > 0 ? 30 : 7; if (this.begun && !idle) for (const q of this.tin) { if (q.state !== 'go') continue; const d = (q.x - c.x) ** 2 + (q.z - c.z) ** 2 + ((q.x - X) ** 2 + q.z ** 2) * .03; if (d < low) { low = d; c.foe = q; } }
+        const rush = this.charge > 0 ? 5.2 : 2.4 + 1.6 * this.fury, limp = this.bag < .12 ? .4 : 1;
+        if (idle) { c.vx *= Math.exp(-dt * 6); c.vz *= Math.exp(-dt * 6); c.go = 0; look(c); } else if (breath > .12) { const a = c.a, r = 2.1 + c.r * .32; walk(c, X + Math.cos(a) * r, Math.sin(a) * r, 2.6); if (c.go < .5) c.want = Math.atan2(-(c.z), c.x - X); }      // a long note: they stand close round him, facing outwards
+        else if (c.foe && Math.hypot(c.x - X, c.z) < 13) { const q = c.foe, dx = c.x - q.x, dz = c.z - q.z, d = Math.hypot(dx, dz) || 1; walk(c, q.x + dx / d * .95, q.z + dz / d * .95, rush * limp, 0); c.want = Math.atan2(dz, -dx); }
+        else walk(c, X - .6 + Math.cos(c.a) * c.r + (this.charge > 0 ? 6 : 0), Math.sin(c.a) * c.r * .85, (Math.hypot(c.x - X, c.z) > 11 ? 6 : 3.2 + this.v) * limp); settle(c, 1.2); if (c.x < X - 26) { c.x = X - 17; c.z = R(-9, 7); } }
+    }
+    const top = won ? TIN : Math.round(TIN * (.55 + .45 * this.fury)); let up = 0;
+    for (const q of this.tin) {
+      if (q.state === 'fly') { if (fall(q)) { q.state = 'lie'; q.t = 0; q.long = R(1.4, 3.4); } continue; }
+      if (q.state === 'lie') { q.t += dt; q.x += tilt[0] * 5 * dt; q.z -= tilt[1] * 4 * dt; q.y = ground(q.x, q.z); q.roll += ((Math.round((q.roll - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2) - q.roll) * ease(dt, .06); if (q.t > q.long && !idle) { if (won || Math.random() < .3) { q.state = 'go'; q.roll = 0; } else q.state = 'off'; } continue; }
+      if (q.state === 'off') { q.y = -99; if (won) { this.enter(q); q.slot ??= q.i; } else if (this.begun && !idle && this.tin.length - up > 0 && q.i < top && Math.random() < dt * 1.6) this.enter(q); continue; } up++;
+      if (q.state === 'hop') { q.vy -= 15 * dt; q.y += q.vy * dt; const h = ground(q.x, q.z); if (q.y <= h) { q.y = h; q.state = 'go'; q.vy = 0; } continue; }
+      q.dance = false; if (won) { dance(q); settle(q, 0); continue; } if (!won && Math.hypot(...tilt) > .62 && Math.random() < dt * 2.2) { this.knock(q, tilt[0], -tilt[1], .6); continue; }
+      if (idle || !this.begun) { q.vx *= Math.exp(-dt * 6); q.vz *= Math.exp(-dt * 6); q.go = 0; look(q); if (!this.begun && q.x - X > 13) walk(q, X + 11 + q.r * .5, q.z, 1.1); }
+      else if (this.sour) { const dx = q.x - X, d = Math.hypot(dx, q.z) || 1; q.shy = true; walk(q, q.x + dx / d * 6, q.z + q.z / d * 6, 4.6); if (d > 17) q.vx = q.vz = 0; }
+      else { q.shy = false; const a = q.a + this.t * .05 * (q.i % 2 ? 1 : -1), r = q.r * (1 - .72 * breath) + 2.1 * breath, fx = X + Math.cos(a) * r + (1 - breath) * 1.6, fz = Math.sin(a) * r * .9; walk(q, fx, fz, (1.7 + 1.5 * this.fury + (Math.hypot(q.x - X, q.z) > 12 ? 1.8 : 0)) * (1 - .45 * breath)); if (Math.hypot(q.x - X, q.z) < 7) look(q); }
+      settle(q, 6.5); if (q.x < X - 19 || Math.abs(q.z) > 24) this.enter(q);
+    }
+    // the fallen of other years: only while the uilleann pipes play
+    const many = this.kind === 1 && !won && this.begun ? 1 : 0; for (const g of this.ghosts) { g.up += ((many && !idle ? 1 : 0) - g.up) * ease(dt, 1.2 + g.hue); if (g.up < .02) { g.state = 'off'; g.y = -99; if (many && !idle) { g.state = 'go'; g.up = .03; g.x = X + Math.cos(g.a) * g.r; g.z = Math.sin(g.a) * g.r; } continue; } g.foe = null; let low = 40; for (const q of this.tin) { if (q.state !== 'go') continue; const d = (q.x - g.x) ** 2 + (q.z - g.z) ** 2; if (d < low) { low = d; g.foe = q; } } if (g.foe && !idle) { const q = g.foe, dx = g.x - q.x, dz = g.z - q.z, d = Math.hypot(dx, dz) || 1; walk(g, q.x + dx / d * .9, q.z + dz / d * .9, 2.8, 0); g.want = Math.atan2(dz, -dx); } else walk(g, X + Math.cos(g.a) * g.r, Math.sin(g.a) * g.r, 2.4); settle(g, 0); g.y += -.9 + g.up * 1.25 + .12 * Math.sin(this.t * 1.7 + g.a); }
+    for (const h of this.herd) { if (h.state !== 'run') continue; h.t += dt; h.x += h.v * dt; h.z += tilt[1] * -1.5 * dt; if (Math.abs(h.z) < 2.3) h.z = 2.3 * Math.sign(h.z || 1); h.y = ground(h.x, h.z); if (!won) for (const q of this.tin) if (q.state === 'go' && Math.abs(q.x - h.x) < 1.2 && Math.abs(q.z - h.z) < 1) this.knock(q, 1, (q.z - h.z) * 1.4, 1.35); for (const c of this.clan) if (c.state === 'go' && Math.abs(c.x - h.x - .8) < 1.4 && Math.abs(c.z - h.z) < 1.1) c.z += Math.sign(c.z - h.z || 1) * 5 * dt; if (h.x > X + 24) { h.state = 'off'; h.y = -99; } }
+    for (const s of this.sheep) { if (s.state !== 'walk') continue; s.x += (idle ? 1.15 : 5.5) * dt; s.step += (idle ? 7 : 20) * dt; s.y = ground(s.x, s.z); if (s.x > X + 15) { s.state = 'off'; s.y = -99; } }
+  }
+  things(dt, pos) {
+    const drop = (b, bounce) => { b.t += dt; b.vy -= 15 * dt; b.vx += this.tilt[0] * 9 * dt; b.vz -= this.tilt[1] * 7 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.roll += b.spin * dt; const h = ground(b.x, b.z) + .08; if (b.y < h) { b.y = h; if (b.vy < -2) b.vy *= -bounce; else b.vy = 0; b.vx *= .72; b.vz *= .72; b.spin *= .6; } };
+    for (const b of this.bits) if (b.state === 'fly') { drop(b, .42); if (b.t > b.long) { b.state = 'off'; b.y = -99; } }
+    for (const m of this.mugs) if (m.state === 'fly') { m.t += dt; m.vy -= 14 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt; m.roll += m.spin * dt; if (m.y < ground(m.x, m.z)) { m.state = 'off'; this.blow(m.x, m.z, .8, .8); m.y = -99; } }
+    for (const k of this.rocks) if (k.state === 'fly') { const u = clamp((pos - k.from) / (k.to - k.from)), h = ground(k.tx, k.tz); k.x = k.ax + (k.tx - k.ax) * u; k.z = k.az + (k.tz - k.az) * u; k.y = h + .3 + 4 * (1 - u) + 26 * u * (1 - u); k.roll += dt * 7; if (u >= 1 || pos < k.from - 1) { k.state = 'off'; if (!this.dancing) this.blow(k.tx, k.tz, 2, 1.25, true); this.on('rock', k.tx, k.tz, k.close); k.y = -99; } }
+    for (const s of this.shafts) if (s.state === 'fly') { s.t += dt; const u = clamp(s.t / s.long); s.x = s.ax + (s.tx - s.ax) * u; s.z = s.az + (s.tz - s.az) * u; const h = ground(s.tx, s.tz); s.y = h + 3 * (1 - u) + 18 * u * (1 - u); s.dy = -3 + 18 * (1 - 2 * u); if (u >= 1) { s.state = 'in'; s.t = 0; s.y = h; } } else if (s.state === 'in') { s.t += dt; if (s.t > 7) { s.state = 'off'; s.y = -99; } }
+    for (const b of this.blocks) if (b.state === 'fly') { drop(b, .3); if (b.z > 0 && Math.abs(b.x - this.x) < 3) b.vz -= 20 * dt; if (b.t > 7) { b.state = 'off'; b.y = -99; } }
+  }
+}
