@@ -653,7 +653,7 @@ export const FACES = {
   disc: {
     family: 'instrument', label: 'disc player', model: 'DISC PLAYER', icon: 'sampler', jp: 'ディスク', deco: 'dots',
     theme: () => 'poly',
-    blurb: 'an old pocket disc player with a few whole tracks on it: something for your creatures to eat while you leave the studio alone',
+    blurb: 'an old pocket disc player with a few whole tracks on it: something for your creatures to eat while you leave the studio alone. Or play a sound file of your own',
     ...discBody,
   },
 

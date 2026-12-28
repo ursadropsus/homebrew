@@ -121,7 +121,7 @@
 .vantis .flags { pointer-events: none; height: 0; } .vantis .flags i { position: absolute; top: 0; width: 14px; height: 14px; display: grid; place-items: center; background: #ffd23f; color: #0b0c11; font: 700 11px/1 var(--sans); } .vantis .flags i[hidden] { display: none; }
 .vantis .flags .end { background: #39d7ff; } .vantis .flags .dim { background: #5b87a0; } .vantis .flags .held { background: #fff; }
 .vantis .cue.unset canvas { opacity: 0; } .vantis .cue.unset::before { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font: 12px/1 var(--letters); color: #55657a; } .vantis .cue.unset:hover::before { color: #39d7ff; }
-.hw .rack .dev.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
+.hw .rack .dev.pokko.dropping hb-screen, .hw .rack .dev.vantis.dropping hb-screen { box-shadow: 0 0 0 3px #39d7ff; }
 
 /* Institut K: dark print on pale enamel, red where it matters, bat switches, and cable outputs on graph paper */
 .dev.institut hb-knob .tick { stroke: var(--ink); stroke-opacity: .55; }

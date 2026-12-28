@@ -556,6 +556,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
 - DISC PLAYER (type `disc`, Pokko): `devices/disc.js` plays whole tracks from `devices/discs` (the author's own, all rights reserved: README there;
   `TRACKS` grows at the END, each with its measured tempo and a trim to about -24 LUFS). Only the playing track is decoded (`load()`, shared, at most two kept).
   It starts on a beat while the rack runs, keeps its place when stopped, hands over at the end by ORDER; SYNC = rack tempo over the track's (half or double, nearest).
+  A FILE OF ONE'S OWN (the user, 2026-12-29: to sing a second layer over a friend): OPEN or a sound file dropped on the page (`keepFile`, `inst.open`) → `opts.sample` + `opts.wants` (its name) + the param `own`: one more place after the last track. It plays once from the first beat, at its own speed, then waits at its start (`done`); `trimOf` makes it as loud as the tracks, the file stays as it is.
   `devices/bodies/disc.js` spins the disc (HTML over the window) at the speed it plays. In a career it's always owned (`ALWAYS`).
 - CREATURES (`docs/creatures.md`): SLIME (an effect), FIREFLIES (a mover) and POLYP (an instrument) live in glass on Casa Lumen stands and turn what they hear into points.
   `devices/creature.js` = `SPECIES` (diet, kind of point, words; grows at the END), `KINDS` (the points), `Taste` (what a sound is made of: bands, hits, pulse, held, change)

@@ -995,18 +995,19 @@ const midi = createMidi({ played: t => latency.played(t), button: $('midi'), pre
   } });
 studio.midiOn = () => $('midi').getAttribute('aria-pressed') === 'true';
 caseEl.addEventListener('pointerdown', e => { if (e.target === caseEl) select(null); });
-// a video file dropped on a VIDEO goes in there; anywhere else it gets a new one
+// a video file dropped on a VIDEO goes in there, a sound file on a DISC PLAYER; anywhere else it gets a new one
 addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
 addEventListener('drop', e => {
   const f = e.dataTransfer?.files[0];
   if (!f) return;
   e.preventDefault();
   if (f.name.endsWith(ENDING)) { if ($('codekey').hidden) say('not here', 'files open in SANDBOX', 2500); else loadFile(f).catch(err => say("can't open this", err.message, 3500)); return; }
-  if (!f.type.startsWith('video/')) { say('not a video', 'drop a video file here', 2500); return; }
-  if (!unlocked().has('video')) { say('not yet', 'VIDEO unlocks with the tutorial', 2500); return; }
+  const type = f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') || /\.(wav|mp3|ogg|flac|m4a|aac|opus)$/i.test(f.name) ? 'disc' : null;
+  if (!type) { say('not sound or video', 'drop a sound or video file here', 2500); return; }
+  if (!unlocked().has(type)) { say('not yet', `${FACES[type].model} unlocks with the tutorial`, 2500); return; }
   const there = studio.inst.get(e.target.closest?.('.dev')?.dataset.id);
-  if (there?.type !== 'video') addDevice('video');
-  (there?.type === 'video' ? there : [...studio.inst.values()].findLast(i => i.type === 'video')).open(f);
+  if (there?.type !== type) addDevice(type);
+  (there?.type === type ? there : [...studio.inst.values()].findLast(i => i.type === type))?.open(f);
 });
 
 // ---------- saves ----------
