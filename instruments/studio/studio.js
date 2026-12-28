@@ -407,6 +407,17 @@ export class Studio extends EventTarget {
     inst.opts.links = Object.assign([null, null, null, null], inst.opts.links, { [slot]: param });
     this.dispatchEvent(new Event('links'));
   }
+  // Every knob an inst turns, [[slot, param id]...]. A GAMEPAD's or MIDI KEYBOARD's socket can turn several: the first is in `links` like everybody's, the others are in `opts.fan`
+  linksOf(id) { const { links, fan } = this.inst.get(id).opts; return [...(links ?? []).flatMap((p, s) => (p ? [[s, p]] : [])), ...(fan ?? [])]; }
+  dial(id, slot, param, on = true) {
+    const list = this.linksOf(id).filter(l => !(l[0] === slot && l[1] === param)); if (on) list.push([slot, param]);
+    this.lay(this.inst.get(id), list); this.dispatchEvent(new Event('links'));
+  }
+  lay({ opts }, list) {
+    const links = Array(Math.max(4, opts.links?.length ?? 0, ...list.map(l => l[0] + 1))).fill(null), fan = [];
+    for (const [s, p] of list) if (links[s]) fan.push([s, p]); else links[s] = p;
+    opts.links = links; if (fan.length) opts.fan = fan; else delete opts.fan;
+  }
   // a SEQUENCER's or ARPEGGIATOR's notes: which devices they play (their ids, the first one decides the scale)
   aim(id, ids) {
     const { opts, dev } = this.inst.get(id), was = this.seqTargets(id);
@@ -462,14 +473,15 @@ export class Studio extends EventTarget {
       for (const i of this.inst.values()) {
         if (!isMover(i.type) || !i.dev || !i.p.on.value) continue;
         i.dev.advance(now, pos);
-        i.opts.links?.forEach((id, slot) => {
+        const turn = (id, slot) => {
           const p = id && getParam(id);
           if (!p?.canMod) return;
           const s = sums.get(p) ?? { v: 0, down: 0, up: 0 }, d = i.dev.depth(slot), [down, up] = i.dev.reach(d, slot);
-          s.v += d * (i.dev.out ? i.dev.out(slot) : i.dev.value);      // a DRAWPAD sends something else from each output
+          s.v += d * (i.dev.out ? i.dev.out(slot, p) : i.dev.value);      // a DRAWPAD sends something else from each output
           s.down += down; s.up += up;
           sums.set(p, s);
-        });
+        };
+        i.opts.links?.forEach(turn); if (i.opts.fan) for (const [slot, id] of i.opts.fan) turn(id, slot);
       }
     }
     for (const p of this.moved ?? []) if (!sums.has(p)) p.setMod(0);
@@ -564,6 +576,7 @@ export class Studio extends EventTarget {
       if (o.hands) o.hands = o.hands.map(([slot, t]) => [slot, rename(t)]);
       if (o.hears) o.hears = [rename(o.hears[0]), o.hears[1]];
       if (o.links) o.links = o.links.map(knob);
+      if (o.fan) o.fan = o.fan.map(([slot, l]) => [slot, knob(l)]);
       return { ...d, id: to, prefix: to, n, opts: o, x: d.x == null ? d.x : Math.max(0, d.x + move.x), y: d.y == null ? d.y : Math.max(0, d.y + move.y) };
     });
     return {
@@ -667,7 +680,7 @@ export class Studio extends EventTarget {
     if (obj.p.solo?.value) this.hush();
     // unplug cables that went to it
     const ids = new Set(Object.values(obj.p).map(p => p.id));
-    for (const i of this.inst.values()) if (i.opts.links?.some(l => ids.has(l))) i.opts.links = i.opts.links.map(l => (ids.has(l) ? null : l));
+    for (const i of this.inst.values()) if (this.linksOf(i.id).some(l => ids.has(l[1]))) this.lay(i, this.linksOf(i.id).filter(l => !ids.has(l[1])));
   }
 
   // ---------- audio cables ----------
@@ -932,7 +945,7 @@ export class Studio extends EventTarget {
         if (JSON.stringify(i.opts.cues) !== JSON.stringify(cues)) i.dev?.recue?.();
       }
       // links last: removing a device clears the cables that went to it
-      for (const d of doc.devices) if (d.opts?.links) this.inst.get(d.id).opts.links = [...d.opts.links];
+      for (const d of doc.devices) if (d.opts?.links) { const { opts } = this.inst.get(d.id); opts.links = [...d.opts.links]; if (d.opts.fan) opts.fan = plain(d.opts.fan); }
       const order = doc.devices.map(d => this.inst.get(d.id));
       this.inst.clear();
       order.forEach(i => this.inst.set(i.id, i));

@@ -59,7 +59,7 @@ export class MidiKeys extends Hands {
       this.high[low] = clamp((m.n - 21) / 87); if (!has(low) || !host.running) return false;
       this.under.add(key); this.kept.delete(key); this.down(N[low], key, m.n, this.loud(v)); this.sounding.get(`${N[low]}:${key}`).exact = true; return true;
     }
-    if (part === 'pedal' && getParam(this.opts.links?.[N.pedal])?.gate) host.modulate();      // a sustain pedal doesn't wait for the next round of the knobs
+    if (part === 'pedal' && host.linksOf(this.id).some(l => l[0] === N.pedal && getParam(l[1])?.gate)) host.modulate();      // a sustain pedal doesn't wait for the next round of the knobs
     if (part === 'pedal' && !has('pedal')) { this.feet(state.pedal && host.running); if (!state.pedal) { for (const key of this.kept) for (const k of [...this.sounding.keys()]) if (k.endsWith(':' + key)) this.up(k); this.kept.clear(); } return false; }
     if (!has(part) || !host.running) return this.plugged(part);
     if (m.kind === 'hit') { const i = /^p(\d+)/.exec(part)?.[1] - 1, d = i >= 0 ? i : BUTTONS.includes(part) ? BUTTONS.indexOf(part) : 0; if (v) this.down(N[part], 'hit', d, i >= 0 ? this.loud(v) : .8); else this.up(`${N[part]}:hit`); return true; }
@@ -78,7 +78,9 @@ export class MidiKeys extends Hands {
   // 50 times a second, for the knobs
   advance(now) {
     const dt = Math.min(.1, now - (this.last ?? now)), soft = this.p.smooth.value, by = soft < .01 ? 1 : 1 - Math.exp(-dt / (soft * soft * 1.5 + .004)); this.last = now;
-    HANDS.forEach((h, i) => { const to = h.of ? h.of() : this.high[h.id]; this.vals[i] += (clamp(to, -1) - this.vals[i]) * (getParam(this.opts.links?.[i])?.gate ? 1 : by); }); this.value = this.vals[0];
+    HANDS.forEach((h, i) => { const to = h.of ? h.of() : this.high[h.id]; this.vals[i] += (clamp(to, -1) - this.vals[i]) * by; }); this.value = this.vals[0];
   }
+  // a switch (the sustain of a PIANO) gets what the hand says, not how it glides there
+  out(slot, to) { return to?.gate ? HANDS[slot].of?.() ?? this.vals[slot] : super.out(slot); }
   allNotesOff() { for (const q of Object.values(this.idle)) clearTimeout(q.off); this.idle = {}; this.under.clear(); this.kept.clear(); this.feet(false); super.allNotesOff(); }
 }

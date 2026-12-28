@@ -181,7 +181,7 @@ export function snapshotRack(studio) {
     i.type === 'jar' ? !!i.dev?.buf && !!i.p.on.value && i.p.level.value > 0.05 :
     i.type === 'air' ? i.p.air.value > 0.05 : false);
   return {
-    cables: insts.filter(i => isMover(i.type) && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0), 0),
+    cables: insts.filter(i => isMover(i.type) && i.p.on.value).reduce((n, i) => n + (i.opts.links?.filter(Boolean).length ?? 0) + (i.opts.fan?.length ?? 0), 0),
     ducking: insts.some(i => i.type === 'drums' && i.p.pump.value > 0.25 && i.p.kick.value && sourceOn(i)) && insts.some(i => i.type !== 'drums' && isSource(i.type) && sourceOn(i)) || insts.some(i => i.type === 'env' && i.p.on.value && [1, 2, 3, 4].includes(i.p.trigger.value) && i.opts.links?.some((l, s) => /\.(level|volume)$/.test(l ?? '') && i.p[`amt${s + 1}`].value < -0.2))
       && insts.some(i => i.type === 'drums' && sourceOn(i)),
     arping: Math.max(0, ...insts.filter(i => i.type === 'arp' && i.p.on.value && i.dev).map(i => i.dev.notes().length)),

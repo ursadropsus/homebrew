@@ -923,7 +923,7 @@ function kindOf([a, b]) {
   const pick = f => [a, b].map(d => JSON.stringify(f(d))), differ = f => { const [x, y] = pick(f); return x !== y; };
   const n = b.devices.length - a.devices.length;
   if (differ(d => d.devices.map(x => x.id).sort())) return Math.abs(n) === 1 ? (n > 0 ? 'device back' : 'device taken out') : 'rack';
-  if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.target, x.opts.also])])) return 'cable';
+  if (differ(d => [d.wires.map(String).sort(), d.spaceFx, d.masterFx, d.devices.map(x => [x.id, x.opts.links?.filter(Boolean).length ? x.opts.links : null, x.opts.fan, x.opts.target, x.opts.also])])) return 'cable';
   if (differ(d => [d.paint, d.devices.map(x => x.opts.paint)])) return 'paint';
   if (differ(d => d.devices.map(x => [x.id, x.x, x.y]))) return 'move';
   return 'knobs';
