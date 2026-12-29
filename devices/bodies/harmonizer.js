@@ -13,7 +13,7 @@ export default await makeBody('harmonizer', [26, 14], {
     return `<hb-screen class="hzwindow" title="every voice at its height: white is you, the thin thread is where you really sang" style="${place(L.window)}"></hb-screen>
     <i class="hzlight" style="${place(at)}"></i><button class="hzmic" aria-pressed="false" aria-label="microphone" title="sing into it: press to listen, press again to stop · put headphones on first, or it hears itself · asks for the microphone" style="${place(at)};${raised(L, 12)}"></button>
     <button class="hzhold" aria-pressed="false" title="keeps the vowel you are singing and goes on with the chord · sing on top of it, or play it with keys · again: lets go" style="${place({ x: z.x - z.w / 2, y: z.y - z.h / 2, w: z.w, h: z.h })};${raised(L, 4)}"><span>hold</span></button>
-    ${around(L, 'sound', ['choir', 'tight', 'glass'], 35)}${number('HARMONIZER', n, 'left:300px;top:38px')}`;
+    ${around(L, 'sound', ['choir', 'tight', 'glass'], 35)}<span class="option hzears" style="left:${L.toggles[0].x + 17}px;top:${L.toggles[0].y - 9}px;transform:translate(0,-50%)">whole song</span><span class="option hzears" style="left:${L.toggles[0].x + 17}px;top:${L.toggles[0].y + 9}px;transform:translate(0,-50%)">one voice</span>${number('HARMONIZER', n, 'left:300px;top:38px')}`;
   },
   mount(el, inst, host, L) {
     const $ = s => el.querySelector(s), { p } = inst, mic = $('.hzmic'), light = $('.hzlight'), hold = $('.hzhold'), screen = $('.hzwindow'), names = [...el.querySelectorAll('.option[data-of="sound"]')];
@@ -22,7 +22,9 @@ export default await makeBody('harmonizer', [26, 14], {
       const on = !inst.dev.mic, how = await inst.dev.listen(on); if (how !== 'ok') host.say(...WHY[how], 3500); else if (on) host.say('listening', 'headphones on · sing, and hold some keys for the chord if you like', 3200);
     });
     hold.addEventListener('click', () => p.hold.set(p.hold.value ? 0 : 1, 'ui')); const held = () => hold.setAttribute('aria-pressed', !!p.hold.value), near = () => names.forEach((o, i) => o.classList.toggle('picked', Math.abs(p.sound.value - i / 2) < .13));
-    inst.unsubs.push(p.hold.on(held), p.sound.on(near)); held(); near();
+    // with a whole song SOUND goes from lush to clear
+    const alone = p.sound.fmt, ears = [...el.querySelectorAll('.hzears')], which = () => { const on = !!p.song.value; ears.forEach((o, i) => o.classList.toggle('picked', on === !i)); ['choir', 'tight', 'glass'].forEach((t, i) => { names[i].textContent = on ? ['lush', '', 'clear'][i] : t; }); p.sound.fmt = on ? v => (v < .03 ? 'lush' : v > .97 ? 'clear' : `lush to clear, ${Math.round(v * 100)}%`) : alone; };
+    inst.unsubs.push(p.hold.on(held), p.sound.on(near), p.song.on(which)); held(); near(); which();
 
     // what was sung in the last five seconds, newest last
     const past = [], glow = {}; let then = 0, owed = 0, lit = null, shine = 0, shown = -1;
@@ -55,8 +57,8 @@ export default await makeBody('harmonizer', [26, 14], {
         if (used.every(o => Math.abs(o - py) > 9)) { used.push(py); cx.font = '10px "veloura label"'; cx.fillStyle = `rgba(${rgb}, .95)`; cx.fillText(note(v[0]), X + 13, py); }
       }
       cx.globalCompositeOperation = 'source-over'; const words = (t, x, yy, a, al = 'left') => { cx.font = '9px "veloura label"'; cx.textAlign = al; cx.fillStyle = `rgba(243, 233, 255, ${a})`; cx.fillText(t, x, yy); };
-      if (s?.chord && d && rings) words({ keys: 'CHORD: YOUR KEYS', rack: 'CHORD: THE RACK', you: 'CHORD: FROM YOUR NOTE' }[s.chord.from], 10, 11, .5); else if (d && p.by.option === 'keys' && sings) words('HOLD SOME KEYS FOR THE CHORD', 10, 11, .6);
-      if (d && s?.waits) words('HOLD: SING A LONG NOTE', X, 11, .7, 'right'); else if (d && s?.held > .5) words('HELD', X, 11, .7, 'right');
+      if (s?.chord && d && rings) words({ keys: 'CHORD: YOUR KEYS', rack: 'CHORD: THE RACK', you: 'CHORD: FROM YOUR NOTE', song: 'CHORD: FROM THE SONG' }[s.chord.from], 10, 11, .5); else if (d && p.by.option === 'keys' && sings) words('HOLD SOME KEYS FOR THE CHORD', 10, 11, .6);
+      if (d && s?.waits) words(p.song.value ? 'HOLD: WAITS FOR SOUND' : 'HOLD: SING A LONG NOTE', X, 11, .7, 'right'); else if (d && s?.held > .5) words('HELD', X, 11, .7, 'right');
       if (!d || !d.listening) { const t = d ? 'PRESS THE MICROPHONE AND SING, OR PLUG A VOICE INTO IN' : 'PRESS START, THEN THE MICROPHONE'; cx.font = '11px "veloura label"'; cx.textAlign = 'center'; const m = cx.measureText(t).width / 2 + 12; cx.fillStyle = 'rgba(12, 8, 20, .85)'; cx.fillRect(W / 2 - m, H / 2 - 13, m * 2, 26); cx.fillStyle = '#ffb3df'; cx.fillText(t, W / 2, H / 2); }
       cx.setTransform(1, 0, 0, 1, 0, 0);
     };

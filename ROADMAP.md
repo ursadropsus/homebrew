@@ -30,6 +30,7 @@ A friend with a MIDI keyboard, a second one with a game controller, each on a mo
 - [ ] The pitch wheel bends the notes themselves (so far it turns knobs or plays steps)
 - [x] GAMEPAD: the controller itself on the rack, two sockets at every stick, trigger, single key, the touchpad, tilt and shake: one for notes, one for a knob. NOTES makes the touchpad's notes wider. Two layouts (PS5, Xbox), which change by themselves. The user's real DualSense works over Bluetooth (first version, 2026-12-27)
 - [x] HARMONIZER by Veloura: sing into it and be a choir on the notes of a chord, with your own voice brought in tune; one dial goes from a choir of you through a tight machine to glass (2026-12-29, all three picked by the user from sketches). Tested with a recorded voice only
+- [x] HARMONIZER hears a whole song too (HEARS: ONE VOICE or WHOLE SONG): a vocoder that stays open, with the chord read from the music (the user, 2026-12-30)
 - [x] DISC PLAYER plays a sound file of your own (OPEN, or drop it on the page), to sing a second layer over somebody (the user, 2026-12-29); of a video, however long, it takes the sound (2026-12-30)
 - [ ] After real singing: how CORRECT feels, whether the chord it finds by itself is a good one, how the delay is with headphones
 - [x] CHOIR by AntiStar Techlogiq: nine masks that sing, from a breath to open throats, shaken by WAVER; a CATHEDRAL kit for DRUMS (great drum, big hand drum, hard wood, two bells); passages: parts of a demo called up with the arrows of a GAMEPAD, on the next bar; the demo Ghost in the Controller (2026-12-28)

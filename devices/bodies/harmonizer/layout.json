@@ -5,6 +5,7 @@
   "window": {"x": 32, "y": 66, "w": 536, "h": 154},
   "mic": {"x": 660, "y": 140, "w": 108, "h": 176, "up": 34, "ribs": 13},
   "holdkey": {"x": 566, "y": 344, "w": 62, "h": 28},
+  "toggles": [{"id": "song", "label": "hears", "x": 636, "y": 340}],
   "stripe": {"y": 378, "h": 5},
   "knobs": [
     {"id": "sound", "x": 84, "y": 276, "kind": "huge", "color": "chrome"},

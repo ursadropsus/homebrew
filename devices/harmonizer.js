@@ -1,6 +1,7 @@
 // HARMONIZER: sing into it and you're a choir: copies of your own voice on the notes of a chord, and your own voice brought in tune. Hearing and singing are both in
 // 'hb-harmonizer' (kit/worklets/harmonizer.js); here are the microphone, the cable in its IN, and what the chord is.
 // The chord (CHORD FROM): the keys that are held, else what the rack plays (host.chordFor), else one it finds under your note. In that last case it tells the others (says), so they follow you.
+// HEARS on a whole song: a mix has no single pitch, so nothing waits for one: a vocoder that is always open, with the chord read from the music (it tells that one too).
 // The microphone is only asked for when it's pressed, never remembered, and let go when the rack stops. With it off, IN is heard (opts.hears + from, as on STRIKE).
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
@@ -8,7 +9,7 @@ import { SCALES } from './melody.js';
 import { seven } from './harmony.js';
 
 // both grow at the END
-export const FROM = { auto: 'the keys you hold or what is plugged into NOTES, else the chord the rack plays, else one found under your note', you: 'always one found under your note', keys: 'only the keys you hold or what is plugged into NOTES: no key, no choir' };
+export const FROM = { auto: 'the keys you hold or what is plugged into NOTES, else the chord the rack plays, else one found under your note, or in the song', you: 'always one found under your note, or in the song', keys: 'only the keys you hold or what is plugged into NOTES: no key, no choir' };
 export const LAYINGS = { close: 'round your note, as near as they fit', open: 'wider, with gaps between them', wide: 'over three octaves', fifths: 'only roots and fifths: bare and big', along: 'they move with every note you sing, a third above and below', 'one note': 'all on your own note' };
 const LAYERS = ['you', 'correct', 'double', 'chord', 'low', 'high', 'air'], pct = (id, label, d, f = fmt.pct) => ({ id, label, min: 0, max: 1, default: d, fmt: f });
 const near = (v, a) => Math.abs(v - a) < .03;
@@ -31,6 +32,7 @@ export class Harmonizer extends Device {
       { id: 'oct', label: 'octave', min: -2, max: 2, step: 1, mod: true, bipolar: true, default: 0, fmt: v => (v > 0 ? '+' : '') + v },
       pct('glide', 'glide', .3), pct('room', 'room', .35), pct('level', 'level', .7),
       { id: 'hold', label: 'hold', options: ['off', 'on'], default: 0 },
+      { id: 'song', label: 'hears', options: ['one voice', 'a whole song'], default: 0 },
       { id: 'from', label: 'in', min: 0, max: 24, step: 1, mod: false, default: 0, fmt: v => (v ? 'channel ' + v : 'the microphone') },
     ];
   }
@@ -46,7 +48,7 @@ export class Harmonizer extends Device {
     this.node.port.onmessage = ({ data: m }) => { const was = !!this.seen?.v; this.seen = m; if (m.v !== was) host.noted?.(this.id, m.v, ac.currentTime); };
     this.unsubs.push(host.onKey?.(() => this.retune()) ?? (() => {})); this.watch();
   }
-  knobs() { return Object.fromEntries(['sound', ...LAYERS, 'glide', 'hold'].map(k => [k, this.p[k].value])); }
+  knobs() { return Object.fromEntries(['sound', ...LAYERS, 'glide', 'hold', 'song'].map(k => [k, this.p[k].value])); }
   // the scale that is heard in the rack if somebody plays in one, else its own
   tune() {
     const { host, p } = this, heard = host.harmony?.(this.id) ?? p.scale, own = heard === p.scale, name = heard.option, all = seven(name) ?? null;
@@ -68,7 +70,7 @@ export class Harmonizer extends Device {
     const is = said ? said.join() : ''; if (is !== this.rackNow) { this.rackNow = is; this.say({ rack: said, at: t }); } this.retune();
   }
   // the chord it found itself, for whoever wants to play along with a singer
-  says() { const c = this.seen?.chord; return !this.asking && c?.from === 'you' && this.singing ? c.pcs : null; }
+  says() { const c = this.seen?.chord; return !this.asking && (c?.from === 'you' || c?.from === 'song') && this.singing ? c.pcs : null; }
   get singing() { const s = this.seen; if (s && (s.v || s.held > .1)) this.last = this.ac.currentTime; return this.last != null && this.ac.currentTime - this.last < 3; }
 
   // ---------- what it hears ----------

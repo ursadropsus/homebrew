@@ -12,8 +12,8 @@ export function sing(line, { off = 0, wobble = .2, breath = .01, loud = .3 } = {
   } return x;
 }
 export async function voice(url) { return (await new OfflineAudioContext(1, 1, SR).decodeAudioData(await (await fetch(url)).arrayBuffer())).getChannelData(0); }
-export async function run(x, set, { tune = {}, notes = [], moves = [], after = .5, rate = SR } = {}) {
-  const sec = x.length / SR + after, ac = new OfflineAudioContext(2, Math.round(rate * sec), rate); await ac.audioWorklet.addModule(new URL('../kit/worklets/harmonizer.js', import.meta.url).href + '?' + performance.now());
+export async function run(x, set, { tune = {}, notes = [], moves = [], after = .5, rate = SR, worklet = '../kit/worklets/harmonizer.js' } = {}) {
+  const sec = x.length / SR + after, ac = new OfflineAudioContext(2, Math.round(rate * sec), rate); await ac.audioWorklet.addModule(new URL(worklet, import.meta.url).href + '?' + performance.now());
   const b = new AudioBuffer({ length: x.length, sampleRate: SR }); b.copyToChannel(x, 0); const s = ac.createBufferSource(); s.buffer = b; const node = new AudioWorkletNode(ac, 'hb-harmonizer', { outputChannelCount: [2], processorOptions: { set, tune: { home: 110, scale: MAJOR, seven: MAJOR, by: 0, lay: 0, ...tune }, notes } });
   const log = []; node.port.onmessage = e => log.push(e.data); s.connect(node).connect(ac.destination); s.start(); for (const [t, m] of moves) ac.suspend(Math.round(t * rate / 128) * 128 / rate).then(async () => { node.port.postMessage(m); await new Promise(r => setTimeout(r, 1)); ac.resume(); });
   const t = performance.now(), o = await ac.startRendering(), cost = (performance.now() - t) / 1000 / sec; await new Promise(r => setTimeout(r, 60)); return Object.assign([o.getChannelData(0), o.getChannelData(1)], { cost, log });
@@ -46,4 +46,13 @@ export async function steps() { const out = {}; for (const semi of [-5, 0, 12, 2
 export async function handover() {
   const notes = [], hz = k => 110 * 2 ** (k / 12), A = [12, 15, 19], B = [14, 17, 21]; A.forEach((k, i) => notes.push({ on: 'a' + i, hz: hz(k), at: .1 + i * .012 })); B.forEach((k, i) => notes.push({ on: 'b' + i, hz: hz(k), at: 1 + i * .012 })); A.forEach((_, i) => notes.push({ off: 'a' + i, at: 1 })); B.forEach((_, i) => notes.push({ off: 'b' + i, at: 2 }));
   const o = await run(sing([[.1, 0, -1], [2.8, 12, 0]]), {}, { notes, after: 0 }), at = t => o.log[Math.round(t * 30)]?.chord, e = await run(sing([...LINE, ...LINE]), {}), v = e.log.filter(m => m.v); return { first: at(.6), second: at(1.5), after: at(2.5), wild: v.filter(m => m.sung < 10 || m.sung > 21).length + ' of ' + v.length };
+}
+// HEARS. same('/path/to/an/older/harmonizer.js'): with ONE VOICE nothing may differ (all 0). songs(url): a whole song, 8 s from each of a few places: how much of the time the chord's own notes sound, how often they come or go in a second, how loud (one voice chops: about .7 and 4)
+export async function same(older) { const x = sing(LINE), out = []; for (const set of [{ sound: 0 }, { sound: .4, air: .6 }, { sound: 1, air: .5 }, { sound: .8, hold: 1 }]) { const [a, b] = await Promise.all([run(x, set, { worklet: older }), run(x, set)]); let d = 0; for (const c of [0, 1]) for (let i = 0; i < a[c].length; i++) d = Math.max(d, Math.abs(a[c][i] - b[c][i])); out.push(d); } return out; }
+export async function songs(url, from = [24, 60, 100]) {
+  const all = await voice(url), out = {}; for (const [name, set] of Object.entries({ 'one voice': { sound: 1 }, lush: { song: 1, sound: 0 }, middle: { song: 1, sound: .5 }, clear: { song: 1, sound: 1 } })) out[name] = await Promise.all(from.map(async t => {
+    const x = all.slice(t * SR, (t + 8) * SR), o = await run(x, { you: 0, air: .1, ...set }, { after: 0 }), N = SR / 10, v = [];
+    for (let i = 0; i + N < x.length; i += N / 2) { const ns = o.log[Math.min(o.log.length - 1, Math.floor((i + N / 2) / SR * 30))]?.voices.filter(q => q != null), e = rms(x, i, i + N); if (!ns?.length || e < .018) continue; let p = 0; for (const q of new Set(ns)) for (const h of [1, 2, 3]) { const w = 2 * Math.PI * 110 * 2 ** (q / 12) * h / SR; let a = 0, b = 0; for (let j = 0; j < N; j += 2) { const y = (o[0][i + j] + o[1][i + j]) * (.5 - .5 * Math.cos(2 * Math.PI * j / N)); a += y * Math.cos(w * j); b += y * Math.sin(w * j); } p += a * a + b * b; } v.push(db(Math.sqrt(p) / e)); }
+    const top = [...v].sort((a, b) => a - b)[Math.floor(v.length * .8)], on = v.map(q => q > top - 12); return [(on.filter(Boolean).length / on.length).toFixed(2), (on.filter((q, i) => i && q !== on[i - 1]).length / v.length * 20).toFixed(1), db(rms(o[0]))].join(' / ');
+  })); return out;
 }
