@@ -9,12 +9,12 @@ import { TRACKS, ORDERS, keepFile } from '../disc.js';
 // in order, repeat one, shuffle
 const ORDER_ICONS = ['M1.5 5.5H11.5M8.5 2.5L11.5 5.5L8.5 8.5', 'M3 2.5H10A2.5 3 0 0 1 10 8.5H4M6 6.5L4 8.5L6 10.5', 'M1 3H4L9 8H12.5M1 8H4L9 3H12.5M11 1.5L12.5 3L11 4.5M11 6.5L12.5 8L11 9.5'];
 const ICONS = { back: 'M3 2V10M11 2L4.5 6L11 10Z', next: 'M11 2V10M3 2L9.5 6L3 10Z', open: 'M2.5 10.5H11.5M7 1.5L11.5 7H2.5Z' };
-const SAYS = { back: ['back to the start of the track (twice: the track before)', 'back'], next: ['the next track', 'next track'], open: ['play a sound file of your own: WAV, MP3 and others · or drop it on here · it stays on this computer', 'open a sound file'] };
+const SAYS = { back: ['back to the start of the track (twice: the track before)', 'back'], next: ['the next track', 'next track'], open: ['play a file of your own: WAV, MP3 and others, or only the sound of a video · or drop it on here · it stays on this computer', 'open a sound or video file'] };
 export default await makeBody('disc', [18, 10], {
   extra: (L, n) => `<div class="mdisc" style="${place(L.disc, 5)}"><i class="spin"><b></b></i><i class="sheen"></i></div>
     <hb-screen px="2" style="${place(L.screen, 5)}"></hb-screen>
     ${L.keys.map(k => `<button class="mdkey" data-key="${k.id}" title="${SAYS[k.id][0]}" aria-label="${SAYS[k.id][1]}"
-      style="left:${k.x - k.r}px;top:${k.y - k.r}px;width:${k.r * 2}px;height:${k.r * 2}px;${raised(L, 9)}"><svg viewBox="0 0 14 12" width="14" height="12" aria-hidden="true"><path d="${ICONS[k.id]}"/></svg></button>`).join('')}<input type="file" accept="audio/*" hidden>
+      style="left:${k.x - k.r}px;top:${k.y - k.r}px;width:${k.r * 2}px;height:${k.r * 2}px;${raised(L, 9)}"><svg viewBox="0 0 14 12" width="14" height="12" aria-hidden="true"><path d="${ICONS[k.id]}"/></svg></button>`).join('')}<input type="file" accept="audio/*,video/*" hidden>
     ${around(L, 'order', ORDER_ICONS.map((d, i) => `<svg viewBox="0 0 14 11" width="14" height="11" aria-label="${ORDERS[i]}"><path d="${d}"/></svg>`), 26)}${number('DISC PLAYER', n, 'left:444px;top:253px')}`,
   mount(el, inst, host) {
     const { p } = inst, $ = s => el.querySelector(s), dev = () => (inst.on() ? inst.dev : null), file = $('input[type=file]'); let gone = false, reading = false; inst.unsubs.push(() => { gone = true; });

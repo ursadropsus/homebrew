@@ -27,9 +27,10 @@ function load(ac, i) {
   return decoded.get(i);
 }
 
-// a file as a recording (kit/samples.js) → its id. Works before the first start. Throws with words to show
+// a file as a recording (kit/samples.js) → its id. Of a video only the sound is kept, so it can be far longer than in a VIDEO. Works before the first start. Throws with words to show
 const LONGEST = 30 * 60, fresh = new Map();      // fresh: the last one, in case the browser had no room to keep it
 export async function keepFile(file, samples, rate = 48000) {
+  if (file.size > 2e9) throw new Error('larger than 2 GB: too much to read at once');
   let b; try { b = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error('this browser finds no sound in it'); }
   if (b.duration > LONGEST) throw new Error('longer than half an hour');
   const l = b.getChannelData(0), s = { l, r: b.numberOfChannels > 1 ? b.getChannelData(1) : l, rate: b.sampleRate, body: b.duration }, id = 'disc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
