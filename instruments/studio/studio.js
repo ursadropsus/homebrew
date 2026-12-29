@@ -374,7 +374,8 @@ export class Studio extends EventTarget {
   forChoir() { const out = []; if (this.running) for (const i of this.inst.values()) { if (i.type !== 'choir' || !i.dev || out.length > 1 || this.silent(i.id)) continue; const c = i.dev.chorus(); if (c || !out.length) out.push(c); } return out.some(c => c) ? out : null; }
   struck(track, t, from) {
     for (const i of this.inst.values()) if (i.type === 'env' || i.type === 'sprout') i.dev?.hit(track, t, from);
-    if (!this.silent(from)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, t, track } }));
+    const own = `${from}:${track}`, out = this.outsOf(own).length ? own : from;      // the OUT it leaves by: a drum of DRUMS can have a cable of its own
+    if (!this.silent(out)) this.dispatchEvent(new CustomEvent('struck', { detail: { from, out, t, track } }));
   }
   // a player sent a note down its cable, to sound at t: for the sparks on the cables
   sent(from, to, t, loud = 1, slot = null) { this.dispatchEvent(new CustomEvent('sent', { detail: { from, to, t, loud, slot } })); }      // slot: which socket of a GAMEPAD
@@ -394,8 +395,8 @@ export class Studio extends EventTarget {
 
   // DRUMS' PUMP: everything except the rows these drums are on dips at time t and swells back. dur: a 16th note
   duck(id, t, depth, dur) {
-    const own = this.rowsOf(id);
-    if (own.length && own.every(c => this.hushed(c.p))) return;
+    const own = [id, ...this.partWires(id).map(w => w[0])].flatMap(i => this.rowsOf(i)), kick = this.rowsOf(`${id}:kick`);      // (the kick may be on a channel of its own)
+    if (kick.length && kick.every(c => this.hushed(c.p))) return;
     for (const { gain } of [...this.channels.filter(c => !own.includes(c)), this.master].map(c => c.dev?.dip).filter(Boolean)) {
       gain.setTargetAtTime(1 - 0.94 * depth, t, 0.006);
       gain.setTargetAtTime(1, t + 0.05, dur * 0.7);

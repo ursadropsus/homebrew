@@ -8,6 +8,9 @@ for name, c in (('key', COL['key']), ('beat', COL['beat'])):
 for i, c in enumerate(L['rows']):
     M[f'pad{i}'] = material(f'pad{i}', c, 0.35, 0, 0.5)
     part(f'pad{i}', loft(f'pad{i}', edge(lambda k: circle(g['pad'] - k, 64), 0, 8, 6, 8), M[f'pad{i}'], 70))
+# a small socket per drum, its ring in the drum's colour
+for i in range(len(L['rows'])):
+    part(f'way{i}', loft('waynut', edge(lambda k: hexagon(12.4 - k), 0, 3.4, 1.1, 3), M['satin'], 30), loft('wayring', edge(lambda k: circle(10.2 - k, 48), 2.6, 8, 1.6, 5), M[f'pad{i}'], 70), loft('wayhole', [(circle(6, 48), 7.9), (circle(5.9, 48), 8.3)], M['black']))
 for q in L['buttons']:
     M['b_' + q['id']] = material('b_' + q['id'], COL[q['color']], 0.4, 0, 0.5)
     part('b_' + q['id'], loft('button', soft(q['w'], q['h'], q['h'] / 2 - .5, 0, 7, 4.5, 7), M['b_' + q['id']], 70))

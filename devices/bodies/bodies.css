@@ -184,6 +184,8 @@
 .pokko .pill[aria-pressed="true"] { background: var(--ink); color: #fff4e4; } .pokko .pill.plays-now { box-shadow: 0 0 0 2px #fff, 0 0 12px 3px #ffd23f; }
 .pokko .pill:is(.armed, .rec) { background: #fff; box-shadow: 0 0 12px 3px #fff; }
 .modelled hb-knob[hidden] { display: none; }
+/* DRUMS: a small socket beside each row, one right above the other; the coloured ring says whose it is, so no word */
+.dev.pokko[data-type="drums"] .ports .jack[data-port^="out:"] { height: 28px; margin-top: 1px; } .dev.pokko[data-type="drums"] .ports .jack[data-port^="out:"] + i { display: none; }
 .dev.pokko[data-type="drums"].ungrabbed hb-knob[param$="Hit"] { opacity: .45; }
 .pokko :is(.pill, .cell, .name, hb-screen):focus-visible { outline: 2px dashed #fff; outline-offset: -1px; }
 

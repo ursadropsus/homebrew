@@ -10,7 +10,7 @@ export const HELP = {
   melody: { patch: 'Which instrument sound it plays', colour: 'Changes the character of the sound', scale: 'Which notes the keys and ribbon give you', oct: 'Higher or lower by whole octaves',
     glide: 'How long it slides from note to note', attack: 'How slowly each note fades in', release: 'How long each note rings after it ends', wave: 'Waveform (for the classic sound)', level: loud },
   drums: { kit: 'A whole set of sounds at once (every drum goes back to the kit)', tune: 'Pitch of all drums, in semitones', decay: 'All drums: short and tight, or long and ringing', tone: 'Darker to brighter', level: loud,
-    punch: 'Makes the whole kit thicker and heavier: more lows, pushed into a limit', pump: 'Every kick pulls the rest of the rack down for a moment. The mixer channel these drums are on stays up',
+    punch: 'Makes the whole kit thicker and heavier: more lows, pushed into a limit', pump: 'Every kick pulls the rest of the rack down for a moment. The mixer channels these drums are on stay up',
     order: 'Which beats play one after the other, a bar each. One beat = the one you picked',
     ...Object.fromEntries(['kick', 'snare', 'clap', 'hat', 'open', 'tom'].flatMap(t => [[t + 'Sound', 'What this drum sounds like: follow the kit, a hit you grabbed, or any other sound'], [t + 'Hit', 'Which of the grabbed hits this drum plays'],
       [t + 'Pitch', 'Pitch of this drum, in semitones'], [t + 'Length', 'This drum: short and tight, or long and ringing'], [t + 'Level', 'How loud this drum is']])) },

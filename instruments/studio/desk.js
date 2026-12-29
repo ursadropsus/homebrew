@@ -8,7 +8,8 @@ import { trackLevel } from '../../devices/painters.js';
 import { makeBody, print } from '../../devices/bodies/body.js';
 import { place } from '../../devices/bodies/names.js';
 import { meter, swing } from '../../devices/bodies/grundwerk.js';
-import { isSource, hasOuts } from './studio.js';
+import { isSource, hasOuts, TYPES } from './studio.js';
+import { FACES } from '../../devices/faces.js';
 
 const strip = await makeBody('channel', null, { box: { size: [64, 353], front: [2, 2] },
   extra: L => `<i class="edge" style="${place(L.meter)}"><canvas></canvas></i><div class="name" style="${place(L.tape)}"></div>` });
@@ -31,7 +32,7 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
   const bank = root.firstElementChild, busses = root.lastElementChild, strips = new Map();
   const levelOf = ch => ch.level ??= trackLevel(() => (studio.running ? ch.dev?.meter : null));
   const write = (el, html) => { if (el.written !== html) { el.written = html; el.innerHTML = html; } };
-  const chip = id => { const inst = studio.inst.get(id), fx = !isSource(inst.type); return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" title="${nameOf(inst)}"${fx ? '' : ` style="--c:${color(inst)}"`}>${nameOf(inst)}</button>`; };
+  const chip = id => { const inst = studio.inst.get(id), fx = !isSource(inst.type), drum = inst.type === 'drums' && inst.part; return `<button class="chip${fx ? ' fx' : ''}" data-id="${id}" title="${nameOf(inst)}"${fx ? '' : ` style="--c:${drum ? FACES.drums.L.rows[Object.keys(TYPES.drums.parts).indexOf(drum)] : color(inst)}"`}>${drum ? inst.label.toUpperCase() : nameOf(inst)}</button>`; };      // one drum: just which one, in its row's colour (the tape is short)
   const ready = (el, kind) => {
     el.querySelectorAll('[data-toggle]').forEach(b => bindToggle(b, el.p[b.dataset.toggle.split('.')[1]]));
     for (const k of el.querySelectorAll('hb-knob')) k.title = helpFor(kind, k.getAttribute('param').split('.')[1]);

@@ -25,6 +25,7 @@ every module by itself, time across and pitch up. Take a screenshot of that: rhy
 | `lfo1.2 ~ puff1.cutoff 40%` | a knob cable from output 2, and how far it moves |
 | `follow1 < drums1` | what a listening IN hears |
 | `tune seq1: 1 . 3! . 5? .` | a SEQUENCER's steps as the panel counts them: `!` hard, `?` soft, `.` rest |
+| `drums1:kick > delay1` | one drum of DRUMS through its own OUT (`kick`, `snare`, `clap`, `hat`, `open`, `tom`) |
 | `beat drums1.kick: X... x... X... x.o.` | DRUMS: `x` plain, `X` hard, `o` soft. `kickB` = beat B |
 | `mix bass1: level=80% send=20% pan=0` | its mixer channel |
 | `bus reverb: nebula1` · `bus master: comp1` · `master: volume=75%` | the two busses and the output |

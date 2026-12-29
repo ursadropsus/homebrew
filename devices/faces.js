@@ -161,7 +161,7 @@ export const FACES = {
   drums: {
     family: 'instrument', label: 'drums', model: 'DRUMS', icon: 'drum', jp: 'ドラム', deco: 'vent',
     theme: () => 'drums',
-    blurb: 'a drum machine: make beats, or grab one',
+    blurb: 'a drum machine: make beats, or grab one. Every drum has an OUT of its own',
     ...drumsBody,
   },
 

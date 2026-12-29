@@ -104,6 +104,7 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Light on the cables (`light()` there, `carry()` for WebGL): every note a `Player` sends (`host.sent`) is a spark that lands at the instrument exactly when it's heard (`studio.heardAt`),
   a drum hit (`struck` event) leaves the OUT as it's heard, audio cables glow with `studio.level(id)` (an analyser tap on the OUT), knob cables carry a bead at the Mover's value.
   Juice only ever adds motion: never freeze or hold frames (no hit-stop), it would look like the sound stutters.
+  An audio cable dropped on an empty place of the mixer (or on the mixer itself, with every place taken) gets a new channel there.
   A cable in hand lights up what it fits (`canplug`, colour `--held`) and a tag at its end says what letting go does; `target()` decides both.
   A knob cable dropped anywhere on a panel takes the nearest knob that fits. VOLUME FOLLOWER's IN sets LISTENS TO (a mixer channel);
   `opts.hears` = [source, row] keeps it on that sound when it's re-plugged (`studio.hear`, `keepHearing`).
@@ -199,6 +200,8 @@ Engineering aesthetic with Reason-style tactile embodiment.
   Beat A keeps the old ids (`kick`), the others add a letter (`kickB`), `…Feel` holds hard and soft. Defaults must keep older racks sounding the same;
   how a newly added module starts is `FRESH` in `studio.js`. PUMP = `studio.duck()`: the `dip` gain of every other mixer row and of the reverb's return.
   IN works like VOLUME FOLLOWER's (`opts.hears` + `from`). GRAB reads a VIDEO's loop straight from the clip, anything else is recorded for a bar.
+  Every drum is a part with an OUT of its own (`drums1:kick`; the small sockets beside the rows): with a cable in it, it leaves the kit's mix (`split()`) and gets BRIGHTNESS, PUNCH and LEVEL for itself (`finish()`), so all knobs go on counting. With none plugged in the sound is as before.
+  `struck` says by which OUT a hit leaves (`out`), and PUMP leaves every channel with a drum on it alone.
   In a layout, a knob with `each` is one knob for several settings (one drum at a time); the others are hidden.
 - `scenes/` the place behind the rack: CAMPFIRE, BALCONY (city at night), BEACH, ORBIT (a station window over a ringed planet, drawn as spheres and a disc in
   the shader), FOUNDRY (a cast-iron hall in a storm: haze rendered in Blender, lightning = `pop`, thunder follows), NEON COAST (`coast/`: a hotel roof by the sea,

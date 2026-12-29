@@ -2,6 +2,7 @@
 // The sounds are in drumkit.js; a drum can also play a hit out of a beat that was grabbed from another sound (GRAB).
 // A beat is two params per drum: which steps play (a 16-bit mask, bit 0 = step 1), and how (`Feel`: the low 16 bits
 // are hard hits, the high 16 soft ones). Beat A keeps the ids from when there was only one.
+// Every drum also has an OUT of its own (a part, `drums1:kick`): with a cable in it, that drum leaves the kit's mix, and all knobs still count for it.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 import { capture, level } from '../kit/samples.js';
@@ -53,6 +54,8 @@ const semis = v => (v > 0 ? '+' : '') + v + ' st';
 export class Drums extends Hits(Device) {
   static type = 'drums';
   static family = 'instrument';
+  static parts = Object.fromEntries(TRACKS.map((t, i) => [t, { label: TRACK_LABELS[i] }]));
+  static partParams(p, k) { return { on: p.on, level: p[k + 'Level'] }; }
   static params() {
     return [
       { id: 'on', label: 'drums', options: ['off', 'on'], default: 1 },
@@ -81,39 +84,62 @@ export class Drums extends Hits(Device) {
   }
   constructor(host, p, opts) {
     super(host, p, opts);
-    const ac = this.ac, shaper = curve => { const w = ac.createWaveShaper(); w.curve = curve; w.oversample = '4x'; return w; };
-    this.lvl = this.gain(0);
-    this.lp = this.biquad('lowpass', 12000, 0.5);
-    // each drum: its own volume, with a way in through a soft limit for the thick layers
+    this.kit = this.finish();
+    // each drum: its own volume, with a way in through a soft limit for the thick layers, and `home` = into the kit's mix
     this.rows = TRACKS.map(() => {
-      const into = this.gain(1), hot = this.gain(1 / 8), soft = shaper(SOFT);
-      hot.connect(soft).connect(into).connect(this.lp);
-      return { into, hot };
+      const into = this.gain(1), hot = this.gain(1 / 8), soft = this.shaper(SOFT), home = this.gain(1);
+      hot.connect(soft).connect(into).connect(home).connect(this.kit.lp);
+      return { into, hot, home, out: this.gain(1), own: null };
     });
-    // PUNCH: more lows and bite, pushed into a soft limit. Both ways go through a shaper, so they stay exactly in step
-    const low = this.biquad('lowshelf', 110), mud = this.biquad('peaking', 380, 0.8), bite = this.biquad('peaking', 3600, 0.7), clean = this.gain(1 / 8);
-    this.eq = [[low, 6], [mud, -3], [bite, 4]];
-    this.push = this.gain(1 / 8); this.wet = this.gain(0); this.dry = this.gain(1);
-    this.lp.connect(clean).connect(shaper(PLAIN)).connect(this.dry).connect(this.lvl);
-    this.lp.connect(low).connect(mud).connect(bite).connect(this.push).connect(shaper(SOFT)).connect(this.wet).connect(this.lvl);
     this.makeNoise();
-    this.outs.out = { kind: 'audio', node: this.lvl };
+    this.outs.out = { kind: 'audio', node: this.kit.lvl };
+    this.parts = Object.fromEntries(TRACKS.map((t, i) => [t, { outs: { out: { kind: 'audio', node: this.rows[i].out } }, p: Drums.partParams(p, t) }]));
+    this.apart = new Set();             // the drums with a cable in their own OUT
     this.bars = new Map();              // bar → the beat it plays
     this.state = 'ready';               // ready | listening
     this.grabbed = null;                // { buf, hits }
     this.watch([p.tone, p.level, p.punch, ...TRACKS.map(t => p[t + 'Level'])]);
     this.recall();
   }
+  shaper(curve) { const w = this.ac.createWaveShaper(); w.curve = curve; w.oversample = '4x'; return w; }
+  // what the kit's mix goes through: BRIGHTNESS, PUNCH, LEVEL. A drum with a cable of its own gets one for itself
+  finish() {
+    const lp = this.biquad('lowpass', 12000, 0.5), lvl = this.gain(0);
+    // PUNCH: more lows and bite, pushed into a soft limit. Both ways go through a shaper, so they stay exactly in step
+    const low = this.biquad('lowshelf', 110), mud = this.biquad('peaking', 380, 0.8), bite = this.biquad('peaking', 3600, 0.7), clean = this.gain(1 / 8);
+    const push = this.gain(1 / 8), wet = this.gain(0), dry = this.gain(1);
+    lp.connect(clean).connect(this.shaper(PLAIN)).connect(dry).connect(lvl);
+    lp.connect(low).connect(mud).connect(bite).connect(push).connect(this.shaper(SOFT)).connect(wet).connect(lvl);
+    return { lp, eq: [[low, 6], [mud, -3], [bite, 4]], push, wet, dry, lvl };
+  }
+  // the studio says which drums have a cable in their own OUT
+  split(out) {
+    this.apart = out;
+    let more = false;
+    this.rows.forEach((r, i) => {
+      const own = out.has(TRACKS[i]);
+      this.to(r.home.gain, own ? 0 : 1, 0.015);
+      if (own && !r.own) { r.own = this.finish(); r.into.connect(r.own.lp); r.own.lvl.connect(r.out); more = true; }
+      else if (!own && r.own) setTimeout(() => {            // once its cable has faded out
+        if (!r.own || this.apart.has(TRACKS[i])) return;
+        r.into.disconnect(r.own.lp); r.own.lvl.disconnect(); r.own = null;
+      }, 200);
+    });
+    if (more) this.apply();
+  }
   apply() {
     const { p } = this, k = p.punch.value, wet = Math.min(1, k * 4), g = 1 + 3.5 * k;
-    this.to(this.lvl.gain, p.level.value ** 2 * 1.1, 0.04);
-    this.to(this.lp.frequency, 1500 * 12 ** p.tone.value, 0.05);
     this.rows.forEach((r, i) => this.to(r.into.gain, p[TRACKS[i] + 'Level'].value ** 2, 0.03));
-    for (const [f, dB] of this.eq) this.to(f.gain, dB * Math.min(1, k * 1.5), 0.05);
-    this.to(this.push.gain, g / 8, 0.05);
-    // at full level it comes out as loud as it went in; everything quieter is pulled up
-    this.to(this.wet.gain, wet * 0.9 / Math.tanh(0.9 * g) / 0.95, 0.05);
-    this.to(this.dry.gain, 1 - wet, 0.05);
+    for (const c of [this.kit, ...this.rows.map(r => r.own)]) {
+      if (!c) continue;
+      this.to(c.lvl.gain, p.level.value ** 2 * 1.1, 0.04);
+      this.to(c.lp.frequency, 1500 * 12 ** p.tone.value, 0.05);
+      for (const [f, dB] of c.eq) this.to(f.gain, dB * Math.min(1, k * 1.5), 0.05);
+      this.to(c.push.gain, g / 8, 0.05);
+      // at full level it comes out as loud as it went in; everything quieter is pulled up
+      this.to(c.wet.gain, wet * 0.9 / Math.tanh(0.9 * g) / 0.95, 0.05);
+      this.to(c.dry.gain, 1 - wet, 0.05);
+    }
   }
 
   // ---------- the beats ----------
@@ -252,5 +278,5 @@ export class Drums extends Hits(Device) {
     p.which.set(beat, 'grab');
     this.got = { beat, hits: hits.length };
   }
-  dispose() { this.cancel(); super.dispose(); }
+  dispose() { this.cancel(); for (const r of this.rows) r.out.disconnect(); super.dispose(); }
 }

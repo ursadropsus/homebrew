@@ -39,7 +39,7 @@ export function portsFor(type) {
   const audio = isSource(type) || isEffect(type);
   const html = (hasTwo(type) ? SOCKETS[type].map((k, i) => port(k, 'abcd'[i], `sound ${'ABCD'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
     + (isPlayable(type) ? port('notes', 'notes', TYPES[type].parts ? 'plugged in here, everyone plays together' : 'a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here') : '')
-    + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => (isPlayable(type) ? port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) : '') + port('out:' + k, hasOuts(type) ? k : 'out', hasOuts(type) ? `OUT ${label}: drag this to an effect, a mixer channel or an IN · shift: keep its other cables too · drop on nothing: unplug it, and it's silent` : `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
+    + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => (isPlayable(type) ? port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) : '') + port('out:' + k, hasOuts(type) ? k : 'out', hasOuts(type) ? `OUT ${label}: drag this to an effect, a mixer channel or an IN · shift: keep its other cables too · drop on nothing: unplug it, and it's silent` : type === 'drums' ? `${label}: drag this to an effect or a mixer channel (an empty place in the mixer = a new one), and it leaves the other drums · drop on nothing: back with the others` : `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
     + (audio ? port('out', hasOuts(type) ? 'a' : 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
     + (listens(type) ? port('listen', 'in', listenTip[type] ?? `plug the OUT of a sound in here: it eats what that plays · ${SPECIES[type]?.eats}`) : '')
     + (isPlayer(type) && !hasHands(type) ? port('play', 'notes', 'drag this to a LEAD, POLY SYNTH, ORCHESTRA, STRIKE, SAMPLER or TEXTURE · again to another: it plays both') : '');
@@ -153,6 +153,12 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
       return { el: bus, why: hasOuts(inst.type) ? 'it sends a sound to several places: put it behind one' : inst.type === 'combine' ? 'it brings sounds together: plug them into it' : hasTwo(inst.type) ? 'it fades between two sounds: plug them into it' : isEffect(inst.type) && !isSource(inst.type) ? '' : 'only effects go here', go: () => studio.toBus(inst.id, name), done: `${nameOf(inst)} → ${name === 'space' ? 'reverb bus' : 'master'}` };
     }
     const id = other?.id ?? row?.dataset.row;
+    // an empty place in the mixer (or, with every place taken, anywhere on it): a channel of its own
+    const free = !id && end === 'to' && (el.closest('.strip.cover') ?? (document.querySelector('.strip.cover') ? null : el.closest('#mixer')));
+    if (free) {
+      const outs = studio.outsOf(inst.id), alone = outs.length === 1 && !studio.inst.has(outs[0]) && studio.insOf(outs[0]).length === 1;
+      return { el: free, why: alone ? 'it has a mixer channel of its own already' : '', go: keep => studio.batch(() => studio.plug(inst.id, studio.addChannel().id, { add: keep, only })), done: `${nameOf(inst)} → a new mixer channel` };
+    }
     if (!id) return null;
     const port = other && portAt(dev, other.type, el);
     return { el: dev ?? row, why: studio.whyNot(inst.id, id), go: keep => studio.plug(inst.id, id, { add: keep, only, port }), done: `${nameOf(inst)} → ${other ? ended(other, port) : nameOfEnd(id)}` };
@@ -180,7 +186,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     jack.dispatchEvent(new Event('hb-grab'));
     document.body.classList.add('patching');
     document.body.dataset.patch = drag.kind;
-    const ends = drag.kind === 'knob' ? TURNS : drag.kind === 'audio' ? '.dev, .strip[data-row], [data-bus]' : '.dev';
+    const ends = drag.kind === 'knob' ? TURNS : drag.kind === 'audio' ? '.dev, .strip[data-row], .strip.cover, [data-bus]' : '.dev';
     for (const el of document.querySelectorAll(ends)) { const t = target(el); el.classList.toggle('canplug', !!t && !t.why); }
     document.body.style.setProperty('--held', drag.kind === 'knob' ? cableColor(drag.inst, drag.slot) : '#ffd23f');
     document.body.dataset.end = drag.end;
@@ -236,7 +242,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     else {
       if (!studio.unplug(inst.id, only)) return;
       if (hasOuts(inst.type) && inst.part) where = `${nameOf(inst)} is silent until you plug it in`;
-      else if (inst.part) where = `${inst.label} are back with the others`;
+      else if (inst.part) where = `${inst.label} ${inst.type === 'drums' ? 'is' : 'are'} back with the others`;
       else if (!studio.outsOf(inst.id).some(o => studio.inst.has(o))) where = `${nameOf(inst)} is on mixer channel ${studio.channelOf(inst.id).id.slice(2)}`;
     }
     document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: false, x: drag.x } }));
@@ -395,9 +401,9 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     sparks.push({ key, at, loud, lands, el });
   }
   studio.addEventListener('sent', ({ detail: { from, to, t, loud, slot } }) => spark(`${from}${slot == null ? '' : '/' + slot}>${to}`, studio.heardAt(t), loud, true, NOTES, slot == null ? 1 : 1.7));      // from a hand on a GAMEPAD: brighter, for whoever watches
-  studio.addEventListener('struck', ({ detail: { from, t } }) => {
+  studio.addEventListener('struck', ({ detail: { from, out = from, t } }) => {
     const at = studio.heardAt(t);
-    for (const [k, c] of drawn) if (c.src === from && k !== 'hand') spark(k, at, 0.7, false, c.col);
+    for (const [k, c] of drawn) if (c.src === out && k !== 'hand') spark(k, at, 0.7, false, c.col);
   });
   const show = (el, p, r) => { el.setAttribute('cx', p.x.toFixed(1)); el.setAttribute('cy', p.y.toFixed(1)); if (r != null) el.setAttribute('r', r.toFixed(1)); };
   let goneAt = 0;                       // everything is hidden (HIDE ALL) where the rack can't be seen from afar: they fade with it first. Before a pull-back they stay
