@@ -23,6 +23,7 @@ import sugarBody from './bodies/sugar.js';
 import rollBody from './bodies/roll.js';
 import loomBody from './bodies/loom.js';
 import chanceBody from './bodies/chance.js';
+import scalerBody from './bodies/scaler.js';
 import phraseBody from './bodies/phrase.js';
 import tremBody from './bodies/trem.js';
 import eqBody from './bodies/eq.js';
@@ -261,6 +262,12 @@ export const FACES = {
     theme: () => 'arp',
     blurb: 'goes between a sequencer and an instrument and plays the tune like a person: joins notes into phrases, shapes them, and breathes in between',
     ...phraseBody,
+  },
+  scaler: {
+    family: 'player', label: 'scaler', model: 'SCALER', icon: 'arp', jp: 'おんかい', deco: 'dots',
+    theme: () => 'arp',
+    blurb: 'goes between a sequencer or your keys and an instrument, and lets only the notes of one scale through: blues, phrygian, lydian and many more',
+    ...scalerBody,
   },
   trem: {
     family: 'effect', label: 'tremolo', model: 'TREMOLO', icon: 'wave', jp: 'トレモロ', deco: 'dots',
@@ -704,6 +711,6 @@ export const GROUPS = [
   ['effects', ['nebula', 'delay', 'ripples', 'repeat', 'puff', 'ensemble', 'trem', 'drive', 'pitch', 'freeze', 'zap', 'wreck', 'glitch', 'tsalal'], '#5a4d7c'],
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
-  ['gadgets', ['gamepad', 'midikeys', 'combine', 'split', 'tapper', 'world', 'sugar'], '#76704f'],
+  ['gadgets', ['gamepad', 'midikeys', 'combine', 'split', 'scaler', 'tapper', 'world', 'sugar'], '#76704f'],
   ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];

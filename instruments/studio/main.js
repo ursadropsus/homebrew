@@ -396,7 +396,7 @@ function addOne(type) {
     opts = { target: lead && (type !== 'sugar' || lead.id === selected?.id) ? part(lead).id : 'none' };      // a SUGAR JAR plays nobody unasked
     const low = lead && type === 'chords' && leads.find(l => ['bass', 'robot', 'upright'].includes(l.type) && l !== lead && !busy.has(l.id));
     if (low) opts.also = [low.id];
-    // CHANCE and PHRASING go between a player and all it plays: the selected one, the one that plays what is selected, or the newest
+    // CHANCE, PHRASING and SCALER go between a player and all it plays: the selected one, the one that plays what is selected, or the newest
     const plays = i => studio.seqTargets(i.id), from = handsOn(type) && all.filter(i => isPlayer(i.type) && !handsOn(i.type) && plays(i).length && !plays(i).some(t => t.type === type));
     const player = from && (from.find(i => i.id === selected?.id) ?? from.find(i => plays(i).some(t => splitId(t.id)[0] === selected?.id)) ?? from.at(-1));
     if (player) { const [first, ...also] = plays(player).map(t => t.id); opts = { target: first, ...(also.length && { also }) }; between = player.id; }

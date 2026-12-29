@@ -34,6 +34,7 @@ import { SugarJar, under } from '../../devices/sugar.js';
 import { Roll } from '../../devices/roll.js';
 import { Loom } from '../../devices/loom.js';
 import { Chance } from '../../devices/chance.js';
+import { Scaler } from '../../devices/scaler.js';
 import { Phrasing } from '../../devices/phrasing.js';
 import { Tremolo } from '../../devices/tremolo.js';
 import { Follower } from '../../devices/follower.js';
@@ -104,13 +105,13 @@ import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 export const TYPES = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, scaler: Scaler, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
   poly: Poly, choir: Choir, harmonizer: Harmonizer, pitch: PitchShift, follow: Follower, drawpad: Drawpad, gamepad: Gamepad, midikeys: MidiKeys, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, pipes: Bagpipes, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot', 'choir', 'pipes'];
-// CHANCE and PHRASING stand in a note cable: they take notes and hand them on
-export const handsOn = type => type === 'chance' || type === 'phrase';
+// CHANCE, PHRASING and SCALER stand in a note cable: they take notes and hand them on
+export const handsOn = type => type === 'chance' || type === 'phrase' || type === 'scaler';
 // a GAMEPAD can hit DRUMS as well: `player` plays `type`?
 export const takesHands = (player, type) => isPlayable(type) || (type === 'drums' && !!TYPES[player].hands);
 export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || handsOn(type) || !!TYPES[type]?.playable;
@@ -261,7 +262,7 @@ export class Studio extends EventTarget {
   }
   // the first of them: its scale is the one the notes are from
   seqTarget(id) { return this.seqTargets(id).find(t => isPlayable(t.type)) ?? null; }
-  // the instrument at the end of the note cable: a CHANCE or PHRASING hands its notes on
+  // the instrument at the end of the note cable: a CHANCE, PHRASING or SCALER hands its notes on
   behind(inst) { for (let n = 0; handsOn(inst?.type) && n < 8; n++) inst = this.seqTarget(inst.id); return handsOn(inst?.type) ? null : inst; }
   // would notes from this player come back to it?
   circles(id, to, n = 0) { return to === id || (n < 8 && handsOn(this.inst.get(to)?.type) && this.seqTargets(to).some(t => this.circles(id, t.id, n + 1))); }
@@ -276,13 +277,21 @@ export class Studio extends EventTarget {
   // a demo in passages (passages.js): an arrow on a GAMEPAD calls one
   callUp(k) { return this.conductor?.call?.(k) ?? false; }
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
-  tuning(inst) { if (handsOn(inst.type)) { inst = this.behind(inst); if (!inst) return { oct: FIXED(0), scale: FIXED('minor pent') }; } return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
+  // a SCALER on the way says the scale (the last one, if there are several): something that reads and tells like a param, since it can be switched off
+  scaled(inst) {
+    const all = []; for (let i = inst, n = 0; handsOn(i?.type) && n < 8; n++) { if (i.type === 'scaler') all.unshift(i); i = this.seqTarget(i.id); } if (!all.length) return null;
+    const end = this.behind(inst), own = end ? this.tuning(end).scale : FIXED('minor pent'), now = () => all.find(i => i.p.on.value && i.p.scale.value)?.p.scale ?? own;
+    return { get option() { return now().option; }, get value() { return now().value; }, get base() { return now().base; }, on(f) { const offs = [...all.flatMap(i => [i.p.on, i.p.scale]), own].map(q => q.on?.(f)); return () => offs.forEach(x => x?.()); } };
+  }
+  tuning(inst) { if (handsOn(inst.type)) { const scale = this.scaled(inst); inst = this.behind(inst); if (scale) return { oct: inst ? this.tuning(inst).oct : FIXED(0), scale }; if (!inst) return { oct: FIXED(0), scale: FIXED('minor pent') }; } return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
   // the scale that is heard: the one a SEQUENCER or the like plays in right now, else the module's own. For notes that should fit in (an ORCHESTRA's stage)
   harmony(id) {
-    const all = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value).map(i => this.seqTargets(i.id).map(t => this.behind(t)).filter(Boolean)).filter(l => l.length), own = t => splitId(t.id)[0] === id, led = this.chordsNow();
+    // what is said by a SCALER on the way counts for what it plays; then those in a note cable come last, whoever plays into them knows more
+    const players = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value); if (players.some(i => i.type === 'scaler')) players.sort((a, b) => handsOn(a.type) - handsOn(b.type));
+    const all = players.map(i => this.seqTargets(i.id).map(t => { const to = this.behind(t), via = to && this.scaled(handsOn(i.type) ? i : t); return to && { id: to.id, via, scale: via ?? to.p.scale }; }).filter(Boolean)).filter(l => l.length), own = t => splitId(t.id)[0] === id, led = this.chordsNow();
     if (led) return led.p.scale;
-    const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].p.scale) ?? all.find(l => l[0].p.scale);
-    return (l && !own(l[0]) ? l[0] : this.inst.get(id))?.p.scale ?? [...this.inst.values()].find(i => i.p.scale)?.p.scale ?? FIXED('minor pent');      // an effect has no scale of its own
+    const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].scale) ?? all.find(l => l[0].scale);
+    return (l && (l[0].via || !own(l[0])) ? l[0].scale : this.inst.get(id)?.p.scale) ?? [...this.inst.values()].find(i => i.p.scale)?.p.scale ?? FIXED('minor pent');      // an effect has no scale of its own
   }
   // the chord on step s, for something that wants to play along with what runs through it: { chord: half-tones above the key, root first, near } or null.
   // near: somebody who knows it is in what comes in (a band, or an instrument that CHORDS or a SEQUENCER plays); else it's only somewhere in the rack
@@ -646,7 +655,7 @@ export class Studio extends EventTarget {
     const plays = isPlayer(inst.type) ? this.seqTargets(id) : [];
     this.inst.delete(id);
     for (const t of plays) if (t.p.plays?.base === NOTES && !this.played(t.id)) this.suits(t.id, ALWAYS);      // a TEXTURE goes on by itself
-    // a CHANCE or PHRASING taken out: whatever played through it plays what it played
+    // a CHANCE, PHRASING or SCALER taken out: whatever played through it plays what it played
     if (handsOn(inst.type)) for (const i of [...this.inst.values()]) if ([i.opts.target, ...(i.opts.also ?? [])].includes(id)) {
       const now = [i.opts.target, ...(i.opts.also ?? [])].flatMap(t => (t === id ? plays.map(q => q.id) : [t])), [first, ...also] = new Set(now);
       i.opts.target = first ?? 'none'; if (also.length) i.opts.also = also; else delete i.opts.also;

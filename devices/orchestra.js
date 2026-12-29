@@ -77,8 +77,8 @@ const size = v => (Math.abs(v) < 0.02 ? 'as they are' : (v < -0.6 ? 'tiny' : v <
 export const BEATS = { free: 0, '1/16': 1, '1/8': 2, '1/4': 4 }, ROUNDS = { beat: 4, '2 beats': 8, bar: 16, '2 bars': 32, hold: 0 }, CROWD = 6;      // in 16th notes; CROWD: at most so many locked in per section (40 in all was the edge of what the audio thread can do)
 // what is struck: the octave it plays in when it's clicked, where on it which note is, how wide it is
 export const CLICKS = { timpani: { up: -1, steps: [0, 3], wide: 70 }, bells: { up: 1, wide: 46 }, harp: { up: 0, wide: 64 }, celesta: { up: 2, wide: 54 }, glockenspiel: { up: 3, wide: 54 } };
-// the five notes of a scale of seven that go together in any mixture
-const five = s => (!s || s.length < 6 ? null : s.includes(3) ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5]);
+// the five notes of a scale that go together in any mixture (of the blues all but the blue note; the Locrian has no true fifth)
+const five = s => (!s || s.length < 6 ? null : s.length === 6 && s.includes(3) ? [0, 1, 2, 4, 5] : s.includes(3) && s.includes(5) && s.includes(6) ? [0, 2, 3, 5, 6] : s.includes(3) ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5]);
 const PARTS = Object.keys(SECTIONS), octave = v => (v > 0 ? '+' : '') + v;
 
 // ---------- templates: whole orchestras to start from ----------

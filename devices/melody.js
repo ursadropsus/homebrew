@@ -27,6 +27,10 @@ export const SCALES = {
   // what bagpipes are bored to: Highland and Irish ones, and the Balkan gaida
   'mixolydian': [0, 2, 4, 5, 7, 9, 10],
   'hidjaz': [0, 1, 4, 5, 7, 8, 10],
+  // the church modes that were missing (major is the Ionian, minor the Aeolian one), and minor pent with the blue note
+  'lydian': [0, 2, 4, 6, 7, 9, 11],
+  'locrian': [0, 1, 3, 5, 6, 8, 10],
+  'blues': [0, 3, 5, 6, 7, 10],
 };
 
 // the lead's key, from the host's key centre (home, Hz) and the lead's params: works
