@@ -1,4 +1,4 @@
-// THE WEE PIPER, a demo to play yourself (see ../demo.js; `battle`: it opens over the whole window, devices/bodies/battle.view.js): the rack of Two Pipers and a Horse (demos/pipers.js, the user's own settings), with DRUMS that beat as hard as
+// THE WEE PIPER, a demo to play yourself (see ../demo.js; `battle`: it opens over the whole window, piper/battle.view.js; the game of its own, piper/index.html, plays this same rack): the rack of Two Pipers and a Horse (demos/pipers.js, the user's own settings), with DRUMS that beat as hard as
 // it is fought (the battle plays them, their own steps are empty) and the crowd's hoedown as it was. The arrows are free for the battle's four places (its `call`); the crowd is on the four buttons now, each a stomp, a clap, mugs or a holler besides what it switched before. esc shows the rack; the key at the bottom goes back.
 import { slotOf } from '../../../devices/gamepad.js';
 import pipers from './pipers.js';

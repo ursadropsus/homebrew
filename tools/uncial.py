@@ -1,5 +1,5 @@
 """The lettering of THE WEE PIPER: an insular uncial, as monks on Iona wrote it, drawn with a broad nib held at a slant. Ours: every letter is a few
-strokes below, the nib does the rest. One case only, as it was then. Writes devices/bodies/battle/uncial.ttf with the font writer of lettering.py:
+strokes below, the nib does the rest. One case only, as it was then. Writes piper/uncial.ttf with the font writer of lettering.py:
 
     .venv\\Scripts\\python tools\\uncial.py
 """
@@ -61,4 +61,4 @@ def glyph(ch, _):
     left, right = min(p[0] for o in polys for p in o), max(p[0] for o in polys for p in o); return [[(x - left, y) for x, y in o] for o in polys], right - left + .085
 
 L.glyph, L.STROKES = glyph, UNCIAL
-out = Path(__file__).resolve().parents[1] / 'devices' / 'bodies' / 'battle'; out.mkdir(exist_ok=True); data = L.font('Wee Piper Uncial', {'space': .085}); (out / 'uncial.ttf').write_bytes(data); print('uncial.ttf', len(data) // 1024, 'KB')
+out = Path(__file__).resolve().parents[1] / 'piper'; data = L.font('Wee Piper Uncial', {'space': .085}); (out / 'uncial.ttf').write_bytes(data); print('uncial.ttf', len(data) // 1024, 'KB')

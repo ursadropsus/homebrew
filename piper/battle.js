@@ -1,4 +1,4 @@
-// THE WEE PIPER: a very small piper leads a clan of wool against an army of tin, and whatever he plays is what happens. Pure sums, no picture and no sound (those are bodies/battle.view.js); a prototype (2026-12-29).
+// THE WEE PIPER: a very small piper leads a clan of wool against an army of tin, and whatever he plays is what happens. Pure sums, no picture and no sound (those are battle.view.js); a prototype (2026-12-29).
 // Nothing is ever asked for, right, wrong or late, and he can't be hurt. The battle listens to the tune instead (`Ear`) and makes a story of it:
 //   a note         a strand of yarn lashes out, the way the stick points: up = far side, right = ahead, down = near side, left = behind. What it hits, flies
 //   a long note    everybody holds their breath and the tin closes in round him. The next note lets it go: the longer it was held, the wider the blow

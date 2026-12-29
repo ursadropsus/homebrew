@@ -14,15 +14,21 @@ const WAYS = [
 const HEARD = 24;                                                           // so many notes back
 const half = a => [...a].sort((x, y) => x - y)[a.length >> 1], near = (list, v) => list.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(list[b] - v) ? i : b), 0);
 
-// again() = save and load the page anew
-export function createLatency({ key, button, card, studio, again, say }) {
-  const set = { out: 'browser', size: null, safety: 96 }, waits = []; let timer = 0, helper = null, base = 0, lost = 0;      // size null = what the browser takes by itself
+// which way a studio's sound goes, as set here before: gives it its context(). Also for a page without the card (piper/)
+export function soundWay({ key, studio, say }) {
+  const set = { out: 'browser', size: null, safety: 96 };      // size null = what the browser takes by itself
   try { const older = localStorage.getItem(key.replace(/sound$/, 'buffer')); if (older === 'small') set.size = 128; Object.assign(set, JSON.parse(localStorage.getItem(key)) ?? {}); } catch {}
   if (!WAYS.some(w => w.id === set.out) || !LOCAL) set.out = 'browser';
   const keep = () => { try { localStorage.setItem(key, JSON.stringify(set)); return true; } catch { return false; } }, viaHelper = () => set.out !== 'browser';
   const direct = createDirect({ studio, say, get: () => ({ ...set, size: set.size ?? 128 }) });
   studio.quick = viaHelper() || (set.size ?? 1e9) <= 256;                    // somebody plays live: OUTPUT doesn't wait 6 ms to look ahead (pipout.js)
   studio.context = async () => (viaHelper() && await direct.context()) || new AudioContext({ latencyHint: set.size ? set.size / 48000 : 'interactive' });
+  return { set, keep, viaHelper, direct };
+}
+
+// again() = save and load the page anew
+export function createLatency({ key, button, card, studio, again, say }) {
+  const { set, keep, viaHelper, direct } = soundWay({ key, studio, say }), waits = []; let timer = 0, helper = null, base = 0, lost = 0;
 
   const now = () => {
     const { ac } = studio; if (!ac || !ac.baseLatency) return null;

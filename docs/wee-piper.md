@@ -6,6 +6,16 @@ playing it: it rolls on through gaps, four places on the arrows, more on the fou
 played: "super fun to play with". The third, the same evening, is the polish they asked for ("a PS5 controller reactive scenery diorama of epicness",
 "more visual juice, more kinetic love", other words): the slab on the table, the dog, the thumb, sparks, the bend, the glass, the lay. Tested with a made controller only.
 
+## Towards a game of its own (2026-12-30)
+It has its own page now, `piper/`, with the studio's engine but only the seven modules it plays. The battle in it is the same as in the demo. It is meant to become the end of a longer, slower story. The user's wishes, a direction and not a script:
+- Slow. A rookie who pipes the morning song on a castle wall for some prince, alone, with reverb, wind and snow. The lead battle piper is somebody else, for a long time yet
+- Gentle with first timers. Hardly any text, pictures instead: a drawn controller with the sticks lit up. Somebody who teaches him stands there: "Alright, before ye even think about blowing on that, give each a little wiggle, a wee tug, let's see you hold the thing right"
+- Two sticks = two pipes, each moving by itself and plainly to be seen: up and down, crosswise, in circles, "full bagpipe motion". In the battle the pipes don't follow the sticks yet, those only choose notes and aim the yarn
+
+Ideas from talking it over, not decided: the bag is empty at first, so the wiggle only creaks, and then the same movement makes music; while he is half asleep each eye follows a stick; the teacher speaks through his own chanter; one or two new things a chapter, the world wider each time;
+the castle always wakes, and how one played says what kind of morning it was (still never a score).
+Next: the pipes that follow the sticks, close up, with nothing else going on.
+
 ## The idea
 A very small, very cute piper in the middle of a very large battle. **He is a bard.** There is nothing to win or lose, no "press this now",
 no score: "bards are just there to make the song... each is a story. A song" (the user). What you play sounds right to you, and the

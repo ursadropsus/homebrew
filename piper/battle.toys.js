@@ -1,6 +1,6 @@
 // The toys of THE WEE PIPER: everybody is put together from a few plain shapes, all in one material (`felt`): wool with a soft edge, tin that shines, and the tartan the tune is weaving. Prototype, no Blender yet.
 // kind of a surface: 0 wool, 1 tin, 2 tartan, 3 wool in the wearer's own colour (hair, tint), 4 smooth (eyes, skin), 5 fire
-import * as THREE from '../../kit/three/three.module.js';
+import * as THREE from '../kit/three/three.module.js';
 export const NOISE = `float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`;
 

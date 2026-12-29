@@ -1,6 +1,6 @@
 // The table the battle of THE WEE PIPER stands on: seen from close it is a country, from far away a slab of cut earth on a table at night, with a candle, a ball of the yarn it is all made of, and a brass plate that says which place it is.
 // It is seen before the first note, when a song is over, and whenever somebody wants to (R1). `cut` = how far the land goes: 1 = the slab, a large number = no end. The slab stands still in the sums; when the controller tips it, it's the room that is turned the other way (`turn`).
-import * as THREE from '../../kit/three/three.module.js';
+import * as THREE from '../kit/three/three.module.js';
 import { NOISE, toy } from './battle.toys.js';
 
 export const HALF = [17, 11], MID = -2.5, DEEP = -4.6;      // half as wide and deep as it is, its middle (z), its underside (y)

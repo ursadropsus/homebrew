@@ -10,7 +10,7 @@
 //   beam   the film thrown over the rack, with words and effects (projector.js)
 //   jam   true = somebody plays it: it goes on until it's stopped, and `play them all` leaves it out
 //   passages   in place of a score: parts that somebody calls up while playing (passages.js)
-//   battle   true = it is played over the whole window (devices/bodies/battle.view.js)
+//   battle   true = it is played over the whole window (piper/battle.view.js)
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
 import { SILENT, tokens } from './demos/notes.js';
