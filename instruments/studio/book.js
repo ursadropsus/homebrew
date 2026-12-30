@@ -23,6 +23,7 @@ function subject(aim) {
   if (kind === 'knob') return { type: a, knob: b };
   if (kind === 'order') return { type: a, note: 'Click it in the list of modules on the left.' };
   if (kind === 'dev') return { type: a };
+  if (kind === 'page') return { type: a, marks: b };      // a module's own page: several knobs, each with its number
   if (kind !== 'sel') return null;
   const type = a.match(/data-type="(\w+)"/)?.[1] ?? (a.includes('data-family="voice"') ? 'blip' : a.includes('data-bus="master"') ? 'master'
     : a.includes('data-bus="space"') ? 'bus' : a.includes('.console') ? 'channel' : null);
@@ -174,8 +175,9 @@ export class Book {
     if (!L) { this.left.innerHTML = none; return; }
     const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6, at = spotOf(L, s);
     const ring = at ? `<span class="ring" style="left:${(at.x + 2) / w * 100}%;top:${(at.y + 2) / h * 100}%;width:${2 * at.r / w * 100}%"><b>1</b></span>` : '';
+    const rings = (s.marks ?? []).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1]).map(([no, m]) => `<span class="ring many" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%"><b>${no}</b></span>`).join('');
     const note = at ? `<b>1</b> ${esc(at.label.toUpperCase())}` : s.note ?? '';
-    this.left.innerHTML = `<figure><div class="plate" style="width:${fitW(w, h)}px"><img src="${new URL(`${s.type}/sketch.webp`, BODIES)}" alt="" onerror="this.closest('figure').outerHTML = '${none}'">${ring}</div>
+    this.left.innerHTML = `<figure><div class="plate" style="width:${fitW(w, h)}px"><img src="${new URL(`${s.type}/sketch.webp`, BODIES)}" alt="" onerror="this.closest('figure').outerHTML = '${none}'">${ring}${rings}</div>
       ${note ? `<figcaption>${note}</figcaption>` : ''}</figure>`;
   }
   // a page turning over: forward (1) lifts the right page onto the left, back (-1) the other way

@@ -196,7 +196,7 @@ hb-knob.beacon { border-radius: 50% / 40%; }
 /* ---------- the right-hand column: the mixer. The manual (book.css) lies on the desk, over the rack ---------- */
 .side { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .side > .mixer.rack { flex: 1 1 auto; min-height: 0; }
-body.demo .quest { display: none; }      /* the demo plays: no goals, no lessons */
+body.demo:not(.manual) .quest { display: none; }      /* the demo plays: no goals, no lessons */
 
 /* a knob the machine is turning: readout lit, a small motor LED */
 .hw .rack hb-knob.motor .val { opacity: 1 !important; visibility: visible; }

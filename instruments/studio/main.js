@@ -44,6 +44,7 @@ import { createVisuals } from './visuals.js';
 import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
+import { PAGES } from './pages.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
@@ -507,14 +508,14 @@ const firstLine = s => s.split(/(?<=\.)\s/)[0];
 const book = new Book(questEl);
 book.earlier = () => {
   const les = lesson(), g = goalNow();
-  if (news.length) return [];
+  if (news.length || page) return [];
   if (les) return les.steps.slice(0, progress.lesson.step).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${les.steps.length}`, chapter: 'Lessons', n: 20 + i }));
   const upto = g ? GOALS.indexOf(g) : GOALS.length;
   return GOALS.slice(0, upto).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${GOALS.length}`, chapter: 'First steps', n: i, done: isGoalDone(s, ctx()) }));
 };
 function renderQuest() {
-  const g = goalNow(), item = news[0], les = lesson();
-  questEl.hidden = !item && !g && !les && !menuOpen();
+  const g = goalNow(), item = shown() ? null : news[0], les = lesson();
+  questEl.hidden = !item && !page && !g && !les && !menuOpen();
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
   const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
@@ -529,6 +530,8 @@ function renderQuest() {
       <button class="tear" id="questnext">${news.length > 1 ? `next page (${news.length - 1} more)` : 'turn the page'}</button>`;
     $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
     questEl.classList.remove('folded');
+  } else if (page) {
+    modulePage(note);
   } else if (les) {
     const k = progress.lesson.step, s = les.steps[k];
     book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: 'Lessons', aim: s.aim, n: 20 + k });
@@ -543,7 +546,8 @@ function renderQuest() {
   } else {
     const got = progress.lessons ?? {}, n = Object.keys(got).length;
     book.page({ key: 'menu', head: `Lessons · ${n} of ${LESSONS.length} done`, chapter: 'Contents', n: 18,
-      art: `<div class="contents"><div class="chapter">Contents</div><b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another lesson, or just play.' : 'Every module is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p></div>` });
+      art: `<div class="contents"><div class="chapter">Contents</div><b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another lesson, or just play.' : 'Every module is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p>
+        <div class="chapter">Look up a module</div><div class="lookup">${Object.keys(PAGES).map(t => `<button data-page="${t}" title="${FACES[t].blurb}"><img src="${picture(t, 'icon')}" alt=""><span>${FACES[t].model}</span></button>`).join('')}</div></div>` });
     questBody.innerHTML = `${note}<ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i></i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
       <button class="tear" id="questclose">put the book away</button>`;
     questBody.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
@@ -552,6 +556,54 @@ function renderQuest() {
   foldLabel();
   sense();
 }
+// ---------- a module's page: looked up in the manual, with a rack of its own to hear it in (pages.js) ----------
+// That rack is a demo like any other (the player's own waits, nothing is saved or earned), but the book stays open beside it and START and STOP don't end it.
+let page = null, trying = null;      // the module whose page is open · the knob its last try turned
+const shown = () => (demo?.which.manual ?? null);
+function modulePage(note) {
+  const P = PAGES[page], on = shown() === page, name = FACES[page].model;
+  book.page({ key: 'module:' + page, head: name, chapter: GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules', n: 60 + Object.keys(PAGES).indexOf(page),
+    aim: ['page', page, P.tries.map((t, i) => [i + 1, Object.keys(t.set)[0]]).filter(([, id]) => id.startsWith(P.show + '.')).map(([n, id]) => [n, id.split('.')[1]])] });
+  questBody.innerHTML = `${note}<b>${name}</b><p>${P.words}</p>
+    ${on ? '' : '<button class="hear" data-show>▶ hear it</button>'}
+    <ol class="tries">${P.tries.map((t, i) => `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`).join('')}</ol>
+    <p class="with">Goes well with ${P.next.map(([t, why]) => `<b>${FACES[t].model}</b>, which ${why}`).join(', and ')}.</p>
+    <div class="foot">${on ? `<button class="tear" data-leave>back to my rack</button>${$('codekey').hidden ? '' : '<button class="tear" data-take>keep this rack</button>'}` : '<button class="tear" data-contents>contents</button>'}</div>`;
+  sensePage();
+}
+const showPage = async type => {
+  const P = PAGES[type], rack = await fromCode(P.code, studio);
+  P.start = Object.fromEntries(P.tries.flatMap(t => Object.keys(t.set)).map(id => { const [who, k] = id.split('.'); return [id, (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params[k]]; }));
+  trying = null;
+  await startDemo({ title: FACES[type].model, manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.show, set: {}, turn: {} }] });
+};
+// is a try turned up? Read off the knobs, so it is right too when a hand turned them
+const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
+const isOn = (P, t) => Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); });
+function sensePage() {
+  if (!shown()) return;
+  book.dodge(els.get(PAGES[page].show)); if (trying) book.dodge(aimAt());      // the book lies beside the module, or at least beside the knob
+  questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+}
+async function tryOut(i) {
+  const type = page, P = PAGES[type], t = P.tries[i];
+  if (shown() !== type) { await showPage(type); if (shown() !== type) return; }
+  else if (!studio.running) await setPower(true);
+  const back = isOn(P, t);
+  if (!back) glide(Object.entries(t.needs ?? {}).filter(([id, v]) => getParam(id)?.base < v).map(([id, v]) => [getParam(id), v]), 1200);
+  glide(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? begun(P, id) : v]));
+  trying = Object.keys(t.set)[0]; beacon();
+}
+questEl.addEventListener('click', e => {
+  const b = e.target.closest('button'), d = b?.dataset;
+  if (!d) return;
+  if (d.page) { page = d.page; doneNote = ''; renderQuest(); }
+  else if (d.try) tryOut(+d.try);
+  else if ('show' in d) showPage(page);
+  else if ('leave' in d) endDemo();
+  else if ('contents' in d) { page = null; renderQuest(); }
+  else if ('take' in d) { replaceRack(studio.doc()); setPower(true); say('on your rack', 'ctrl+z brings back what was there', 2800); }
+});
 // ---------- lessons ----------
 const goalNow = () => (progress.sandbox ? null : currentGoal(ctx()));
 const menuOpen = () => progress.menu === 'open' || (!progress.menu && !progress.sandbox && !currentGoal(ctx()));
@@ -585,7 +637,7 @@ function leaveLesson() { progress.lesson = null; progress.menu = 'open'; savePro
 studio.addEventListener('change', () => { const s = !demo && lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) memo = { ...s.start(lessonCtx()), ...memo }; });
 $('lessons').addEventListener('click', () => {
   const open = !questEl.hidden && !questEl.classList.contains('folded');
-  if (lesson()) questEl.classList.toggle('folded', open);
+  if (lesson() || page) questEl.classList.toggle('folded', open);
   else { progress.menu = open ? 'closed' : 'open'; questEl.classList.remove('folded'); saveProgress(); }
   renderQuest();
 });
@@ -604,6 +656,7 @@ function senseLesson(list) {
 }
 // live part of the card: the checklist with current values, then a hold countdown
 function sense() {
+  if (shown()) sensePage();
   if (demo) return;
   const g = news.length ? null : goalNow(), list = $('questchecks'), hold = $('questhold');
   if (!news.length && lesson() && list) { senseLesson(list); return; }
@@ -622,7 +675,7 @@ function sense() {
 setInterval(sense, 150);
 function foldLabel() {
   const folded = questEl.classList.contains('folded'), g = goalNow(), les = lesson();
-  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${les ? `lesson · step ${progress.lesson.step + 1} of ${les.steps.length}` : g ? `step ${GOALS.indexOf(g) + 1} of ${GOALS.length}` : 'lessons'}</small>`;
+  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? FACES[page].model : les ? `lesson · step ${progress.lesson.step + 1} of ${les.steps.length}` : g ? `step ${GOALS.indexOf(g) + 1} of ${GOALS.length}` : 'lessons'}</small>`;
 }
 const putAway = () => {
   const folded = questEl.classList.toggle('folded');
@@ -637,6 +690,7 @@ addEventListener('keydown', e => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
+  if (shown() && trying) return document.querySelector(`hb-knob[param="${trying}"]`);
   if (!g?.aim || demo) return null;
   const [kind, type, local, which] = g.aim;
   if (kind === 'power') return $('power');
@@ -896,7 +950,7 @@ raf(pulse); raf(glow);
 let song = null;                // the jar shelf playing (song.js)
 let wanted = false;             // on or off as last asked for: starting takes a moment
 async function setPower(on) {
-  if (!on && demo) { endDemo(false); return; }
+  if (!on && demo && !shown()) { endDemo(false); return; }
   if (!on) song?.halt();
   wanted = on;
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
@@ -948,6 +1002,7 @@ const playing = new Map();
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
     e.preventDefault();
+    if (shown()) { say('not in here', 'turn a knob back by hand, or press the same thing in the manual again', 2600); return; }
     if (demo) { endDemo(); return; }
     const redo = e.code === 'KeyY' || e.shiftKey, ok = redo ? history.redo() : history.undo();
     say(redo ? 'redo' : 'undo', ok ? '✓ ' + kindOf(ok) : 'nothing to ' + (redo ? 'redo' : 'undo'), 900);
@@ -1114,7 +1169,7 @@ async function startDemo(which, all = false) {
   if (which.camera && which.score[0].scene && which.score[0].scene !== backdrop.scene.id) { backdrop.set(which.score[0].scene); showScene(); }      // the place first, then the camera
   select(null);
   load(rack); arrival.again();
-  document.body.classList.add('demo');
+  document.body.classList.add('demo'); document.body.classList.toggle('manual', !!which.manual); if (which.manual) { questEl.classList.remove('folded'); renderQuest(); }
   renderDemos(); stage(); beacon(); visuals.again();
   await setPower(true);                   // also starts counting at step 0
   if (demo !== mine) return;              // stopped while the sound was starting
@@ -1133,7 +1188,7 @@ async function startDemo(which, all = false) {
   } else studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
     if (part.scene && part.scene !== backdrop.scene.id) { backdrop.set(part.scene); showScene(); }
-    if (!mine.still && !pull.cam) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    if (!mine.still && !pull.cam) els.get(part.show)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: which.manual ? 'start' : 'center' });
   }, onEnd: () => { if (which.jam) return; const next = mine.all && DEMOS.slice(DEMOS.indexOf(which) + 1).find(d => !d.jam); if (next) startDemo(next, true); else endDemo(); } });
   if (which.battle) toBattle(mine);
 }
@@ -1151,11 +1206,11 @@ function endDemo(on = demo?.on) {
   load(rack);
   demo = null; visuals.again();
   history.hold(false);
-  document.body.classList.remove('demo');
+  document.body.classList.remove('demo', 'manual'); trying = null;
   renderDemos();
   setPower(on);
   stage(); clearKey(); renderQuest();
-  say('demo over', 'your rack is back', 2600);
+  say('your rack is back', page ? 'just as you left it' : 'the demo is over', 2600);
 }
 // the view follows the music until the player takes over
 for (const type of ['wheel', 'pointerdown']) $('rackwrap').addEventListener(type, () => { if (demo) demo.still = true; }, { passive: true });
