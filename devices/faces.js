@@ -359,6 +359,7 @@ export const FACES = {
     family: 'instrument', label: 'swarm', model: 'SWARM', icon: 'wave', jp: '群れ', deco: 'dots',
     theme: () => 'drums',
     blurb: 'a pane of glass that starts to crack. One tick, then another, until you can\'t count them, over two clean tones that don\'t agree. You decide how the glass breaks and how it ends',
+    after: 'Inspired by “Buffons Needle Pentagon” by Han Young',      // whose idea it goes back to: its card shows it
     ...swarmBody,
   },
   tsalal: {

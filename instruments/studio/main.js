@@ -685,7 +685,7 @@ function shelfGroups() {
 }
 const picture = (type, name) => new URL(`../../devices/bodies/${type}/${name}.webp`, import.meta.url).href;
 const tintOf = type => GROUPS.find(g => g[1].includes(type))?.[2] ?? '#5c626b';      // what a module does, also when sorted by maker
-const shelfside = createShelf({ picture, tell: type => ({ type, name: FACES[type].model, blurb: FACES[type].blurb, tint: tintOf(type), maker: MAKERS?.find(m => m[3].includes(type))?.[0] ?? '',
+const shelfside = createShelf({ picture, tell: type => ({ type, name: FACES[type].model, blurb: FACES[type].blurb, after: FACES[type].after, tint: tintOf(type), maker: MAKERS?.find(m => m[3].includes(type))?.[0] ?? '',
   foot: unlocked().has(type) ? '<em>click to add</em>' : saleWords(type) }) });
 let peeking = false;      // a folded list that is open only to find something (seek): it lies over the rack and folds again afterwards
 function foldShelf(folded = peeking ? false : listing.chosen ? listing.folded : tight()) {

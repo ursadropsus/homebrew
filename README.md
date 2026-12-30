@@ -47,5 +47,6 @@ The exceptions: three.js in `kit/three/`, which is MIT and keeps its own license
 in `instruments/studio/demos/` and the film pictures in `instruments/studio/visuals/`, which are the author's own work and not free to reuse (all rights reserved), and the Urdu font there (SIL Open Font License).
 The carriages and the café terrace in `scenes/paris/` come from Freesound, by skitchscharff and FlorenceArt, both public domain (CC0).
 The notes of PIANO ROLL in `devices/rolls/` are Claude Debussy's, typeset by Keith OHara for the Mutopia Project and dedicated to the public domain.
+SWARM is inspired by [Buffons Needle Pentagon](https://tttptiii.com/2026/objects-instruments/record-0006) by Han Young, who kindly let us have a go at the idea. Its sound and pictures were made here.
 The orchestra recordings in `devices/recordings/` come from VSCO 2 Community Edition by Versilian Studios, which is public domain (CC0).
 The old voices in `devices/tapes/` belong to others: most are public domain in the US, one is CC BY 4.0 (First Sounds). Its [README](devices/tapes/README.md) says what holds for each.

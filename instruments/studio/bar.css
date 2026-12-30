@@ -152,7 +152,7 @@ hb-knob.beacon { border-radius: 50%; }
 .modulecard b { display: block; font: 15px/1.1 "grundwerk label", var(--sans); text-transform: uppercase; }
 .modulecard small { display: block; margin-top: 2px; font: 500 11px/1.2 var(--sans); color: #6b6558; }
 .modulecard p { margin: 6px 0 0; }
-.modulecard .foot { display: block; margin-top: 7px; } .modulecard .foot:empty { display: none; }
+.modulecard .foot { display: block; margin-top: 7px; } .modulecard .foot:empty { display: none; } .modulecard p.after { margin-top: 6px; font-style: italic; opacity: .75; }
 .modulecard em { font: 10.5px/1 "grundwerk label", var(--sans); text-transform: uppercase; letter-spacing: .04em; color: #7a4a08; }
 .modulecard.small { width: 164px; } .modulecard.small .p { height: 74px; } .modulecard.small .p img { max-width: 136px; max-height: 64px; }
 /* folded: only the key, standing on its side, so the scene shows */

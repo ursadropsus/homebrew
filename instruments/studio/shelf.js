@@ -21,7 +21,7 @@ export function createShelf({ tell, picture }) {
   function show(tile, small) {
     on = tile;
     const t = tell(tile.dataset.type), r = tile.getBoundingClientRect(), b = box.getBoundingClientRect();
-    const html = `<span class="p"><img src="${picture(t.type, 'thumb')}" alt=""></span><b>${t.name}</b>${small ? '' : `<small>${t.maker}</small><p>${t.blurb}</p>`}<span class="foot">${t.foot}</span>`;
+    const html = `<span class="p"><img src="${picture(t.type, 'thumb')}" alt=""></span><b>${t.name}</b>${small ? '' : `<small>${t.maker}</small><p>${t.blurb}</p>${t.after ? `<p class="after">${t.after}</p>` : ''}`}<span class="foot">${t.foot}</span>`;
     if (card.dataset.html !== html) { card.dataset.html = html; card.innerHTML = html; }
     card.classList.toggle('small', !!small);
     card.style.setProperty('--tint', t.tint); card.hidden = false;
