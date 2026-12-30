@@ -724,7 +724,7 @@ export class Studio extends EventTarget {
       const amount = +(this.heard.value * Math.max(0, Math.min(1, +inst.opts.cover || 0)) ** 0.6).toFixed(3); if (!inst.dev) continue;
       const devs = [inst.dev, ...[...inst.parts?.values() ?? []].filter(p => amount && this.wires.some(w => w[0] === p.id) || p.dev?.brush).map(p => p.dev)].filter(Boolean);
       for (const dev of devs) for (const [name, out] of Object.entries(dev.outs)) {
-        if (out.kind !== 'audio' || !(out.node instanceof AudioNode)) continue;
+        if (out.kind !== 'audio' || out.inner || !(out.node instanceof AudioNode)) continue;
         if (dev.brush?.[name]) { const b = dev.brush[name]; if (b.amount !== amount) { b.amount = amount; b.node.port.postMessage({ amount }); } continue; }
         if (!amount) continue;
         let seed = 7; for (const c of `${inst.id}${dev.id ?? ''}${name}`) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
@@ -790,10 +790,14 @@ export class Studio extends EventTarget {
       out.push([prev[0], prev[1], to, inName]);
     };
     const M = this.master.dev, S = this.space.dev;
-    for (const ch of this.channels) if (ch.dev) out.push([ch.dev, 'out', M, 'in'], [ch.dev, 'send', S, 'in']);
+    // a TSALAL MACHINE on the master with its REVERB on `hangs on` doesn't sit behind everything but in front: it takes the channels and what they send to the reverb,
+    // so nothing new gets into the reverb while it is silent, and what is in there rings on, through the rest of the master as ever
+    const early = this.masterFx.filter(id => D(id)?.hangs), late = this.masterFx.filter(id => !early.includes(id)), first = D(early[0]);
+    for (const ch of this.channels) if (ch.dev) out.push([ch.dev, 'out', first ?? M, 'in'], [ch.dev, 'send', first ?? S, first ? 'send' : 'in']);
+    early.forEach((id, i) => { const next = D(early[i + 1]); out.push([D(id), 'out', next ?? M, 'in'], [D(id), 'send', next ?? S, next ? 'send' : 'in']); });
     for (const [a, b, port] of this.wires) { const to = D(b) ?? this.channels.find(c => c.id === b)?.dev; if (D(a) && to) out.push([D(a), 'out', to, port ?? 'in']); }
     chain([S, 'out'], this.spaceFx, M, 'space');
-    if (this.masterFx.some(D)) chain([M, 'send'], this.masterFx, M, 'return');
+    if (late.some(D)) chain([M, 'send'], late, M, 'return');
     return out;
   }
   rewire() {

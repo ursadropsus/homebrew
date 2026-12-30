@@ -24,14 +24,19 @@ export class Tsalal extends Device {
       pct('hunger', 'hunger', 1, v => (v < 0.1 ? 'quiet moments' : v > 0.9 ? 'the biggest hits' : fmt.pct(v))),
       { id: 'grow', label: 'spreads over', options: Object.keys(GROWS), default: 0 },
       pct('scenery', 'scenery', 0.75),
+      { id: 'hang', label: 'reverb', options: ['stops', 'hangs on'], default: 0 },
     ];
   }
   constructor(host, p, opts) {
     super(host, p, opts); this.held = false; this.notes = new Set(); this.seen = { c: 0, lv: 0, q: 0, eats: [], bar: -1 };
-    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-tsalal', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { set: this.knobs() } }));
-    this.node.port.onmessage = e => { this.seen = e.data; }; this.ins.in = { kind: 'audio', node: this.node }; this.outs.out = { kind: 'audio', node: this.node }; this.watch();
+    this.node = this.track(new AudioWorkletNode(this.ac, 'hb-tsalal', { numberOfInputs: 2, numberOfOutputs: 2, outputChannelCount: [2, 2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { set: this.knobs() } }));
+    this.node.port.onmessage = e => { this.seen = e.data; }; this.ins.in = { kind: 'audio', node: this.node }; this.outs.out = { kind: 'audio', node: this.node };
+    // REVERB hangs on: what the channels send to the reverb goes through here as well, by a way of its own, with the same holes in it (host.wanted())
+    const to = this.gain(1), from = this.gain(1); to.connect(this.node, 0, 1); this.node.connect(from, 1); this.ins.send = { kind: 'audio', node: to }; this.outs.send = { kind: 'audio', node: from, inner: true };
+    this.unsubs.push(p.hang.on(() => { if (!host.quiet) host.rewire?.(); })); this.watch();
   }
   knobs() { const { p } = this; return { ...Object.fromEntries(['on', 'a', 'b', 'len', 'sink', 'remains', 'chance', 'own', 'hunger'].map(k => [k, p[k].value])), bars: p.bars.value + 1, grow: GROWS[p.grow.option] }; }
+  get hangs() { return !!this.p.hang.value; }
   say(m) { this.node.port.postMessage(m); }
   apply() { this.say({ set: this.knobs() }); }
   // the key: everything is gone for as long as it is held, and comes back on the next step

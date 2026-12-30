@@ -1,6 +1,7 @@
 // TSALAL MACHINE: puts silence into a sound. A hole is { a: silent from here, b: until here (Infinity = until told), fall, rise } in seconds of the sound's own clock.
 // The sound is gone when the step begins, never a moment later: a hit that starts there would be heard as a tick. So it closes just before, softly if SINK is up.
 // Messages: { set: knobs }, { s, t, dur, late } for every step a little ahead (late: how much SWING holds back the odd ones), { hole: id, at } and { heal: id, at } for notes, { hold }, 'hush'.
+// Two ways through it with the same holes: the sound, and what feeds the reverb (nothing REMAINS of that one), so that a reverb behind it rings on by itself.
 // What it eats by itself (OWN) it picks from what it remembers: how loud every place of the last bars was. Chance is a hash of the step, so a rack plays the same again.
 const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7 + 9.2) * 43758.5453; return x - Math.floor(x); }, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const CUT = 0.002, PLACES = 32;
@@ -49,10 +50,10 @@ class Tsalal extends AudioWorkletProcessor {
     if (!(this.drawn(s) || this.eats.has(s % 16)) || hash(s, 5) >= k.chance + 1e-9) return;
     let to = this.place(s + k.len * (1 + 3 * q * q)); if (all) to = Math.min(to, this.when(s + all - u)); this.dig(t, to);
   }
-  process([inp], [out]) {
+  process([inp, feed], [out, fed]) {
     if (this.dead) return false;
     this.at = Math.max(this.at, currentFrame);      // Chrome sometimes repeats currentFrame for a block
-    const { k, low } = this, N = out[0].length, T = this.at / sampleRate, slow = 1 - Math.exp(-1 / (0.008 * sampleRate)), lp = 1 - Math.exp(-2 * Math.PI * 420 / sampleRate), L = inp[0], R = inp[1] ?? inp[0]; let top = 0, sum = 0;
+    const { k, low } = this, N = out[0].length, T = this.at / sampleRate, slow = 1 - Math.exp(-1 / (0.008 * sampleRate)), lp = 1 - Math.exp(-2 * Math.PI * 420 / sampleRate), L = inp[0], R = inp[1] ?? inp[0], FL = feed?.[0], FR = feed?.[1] ?? FL; let top = 0, sum = 0;
     this.holes = this.holes.filter(h => h.b > T);
     const near = this.holes.filter(h => h.begin < T + N / sampleRate);
     for (let i = 0; i < N; i++) {
@@ -63,6 +64,7 @@ class Tsalal extends AudioWorkletProcessor {
       // what REMAINS: the sound from the other side of a wall
       low[0] += (l - low[0]) * lp; low[1] += (r - low[1]) * lp; low[2] += (low[0] - low[2]) * lp; low[3] += (low[1] - low[3]) * lp;
       const g = c * this.left * 0.7; out[0][i] = l * (1 - c) + low[2] * g; if (out[1]) out[1][i] = r * (1 - c) + low[3] * g;
+      if (FL && fed) { fed[0][i] = FL[i] * (1 - c); if (fed[1]) fed[1][i] = FR[i] * (1 - c); }
     }
     for (let i = 0; i < 4; i++) if (!(Math.abs(low[i]) < 1e6)) low[i] = 0;
     // how loud this place of the pattern was, for the next time round
