@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The wee piper for the opening screen</title>
+<style>body { margin: 20px; background: #ebe1c9; } canvas { display: block; }</style>
+<!-- makes instruments/studio/wee.webp: the game's own piper (piper/battle.toys.js), eight pictures asleep (above) and eight playing (below), for the corner of the opening screen (.wee in start.css).
+     After changing him: open this page and save the picture, or
+     chrome --headless --enable-unsafe-swiftshader --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8431/lab/wee.html and decode what stands in #out -->
+<div id="show"></div><pre id="out" hidden></pre>
+<script type="module">
+import * as THREE from '../kit/three/three.module.js';
+import { clay, piper } from '../piper/battle.toys.js';
+import { Swing } from '../piper/sticks.js';
+const N = 8, W = 220, H = 276, BIG = 4, C = c => ({ value: new THREE.Color(c) });
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W * BIG, H * BIG, false); renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true;
+const cloth = document.createElement('canvas'); cloth.width = cloth.height = 64; { const x = cloth.getContext('2d'); x.fillStyle = '#8b2f2c'; x.fillRect(0, 0, 64, 64); for (const [c, at, w, a] of [['#1f3d3a', 8, 14, .75], ['#1f3d3a', 40, 14, .75], ['#e8b03a', 30, 2, .8], ['#efe6d2', 60, 2, .6]]) { x.globalAlpha = a; x.fillStyle = c; x.fillRect(at, 0, w, 64); x.fillRect(0, at, 64, w); } }
+const tartan = new THREE.CanvasTexture(cloth); tartan.colorSpace = THREE.SRGBColorSpace; tartan.wrapS = tartan.wrapT = THREE.RepeatWrapping;
+const took = { value: 0 }, mat = clay({ tartan: { value: tartan }, up: C('#6b6250'), low: C('#4d3f2c'), sunny: C('#8a6a40'), cloudy: { value: 0 }, snow: { value: 0 }, time: { value: 0 }, took });
+const scene = new THREE.Scene(), him = piper(mat, ['#d95a1c', '#b63f12'], false, { two: true, wide: true }), swings = [new Swing(0), new Swing(1)], V = new THREE.Vector3(); scene.add(him.all);
+const key = new THREE.DirectionalLight('#fff0d8', 2.6); key.position.set(4, 5, 3.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2, bottom: -1.5, near: .1, far: 14 }); key.shadow.bias = -.0008; key.shadow.normalBias = .02;
+scene.add(key, key.target, new THREE.HemisphereLight('#fff6e4', '#a98e66', 2.1));
+const cam = new THREE.PerspectiveCamera(17, W / H, .1, 40); cam.position.set(6.2, 1.25, 1.5); cam.lookAt(0, .74, 0);      // a little from his left, so he looks into the page
+function pose(k, awake) {
+  const a = k / N * Math.PI * 2, s = Math.sin(a), breath = awake ? .55 + .1 * Math.sin(a * 2) : .12 + .12 * s, open = awake ? 1.08 : 0, slack = awake ? 0 : .8;
+  took.value = k * 7 + (awake ? 100 : 0);
+  swings.forEach((w, i) => { const b = a + i * 2.2; Object.assign(w, awake ? { x: Math.sin(b) * .5, y: .15 + Math.cos(b) * .5, out: .75, tx: -Math.cos(b) * .4, tz: Math.sin(b) * .3 } : { x: 0, y: 0, out: 0, tx: 0, tz: 0 }); });
+  const mx = (swings[0].x + swings[1].x) / 2;
+  him.body.rotation.set(-.2 * mx, awake ? .06 * s : 0, awake ? .03 : -.05); him.body.scale.set(1 + .035 * breath, 1 + .02 * breath + (awake ? 0 : .012 * s), 1 + .03 * breath); him.body.position.y = awake ? .015 * Math.abs(s) : 0;
+  him.head.rotation.set(awake ? .16 * mx + .05 * s : .05, awake ? -.2 * mx : 0, awake ? .05 : -.34 + .05 * s); him.cheeks.forEach(c => c.scale.setScalar(awake ? 1.15 + .1 * Math.sin(a * 2) : .6)); him.brows.position.y = awake ? .375 : .335;
+  him.balls.forEach(e => { e.lid.rotation.z = -1.5 + 1.5 * open; V.set(1, awake ? .1 : -.25, awake ? .12 : 0).normalize(); e.pupil.position.copy(V).multiplyScalar(.066); e.pupil.rotation.set(0, Math.atan2(-V.z, V.x), Math.asin(V.y)); });
+  him.bag.scale.set(1.05 - .15 * slack + .1 * breath, 1.35 - .95 * slack + .18 * breath, 1.2 - .25 * slack); him.bag.position.y = .5 - .09 * slack; him.drones.rotation.z = -.42 * slack + .08 * breath;
+  him.legs.forEach((l, i) => { l.position.y = .27 + (awake ? .035 * Math.max(0, (i ? -1 : 1) * s) : 0); });
+  him.all.updateMatrixWorld(); swings.forEach(w => w.pose(him));
+}
+const sheet = document.createElement('canvas'); sheet.width = W * N; sheet.height = H * 2; const x = sheet.getContext('2d'); x.imageSmoothingQuality = 'high';
+for (let r = 0; r < 2; r++) for (let k = 0; k < N; k++) { pose(k, !!r); renderer.render(scene, cam); x.drawImage(renderer.domElement, k * W, r * H, W, H); }
+document.getElementById('show').append(sheet); document.getElementById('out').textContent = sheet.toDataURL('image/webp', .86);
+</script>
+</html>
