@@ -10,11 +10,14 @@ played: "super fun to play with". The third, the same evening, is the polish the
 It has its own page now, `piper/`, with the studio's engine but only the seven modules it plays. The battle in it is the same as in the demo. It is meant to become the end of a longer, slower story. The user's wishes, a direction and not a script:
 - Slow. A rookie who pipes the morning song on a castle wall for some prince, alone, with reverb, wind and snow. The lead battle piper is somebody else, for a long time yet
 - Gentle with first timers. Hardly any text, pictures instead: a drawn controller with the sticks lit up. Somebody who teaches him stands there: "Alright, before ye even think about blowing on that, give each a little wiggle, a wee tug, let's see you hold the thing right"
-- Two sticks = two pipes, each moving by itself and plainly to be seen: up and down, crosswise, in circles, "full bagpipe motion". In the battle the pipes don't follow the sticks yet, those only choose notes and aim the yarn
+- Two sticks = two pipes, each moving by itself and plainly to be seen: up and down, crosswise, in circles, "full bagpipe motion". Built on 2026-12-30, on the wall and in the battle
 
 Ideas from talking it over, not decided: the bag is empty at first, so the wiggle only creaks, and then the same movement makes music; while he is half asleep each eye follows a stick; the teacher speaks through his own chanter; one or two new things a chapter, the world wider each time;
 the castle always wakes, and how one played says what kind of morning it was (still never a score).
-Next: the pipes that follow the sticks, close up, with nothing else going on.
+
+**The wall** (2026-12-30, first version): close to him, snow, wind, a lantern, one line from the teacher and a drawing of the two sticks in the colours of the two pipes. He sleeps. The left stick wakes the left eye and moves the red pipe, the right one the other eye and the gold pipe. With both eyes open he shakes off the snow and starts to blow:
+creaks, then wheezes, then after some five breaths the first saggy notes, and a full bag about ten seconds later. The drawing goes once both sticks have been moved enough. The longer he plays, the lighter the sky (two and a half minutes). Left alone for a quarter of a minute he nods off again.
+The user on his half-shut eyes: "fun/funny", "don't fix". Open: is it slow enough, or too slow? Are the creaks good? Next could be the teacher as somebody who stands there, and the morning song itself.
 
 ## The idea
 A very small, very cute piper in the middle of a very large battle. **He is a bard.** There is nothing to win or lose, no "press this now",

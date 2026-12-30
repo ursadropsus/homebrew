@@ -1,9 +1,11 @@
 // THE WEE PIPER, the game: a page of its own, without the studio's page. The sound is a rack like any other (docs/wee-piper.md), played by the studio's engine with only the modules in modules.js;
-// so a chapter's sound is made in the studio and comes here as a rack doc. For now there is one chapter: the battle, with the demo's rack.
+// so a chapter's sound is made in the studio and comes here as a rack doc. So far there are two: the wall (wall.view.js), slow and nearly alone, and from there the battle, with the demo's rack.
 import { Studio } from './modules.js';
 import { soundWay } from '../instruments/studio/latency.js';
 import { awake } from '../instruments/studio/awake.js';
 import { connect, listen, pad } from '../kit/pads.js';
+import { RACK as WALL, createWall } from './wall.view.js';
+import { createBattle } from './battle.view.js';
 import weepiper from '../instruments/studio/demos/weepiper.js';
 
 const $ = id => document.getElementById(id), title = $('title'), candle = $('candle'), hands = $('hands'), said = $('said');
@@ -11,16 +13,15 @@ let quiet = 0; const say = (what, more = '', ms = 3000) => { said.textContent = 
 const studio = new Studio({ space: 'piper.' });
 soundWay({ key: 'homebrew.studio.sound', studio, say }); studio.quick = true;      // the way to the sound card that is set in the studio; somebody always plays live here
 studio.conductor = { step() {}, stop() {} };      // the battle beats its drums from here
-studio.load(weepiper.rack);
+studio.load(WALL);
 
-const battleLoads = () => import('./battle.view.js').then(({ createBattle }) => createBattle({ studio, say, exit: ['the candle', 'back to the candle'], rest: on => { title.hidden = on; } }));
-let battle = battleLoads(), busy = false; battle.catch(() => {});      // on its way while the candle is still dark
+const exit = ['the candle', 'back to the candle'], rest = on => { title.hidden = on; };
+const battle = createBattle({ studio, say, exit, rest }), wall = createWall({ studio, say, exit, rest, on: toBattle }); let busy = false;
+function dark() { studio.stop(); awake(false); document.body.classList.remove('lit'); busy = false; title.hidden = false; candle.focus({ preventScroll: true }); }
+function toBattle() { studio.load(weepiper.rack); battle.open(dark); }
 async function light() {
   if (busy) return; busy = true; document.body.classList.add('lit');
-  try {
-    const [show] = await Promise.all([battle, studio.start()]); awake(true); window.piper.battle = show;
-    show.open(() => { studio.stop(); awake(false); document.body.classList.remove('lit'); busy = false; candle.focus({ preventScroll: true }); });
-  } catch (err) { console.warn('no game:', err); battle = battleLoads(); battle.catch(() => {}); studio.stop(); document.body.classList.remove('lit'); busy = false; say('the candle went out', 'try again in a moment'); }
+  try { studio.load(WALL); await Promise.all([studio.start(), new Promise(r => setTimeout(r, 900))]); awake(true); wall.open(dark); } catch (err) { console.warn('no game:', err); dark(); say('the candle went out', 'try again in a moment'); }
 }
 candle.addEventListener('click', light);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && studio.running) awake(true); });
@@ -30,4 +31,4 @@ const look = () => { const p = pad(0), text = !p ? 'press any button on your con
 listen(look); look();
 hands.addEventListener('click', async () => { try { if (await connect() === null) say('this browser has no way to it', 'chrome and edge do'); } catch { say('no list came up'); } look(); });
 
-window.piper = { studio, battle: null };
+window.piper = { studio, battle, wall };

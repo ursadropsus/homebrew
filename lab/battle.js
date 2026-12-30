@@ -13,7 +13,7 @@ export function dry(seconds = 300) {
   return { did, said, last, x: Math.round(b.x), ms: +((performance.now() - t0) / n).toFixed(3), worst: +worst.toFixed(1) };
 }
 const KEYS = ['cross', 'circle', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', 'create', 'options', 'l3', 'r3', 'up', 'down', 'left', 'right', 'ps', 'pad'];
-const here = () => window.piper?.battle ?? window.studio?.battle;      // the game's own page, or the demo in the studio
+const here = () => (window.piper?.wall.show ? window.piper.wall : window.piper?.battle ?? window.studio?.battle);      // the game's own page, or the demo in the studio
 export function robot() {
   const real = navigator.getGamepads, t0 = performance.now(), it = { set: null, stop() { navigator.getGamepads = real; } }, line = [0, 2, 4, 5, 4, 2, 3, 1];
   navigator.getGamepads = () => { const t = (performance.now() - t0) / 1000, k = Math.floor(t / .288), n = Math.floor(t / 14) % 3, d = n === 2 && t % 14 > 8 ? 4 : line[k % 8], a = d * Math.PI / 4, h = it.set ?? { lx: Math.sin(a), ly: Math.cos(a) }, b = h.b ?? {};
@@ -26,11 +26,13 @@ export function pump(battle) {
 }
 // opens the battle, in the game's page (piper/) or in the studio, with the made controller at it, drawn at full speed. In the console: await b.start(); then b.at('right'), b.at('down')... goes to a place
 export async function start() {
-  const wait = s => new Promise(r => setTimeout(r, s * 1000)); if (window.piper) { document.getElementById('candle').click(); const bot = robot(); for (let i = 0; i < 60 && !here()?.show; i++) await wait(.25); return { bot, run: pump(here()) }; }
+  const wait = s => new Promise(r => setTimeout(r, s * 1000)); if (window.piper) { document.getElementById('candle').click(); for (let i = 0; i < 60 && !window.piper.wall.show; i++) await wait(.25); window.piper.wall.show?.onward(); const bot = robot(); for (let i = 0; i < 60 && !here()?.show; i++) await wait(.25); return { bot, run: pump(here()) }; }
   const key = [...document.querySelectorAll('button')].find(q => /tracks the studio plays/.test(q.title + q.getAttribute('aria-label'))); key.click(); await wait(.6); [...document.querySelectorAll('button, li, a')].filter(q => /Wee Piper/.test(q.textContent)).at(-1).click(); const bot = robot();
   for (let i = 0; i < 60 && !here()?.show; i++) await wait(.25); return { bot, run: pump(here()) };
 }
 export async function at(k, seconds = 5) { const { b } = here().show; b.go(k); await new Promise(r => setTimeout(r, seconds * 1000)); return `${b.place} fury ${b.fury.toFixed(2)}`; }
 // a still of the open battle over the page (the pane's own pictures come late): shot() after a pause, unshot() takes it away
 export function shot() { const s = here().show; s.paint(.001); let i = document.querySelector('#shot'); if (!i) { i = new Image(); i.id = 'shot'; i.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99999'; document.body.append(i); } i.src = s.renderer.domElement.toDataURL('image/jpeg', .93); }
+// the wall before the battle (piper/wall.view.js): lights the candle and stays there. bot.set = { lx, ly, rx, ry }; piper.wall.show.now says how far he is
+export async function wall() { const wait = s => new Promise(r => setTimeout(r, s * 1000)), bot = robot(); bot.set = {}; document.getElementById('candle').click(); for (let i = 0; i < 60 && !here()?.show; i++) await wait(.25); return { bot, run: pump(here()) }; }
 export const unshot = () => document.querySelector('#shot')?.remove();

@@ -38,6 +38,7 @@ export function toy(parts) {
 }
 const ball = (d = 10) => new THREE.SphereGeometry(1, d, Math.round(d * .75)), tube = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), box = (a, b, c) => new THREE.BoxGeometry(a, b, c), ring = (r, t, arc = Math.PI * 2, n = 14) => new THREE.TorusGeometry(r, t, 6, n, arc), cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), H = Math.PI / 2;
 const SKIN = '#e2a07c', STEEL = '#aeb9c4', DARK = '#3b444e', RED = '#a32a24', BRASS = '#d9a441', LEATHER = '#5a3a24', CREAM = '#efe6d2';
+export const PIPES = ['#d8392d', '#e8b03a'];      // left pipe, right pipe: the same colours as the sticks in the picture of the controller
 
 // everybody looks along +x; feet at 0. Arms and legs are on their own, with the joint at 0
 export const clansman = () => toy([
@@ -85,7 +86,8 @@ export const beast = () => toy([[ball(16), '#5fb894', 0, 0, 0, 0, { s: [.72, .52
 
 // ---------- the wee piper himself, and his sister ----------
 // a group of parts that move by themselves: { all, body, head, eyes, lids, cheeks, bag, legs, drones }. girl: the one who joins in when there are two of them
-export function piper(mat, hair, girl) {
+// two: a pipe for each hand (`pipes`, `arms`: moved by Swing in sticks.js; the first is on his left side, which is on our left when he faces us). wide: eyes that can look about (`balls`: { pupil, lid }), instead of `eyes` and `lids`
+export function piper(mat, hair, girl, { two = false, wide = false } = {}) {
   const all = new THREE.Group(), add = (g, x = 0, y = 0, z = 0, to = all) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; }, body = new THREE.Group(), head = new THREE.Group(); all.add(body); head.position.set(.04, .74, 0); body.add(head);
   add(toy([[ball(16), girl ? '#a8473c' : '#2f5d46', 0, 0, .52, 0, { s: [.26, .28, .28] }], [tube(.21, .39, .3, 20), '#fff', 2, 0, .3, 0], [tube(.25, .25, .06, 16), LEATHER, 4, 0, .43, 0], [box(.07, .07, .02), BRASS, 1, .25, .43, 0, { r: [0, H, 0] }], [ball(10), '#f7efdc', 0, .31, .29, 0, { s: [.06, .1, .09] }], [ball(6), LEATHER, 0, .36, .25, 0, { s: .03 }], [ball(6), LEATHER, 0, .355, .25, .05, { s: .025 }], [ball(6), LEATHER, 0, .355, .25, -.05, { s: .025 }]]), 0, 0, 0, body);
   // the head: far too large, most of it hair
@@ -93,16 +95,26 @@ export function piper(mat, hair, girl) {
   for (let k = 0; k < 7; k++) curls.push([ball(7), hair[k % 2], 0, .24, .37 - Math.abs(k - 3) * .02, -.24 + k * .08, { s: .085 }]);
   add(toy([[ball(20), SKIN, 4, 0, .2, 0, { s: [.32, .31, .34] }], ...curls, [ball(8), '#dd7f62', 4, .335, .19, 0, { s: .05 }], ...[.17, -.17].flatMap(z => [[ball(5), '#c9764f', 4, .285, .17, z * .8, { s: .013 }], [ball(5), '#c9764f', 4, .27, .2, z * 1.1, { s: .012 }], [ball(5), '#c9764f', 4, .3, .145, z * .6, { s: .011 }]]),
     [ball(16), girl ? '#7a3f8a' : '#27406f', 0, -.04, .48, .02, { s: [.36, .11, .38], r: [.12, 0, .1] }], [tube(.3, .3, .06, 16), '#fff', 2, -.01, .42, .01, { r: [.12, 0, .1] }], [ball(10), '#d8392d', 0, -.05, .62, .03, { s: .105 }]]), 0, 0, 0, head);
-  const lids = add(toy([.13, -.13].map(z => [ring(.055, .014, Math.PI, 8), '#2a1a12', 4, .3, .235, z, { r: [0, H, 0] }])), 0, 0, 0, head), eyes = add(toy([.13, -.13].flatMap(z => [[ball(10), '#1a120d', 4, .288, .245, z, { s: [.035, .06, .05] }], [ball(6), '#ffffff', 4, .318, .268, z + .015, { s: .014 }]])), 0, 0, 0, head), brows = add(toy([.13, -.13].map(z => [box(.03, .025, .1), hair[1], 0, .315, 0, z])), 0, .33, 0, head);
+  const none = new THREE.Group(), lids = wide ? none : add(toy([.13, -.13].map(z => [ring(.055, .014, Math.PI, 8), '#2a1a12', 4, .3, .235, z, { r: [0, H, 0] }])), 0, 0, 0, head), eyes = wide ? none : add(toy([.13, -.13].flatMap(z => [[ball(10), '#1a120d', 4, .288, .245, z, { s: [.035, .06, .05] }], [ball(6), '#ffffff', 4, .318, .268, z + .015, { s: .014 }]])), 0, 0, 0, head), brows = add(toy([.13, -.13].map(z => [box(.03, .025, .1), hair[1], 0, .315, 0, z])), 0, .33, 0, head);
   const cheeks = [.17, -.17].map(z => add(toy([[ball(12), '#e88f74', 4, 0, 0, 0, { s: [.09, .095, .1] }]]), .245, .115, z, head)); [lids, eyes, brows].forEach(m => (m.castShadow = false));
+  const balls = !wide ? [] : [.135, -.135].map(z => { const g = new THREE.Group(); g.position.set(.262, .25, z); head.add(g); add(toy([[ball(18), '#f7f1e4', 4, 0, 0, 0, { s: .088 }]]), 0, 0, 0, g);
+    const pupil = add(toy([[ball(12), '#1a120d', 4, 0, 0, 0, { s: [.026, .05, .05] }], [ball(6), '#ffffff', 4, .016, .02, .016, { s: .013 }]]), .066, 0, 0, g), lid = add(toy([[new THREE.SphereGeometry(.102, 18, 7, 0, Math.PI * 2, 0, H), SKIN, 4, 0, 0, 0], [ring(.101, .009, Math.PI * 2, 20), '#6b3a26', 4, 0, 0, 0, { r: [H, 0, 0] }]]), 0, 0, 0, g); lid.castShadow = pupil.castShadow = false; return { pupil, lid }; });
   // the bag under his arm, three drones over his shoulder, and the chanter
   const bag = add(toy([[ball(16), '#fff', 2, 0, 0, 0, { s: [.25, .19, .17] }]]), .06, .5, .3, body), drones = new THREE.Group(); drones.position.set(-.02, .6, .28); body.add(drones);
   [[-.1, .85, -.34], [0, .62, -.16], [.1, .62, .02]].forEach(([x, l, r], i) => add(toy([[tube(.026, .034, l, 8), '#2a1c16', 4, x - Math.sin(-r) * l * .5 - .05, l * .5, 0, { r: [.25, 0, -r] }], [tube(.045, .045, .06, 8), CREAM, 4, x - Math.sin(-r) * l * .55 - .05, l * .55, .02, { r: [.25, 0, -r] }], [tube(.055, .035, .1, 8), CREAM, 4, x - Math.sin(-r) * l - .05, l, .12 * l, { r: [.25, 0, -r] }]]), 0, 0, 0, drones));
   const cords = add(toy([[ring(.16, .014, Math.PI), '#d8a02c', 0, -.08, .42, .1, { r: [0, 0, Math.PI] }], [ball(6), '#d8a02c', 0, -.08, .23, .1, { s: .035 }]]), 0, 0, 0, drones);
-  const pipe = add(toy([[tube(.03, .02, .42, 8), '#2a1c16', 4, 0, -.2, 0], [tube(.045, .05, .06, 8), CREAM, 4, 0, -.42, 0], [tube(.012, .012, .3, 6), '#2a1c16', 4, .02, .12, 0, { r: [0, 0, -.35] }], [ball(8), SKIN, 4, .02, -.14, .05, { s: .062 }], [ball(8), SKIN, 4, .02, -.28, -.05, { s: .062 }]]), .4, .66, .04, body); pipe.rotation.z = .5;
-  add(toy([[tube(.07, .06, .34, 8), girl ? '#a8473c' : '#2f5d46', 0, .2, .52, .2, { r: [.3, 0, 1.3] }], [tube(.07, .06, .34, 8), girl ? '#a8473c' : '#2f5d46', 0, .22, .48, -.2, { r: [-.3, 0, 1.2] }]]), 0, 0, 0, body);
+  const pipe = two ? none : add(toy([[tube(.03, .02, .42, 8), '#2a1c16', 4, 0, -.2, 0], [tube(.045, .05, .06, 8), CREAM, 4, 0, -.42, 0], [tube(.012, .012, .3, 6), '#2a1c16', 4, .02, .12, 0, { r: [0, 0, -.35] }], [ball(8), SKIN, 4, .02, -.14, .05, { s: .062 }], [ball(8), SKIN, 4, .02, -.28, -.05, { s: .062 }]]), .4, .66, .04, body); pipe.rotation.z = .5;
+  const sleeve = girl ? '#a8473c' : '#2f5d46', pipes = [], arms = []; if (two) {
+    add(toy([[ball(12), '#2a1c16', 4, .4, .635, 0, { s: [.055, .05, .1] }], [ring(.05, .014), CREAM, 4, .4, .635, .06], [ring(.05, .014), CREAM, 4, .4, .635, -.06], [tube(.015, .015, .17, 6), '#2a1c16', 4, .39, .72, 0, { r: [0, 0, .12] }]]), 0, 0, 0, body);      // what both hang from, and what he blows into
+    for (const [i, z] of [[0, .085], [1, -.085]]) {
+      const g = new THREE.Group(); g.position.set(.42, .63, z); body.add(g); const ink = PIPES[i];
+      add(toy([[tube(.036, .024, .56, 10), '#3a261c', 4, 0, -.28, 0], [tube(.042, .042, .035, 10), CREAM, 4, 0, -.05, 0], ...[.24, .31, .38, .45].map(y => [ball(6), '#120b08', 4, .031, -y, 0, { s: [.008, .013, .013] }]), [tube(.034, .034, .05, 10), ink, 4, 0, -.505, 0], [tube(.036, .075, .11, 12), CREAM, 4, 0, -.59, 0], [tube(.06, .066, .012, 12), '#120b08', 4, 0, -.647, 0], [ball(9), SKIN, 4, .012, -.21, 0, { s: [.066, .07, .062] }], ...[0, 1, 2].map(k => [ball(6), SKIN, 4, .05, -.2 - k * .045, .012, { s: [.028, .022, .045] }])]), 0, 0, 0, g);
+      const tassel = new THREE.Group(); tassel.position.set(0, -.505, 0); g.add(tassel); add(toy([[tube(.007, .007, .12, 5), ink, 0, 0, -.06, 0], [ball(8), ink, 0, 0, -.13, 0, { s: .026 }], [cone(.036, .1, 8), ink, 0, 0, -.185, 0]]), 0, 0, 0, tassel);
+      pipes.push(Object.assign(g, { tassel })); const arm = add(toy([[tube(.055, .072, 1, 9), sleeve, 0, 0, .5, 0], [tube(.062, .062, .1, 9), CREAM, 0, 0, .95, 0]]), .04, .56, Math.sign(z) * .22, body); arms.push(arm);
+    }
+  } else add(toy([[tube(.07, .06, .34, 8), girl ? '#a8473c' : '#2f5d46', 0, .2, .52, .2, { r: [.3, 0, 1.3] }], [tube(.07, .06, .34, 8), girl ? '#a8473c' : '#2f5d46', 0, .22, .48, -.2, { r: [-.3, 0, 1.2] }]]), 0, 0, 0, body);
   const legs = [.11, -.11].map(z => add(toy([[tube(.06, .065, .2, 8), SKIN, 4, 0, -.05, 0], [tube(.075, .07, .14, 8), '#f3ead6', 0, 0, -.14, 0], [tube(.082, .082, .035, 8), '#d8392d', 0, 0, -.08, 0], [ball(10), '#33241c', 0, .04, -.22, 0, { s: [.12, .06, .075] }]]), 0, .27, z));
-  return { all, body, head, lids, eyes, brows, cheeks, bag, drones, cords, pipe, legs };
+  return { all, body, head, lids, eyes, brows, cheeks, bag, drones, cords, pipe, legs, pipes, arms, balls };
 }
 
 // ---------- his dog, who sings along; and a thumb out of heaven, in a mitten ----------
