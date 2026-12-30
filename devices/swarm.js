@@ -28,12 +28,14 @@ export class Swarm extends Device {
     ];
   }
   constructor(host, p, opts) {
-    super(host, p, opts); this.seen = { x: 0, count: 0, busy: 0, shut: false }; this.log = []; this.origin = null; this.last = -1; this.rest = null;
+    super(host, p, opts); this.seen = { x: 0, count: 0, busy: 0, shut: false }; this.log = []; this.past = []; this.origin = null; this.last = -1; this.rest = null;
     this.node = this.track(new AudioWorkletNode(this.ac, 'hb-swarm', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { bank: glass(this.ac.sampleRate), set: this.knobs(), hz: this.hz() } }));
     this.node.port.onmessage = ({ data }) => { this.seen = data; if (data.log.length && this.log.length < 2000) this.log.push(...data.log); };
     this.lvl = this.gain(0); this.node.connect(this.lvl); this.outs.out = { kind: 'audio', node: this.lvl }; this.ins.notes = { kind: 'note', node: this }; const off = host.onKey?.(() => this.say({ hz: this.hz() })); if (off) this.unsubs.push(off);
     this.unsubs.push(p.bars.on(() => { this.origin = this.rest = null; })); this.watch();
   }
+  // the next of what has been reported, for whoever draws it (the panel, or the full view); past = the cracks on the pane right now
+  next() { const c = this.log.shift(); if (c.fresh || c.end) this.past = []; else if (!c.mute) { this.past.push(c); if (this.past.length > 1500) this.past.shift(); } return c; }
   hz() { return this.host.home() * 2; }
   knobs() { return Object.fromEntries(SOUND.map(k => [k, this.p[k].value])); }
   say(m) { this.node.port.postMessage(m); }

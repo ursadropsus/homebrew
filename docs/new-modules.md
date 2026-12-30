@@ -363,7 +363,7 @@ By **AntiStar Techlogiq**. The user's idea: "inserts silence on beats, like an a
 By **AntiStar Techlogiq**. "Slow accumulating horror": after Han Young's needle piece (tttptiii.com), with their OK, none of its sound or pictures. Glass first, the user's choice out of needles, eyes and cracks.
 - First sketch: "like high note xylophone dragging". Each crack had five clear tones and its run climbed evenly. Now about 150 tones a pane, noise for the thud, uneven runs.
 - [x] The new glass: "sounds like glass, great job"
-- [ ] The view over the whole window
+- [x] FULL VIEW: the seat behind the pane, a ship without fuel in a debris field (2026-12-30, reaction awaited). It adds no sound of its own: an alarm would be a new sound, sketches first
 
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.

@@ -134,6 +134,12 @@ caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } 
 let land = null; const landLoads = () => (land ??= import('../../devices/bodies/world.view.js').then(({ createWorld }) => createWorld({ studio, isSource, sizeOf, nameOf, say, power: setPower, color: inst => chipColor(inst), rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
 caseEl.addEventListener('hb-world-near', () => { if (!demo && !viewing) landLoads().then(w => w.ahead()).catch(() => { land = null; }); });      // so the key has less to wait for
 caseEl.addEventListener('hb-world', async e => { if (demo || viewing) return; const w = await landLoads().catch(() => { land = null; say('TRACK WORLD did not load', 'try again in a moment', 2500); }); if (!w) return; if (window.studio) window.studio.world = w; w.open(e.detail.key); });
+// SWARM from inside: a ship's cabin over the whole window while the rack plays on; loaded when FULL VIEW is first pressed
+let ship = null; const toShip = async id => {
+  const w = await (ship ??= import('../../devices/bodies/swarm.view.js').then(({ createCockpit }) => createCockpit({ studio, say, power: setPower, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } }))).catch(() => { ship = null; say('the full view did not load', 'try again in a moment', 2500); }), inst = studio.inst.get(id);
+  if (!w || !inst || viewing || riding) return; if (window.studio) window.studio.ship = w; w.open(inst);
+};
+caseEl.addEventListener('hb-swarm', e => toShip(e.detail.id));
 // THE WEE PIPER: a demo that is played as a battle over the whole window; esc shows its rack, the key at the bottom goes back in
 let war = null; const warLoads = () => (war ??= import('../../piper/battle.view.js').then(({ createBattle }) => createBattle({ studio, say, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
 async function toBattle(mine) {
