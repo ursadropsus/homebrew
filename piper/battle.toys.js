@@ -1,4 +1,4 @@
-// The toys of THE WEE PIPER: everybody is put together from a few plain shapes, all in one material (`felt`): wool with a soft edge, tin that shines, and the tartan the tune is weaving. Prototype, no Blender yet.
+// The toys of THE WEE PIPER: everybody is put together from a few plain shapes, all in one material (`clay`): plasticine with thumbprints in it, tin that shines, and the tartan the tune is weaving. Prototype, no Blender yet.
 // kind of a surface: 0 wool, 1 tin, 2 tartan, 3 wool in the wearer's own colour (hair, tint), 4 smooth (eyes, skin), 5 fire
 import * as THREE from '../kit/three/three.module.js';
 export const NOISE = `float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -6,33 +6,40 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 
 // the shadows of clouds going over the land, for everything that stands on it; and snow, on whatever faces up
 export const CLOUDS = `uniform float cloudy, snow, time; float shade(vec2 p) { float n = noise(p * .075 + vec2(time * .11, time * .03)) * .7 + noise(p * .19 + vec2(time * .16, 4.)) * .3; return 1. - cloudy * smoothstep(.42, .62, n); }`;
-// clay (0 or 1, a test of 2026-12-30): the same shapes as if thumbs had made them: lumps that sit a little differently in every picture taken (`took`), dents, prints, a waxy shine. For the wall only, so far
-const CLAY = `uniform float clay, took; float h3(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+// CLAY (the user, 2026-12-30: "I love the clay and stopmotion look"): shapes as if thumbs had made them: lumps that sit a little differently in every picture taken (`took`, a new number twelve times a second), dents, prints, a waxy shine.
+// thumbed(place, picture) = how high the skin is there; dented() turns it into light. Far away the fine part fades, or it would glitter
+export const CLAY = `float h3(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
-export function felt(L, more = {}) {
+export const THUMBS = `float thumbed(vec3 p, float shot) { vec3 c = p * 6.2 + 20., i = floor(c), f = fract(c) - .5; float d = length(f * (1. + .5 * h3(i + 3.))) + .05 * n3(c * 3.), here = step(.5, h3(i + floor(shot / 5.) * .37)), px = length(fwidth(p)), near = smoothstep(.05, .012, px), mid = smoothstep(.16, .04, px); return mid * (n3(p * 13. + shot * .4) * .0125 - here * .009 * smoothstep(.5, .1, d)) + near * (n3(p * 34.) * .0035 + here * .0011 * sin(d * 80.) * smoothstep(.46, .3, d) * smoothstep(2.4, .8, px * 500.)); }
+vec3 dented(vec3 n, vec3 v, float h) { vec3 sx = dFdx(-v), sy = dFdy(-v), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * 1.5); }`;
+export function clay(L, more = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...more });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tartan: L.tartan, skyUp: L.up, skyLow: L.low, sunny: L.sunny, cloudy: L.cloudy, snow: L.snow, time: L.time, clay: L.clay ?? { value: 0 }, took: L.took ?? { value: 0 } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; attribute vec3 tint; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;\n' + CLAY).replace('#include <begin_vertex>', '#include <begin_vertex>\nif (clay > .5) { float much = kind > 3.5 && kind < 4.5 ? .3 : 1.; vec3 q = position * 6.5 + 20.; transformed += much * .034 * (vec3(n3(q), n3(q + 31.), n3(q + 57.)) - .5) + much * .010 * (vec3(n3(q * 1.7 + took * 3.1), n3(q * 1.7 + took * 5.7 + 9.), n3(q * 1.7 + took * 4.3 + 17.)) - .5); }\nvKind = kind; vTint = tint; vAt = position; vN = normal; { vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vW = (modelMatrix * w).xz; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tartan; uniform vec3 skyUp, skyLow, sunny; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;\n${NOISE}\n${CLOUDS}\n${CLAY}
-float thumbed(vec3 p) { vec3 c = p * 6.2 + 20., i = floor(c), f = fract(c) - .5; float d = length(f * (1. + .5 * h3(i + 3.))) + .05 * n3(c * 3.), here = step(.5, h3(i + floor(took / 5.) * .37)), wide = fwidth(d) * 80.; return n3(p * 13. + took * .4) * .0125 + n3(p * 34.) * .0035 - here * .009 * smoothstep(.5, .1, d) + here * .0011 * sin(d * 80.) * smoothstep(.46, .3, d) * smoothstep(2.4, .8, wide); }`)
+    Object.assign(s.uniforms, { tartan: L.tartan, skyUp: L.up, skyLow: L.low, sunny: L.sunny, cloudy: L.cloudy, snow: L.snow, time: L.time, took: L.took });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; attribute vec3 tint; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW; uniform float took;\n' + CLAY).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float much = kind > 3.5 && kind < 4.5 ? .3 : 1.; vec3 q = position * 6.5 + 20.; transformed += much * .034 * (vec3(n3(q), n3(q + 31.), n3(q + 57.)) - .5) + much * .010 * (vec3(n3(q * 1.7 + took * 3.1), n3(q * 1.7 + took * 5.7 + 9.), n3(q * 1.7 + took * 4.3 + 17.)) - .5); }\nvKind = kind; vTint = tint; vAt = position; vN = normal; { vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vW = (modelMatrix * w).xz; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tartan; uniform vec3 skyUp, skyLow, sunny; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;\n${NOISE}\nuniform float took;\n${CLOUDS}\n${CLAY}\n${THUMBS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         bool tin = vKind > .5 && vKind < 1.5, plaid = vKind > 1.5 && vKind < 2.5, own = vKind > 2.5 && vKind < 3.5, smoothy = vKind > 3.5 && vKind < 4.5, fiery = vKind > 4.5; vec2 flat2 = abs(vN.y) > .8 ? vAt.xz : abs(vN.x) > abs(vN.z) ? vAt.zy : vAt.xy;
         if (plaid) diffuseColor.rgb = texture2D(tartan, flat2 * 1.25 + .5).rgb; if (own) diffuseColor.rgb *= vTint;
-        if (clay > .5) { float g = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(vec3(g), diffuseColor.rgb, 1.12) * (.88 + .24 * n3(vAt * 5.)); } else if (!tin && !smoothy) diffuseColor.rgb *= .74 + .4 * noise(flat2 * 34.) + .16 * noise(flat2 * 90.);`)
+        { float g = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(vec3(g), diffuseColor.rgb, 1.12) * (.88 + .24 * n3(vAt * 5.)); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if (clay > .5) { float h = thumbed(vAt) * (smoothy ? .35 : 1.); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); normal = normalize(abs(det) * normal - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * 1.5); }
+        normal = dented(normal, vViewPosition, thumbed(vAt, took) * (smoothy ? .35 : 1.));
         { float up = inverseTransformDirection(normal, viewMatrix).y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .86, .95), snow * smoothstep(.3, .62, up + .25 * noise(vAt.xz * 9.) - .1) * (smoothy ? .25 : .85)); diffuseColor.rgb *= .35 + .65 * shade(vW); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clay > .5 ? (tin ? .42 : .56) : tin ? .34 : smoothy ? .5 : 1.;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = tin ? .55 : 0.;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tin ? .42 : .56;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = tin ? .55 : 0.;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 eye = normalize(vViewPosition); float edge = 1. - max(0., dot(normal, eye)); vec3 back = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
           if (fiery) totalEmissiveRadiance += diffuseColor.rgb * (2.2 + .9 * sin(time * 9. + vW.x * 3.) * sin(time * 5.3 + vW.x)); else if (tin) { float h = smoothstep(-.25, .5, back.y); totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.05, .06, .05), mix(skyLow, skyUp, smoothstep(.1, .9, back.y)) * 1.15, h) * (.55 + .8 * edge * edge); }
-          else totalEmissiveRadiance += diffuseColor.rgb * (mix(skyLow, sunny, .5) * pow(edge, 2.4) * (clay > .5 ? .4 : .85) + (plaid ? .3 * sunny : vec3(0.))); }`);
+          else totalEmissiveRadiance += diffuseColor.rgb * (mix(skyLow, sunny, .5) * pow(edge, 2.4) * .4 + (plaid ? .3 * sunny : vec3(0.))); }`);
   };
   return m;
 }
 
 // shapes → one geometry. A part: [shape, colour, kind, x, y, z, { r: [rx, ry, rz], s: scale or [sx, sy, sz] }]
+// a block that somebody rolled and pressed: round at its edges (hard: 5 soft, 14 nearly a box), with enough corners to bend
+export function lump(a, b, c, hard = 7, cuts = 2) {
+  const g = new THREE.BoxGeometry(2, 2, 2, cuts, cuts, cuts), P = g.attributes.position, N = g.attributes.normal, v = new THREE.Vector3(), up = q => Math.sign(q) * Math.abs(q) ** (hard - 1);
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const k = (Math.abs(v.x) ** hard + Math.abs(v.y) ** hard + Math.abs(v.z) ** hard) ** (-1 / hard); v.multiplyScalar(k); P.setXYZ(i, v.x * a / 2, v.y * b / 2, v.z * c / 2); v.set(up(v.x) / a, up(v.y) / b, up(v.z) / c).normalize(); N.setXYZ(i, v.x, v.y, v.z); } return g;
+}
 export function toy(parts) {
   const P = [], N = [], C = [], K = [], T = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
   for (const [shape, colour, kind, x, y, z, { r = [0, 0, 0], s = 1 } = {}] of parts) {
@@ -70,7 +77,7 @@ export const pony = () => toy([[ball(12), '#7a6a58', 0, 0, .92, 0, { s: [.72, .3
   [ball(10), '#6d7b52', 0, -.05, 1.56, 0, { s: [.26, .3, .28] }], [tube(.26, .38, .26, 12), '#ffffff', 2, -.05, 1.3, 0], [ball(10), SKIN, 4, 0, 1.92, 0, { s: .22 }], [ball(8), '#ffffff', 3, .06, 1.78, 0, { s: [.22, .24, .23] }], [ball(8), '#2c4a73', 0, -.03, 2.1, 0, { s: [.27, .09, .27] }], [ball(6), RED, 0, -.03, 2.19, 0, { s: .07 }], [box(.04, .95, .09), '#dfe8ee', 1, .42, 2.0, .3, { r: [0, 0, -.7] }]]);
 export const ewe = () => { const w = []; for (let i = 0; i < 13; i++) w.push([ball(7), i % 2 ? '#f4efe2' : '#e4dcc8', 0, Math.cos(i * 2.4) * .28, .5 + Math.sin(i * 1.7) * .13, Math.sin(i * 2.4) * .16, { s: .2 }]); return toy([...w, [ball(8), '#2b2622', 0, .47, .62, 0, { s: [.17, .13, .11], r: [0, 0, -.3] }], [ball(5), '#f4efe2', 4, .53, .68, .08, { s: .03 }], [ball(5), '#f4efe2', 4, .53, .68, -.08, { s: .03 }], ...[[.2, .1], [.2, -.1], [-.2, .1], [-.2, -.1]].map(([x, z]) => [tube(.035, .03, .34, 5), '#2b2622', 0, x, .17, z])]); };
 export const scraps = () => [tinhead(), toy([[tube(.2, .2, .04, 10), RED, 1, 0, 0, 0], [ball(6), BRASS, 1, 0, .03, 0, { s: .06 }]]), toy([[ring(.12, .045), BRASS, 1, 0, 0, 0], [box(.34, .05, .05), BRASS, 1, 0, 0, 0], [box(.05, .34, .05), BRASS, 1, 0, 0, 0]]), toy([[box(.24, .09, .15), STEEL, 1, 0, 0, 0], [tube(.06, .06, .16, 6), DARK, 1, -.05, .1, 0]]), toy([[ball(6), '#4a3524', 0, 0, 0, 0, { s: [.15, .09, .12] }], [cone(.07, .16, 5), '#6f8a3c', 0, 0, .11, 0]])];
-export const block = () => toy([[box(.98, .98, .98), '#97a3b0', 1, 0, 0, 0], [box(1.02, .1, 1.02), '#6e7a88', 1, 0, .44, 0], ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].flatMap(([a, b]) => [[ball(5), BRASS, 1, a * .38, b * .3 - .04, .5, { s: .05 }], [ball(5), BRASS, 1, -.5, b * .3 - .04, a * .38, { s: .05 }]])]);
+export const block = () => toy([[lump(.98, .98, .98), '#97a3b0', 1, 0, 0, 0], [lump(1.02, .1, 1.02), '#6e7a88', 1, 0, .44, 0], ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].flatMap(([a, b]) => [[ball(5), BRASS, 1, a * .38, b * .3 - .04, .5, { s: .05 }], [ball(5), BRASS, 1, -.5, b * .3 - .04, a * .38, { s: .05 }]])]);
 export const boulder = () => toy([[new THREE.IcosahedronGeometry(.42, 1), '#5a4a42', 0, 0, 0, 0], [new THREE.IcosahedronGeometry(.3, 0), '#7d5a45', 0, .16, .12, 0]]);
 export const arrow = () => toy([[tube(.018, .018, .8, 5), '#c9a66b', 0, .4, 0, 0, { r: [0, 0, H] }], [box(.2, .1, .015), CREAM, 0, .74, 0, 0], [box(.2, .015, .1), CREAM, 0, .74, 0, 0]]);
 export const mug = () => toy([[tube(.1, .09, .2, 9), '#b9854f', 0, 0, 0, 0], [tube(.09, .09, .05, 9), '#fff6dd', 0, 0, .11, 0], [ring(.06, .018), BRASS, 1, .12, 0, 0]]);

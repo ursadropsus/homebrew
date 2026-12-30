@@ -17,7 +17,7 @@ the castle always wakes, and how one played says what kind of morning it was (st
 
 **The opening shot** (2026-12-30, second version of the wall, after the user played the first: "decent start"). Silence first, then a first note one is ready for, because it wakes the whole fort: "it's a big deal". Breath by breath the bag fills and the wind dies down; everything holds still; "Now. Wake them all." The first note throws the snow off the wall and the birds into the air. While one plays, the camera pulls away in one take: windows light up, smoke rises, the folk come out into the yard, the sun comes up right behind him, and over his dark shape stands the title. About a minute of playing, two and a quarter without any: it always gets there, however one plays.
 
-**Wool or clay?** The user wondered about claymation. C on the wall switches: thumbprints, dents, shapes that sit a little differently in every picture, twelve a second. Sound, camera and light stay smooth. Nothing is decided.
+**Clay.** Claymation was the user's idea; after trying it on the wall: "I love the clay and stopmotion look" (2026-12-30). So all of it is clay now: thumbprints, dents, shapes that sit a little differently in every picture, twelve a second, stones rolled one by one, roofs like coiled sausages, plasticine grass, knights of kitchen foil. Sound, camera and light stay smooth.
 
 What the first version was, and what still holds for its beginning:
 

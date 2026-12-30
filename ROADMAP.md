@@ -20,7 +20,7 @@ Two Pipers and a Horse as a battle: a tiny piper, a huge fight, and what is play
 - [x] Pipes that follow the two sticks, close up (2026-12-30)
 - [x] The wall: a sleepy piper in the snow, a pipe and an eye for each stick (2026-12-30)
 - [x] The wall as the opening shot: a hush, a first note that wakes the fort, one long pull-out to a silhouette and the title (2026-12-30). Reaction awaited
-- [ ] Settle the art direction: wool or clay (both can be switched on the wall, 2026-12-30)
+- [x] The art direction is clay and stop-motion, on the wall and in the battle, with a fort built by hand (2026-12-30)
 - [ ] The teacher as somebody one sees, and a morning song of its own
 - [x] First playable sketch, as a demo in the list. Tested with a made controller only
 - [x] Second version after they played it: rolls on through gaps, four places on the arrows, stillness, buttons that call things, fuller beats, depth of field, weather, lettering of its own. The glen is the gathering before the fight, the keep the clash, a crash per pitch
