@@ -21,6 +21,8 @@ Two Pipers and a Horse as a battle: a tiny piper, a huge fight, and what is play
 - [x] The wall: a sleepy piper in the snow, a pipe and an eye for each stick (2026-12-30)
 - [x] The wall as the opening shot: a hush, a first note that wakes the fort, one long pull-out to a silhouette and the title (2026-12-30). Reaction awaited
 - [x] The art direction is clay and stop-motion, on the wall and in the battle, with a fort built by hand (2026-12-30)
+- [x] A drummer who follows him and shouts "Horses!": riders wait on a knoll, a door opens in the wall of tin, and the fiddle sends them. Choosing the moment is the skill, and no moment is wrong (2026-12-30). Reaction awaited
+- [ ] More calls (hold, forward, hush), a battle that goes through gathering, press, turn and break, the player's own phrase as the signal; the drummer as the teacher on the wall
 - [ ] The teacher as somebody one sees, and a morning song of its own
 - [x] First playable sketch, as a demo in the list. Tested with a made controller only
 - [x] Second version after they played it: rolls on through gaps, four places on the arrows, stillness, buttons that call things, fuller beats, depth of field, weather, lettering of its own. The glen is the gathering before the fight, the keep the clash, a crash per pitch

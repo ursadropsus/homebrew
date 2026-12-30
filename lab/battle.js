@@ -36,3 +36,19 @@ export function shot() { const s = here().show; s.paint(.001); let i = document.
 // the wall before the battle (piper/wall.view.js): lights the candle and stays there. bot.set = { lx, ly, rx, ry }; piper.wall.show.now says how far he is
 export async function wall() { const wait = s => new Promise(r => setTimeout(r, s * 1000)), bot = robot(); bot.set = {}; document.getElementById('candle').click(); for (let i = 0; i < 60 && !here()?.show; i++) await wait(.25); return { bot, run: pump(here()) }; }
 export const unshot = () => document.querySelector('#shot')?.remove();
+// the drummer's call, answered in every way there is, in every place: how many of the tin went down, who came too near him, what was said. when = how wide the door has to be before the fiddle goes (null = never, 'late' = once it shuts)
+export function calls(rounds = 3) {
+  const out = []; for (const place of [0, 1, 2, 3]) for (const [name, when] of [['early', 0], ['half', .35], ['wide', .95], ['late', 'late'], ['ignored', null]]) {
+    const sum = { place, name, sent: '', open: 0, down: 0, riders: 0, near: 9, lane: 0, nan: false, first: 0, gap: 0 }; for (let k = 0; k < rounds; k++) {
+      let t = 0, i = 0, next = 1, told = 0, down = 0, sentAt = 0, begun = 0, ended = 0; const b = new Battle({ on: (w, a) => { if (w === 'knock' && sentAt && t - sentAt < 5) down++; if (w === 'sent') { sentAt = t; sum.sent = a; sum.riders = b.herd.filter(h => h.state === 'charge').length; } if (w === 'order') { told++; begun = t; } if (w === 'dismiss') ended = t; } }); b.calls = k * 3;
+      while (t < 90 && !(ended && t > ended + 1)) {
+        t += 1 / 60; if (t > next) { b.note(0, [0, 2, 4, 3, 7, 1][i++ % 6], .8); next = t + .4; if (i === 2 && place) b.go(place); } if (i === 1) b.nextCall = Math.min(b.nextCall ?? 99, place ? 12 : 10); const o = b.order;
+        b.ride(!!o && !o.sent && o.t > 3 && when != null && (when === 'late' ? o.shutting && o.open < .5 : o.open >= when), 0); if (o && !o.sent) sum.open = Math.max(sum.open, +o.open.toFixed(2)); b.update(1 / 60, t * 1.8);
+        if (o) for (const q of [...b.tin, ...b.clan, ...b.herd]) { if (q.state === 'off') continue; if (!(q.x + q.y + q.z < 1e9)) sum.nan = true; if (/fly|lie|hop/.test(q.state)) continue; const dx = q.x - b.x, d = Math.hypot(dx, q.z); if (d < sum.near) { sum.near = +d.toFixed(2); sum.who = (b.tin.includes(q) ? 'tin' : b.clan.includes(q) ? 'clan' : 'horse') + ' ' + q.state + ' ' + o.t.toFixed(1); } if (o.t > 3 && q.z > 1 && Math.abs(dx) < 1.6) sum.lane++; }
+      } sum.down += down / rounds; sum.first += begun / rounds; sum.gap += (ended - begun) / rounds;
+    } sum.down = Math.round(sum.down); sum.first = +sum.first.toFixed(1); sum.gap = +sum.gap.toFixed(1); out.push(sum);
+  } return out;
+}
+// several moments of the open battle side by side over the page: sheet([snap(), snap()...]); until(() => b.order?.open > .9) waits for one
+export const snap = () => { const s = here().show; s.paint(.001); return s.renderer.domElement.toDataURL('image/jpeg', .9); }, until = async (f, most = 40) => { const t = performance.now(); while (!f() && performance.now() - t < most * 1000) await new Promise(r => setTimeout(r, 30)); };
+export function sheet(list, wide = 2) { document.querySelector('#sheet')?.remove(); if (!list) return; const d = document.createElement('div'); d.id = 'sheet'; d.style.cssText = `position:fixed;inset:0;z-index:99999;display:grid;background:#000;gap:2px;grid-template-columns:repeat(${wide},1fr)`; for (const u of list) d.append(Object.assign(new Image(), { src: u, style: 'width:100%;height:100%;object-fit:contain;min-height:0' })); document.body.append(d); }

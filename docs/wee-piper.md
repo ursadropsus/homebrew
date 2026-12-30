@@ -65,6 +65,21 @@ The next note begins another one. None of this is explained in the game, on purp
 
 The triggers push back like a bag, tremble while the drones sound or it gets fierce, and turn into a wall under a held breath. The light bar is the last note, fading. Big blows bend the picture, and now and then one of the tin hits the glass in front of us and slides off it.
 
+## The drummer (2026-12-30)
+The user wanted "a bit more of a skill-driven thing", "without it being punishing or guitar-hero type shit": pipes as signals, a drummer who follows him and barks orders, "at right moment", "more loose".
+First call: **"Horses!"** The tin locks into a wall, riders gather on a knoll behind him, and slowly a door opens in the wall, stands open for a moment and shuts again. The fiddle sends them. The skill is nerve: to go on playing and wait for it.
+
+| when | what happens |
+|---|---|
+| early | the few who can see a way through trickle out, and the wall shrugs |
+| wide open | all of them, and more than anybody saw behind them: the wall comes down from the door outwards, and the clan follows |
+| as it shuts | they break on it and come round again. The drummer can't look |
+| never | he huffs, waves four of them through himself, and the song goes on |
+
+Nothing says how well it was, and there is no bar and no countdown: the door, the horses rearing, the drummer's eyes, a roll that swells and stops, and a heart in the controller are how one knows. From the third call on the door sometimes only pretends first.
+Half a minute or more of free playing lies between two calls. The first times a small picture shows what to use: a finger on the touchpad, else the small left button, else R or the right mouse button (held).
+Next, if this is fun: other calls (hold, forward, hush), a battle that goes through gathering, press, turn and break, and the player's own phrase as the signal, known by its shape and never by its timing. He could also be the teacher on the wall.
+
 ## The words
 The user on the first ones: "weaksauce", "lean into something more esoteric", "Robert Wallace", "something bardic", "less predictable". So it is a lay: half-lines that answer each other
 (Blind Harry's Wallace, Barbour's Bruce, the Gododdin and riddle songs for the manner; every line is ours). One hard picture per line, kennings (tin = kettles, lids, the forge's sons; wool = loom-kin,
@@ -72,7 +87,7 @@ ram-coats; the bag = a dead sheep that sings), nothing explained, no winking. Th
 on the card and on the brass plate of the slab.
 
 Without a controller: Q = L1, E = R1, W = the thumb; hold the mouse and point round him, or A S D F G H J K; Z X C V = square, triangle, circle, cross, B = by itself, 1 to 4 = the crowd,
-space = squeeze the bag, arrows = the four places (also a click on their names), shift + arrows = tilt, T = shake. esc = the rack that plays it all.
+space = squeeze the bag, arrows = the four places (also a click on their names), shift + arrows = tilt, T = shake, R = the fiddle (also the right mouse button). esc = the rack that plays it all.
 
 Its lettering is ours (`tools/uncial.py`): an uncial as monks on Iona wrote it, drawn with a broad nib. The user asked for "something unusual".
 
