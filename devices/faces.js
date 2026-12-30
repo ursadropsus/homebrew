@@ -78,6 +78,7 @@ import deltaBody from './bodies/delta.js';
 import industrialBody from './bodies/industrial.js';
 import captiveBody from './bodies/captive.js';
 import wreckBody from './bodies/wreck.js';
+import swarmBody from './bodies/swarm.js';
 import tsalalBody from './bodies/tsalal.js';
 import choirBody from './bodies/choir.js';
 import harmonizerBody from './bodies/harmonizer.js';
@@ -353,6 +354,12 @@ export const FACES = {
     theme: () => 'poly',
     blurb: 'sing into it and you are a whole choir: copies of your voice on the notes of a chord, and your own brought in tune. From a warm choir to a tight machine to glass',
     ...harmonizerBody,
+  },
+  swarm: {
+    family: 'instrument', label: 'swarm', model: 'SWARM', icon: 'wave', jp: '群れ', deco: 'dots',
+    theme: () => 'drums',
+    blurb: 'a pane of glass that starts to crack. One tick, then another, until you can\'t count them, over two clean tones that don\'t agree. You decide how the glass breaks and how it ends',
+    ...swarmBody,
   },
   tsalal: {
     family: 'effect', label: 'silences', model: 'TSALAL MACHINE', icon: 'wave', jp: 'ツァラル', deco: 'dots',
@@ -701,7 +708,7 @@ export const nameOf = inst => inst.type === 'jar' && inst.opts.name ? inst.opts.
 // what the list on the left offers, in this order
 // name, modules, the tint behind their pictures
 export const GROUPS = [
-  ['drones and textures', ['blip', 'sprout', 'air', 'tanpura'], '#6f5a4c'],
+  ['drones and textures', ['blip', 'sprout', 'air', 'tanpura', 'swarm'], '#6f5a4c'],
   ['keys and synths', ['melody', 'bass', 'poly', 'pianos', 'piano', 'singer', 'choir', 'harmonizer', 'captive', 'robot'], '#4d5b80'],
   ['bands in a box', ['riddim', 'ethio', 'chicha', 'delta', 'industrial', 'space', 'band'], '#7a4d50'],
   ['played by hand', ['guitar', 'fiddle', 'banjo', 'upright', 'crowd', 'bansuri', 'sitar', 'khuur', 'pipes', 'strike', 'orchestra'], '#7b6a3f'],

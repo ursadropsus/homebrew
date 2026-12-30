@@ -359,6 +359,12 @@ By **AntiStar Techlogiq**. The user's idea: "inserts silence on beats, like an a
 - REVERB (2026-12-30, the user's idea: "so the stops can hang"): with MANESS on and the lever up, what feeds the reverb bus stops with the sound, but the reverb itself rings on through the silence. Down: everything stops, as before. Without a hole the two are the same (difference -104 dB).
 - The dark in the place counts only what really goes missing: a silenced hi-hat under a full band hardly shows. A groove with holes is dusk, only a long silence is night.
 
+## SWARM (2026-12-30)
+By **AntiStar Techlogiq**. "Slow accumulating horror": after Han Young's needle piece (tttptiii.com), with their OK, none of its sound or pictures. Glass first, the user's choice out of needles, eyes and cracks.
+- First sketch: "like high note xylophone dragging". Each crack had five clear tones and its run climbed evenly. Now about 150 tones a pane, noise for the thud, uneven runs.
+- [x] The new glass: "sounds like glass, great job"
+- [ ] The view over the whole window
+
 ## Rules that bite when adding a module
 - Plain names that say what it does; a line in `help.js` for every knob; a picture for the module list.
 - Feedback loops (TAPE LOOP, SPRING, the model in STRINGS & BARS): a soft clipper and flat filters, then 20 s at maximum.
