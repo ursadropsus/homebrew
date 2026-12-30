@@ -15,6 +15,12 @@ It has its own page now, `piper/`, with the studio's engine but only the seven m
 Ideas from talking it over, not decided: the bag is empty at first, so the wiggle only creaks, and then the same movement makes music; while he is half asleep each eye follows a stick; the teacher speaks through his own chanter; one or two new things a chapter, the world wider each time;
 the castle always wakes, and how one played says what kind of morning it was (still never a score).
 
+**The opening shot** (2026-12-30, second version of the wall, after the user played the first: "decent start"). Silence first, then a first note one is ready for, because it wakes the whole fort: "it's a big deal". Breath by breath the bag fills and the wind dies down; everything holds still; "Now. Wake them all." The first note throws the snow off the wall and the birds into the air. While one plays, the camera pulls away in one take: windows light up, smoke rises, the folk come out into the yard, the sun comes up right behind him, and over his dark shape stands the title. About a minute of playing, two and a quarter without any: it always gets there, however one plays.
+
+**Wool or clay?** The user wondered about claymation. C on the wall switches: thumbprints, dents, shapes that sit a little differently in every picture, twelve a second. Sound, camera and light stay smooth. Nothing is decided.
+
+What the first version was, and what still holds for its beginning:
+
 **The wall** (2026-12-30, first version): close to him, snow, wind, a lantern, one line from the teacher and a drawing of the two sticks in the colours of the two pipes. He sleeps. The left stick wakes the left eye and moves the red pipe, the right one the other eye and the gold pipe. With both eyes open he shakes off the snow and starts to blow:
 creaks, then wheezes, then after some five breaths the first saggy notes, and a full bag about ten seconds later. The drawing goes once both sticks have been moved enough. The longer he plays, the lighter the sky (two and a half minutes). Left alone for a quarter of a minute he nods off again.
 The user on his half-shut eyes: "fun/funny", "don't fix". Open: is it slow enough, or too slow? Are the creaks good? Next could be the teacher as somebody who stands there, and the morning song itself.

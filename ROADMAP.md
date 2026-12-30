@@ -17,9 +17,11 @@ What the first players said, and what came of it.
 ## The Wee Piper (2026-12-29)
 Two Pipers and a Horse as a battle: a tiny piper, a huge fight, and what is played is the story. No winning, no score. `docs/wee-piper.md`
 - [x] A page of its own, `piper/`, with only the sound engine and the modules it plays (2026-12-30)
-- [ ] Pipes that follow the two sticks, close up
+- [x] Pipes that follow the two sticks, close up (2026-12-30)
 - [x] The wall: a sleepy piper in the snow, a pipe and an eye for each stick (2026-12-30)
-- [ ] The teacher, and the morning song on that wall
+- [x] The wall as the opening shot: a hush, a first note that wakes the fort, one long pull-out to a silhouette and the title (2026-12-30). Reaction awaited
+- [ ] Settle the art direction: wool or clay (both can be switched on the wall, 2026-12-30)
+- [ ] The teacher as somebody one sees, and a morning song of its own
 - [x] First playable sketch, as a demo in the list. Tested with a made controller only
 - [x] Second version after they played it: rolls on through gaps, four places on the arrows, stillness, buttons that call things, fuller beats, depth of field, weather, lettering of its own. The glen is the gathering before the fight, the keep the clash, a crash per pitch
 - [x] Third version, after "super fun to play with": from far away it is a slab of earth on a table by candlelight (R1; it opens and ends there), a dog that sings along, a thumb out of the sky, sparks, a tin on the lens, triggers and light bar, and the words are a lay now

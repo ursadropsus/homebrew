@@ -6,23 +6,28 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 
 // the shadows of clouds going over the land, for everything that stands on it; and snow, on whatever faces up
 export const CLOUDS = `uniform float cloudy, snow, time; float shade(vec2 p) { float n = noise(p * .075 + vec2(time * .11, time * .03)) * .7 + noise(p * .19 + vec2(time * .16, 4.)) * .3; return 1. - cloudy * smoothstep(.42, .62, n); }`;
+// clay (0 or 1, a test of 2026-12-30): the same shapes as if thumbs had made them: lumps that sit a little differently in every picture taken (`took`), dents, prints, a waxy shine. For the wall only, so far
+const CLAY = `uniform float clay, took; float h3(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
 export function felt(L, more = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, ...more });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tartan: L.tartan, skyUp: L.up, skyLow: L.low, sunny: L.sunny, cloudy: L.cloudy, snow: L.snow, time: L.time });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; attribute vec3 tint; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = kind; vTint = tint; vAt = position; vN = normal; { vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vW = (modelMatrix * w).xz; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tartan; uniform vec3 skyUp, skyLow, sunny; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;\n${NOISE}\n${CLOUDS}`)
+    Object.assign(s.uniforms, { tartan: L.tartan, skyUp: L.up, skyLow: L.low, sunny: L.sunny, cloudy: L.cloudy, snow: L.snow, time: L.time, clay: L.clay ?? { value: 0 }, took: L.took ?? { value: 0 } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; attribute vec3 tint; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;\n' + CLAY).replace('#include <begin_vertex>', '#include <begin_vertex>\nif (clay > .5) { float much = kind > 3.5 && kind < 4.5 ? .3 : 1.; vec3 q = position * 6.5 + 20.; transformed += much * .034 * (vec3(n3(q), n3(q + 31.), n3(q + 57.)) - .5) + much * .010 * (vec3(n3(q * 1.7 + took * 3.1), n3(q * 1.7 + took * 5.7 + 9.), n3(q * 1.7 + took * 4.3 + 17.)) - .5); }\nvKind = kind; vTint = tint; vAt = position; vN = normal; { vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vW = (modelMatrix * w).xz; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tartan; uniform vec3 skyUp, skyLow, sunny; varying float vKind; varying vec3 vTint, vAt, vN; varying vec2 vW;\n${NOISE}\n${CLOUDS}\n${CLAY}
+float thumbed(vec3 p) { vec3 c = p * 6.2 + 20., i = floor(c), f = fract(c) - .5; float d = length(f * (1. + .5 * h3(i + 3.))) + .05 * n3(c * 3.), here = step(.5, h3(i + floor(took / 5.) * .37)), wide = fwidth(d) * 80.; return n3(p * 13. + took * .4) * .0125 + n3(p * 34.) * .0035 - here * .009 * smoothstep(.5, .1, d) + here * .0011 * sin(d * 80.) * smoothstep(.46, .3, d) * smoothstep(2.4, .8, wide); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         bool tin = vKind > .5 && vKind < 1.5, plaid = vKind > 1.5 && vKind < 2.5, own = vKind > 2.5 && vKind < 3.5, smoothy = vKind > 3.5 && vKind < 4.5, fiery = vKind > 4.5; vec2 flat2 = abs(vN.y) > .8 ? vAt.xz : abs(vN.x) > abs(vN.z) ? vAt.zy : vAt.xy;
         if (plaid) diffuseColor.rgb = texture2D(tartan, flat2 * 1.25 + .5).rgb; if (own) diffuseColor.rgb *= vTint;
-        if (!tin && !smoothy) diffuseColor.rgb *= .74 + .4 * noise(flat2 * 34.) + .16 * noise(flat2 * 90.);`)
+        if (clay > .5) { float g = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(vec3(g), diffuseColor.rgb, 1.12) * (.88 + .24 * n3(vAt * 5.)); } else if (!tin && !smoothy) diffuseColor.rgb *= .74 + .4 * noise(flat2 * 34.) + .16 * noise(flat2 * 90.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (clay > .5) { float h = thumbed(vAt) * (smoothy ? .35 : 1.); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); normal = normalize(abs(det) * normal - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * 1.5); }
         { float up = inverseTransformDirection(normal, viewMatrix).y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .86, .95), snow * smoothstep(.3, .62, up + .25 * noise(vAt.xz * 9.) - .1) * (smoothy ? .25 : .85)); diffuseColor.rgb *= .35 + .65 * shade(vW); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tin ? .34 : smoothy ? .5 : 1.;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = tin ? .55 : 0.;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clay > .5 ? (tin ? .42 : .56) : tin ? .34 : smoothy ? .5 : 1.;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = tin ? .55 : 0.;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 eye = normalize(vViewPosition); float edge = 1. - max(0., dot(normal, eye)); vec3 back = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
           if (fiery) totalEmissiveRadiance += diffuseColor.rgb * (2.2 + .9 * sin(time * 9. + vW.x * 3.) * sin(time * 5.3 + vW.x)); else if (tin) { float h = smoothstep(-.25, .5, back.y); totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.05, .06, .05), mix(skyLow, skyUp, smoothstep(.1, .9, back.y)) * 1.15, h) * (.55 + .8 * edge * edge); }
-          else totalEmissiveRadiance += diffuseColor.rgb * (mix(skyLow, sunny, .5) * pow(edge, 2.4) * .85 + (plaid ? .3 * sunny : vec3(0.))); }`);
+          else totalEmissiveRadiance += diffuseColor.rgb * (mix(skyLow, sunny, .5) * pow(edge, 2.4) * (clay > .5 ? .4 : .85) + (plaid ? .3 * sunny : vec3(0.))); }`);
   };
   return m;
 }
