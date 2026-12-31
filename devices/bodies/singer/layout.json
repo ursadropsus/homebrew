@@ -1,6 +1,6 @@
 {
   "about": "SINGER by Institut K: a speaking machine. The line on a strip of paper, a hologram of its head in a box, a red key and a dark one. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and ../singer.js.",
-  "size": [754, 364],
+  "size": [754, 364], "spots": [{"id": "loop", "x": 329, "y": 168, "r": 34, "label": "loop"}],
   "depth": 44,
   "corner": 9,
   "view": {"side": 0.26, "top": 0.17},

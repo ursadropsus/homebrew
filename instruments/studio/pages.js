@@ -1706,6 +1706,53 @@ export const PAGES = {
     ],
     next: [['ethio', 'another band with a world of its own'], ['trem', 'swings the organ from side to side']],
   },
+  delta: {
+    words: [
+      'A man on a porch with a guitar, some time around 1930. He has a piece of glass on one finger, often it was the neck of a broken bottle, and he doesn\'t press the strings down. He lets the glass <b>slide</b> along them. That\'s why the guitar can moan, beg and answer back like a voice.',
+      'This is the <b>delta blues</b>, from the cotton country of Mississippi. The people who made it were Black farm workers, the children and grandchildren of enslaved people, who picked other people\'s cotton for very little. In the week they worked. On Saturday night somebody brought a guitar.',
+      'One man is the whole band here: the <b>glass</b> sings, the <b>thumb</b> plays the bass and the <b>boot</b> keeps time on the boards. A friend with a harmonica waits by the door. He knows his own songs, so you can\'t send him notes. But you can make him sadder, get him on his feet, or borrow his glass.',
+    ],
+    parts: [
+      ['sorrow', 'how sad he is: the most important knob here'],
+      ['feel', 'what his thumb and his boot do'],
+      ['form', 'when the chords change'],
+      ['guitar', 'steel, which barks, or wood, which is rounder'],
+      ['talk', 'how often he plays a line, and how much he leaves unsaid'],
+      ['harp', 'the friend with the harmonica', 'harmonica'],
+    ],
+    show: 'delta1', rack: true, top: 32,
+    // the user's own rack (2027-01-01): DELTA BLUES as it comes, and a robot who has the blues: a SINGER with their words through HARMONIZER, TSALAL MACHINE and DELAY. It's "a bonus at the end, not something that's overriding everything", so it is silent until the last try
+    code: 'HB1.dVPBrpswEPwVay69uAg7gQf-gEqVKvXQQ1UhDk5wANXgyDjNoxH_XtlASJoWS2h3vZ7xzq5vqCCKG9oKApXSTjJQuNUBRQ_BKN4hYoox_A3EbaI4Q9zQSHuGYNNEF4yh7WtlV5DZe0Vh-QyDq7HVAIHvSmvy-UNHTkrptq-J0VVEPv3HIb25RuRLe1KkHUitnPMbgyFVW7dO6nmfkIiQb2Y-TaLI208JEfmhZBMRrNUMvTxDxFG-z_yiOFglXeNDyT7Lc4rBKVmNIYelaZpmFJ0xFQSnsM3omi6Y2phzqFirHiKhGI5SKwiW-dAvpQPkLvNr0-7YeDVW7WbvVbsdX7Rz0tbKPWh-L2MjM0cH8fGhP420nenb31uPtsgr1z5ZuBol7QBRbP3l5Uo3mosvJ-WMM86faj1Z4wXZ6N0gtdQr9ew90rJAm-TPUyYh3jhLKQ4QO5bzmKKRff00eL06XPR9emfvtaC33Tp4yn3t9Qjh7EUtPBtYpbQcH16CHB-hePLPW1p1VtINQYskjuOYUXTte_Df_JdPU0lxhCgKHBsGeptK6k2-mbtglhTXkHZ_kj7fZ9xv5lN94K-GLvr6ne0pegYf2dRfYDxRaOuqXknRQRTlvbKfEEWS0GxP43L6Aw.o96q',
+    from: { 'delta1.harp': 0, 'singer1.loop': 0, 'chords1.on': 0 },
+    intro: 'Take your time with this one, because he does. He plays a line, he answers himself further down, and then he leaves a hole. Don\'t fill it. The hole is part of the song.',
+    tries: [
+      { title: 'Make him cry', text: 'The blue CRY key. On the next beat the glass goes all the way up and shakes there. If he\'s allowed only one note tonight, it\'s this one.', press: 'cry', aim: 'delta1.cry', set: {} },
+      { title: 'Break his heart', text: 'SORROW most of the way up. He plays fewer lines and longer slides, his hand shakes deeper and slower, and he comes in behind the beat, like somebody who had to swallow first.', set: { 'delta1.sorrow': 0.92 } },
+      { title: 'Get him on his feet', text: 'FEEL from SLOW DRAG to HILL STOMP. The same man, the same guitar, but now the boot means it. The blues was never only for crying. People danced to it all night.', set: { 'delta1.feel': 2 } },
+      { title: 'Ask the friend in', text: 'The harmonica. He doesn\'t play over the guitar, he breathes in the holes it leaves. That is good manners, and it\'s also most of what there is to know about playing with others.', set: { 'delta1.harp': 1 } },
+      { title: 'Borrow the glass', text: 'The SLIDE key takes the glass out of his hand, while his thumb and his boot go on. Press on a string to pick it, move along to slide, hold still and it shakes. Come to a note from a little below. Arriving late is the style.', set: { 'delta1.slide': 0 }, watch: 'neck' },
+      { title: 'One more, for the robot', text: 'There\'s somebody at the end of the porch who has the blues too. A SINGER, with a choir of itself from a HARMONIZER, and a machine that eats holes in it. He\'s feeling old. Life is getting so digital now.', set: { 'singer1.loop': 1, 'chords1.on': 1 } },
+    ],
+    more: [
+      ['Twelve bars and three lines', `<p>Most blues songs are built the same way, and once you know it, you'll hear it for the rest of your life. A verse has <b>three lines of four bars</b>. You sing a line. You sing it again, in case somebody wasn't listening. Then you say what comes of it:</p>
+        <p><i>My robot's got the blues, and it don't know what to do.<br>I said, my robot's got the blues, and it don't know what to do.<br>I turned it off and on again, now it sings them all to you.</i></p>
+        <p>Each line only takes half of its four bars. In the other half the guitar answers. He does all of it with the glass: his first two lines begin with the same words, and the third says something new. Three chords are enough. Once round takes a little more than a minute here.</p>`],
+      ['The note between the notes', `<p>Listen for a note that sounds a bit sour and exactly right. It's the <b>blue note</b>, and it lies in the crack between two keys of a piano. A piano can't play it. A voice can, and so can a glass on a string, since it may stop anywhere.</p>
+        <p>With SORROW up, he pulls it a little lower.</p>`],
+      ['A knife at the railway station', `<p>Around 1903 the bandleader <b>W. C. Handy</b> was waiting for a train at Tutwiler, Mississippi. Beside him sat a man who pressed a knife on the strings of his guitar and sang about the place where two railway lines cross. Nobody knows who he was. Handy later made that line famous in a song of his own, and the blues went out into the world.</p>
+        <p>Children in the South often began with less than a guitar: one wire, nailed to the wall of the house, and a bottle to slide on it. It's called a <b>diddley bow</b>.</p>`],
+      ['Why the guitar is made of steel', `<p>Before there were amplifiers, a guitar was simply too quiet. In the 1920s somebody put metal cones inside one, like small loudspeakers that need no electricity. It was meant to be heard over an orchestra, but it was just what a man needed who played alone against a room full of dancers.</p>
+        <p>The switch GUITAR changes between that one and a wooden one.</p>`],
+      ['About the devil', `<p>You may have heard that <b>Robert Johnson</b> met the devil at a crossroads at midnight, and sold him his soul to play like that. He never said so. It was told about another man first, <b>Tommy Johnson</b>, and it stuck to Robert only after he had died, at 27.</p>
+        <p>He probably practised. But that's a hard thing to put into a song.</p>`],
+      ['Where it went', `<p>Millions of Black Americans left the South for the cities of the north. <b>Muddy Waters</b> went from a plantation to Chicago in 1943, found that nobody could hear him in the noise of the bars there, and changed to an electric guitar. A great deal of rock music comes from that.</p>
+        <p>One went further. A slide guitar piece by <b>Blind Willie Johnson</b> from Texas, <i>Dark Was the Night, Cold Was the Ground</i>, is on the golden record of the Voyager spacecraft. It has no words, only humming and the glass. It's the loneliest thing we know how to say, and it's out between the stars now.</p>
+        <p>Start with that one. Then <b>Charley Patton</b>, <b>Son House</b> and Robert Johnson.</p>`],
+      ['Take him apart', `<p>Glass, thumb, boot and harmonica each have an OUT. Put a cable in, and that one leaves the porch for wherever you like. The glass through a long REVERB is a whole film by itself. The boot can do without the rest: put it under anything.</p>
+        <p>The robot isn't part of the module. It's a SINGER, and you can write it other words. It has plenty to complain about.</p>`],
+    ],
+    next: [['singer', 'write it a sad line of your own'], ['fiddle', 'from the same makers, for a happier porch']],
+  },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
     art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,
