@@ -31,6 +31,9 @@ function subject(aim) {
 function spotOf(L, s) {
   const k = s.knob && L.knobs?.find(k => k.id === s.knob);
   if (k) return { x: k.x, y: k.y, r: (L.kinds?.[k.kind]?.r ?? 16) + 9, label: k.label ?? k.id };
+  // a footswitch, a block of ice, a key with a name of its own: x and y are the middle of a switch, the corner of a key
+  const w = s.knob && (L.switch && (L.switch.id ?? 'on') === s.knob ? L.switch : s.knob === 'hold' && L.ice ? L.ice : [...(L.buttons ?? []), ...(L.toggles ?? []), ...(L.pushes ?? [])].find(b => b.id === s.knob));
+  if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
   const t = s.toggle && [...(L.toggles ?? []), ...(L.pushes ?? [])].find(t => t.id === s.toggle);
   if (t) return { x: t.x, y: t.y, r: 20, label: t.label ?? t.id };
   const j = s.jack && (L.jacks ?? []).find(j => j.id !== 'in');
@@ -38,7 +41,9 @@ function spotOf(L, s) {
   return null;
 }
 
-const ringed = (L, w, h, marks) => (marks ?? []).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1])
+// several numbers on one knob share a badge
+const joined = marks => [...(marks ?? []).reduce((all, [no, id]) => all.set(id, all.has(id) ? `${all.get(id)} · ${no}` : no), new Map())].map(([id, no]) => [no, id]);
+const ringed = (L, w, h, marks) => joined(marks).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1])
   .map(([no, m]) => `<span class="ring many" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%"><b>${no}</b></span>`).join('');
 // the top of a mixer channel, at its real size, for knobs that aren't on the module: [number, knob id]. What it is stands beside it.
 const STRIP = 142;      // px of it that are shown: socket, REVERB, PAN
@@ -70,7 +75,7 @@ export class Book {
       const rack = document.querySelector('.rackwrap')?.getBoundingClientRect();
       const w = rack?.width || innerWidth - 720, h = (rack?.height || innerHeight - 64) - 40;
       // a module's page is larger: as wide as the rack allows, and as high as what is left under the module it is about, which stands at the top of the rack
-      const [W, H] = this.size = this.tome ? [Math.max(660, Math.min(920, Math.floor(w - 60))), Math.max(420, Math.min(640, Math.floor(h - 26 - (this.tome.under?.getBoundingClientRect().height ?? 0))))] : [660, 420];
+      const [W, H] = this.size = this.tome ? [Math.max(660, Math.min(920, Math.floor(w - 60))), Math.max(420, Math.min(640, Math.floor(h - 26 - (this.tome.under?.() ? this.tome.under() + 46 : 0))))] : [660, 420];
       el.style.setProperty('--w', W + 'px'); el.style.setProperty('--h', H + 'px');
       el.style.setProperty('--s', Math.max(.45, Math.min(1, (w - 40) / (W + 12), h / (H + 20))).toFixed(3));
       el.style.setProperty('--west', `${(rack?.left ?? 250) + 20}px`);
@@ -140,7 +145,7 @@ export class Book {
     }
   }
   // the live page: called by renderQuest. Turns the page when it is a different one.
-  // tome: a module's page, larger ({ under: the module's element while its rack is there }) · dir -1: it is an earlier page
+  // tome: a module's page, larger ({ under: () => how high the module is that stands above it, px }) · dir -1: it is an earlier page
   page({ key, head, chapter, aim, art, n = 0, tome = null, dir = 1 }) {
     const turn = this.key !== null && key !== this.key;
     if (turn) this.flip(dir);
@@ -197,8 +202,8 @@ export class Book {
     const ring = at ? `<span class="ring" style="left:${(at.x + 2) / w * 100}%;top:${(at.y + 2) / h * 100}%;width:${2 * at.r / w * 100}%"><b>1</b></span>` : '';
     const rings = ringed(L, w, h, s.marks);
     const note = at ? `<b>1</b> ${esc(at.label.toUpperCase())}` : s.note ?? '';
-    const wide = this.tome ? this.size[0] / 2 - 100 : 270, lines = s.legend ?? [], tall = this.tome ? this.size[1] - 96 - (strip ? STRIP + 14 : 0) - (s.plate ? 74 : 0) - lines.length * 27 : strip ? 150 : 290;
-    const legend = lines.length ? `<dl class="legend">${lines.map(([no, id, text]) => `<div><dt>${no}</dt><dd><b>${esc((spotOf(L, { knob: id })?.label ?? id).toUpperCase())}</b> ${esc(text)}</dd></div>`).join('')}</dl>` : '';
+    const wide = this.tome ? this.size[0] / 2 - 100 : 270, lines = s.legend ?? [], tall = this.tome ? this.size[1] - 96 - (strip ? STRIP + 14 : 0) - (s.plate ? 74 : 0) - lines.length * 31 : strip ? 150 : 290;
+    const legend = lines.length ? `<dl class="legend">${lines.map(([no, , text, label]) => `<div><dt>${no}</dt><dd><b>${esc(label.toUpperCase())}</b> ${esc(text)}</dd></div>`).join('')}</dl>` : '';
     const plate = s.plate ? `<div class="busplate"><img src="${new URL('bus/sketch.webp', BODIES)}" alt="the reverb bus"><b>${s.plate}</b><span>the REVERB BUS, under the channels</span></div>` : '';
     this.left.innerHTML = `<figure>${strip}<div class="plate" style="width:${Math.round(w * Math.min(wide / w, tall / h))}px"><img src="${new URL(`${s.type}/sketch.webp`, BODIES)}" alt="" onerror="this.closest('figure').outerHTML = '${none}'">${ring}${rings}</div>${plate}${legend}
       ${note ? `<figcaption>${note}</figcaption>` : ''}</figure>`;

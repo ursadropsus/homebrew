@@ -2,11 +2,13 @@
 // Data only. For looking things up, in every mode: nothing is ticked off, earned or judged here. The coming tutorial is meant to stage the same material.
 // Two spreads each: first what it is, with the module drawn and its parts lettered; then the things to try, drawn with their numbers.
 //   words   the introduction, a list of paragraphs, for somebody who has never heard of such a thing: what it does to a sound and why anybody wants it
-//   parts   the knobs worth knowing: [id, what it does], lettered on the first drawing
+//   parts   the knobs worth knowing: [id, what it does, its name if the panel says something else], lettered on the first drawing
 //   more    [title, html]: sections that open, for whoever wants to know more. The first stands open. As long as they need to be
 //   code    the rack, a save code: heard as it was sent in, so what it starts with belongs to the page
+//   from    how it starts, where that isn't as in the code: { param: value }
 //   tries   two to four things worth hearing: { title, text, set: { param: value }, needs }. Pressed, the machine turns those knobs itself, pressed again it turns them back;
 //           the first param in `set` is the one that gets the ring. needs = what has to be up (at least) for it to be heard at all
+//           slow = ms it takes to get there · aim = what gets the ring, if it isn't the first of `set` · maness: true = a TSALAL MACHINE's key is pressed too
 //           adds = instead of knobs: { type, set }: a module that is put on the reverb bus, the way a hand would do it (the plate is clicked first)
 //   next    what it goes well with: [type, why]
 // Every knob has its tooltip already (devices/help.js): only the ones that are the module's character belong here.
@@ -60,5 +62,150 @@ export const PAGES = {
       { title: 'Make the room pulse', text: 'Click the REVERB BUS, then add a TREMOLO. Only the room beats, the guitar plays on as before.', adds: { type: 'trem', set: { depth: 1, time: 2 } }, set: {}, needs: { 'ch1.send': 0.85 } },
     ],
     next: [['freeze', 'holds one moment of it'], ['tsalal', 'cuts holes in it']],
+  },
+  delay: {
+    words: [
+      'Shout across a valley and your voice comes back, a moment later and a little quieter. Then again, quieter still. That is an echo, and a delay makes them for any sound.',
+      'Reverb is thousands of copies that melt together into a room. A delay gives you a few you can count, and here they keep time with the rack. So the echoes become part of the rhythm, and one banjo can sound like two or three.',
+    ],
+    parts: [
+      ['time', 'how long until the echo comes, as a part of a beat'],
+      ['mix', 'how loud the echoes are'],
+      ['repeats', 'how many come back before they fade out'],
+      ['tone', 'dark echoes sound far away, bright ones close'],
+      ['width', 'how far they jump from left to right'],
+      ['on', 'the footswitch: off, and the last echoes still ring out', 'on / off'],
+    ],
+    show: 'delay2',
+    // the user's own rack (2026-12-31): a banjo that climbs a scale and comes down again, so an echo two notes late is always a third away
+    code: 'HB1.bZDBbsMgEET_Zc6rCjA49v4K4uDGKGnrxE2w0kaIf68MuD60p9Ewy9vRRoxgG_E2gvE6XN9nCcKyGRCuYEn4BgvCEywbwgyOifAJjrjP8yVnk3_4CSxejO50p_uUqGKDv23Q4G9_kaIQsQz3k1_2HtuKoPJ80OCGEFqwIYQDuCWEDnwghB7cEYIU4H5VWb0qsWzKtNTlszRgvWoLbvamo5-Gp6pdsyltVW6r1H8XSMkRjmBrcTxLUEzOEb7ywy9vTRzZ_cI1WUcD2DrCpUglf4CtMdRpEi79AA.y1kk',
+    from: { 'delay2.on': 0 },
+    tries: [
+      { title: 'Switch the echoes on', text: 'The footswitch, with AMOUNT turned up. The banjo itself plays on as it was.', set: { 'delay2.on': 1, 'delay2.mix': 0.8 } },
+      { title: 'Play in harmony with yourself', text: 'ECHO TIME at 1/8: the echo comes two notes late. In a tune that goes up and down a scale, that makes chords.', set: { 'delay2.time': 1 }, needs: { 'delay2.on': 1, 'delay2.mix': 0.8 } },
+      { title: 'Go up while you come down', text: 'ECHO TIME at 1/2, only one echo: half a bar late, the two banjos run past each other.', set: { 'delay2.time': 5, 'delay2.repeats': 0.1 }, needs: { 'delay2.on': 1, 'delay2.mix': 0.8 } },
+      { title: 'Fade into the distance', text: 'Many REPEATS and little BRIGHTNESS. Each echo is duller than the one before.', set: { 'delay2.repeats': 0.85, 'delay2.tone': 0.1 }, needs: { 'delay2.on': 1, 'delay2.mix': 0.8 } },
+    ],
+    more: [
+      ['What the echo times mean', `<p>The times are parts of a bar, so they fit whatever TEMPO the rack has. A bar here has four beats.</p>
+        <p><b>1/4</b> is one beat: calm, and easy to follow. <b>1/8</b> is half a beat, <b>1/16</b> a quarter of one: quick, close to a stutter. <b>1/2</b> is two beats, long enough to answer you.</p>
+        <p><b>Dotted</b> means half as long again. 1/8 dotted falls between the beats, so the echoes land in the gaps you leave. It makes simple playing sound busy, and it is where this rack starts.</p>`],
+      ['Harmony for nothing', `<p>An echo is an old note over a new one. If your tune walks along a scale, the two are always the same distance apart, and with 1/8 here that distance is a third: the sound of two singers in harmony.</p>
+        <p>So play one line at a time, leave the rest to the echoes, and try each ECHO TIME. Some will rub, some will sing.</p>`],
+      ['Where to plug it', `<p>Click a sound, then add a DELAY: it goes into that sound's cable. The sound itself always comes through untouched, and the echoes are added to it.</p>
+        <p>Behind a FILTER it repeats what the filter lets through. In front of one, sound and echoes are filtered together. Both are worth hearing.</p>
+        <p>It also works on the REVERB BUS. There it echoes the room, and leaves the sound itself alone.</p>`],
+      ['Habits that help', `<p>The more notes you play, the fewer echoes you need. For a busy part turn REPEATS down, for a single long note turn it up.</p>
+        <p>If the echoes get in the way, make them darker before you make them quieter.</p>
+        <p>The footswitch only shuts the way in. Switch it off on the last note of a phrase, and that note goes on echoing into the silence.</p>`],
+    ],
+    next: [['nebula', 'puts the echoes in a room'], ['puff', 'makes them thin or dull']],
+  },
+  puff: {
+    words: [
+      'Think of a club, heard from its bathroom. The bass comes through the wall, but the voices and cymbals stay behind. Then somebody opens the door and it is all there. The wall is a filter: it lets some of a sound through and holds the rest back.',
+      'This module is that wall, and CUTOFF is how far the door is open. Low sounds, like a kick drum, sit at one end and high ones, like a cymbal, at the other. Moving slowly from one to the other is one of the great tricks of dance music, and it is just one knob.',
+    ],
+    parts: [
+      ['cutoff', 'where it cuts: with LP, everything above this is held back'],
+      ['res', 'makes the edge ring, until it whistles'],
+      ['fmode', 'LP keeps the lows, BP the middle, HP the highs'],
+      ['breath', 'how fast it opens and closes by itself'],
+      ['depth', 'how far it opens and closes by itself'],
+    ],
+    show: 'puff2',
+    // the user's own rack (2026-12-31): pipes, drums and a broken beat behind one filter, nearly shut; opening it brings them in one after another
+    code: 'HB1.ZZLdjqMwDIXf5VxbFQkEUj_A3s4DIC4ohKEqhQjCzo6qvvso4W9HgARxfGx_dvJCDc5fuNdg2Ls1kwDBbQYIPVgQ_oEjwnf4DuDXm2D9701rbDcMzy3Ur8-RIl1C4crx07ij3poL1tRlN4EVwc1jP4VwN8xVC44uQiutdEawAqwEwUqwiCTBxmAZJQSbgIWKCVatknSTZJtEB8nBbeemkVvLc9Ms3DJwe-JTy6hmNzQNWEeE0XhKcYmuOrkeSetxfu6DDMZ5HLH8nfZxd2DPPvdLw7EiPO7VAyxVtiz_GNOFLFNfjgacilSuxuqKk1jJq5CEtnRgpXUah_XilzqNZZrpxPdkTQ-ODurbODxMv2Ev1pk70b-5TdUOHldmwr-EdujqIL6V0xQaycJD6MxfDxFd1FG0N7e5K7eii3Uumor17nwZ99F332A3zma_hAWhAuc5qlaAXv8VSrUSOnsXBeErKLbz9sqC8uPOLw6_dczh2NtPdN0qCBM43_ELwhOcF_tsHuBcKRKRoqh4_wA.o4it',
+    tries: [
+      { title: 'Open the door', text: 'CUTOFF goes up slowly. First only the kick, then the rest of the drums, then the pipes, last the cymbals.', set: { 'puff2.cutoff': 6000 }, slow: 10000 },
+      { title: 'Take the bass away', text: 'MODE to HP. Now the lows are held back and the highs come through, like a small radio.', set: { 'puff2.fmode': 2, 'puff2.cutoff': 1000 } },
+      { title: 'Let it breathe', text: 'SWEEP DEPTH all the way up and SWEEP RATE faster: the door swings by itself.', set: { 'puff2.depth': 1, 'puff2.breath': 0.4 }, needs: { 'puff2.cutoff': 900 } },
+      { title: 'Make it whistle', text: 'RESONANCE up. You hear the edge itself, as a tone that moves with the sweep.', set: { 'puff2.res': 17.5 }, needs: { 'puff2.cutoff': 900 } },
+    ],
+    more: [
+      ['Every sound is many sounds', `<p>A note on the pipes isn't only that note. There are higher, quieter tones on top of it, and they are what makes it sound like pipes and not like a flute.</p>
+        <p>A filter takes some of them away. That is why it does more than a volume knob: the same note turns dull, hollow, thin or sharp.</p>`],
+      ['LP, BP and HP', `<p><b>LP</b> (lowpass) lets the low part pass: dull and warm, the wall of the club. The usual one.</p>
+        <p><b>HP</b> (highpass) lets the high part pass: thin and light. Good for making room when two sounds are both full of bass.</p>
+        <p><b>BP</b> (bandpass) keeps only a piece in the middle: an old telephone.</p>`],
+      ['The build-up', `<p>Shut the filter on the whole beat, then open it over eight bars or so. Everybody in the room knows something is coming. It works because nothing new is added: you only stop hiding what was there.</p>
+        <p>To do that to the whole mix, click MASTER, then add a FILTER. To do it to a few sounds, plug them all into its IN, as here.</p>`],
+      ['Let something else turn it', `<p>CUTOFF is one of the best knobs to put a cable on. Drag one there from an LFO and it moves with the beat. From an ENVELOPE it opens on every note. From a DRAWPAD or a GAMEPAD you play it with your hand.</p>
+        <p>Turn SWEEP DEPTH down first, or two things will be pulling at it.</p>`],
+      ['Habits that help', `<p>High RESONANCE is loud right at the edge. Turn it up slowly.</p>
+        <p>If a sound seems to have vanished, look at the filter first. With LP and a low CUTOFF, anything without bass is gone.</p>`],
+    ],
+    next: [['lfo', 'can swing the door in time'], ['drums', 'comes back the hardest when it opens']],
+  },
+  freeze: {
+    words: [
+      'A photograph stops one moment, and you can look at it for as long as you like. FREEZE does that to a sound. Press the block of ice while a chord rings, and that chord stays, for as long as you want.',
+      'What it holds is no longer a guitar being plucked. It is a still, wide sound with the colour of a guitar, and you can play on top of it. That way one instrument makes its own background.',
+    ],
+    parts: [
+      ['hold', 'the block of ice: press it to hold, again to let go'],
+      ['every', 'catches a new moment by itself, in time'],
+      ['size', 'the piece it repeats: tiny ones buzz, long ones are smooth'],
+      ['wander', 'stays on one instant, or roams through the last second and a half'],
+      ['shift', 'the frozen sound higher or lower, in half-tones'],
+      ['fade', 'how slowly it comes and goes'],
+      ['dry', 'how much of the live sound you hear meanwhile'],
+    ],
+    show: 'freeze1',
+    // the user's own rack (2026-12-31): a guitar woven by a LOOM, in a room
+    code: 'HB1.dZBNDoIwEIXv8tazoBESnUt4gKYLhIpEfkwtQWx6d1P-JEE3bV9nvjcv45CDpUOZg1F0pU2NAMGuCoQGLAgvcEQYxrMFO094hMvTTFdtWy9seO9JEU8obGoKbTcTd2ZXo_VbL3aT2hse_mVp9KWr0gWf1A_8NOfptT031QC2ptOrmSJkYCmR3QTIeaUI_fjxTRdKiuRmdUstdD_Bcs2iCDVYqjXyHSyThI4xRcp_AA.6tj7',
+    tries: [
+      { title: 'Hold this moment', text: 'The block of ice. The chord you hear now stays, and the guitar plays on over it.', set: { 'freeze1.hold': 1 } },
+      { title: 'Only the ice', text: 'ORIGINAL down: the guitar is gone, and you hear what was held.', set: { 'freeze1.dry': 0 }, needs: { 'freeze1.hold': 1 } },
+      { title: 'Lift it up', text: 'PITCH at +12, an octave higher. Something like a choir, over the guitar it came from.', set: { 'freeze1.shift': 12 }, needs: { 'freeze1.hold': 1 } },
+      { title: 'Follow the guitar', text: 'NEW MOMENT on every beat. The ice keeps up with the chords, always a little behind, like a long, soft echo.', set: { 'freeze1.every': 1 }, needs: { 'freeze1.hold': 1 } },
+    ],
+    more: [
+      ['How it holds a sound', `<p>It always remembers the last second and a half. When you press the ice it keeps that piece, and plays short slices of it over each other, again and again, so softly joined that you hear no edges.</p>
+        <p>SLICE is how long those are. WANDER is where they come from: all the way down they are all from one instant, up they come from anywhere in the piece, so the sound shimmers and moves.</p>`],
+      ['When to press', `<p>It keeps what has just been, not what comes next. So press just after a chord, while it rings, not before.</p>
+        <p>Press on the pluck itself and you get the scratch of the strings as well. That can be good too. GRAB AGAIN takes a new moment without letting go in between.</p>`],
+      ['Look at the place', `<p>While it holds a sound, the place behind the rack stands still as well. The fire, the stars, the snow: they wait until you let go.</p>`],
+      ['A frozen room', `<p>Click the REVERB BUS, then add a FREEZE. Now it holds only the room. Press the ice after one loud note, and you have a hall that never stops ringing, with everything else playing dry in front of it.</p>`],
+      ['Habits that help', `<p>One frozen chord fits some tunes and rubs against others. If it turns sour, hold a single note instead of a chord, or let NEW MOMENT follow the changes.</p>
+        <p>PITCH at &minus;12 makes a deep floor to stand on. A long FADE lets it creep in, so that nobody notices when it began.</p>`],
+    ],
+    next: [['nebula', 'softens its edges'], ['loom', 'keeps bringing it new chords']],
+  },
+  tsalal: {
+    words: [
+      'Most machines here add something. This one takes away. Whatever you plug in runs through it, and on some steps there is nothing at all.',
+      'In the window stand two rows of houses, sixteen in each, a house for every step of a bar. A lit one lets the sound through. A dark one is silence. Click a house to change it. Silence has a rhythm too, and a plain beat with the right holes in it becomes another beat.',
+    ],
+    parts: [
+      ['on', 'the footswitch: silences on or off', 'on / off'],
+      ['hold', 'the SILENCE key: nothing, for as long as you press it', 'silence'],
+      ['own', 'how many more it adds by itself in every bar'],
+      ['hunger', 'what it takes then: quiet moments, or the biggest hits'],
+      ['grow', 'the silences spread, until nothing is left. Then all is back'],
+      ['maness', 'takes the whole mix, not only what is plugged in', 'maness'],
+    ],
+    show: 'tsalal1',
+    // the user's own rack (2026-12-31): a guitar on a LOOM and a drum beat, "that becomes a more distinct pattern after turning the machine on". Its REVERB switch is up
+    code: 'HB1.ZVJbboMwELzLfG8rbDBN9xI9APKHAxZEcQCBaRoh7l7xcEjLj72zO54djTyiAGcjLgUY5XDxphMg-CcCoQYLwg84IjyWswGPE6EFj6hMXYAlock9-E1ME21yrmluQWyuj1IiWbXgTVda_2IhqPuqs6bowTGhtYVxa7ntIrQCrOZbgkUkCW0MllFCaBOwUPMztVHSQPkIlNNC2R373jjjgucVHV3H_xIw4DiNJeEMliKNCNVQl7Zb-JWpS_BLKrU9D86EHSs67khCMnfrv2r3APtusNvGXazohlsftBZwlFLyr93rxa9xDnVegaP3WE2TJuTgLENeCdAIZ7-tm4fpKZHq9DlpTbgvjD2kmaspe_0322zu7t5CUxN6cPaMQBNu4Ew__V3BmVIkZESRnn4B.1zij',
+    from: { 'tsalal1.on': 0 },
+    tries: [
+      { title: 'Switch the silences on', text: 'The footswitch. Same guitar, same drums, and now a pattern.', set: { 'tsalal1.on': 1 } },
+      { title: 'Let it choose', text: 'ITS OWN at 3 a bar and HUNGER all the way up: it listens, and takes the biggest hits.', set: { 'tsalal1.own': 3, 'tsalal1.hunger': 1 }, needs: { 'tsalal1.on': 1 } },
+      { title: 'Let the stops hang', text: 'The purple REVERB knob on the channel, up. The sound is cut, the room rings on into the hole.', set: { 'ch1.send': 0.9 }, needs: { 'tsalal1.on': 1 } },
+      { title: 'Stop the room as well', text: 'MANESS: the whole mix goes through it. With its REVERB switch down, not even the room is left.', set: { 'tsalal1.hang': 0 }, maness: true, aim: 'tsalal1.maness', needs: { 'tsalal1.on': 1, 'ch1.send': 0.9 } },
+    ],
+    more: [
+      ['Draw your own', `<p>Click the houses while it plays. Start with all of them lit and put out one at a time, and listen to each before the next.</p>
+        <p>A silence just before a strong beat makes that beat hit harder. A silence on the beat itself pulls the floor away. Two or three side by side are one long hole.</p>
+        <p>The upper street is the first bar, the lower street the second.</p>`],
+      ['What the silence is like', `<p><b>LENGTH</b>: below one step it is only a nick, above it runs into the next houses. <b>SINK</b>: cut off at once, or sinking away and coming up again. <b>REMAINS</b>: nothing at all, or the sound as if from the house next door. <b>CHANCE</b>: down, and some houses only pretend to be dark.</p>`],
+      ['Play the silence', `<p>It has a NOTES socket. Plug a SEQUENCER or a keyboard player into it, and every note is a hole, as long as the note.</p>
+        <p>Or press SILENCE with the mouse. It comes back on the next step, so you can't get it wrong.</p>`],
+      ['MANESS and the REVERB switch', `<p>As one effect in a cable, it silences only what runs through that cable. MANESS moves it to the very end, behind everything.</p>
+        <p>The REVERB switch says what happens then to the room. Up: reverb and echoes on the reverb bus ring on, so every stop hangs in the air. Down: they stop too, and there is nothing.</p>`],
+      ['Look out of the window', `<p>The place behind the rack goes dark with the sound. SCENERY is how far.</p>`],
+    ],
+    next: [['nebula', 'rings on through the holes'], ['seq', 'can play them as notes']],
   },
 };

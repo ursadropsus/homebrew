@@ -547,7 +547,7 @@ function renderQuest() {
     questBody.innerHTML = `${note}<div class="chapter">First steps</div><b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? `<p class="opens">Opens: ${g.unlocks.map(t => FACES[t].model).join(', ')}</p>` : ''}`;
   } else {
     const got = progress.lessons ?? {}, n = Object.keys(got).length;
-    book.page({ key: 'menu', head: `Lessons · ${n} of ${LESSONS.length} done`, chapter: 'Contents', n: 18,
+    book.page({ key: 'menu', tome: {}, head: `Lessons · ${n} of ${LESSONS.length} done`, chapter: 'Contents', n: 18,
       art: `<div class="contents"><div class="chapter">Contents</div><b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another lesson, or just play.' : 'Every module is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p>
         <div class="chapter">Look up a module</div><div class="lookup">${Object.keys(PAGES).map(t => `<button data-page="${t}" title="${FACES[t].blurb}"><img src="${picture(t, 'icon')}" alt=""><span>${FACES[t].model}</span></button>`).join('')}</div></div>` });
     questBody.innerHTML = `${note}<ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i></i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
@@ -565,15 +565,16 @@ const shown = () => (demo?.which.manual ?? null);
 // two spreads: 'about' (what it is, its parts lettered, sections that open) and 'try' (things to try, numbered, with what they turn drawn beside them)
 let leaf = 'about';
 const unfolded = new Map();      // which sections somebody has opened or shut: they stay so when the page is written anew
+const aimOf = t => t.aim ?? Object.keys(t.set)[0] ?? '.';      // what a try is about
 const marksOf = P => {      // the first knob of each try: on the module itself, on a channel of the mixer, or the bus it adds something to
-  const all = P.tries.map((t, i) => [i + 1, ...(Object.keys(t.set)[0] ?? '.').split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, , id]) => [n, id]);
+  const all = P.tries.map((t, i) => [i + 1, ...aimOf(t).split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, , id]) => [n, id]);
   return [on(who => who === P.show), on(who => /^ch\d+$/.test(who)), P.tries.findIndex(t => t.adds) + 1];
 };
-const letters = P => P.parts.map(([id, text], i) => ['abcdefgh'[i], id, text]);
+const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([id, text, name], i) => ['abcdefgh'[i], id, text, name ?? all.find(q => q.id === id)?.label ?? id]); };
 function modulePage(note) {
   const P = PAGES[page], on = shown() === page, name = FACES[page].model, about = leaf === 'about', key = `module:${page}:${leaf}`, turned = book.key !== key;
   book.page({ key, head: about ? name : 'Things to try', chapter: about ? GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules' : name, n: 60 + 2 * Object.keys(PAGES).indexOf(page) + !about,
-    tome: { under: on ? els.get(P.show) : null }, dir: about && book.key === `module:${page}:try` ? -1 : 1,
+    tome: { under: () => (on ? (els.get(P.show)?.offsetHeight ?? 0) * fit.k : 0) }, dir: about && book.key === `module:${page}:try` ? -1 : 1,
     aim: about ? ['page', page, letters(P).map(([no, id]) => [no, id]), [], 0, letters(P)] : ['page', page, ...marksOf(P)] });
   const mine = on ? `<button class="tear" data-leave>back to my rack</button>${$('codekey').hidden ? '' : '<button class="tear" data-take>keep this rack</button>'}` : '<button class="tear" data-contents>contents</button>';
   questBody.innerHTML = about ? `${note}<b>${name}</b>${P.words.map(w => `<p>${w}</p>`).join('')}
@@ -591,6 +592,7 @@ function modulePage(note) {
 questBody.addEventListener('toggle', e => { const id = e.target.dataset?.more; if (id && e.target.isConnected) unfolded.set(id, e.target.open); }, true);
 const showPage = async type => {
   const P = PAGES[type], rack = await fromCode(P.code, studio);
+  for (const [id, v] of Object.entries(P.from ?? {})) { const [who, k] = id.split('.'); rack.devices.find(d => d.id === who).params[k] = v; }
   P.start = Object.fromEntries(P.tries.flatMap(t => Object.keys(t.set)).map(id => { const [who, k] = id.split('.'); return [id, (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params[k]]; }));
   trying = null; leaf = 'try';
   await startDemo({ title: FACES[type].model, manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.show, set: {}, turn: {} }] });
@@ -599,18 +601,26 @@ const showPage = async type => {
 const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
-const isOn = (P, t) => (t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
+const isOn = (P, t) => (t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
 function sensePage() {
   if (!shown()) return;
   book.dodge(els.get(PAGES[page].show)); if (trying) book.dodge(aimAt());      // the book lies beside the module, or at least beside the knob
   questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+}
+// knobs are turned while one watches; switches and knobs with steps go there at once
+const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter(([p]) => p.options).forEach(([p, v]) => p.set(v, 'motor')); glide(at.filter(([p]) => !p.options), ms); };
+// in a low window the book covers part of a tall module: what is being tried moves up to where it can be seen
+function inSight() {
+  const wrap = document.querySelector('.rackwrap'), el = wrap.querySelector('.dev .beacon'); if (!el) return;
+  const r = el.getBoundingClientRect(), top = wrap.getBoundingClientRect().top + 24, low = questEl.getBoundingClientRect().top - 40, by = r.bottom > low ? r.bottom - low : r.top < top ? r.top - top : 0;
+  if (by) wrap.scrollBy({ behavior: reduced ? 'auto' : 'smooth', top: by / fit.k });
 }
 async function tryOut(i) {
   const type = page, P = PAGES[type], t = P.tries[i];
   if (shown() !== type) { await showPage(type); if (shown() !== type) return; }
   else if (!studio.running) await setPower(true);
   const back = isOn(P, t);
-  if (!back) glide(Object.entries(t.needs ?? {}).filter(([id, v]) => getParam(id)?.base < v).map(([id, v]) => [getParam(id), v]), 1200);
+  if (!back) turnTo(Object.entries(t.needs ?? {}).filter(([id, v]) => getParam(id)?.base < v).map(([id, v]) => [getParam(id), v]), 1200);
   if (t.adds) {      // as a hand would: click the plate, then pick the effect
     trying = 'space'; beacon();
     if (back) { removeDevice(added(t)); select(null); return; }
@@ -625,8 +635,9 @@ async function tryOut(i) {
     }, reduced ? 0 : 900);
     return;
   }
-  glide(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? begun(P, id) : v]));
-  trying = Object.keys(t.set)[0]; beacon();
+  if (t.maness) studio.maness(P.show);
+  turnTo(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? begun(P, id) : v]), back ? undefined : t.slow);
+  trying = aimOf(t); beacon(); inSight();
 }
 questEl.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset;
@@ -725,7 +736,7 @@ addEventListener('keydown', e => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
-  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : document.querySelector(`hb-knob[param="${trying}"]`);
+  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`);
   if (!g?.aim || demo) return null;
   const [kind, type, local, which] = g.aim;
   if (kind === 'power') return $('power');
@@ -1226,7 +1237,7 @@ async function startDemo(which, all = false) {
     const el = els.get(part.show), wrap = $('rackwrap');
     if (!el || mine.still || pull.cam) return;
     // the manual wants it at the very top. Only the rack scrolls: scrollIntoView would push the whole page up as well
-    if (which.manual) wrap.scrollTo({ behavior: reduced ? 'auto' : 'smooth', top: wrap.scrollTop + (el.getBoundingClientRect().top - wrap.getBoundingClientRect().top) / fit.k - 12 });
+    if (which.manual) { let top = -12; for (let e = el; e && e !== wrap; e = e.offsetParent) top += e.offsetTop; wrap.scrollTo({ behavior: reduced ? 'auto' : 'smooth', top }); }      // (offsets, not rects: it may still be falling into its place)
     else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }, onEnd: () => { if (which.jam) return; const next = mine.all && DEMOS.slice(DEMOS.indexOf(which) + 1).find(d => !d.jam); if (next) startDemo(next, true); else endDemo(); } });
   if (which.battle) toBattle(mine);
