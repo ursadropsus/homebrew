@@ -400,7 +400,8 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
   - [x] ETHIO JAZZ BAND: the band as it is, then the author's two detours for bass and drums, the vibraphone for the player's own hands, and how brass came to Addis Ababa (2027-01-01).
   - [x] CHICHA BAND, from a rack of Claude's this time (the author's changes to come): only the gourd at first, the players come in one by one until the chaos is a machine; then the pedals, then the mountains with a flute (2027-01-01).
   - [x] DELTA BLUES, from the author's rack: one man, his glass and his silences; at the very end a robot who has the blues too (2027-01-01).
-  - [x] INDUSTRIAL BAND, from the author's rack: begins with the worn piano and climbs by hand to the peak they sent (2027-01-01). 49 of 92 modules have a page
+  - [x] INDUSTRIAL BAND, from the author's rack: begins with the worn piano and climbs by hand to the peak they sent (2027-01-01).
+  - [x] SPACE BAND, the author's rack and idea: it flies along with the Apollo 11 tape, lift-off and landing each on a bar line (2027-01-01). 50 of 92 modules have a page
   - [ ] After the book: TUTORIAL as guided scenes in 3D that stage the same material. CAREER and SANDBOX have the manual alone; what it means for a career that a page lets you try anything is a later question
       (beat, play, cables, sampling, effects, mixing). They use the rack as it is, lock nothing, resume after a reload
 - [x] Clear rack (after the tutorial): empties the rack, keeps discoveries; Ctrl+Z brings back a cleared or replaced rack

@@ -621,7 +621,7 @@ function modulePage(note) {
     <div class="foot stay">${mine}<button class="tear" data-leaf="try">${P.build ? 'build a track' : 'things to try'} ›</button></div>`
     : `${note}<b>${P.build?.[0] ?? 'Things to try'}</b><p>${P.build?.[1] ?? P.intro ?? 'Press one and the machine does it for you while you listen. Press it again and it goes back. Or turn the knobs yourself.'}</p>
     ${on ? '' : '<button class="hear" data-show>▶ hear it</button>'}
-    <ol class="tries">${P.tries.map((t, i) => (t.act ? `<li class="act" data-act="${t.act}" data-is="waits"><b>${t.title}</b><small>${t.text}</small><i aria-live="polite"></i></li>${P.tries[i + 1]?.act ? '' : '<li class="over"><button class="tear" data-top hidden>start the tape over</button></li>'}` : `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`)).join('')}</ol>
+    <ol class="tries">${P.tries.map((t, i) => (t.act ? `<li class="act" data-act="${t.act}" data-is="waits"><b>${t.title}</b><small>${t.text}</small><i aria-live="polite"></i>${t.fly ? `<button class="tear fly" data-fly="${t.act}">${t.fly}</button>` : ''}</li>${P.tries[i + 1]?.act ? '' : '<li class="over"><button class="tear" data-top hidden>start the tape over</button></li>'}` : `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`)).join('')}</ol>
     <div class="foot stay"><button class="tear" data-leaf="about">‹ what ${P.name ? 'they are' : 'it is'}</button>${mine}${P.games ? '<button class="tear ready" data-leaf="games" hidden>what is that? ›</button>' : ''}</div>`;
   if (turned) questBody.scrollTop = 0;
   sensePage(); senseActs();
@@ -666,6 +666,7 @@ function senseActs() {
     const [far, words] = (on && acts.how[li.dataset.act]) || [0, ''], is = far >= 1 ? 'done' : on && far > 0 ? 'now' : 'waits', i = li.querySelector('i');
     if (li.dataset.is !== is) li.dataset.is = is; const says = is === 'now' && !studio.running ? 'stopped: START begins at the top again' : words; if (i.textContent !== says) i.textContent = says; li.style.setProperty('--far', far.toFixed(2));
   });
+  questBody.querySelectorAll('[data-fly]').forEach(b => { if (b.hidden !== !on) b.hidden = !on; });
   const wait = !(on && acts.done), again = questBody.querySelector('[data-top]'); if (again && again.hidden !== !on) again.hidden = !on;
   questBody.querySelectorAll('[data-try]').forEach(b => { if (b.disabled !== wait) b.disabled = wait; });
 }
@@ -777,6 +778,7 @@ questEl.addEventListener('click', e => {
   else if (d.page) { page = d.page; topic = null; leaf = 'about'; doneNote = ''; renderQuest(); }
   else if (d.leaf) { leaf = d.leaf; renderQuest(); }
   else if ('top' in d) { if (studio.running) { acts.top(); studio.inst.get(PAGES[page].tries[0].aim.split('.')[0])?.dev?.allNotesOff(); } else setPower(true); senseActs(); }
+  else if (d.fly) { if (!studio.running) setPower(true); acts?.go(d.fly); }
   else if (d.try) tryOut(+d.try);
   else if ('show' in d) showPage(page);
   else if ('leave' in d) endDemo();

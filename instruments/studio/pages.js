@@ -1804,6 +1804,53 @@ export const PAGES = {
     ],
     next: [['wreck', 'does to any sound what this does to its own'], ['captive', 'listens to the pressure, and gets restless with it']],
   },
+  space: {
+    words: [
+      'There is no sound in space. Nobody up there has ever heard a rocket go by, because there is no air to carry it. So every bit of <b>space music</b> was made up by people down here, looking out of a window and wondering.',
+      'They came up with three very different answers, and this band knows all of them. In <b>ORBIT</b> you float: long strings, a slow heartbeat, a few stars. <b>VOYAGE</b> is on its way somewhere, with a line of notes that runs on like an engine. And the <b>MOON LOUNGE</b> is a hotel bar on the Moon, as people in 1962 were quite sure there would be one by now.',
+      'Six players share the box: drums, bass, chords, choir, bells and a lead. They bring their own tunes, so you can\'t send them notes. But the big window is an instrument, and that one is yours.',
+    ],
+    parts: [
+      ['vibe', 'where you are: floating, travelling, or at the bar'],
+      ['tune', 'which eight bars they play, from bright to uneasy'],
+      ['lift', 'two bars of engines, and then everything at once', 'lift-off'],
+      ['float', 'hold it: everything that weighs something is gone', 'weightless'],
+      ['screen', 'hold the mouse in it and you play the melody', 'the window'],
+      ['drift', 'how far everything wanders, like an old synthesizer'],
+    ],
+    show: 'space1', rack: true, top: 32, acts: 'flight',
+    // the user's own rack (2027-01-01, "Space 1: Floaty Stuffs") and their flight plan: "start tape player into Apollo 11 take off and flip it to voyager at around 45s ... at 3mins in we get famous ... has landed line so switch to moon jazz?" The TAPE PLAYER was added for it
+    lay: { space1: [0, 0], cassette1: [0, 17], chatter1: [0, 33], lfo1: [0, 47], follow1: [13, 47], lfo2: [0, 60], lfo4: [13, 60] },
+    code: 'HB1.hVTN0qMgEHyXOc9aCvgTH-S7pDwQxdIKkRSQzcHy3beAgCabrb2Y6ZaB7h7MCgO05xXmAVrouTHCWlEAgj1gQFigLRAUtOuGcId2BSl-CwltnjXbhnGDiVsrdOoP8Gu75fL6o_wGRV3UBOEixN0ECsGohesILlpwO0V0n3v70CLC5zQbKxMcZi5jrUYrFl-NXHsFi5qNcGcyciInhIlLL6EMEpInSita7b7kqKInOao3PyDn5WqgPSfzWbSGO5W8Hbhk8bguOe1iUJpbrzgnCPxmCx95Qxu2yxuVlOoZFQb0P5GHFA_nH8I8sDFTXB5SJmFGLMZnVdOaIehXsnleurxdrixjxYnussvSveM3SxyqGWHBE01w92TuvE8X0YPv1-ixCE_uo2OU0bfRkc_Rkc9UwmHZoB-315RezIWbd6KflB7-omb9fWQVI03tLTLvn-TkTRn7VMb-oSy48_nvjy9XpKhIE_P-lWdFXuXVtnUIPbRnN_0CcN06dCXZS-rLDuEZlh3-B1xLWJQ-bdfqqDQit4Hrdoo7hFv4eY3pCu25LLFhmHfbHw.734z',
+    from: { 'cassette1.on': 0 },
+    intro: 'This is a flight. The voices are real: NASA\'s own recordings from July 1969. The band listens for the big moments and changes by itself. All of it takes about four minutes, but you can fly to any part of it, and try the other things on the way.',
+    tries: [
+      { act: 'count', aim: 'cassette1.on', fly: 'from here', title: 'On the pad', text: 'The band floats in ORBIT while a calm man in Florida counts backwards. Three people are sitting on top of a tower full of fuel. You can hardly hear that anybody is nervous.' },
+      { act: 'away', aim: 'space1.lift', fly: 'fly here', title: 'Lift-off', text: 'Two bars of engines, and as he says the word, everything lands at once. Now it\'s VOYAGE, and it runs on through the whole way down to the Moon.' },
+      { act: 'land', aim: 'space1.vibe', fly: 'fly here', title: 'The Eagle has landed', text: 'When the engine stops, so do the drums and the bass. Nobody breathes. Then the most famous radio message there is, and on the next beat somebody opens the MOON LOUNGE.' },
+      { act: 'step', aim: 'cassette1.on', fly: 'fly here', title: 'Down the ladder', text: 'A man in a very heavy suit climbs down nine rungs, very slowly. One small step for him, one giant leap for a martini.' },
+      { title: 'Change the drinks menu', text: 'TUNE from LONG WAY OUT to BAR WITH A VIEW. The first is minor and always on the move. This one is smooth, takes a little step sideways, and has nowhere else to be. Best heard once you\'ve landed.', set: { 'space1.tune': 2 } },
+      { title: 'Play the window', text: 'The LEAD player steps aside, and the melody is yours. Hold the mouse button in the window and move: right is higher, up is louder. It leans towards notes that fit, so be as dramatic as you like.', set: { 'space1.lead': 0 }, watch: 'window' },
+      { title: 'Take off again', text: 'LIFT-OFF works whenever you like, from any of the three places. A hotel bar with engines is not something the guests expected.', press: 'lift', aim: 'space1.lift', set: {} },
+    ],
+    more: [
+      ['The man who took a theremin to the Moon', `<p>The window works like a <b>theremin</b>, the instrument you play without touching it. You move your hands in the air beside it, and it sings. In the films of the 1950s it was the sound of everything that came from space.</p>
+        <p>Now the good part. On the way home from the Moon, Mission Control heard strange music on the radio and asked what it was. <b>Neil Armstrong</b> had brought a cassette. On it was <i>Music Out of the Moon</i>, a record from 1947, with a theremin. He said it was an old favourite of his.</p>
+        <p>So this really has been played out there. He had good taste, and excellent timing.</p>`],
+      ['Who is playing what', `<p>The rack around the band is made to float, and nobody has to touch it.</p>
+        <p>Two <b>LFOs</b> turn the players up and down, very slowly and each at its own moment, so somebody is always drifting past. Below them <b>RADIO CHATTER</b> sends voices and signals from very far out. A third LFO moves those, and a <b>VOLUME FOLLOWER</b> listens to everything together: when it gets louder, the machines on the radio wake up and answer.</p>
+        <p>During the flight the page itself turns VIBE, and gives the band a little more LEVEL once you've left the ground.</p>`],
+      ['The engine that plays notes', `<p>VOYAGE runs on a <b>sequencer</b>: a machine that plays the same short row of notes again and again, while somebody slowly turns its filter. In Berlin in the 1970s bands like <b>Tangerine Dream</b> built whole sides of records on that. Their <i>Phaedra</i>, from 1974, is where many people's space begins.</p>
+        <p>It works because the row never stops and never quite stays the same. You forget it's a machine, and look out of the window.</p>`],
+      ['A bar on the Moon', `<p>Around 1960 the future was going to be wonderful, and it was going to have cocktails. New stereo sets needed records to show off with, and out came <b>space-age pop</b>: vibraphones, bongos, choirs that sing no words, and sounds that fly from left to right. <b>Les Baxter</b> made it, and so did <b>Esquivel</b> from Mexico, who was the king of it.</p>
+        <p>Les Baxter also led the band on Armstrong's cassette. The hotel bar was there before the astronauts.</p>`],
+      ['What happened in the landing', `<p>On the tape it all sounds very calm. It wasn't. The computer kept raising an alarm the crew had never seen, because it had too much to do, and people in Houston had seconds to decide whether to go on. They went on.</p>
+        <p>After the landing the voice from Houston trips over the name <i>Tranquility</i>, and says there were a bunch of guys about to turn blue. They're breathing again.</p>`],
+      ['Make a flight of your own', `<p>A <b>TAPE PLAYER</b> has nine more old voices, and any band in a box can play under them. Listen for the moment where something changes, and turn a big knob exactly there. That's all this page does, and it's how a lot of film music works.</p>
+        <p>Every player also has an OUT. The choir through a long REVERB is a whole galaxy. The bells through a DELAY never quite come back.</p>`],
+    ],
+    next: [['chatter', 'gives it somebody to talk to'], ['cassette', 'has nine more old voices to fly with']],
+  },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
     art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,
