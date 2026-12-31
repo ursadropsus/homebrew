@@ -59,13 +59,23 @@ const PAIR = `<svg class="chain" viewBox="0 0 330 420" role="img" aria-label="Th
 // the same three side by side, for the picture on the manual's first page
 export const ROW = `<svg class="chain" viewBox="0 0 372 118" aria-hidden="true">${module('seq', 0, 14, 150, 625, LIT)}${module('sitar', 162, 34, 134, 301)}${module('delay', 308, 7, 64, 1574)}${wire('notes', 'M131 79 C150 128 262 100 265 41')}${wire('sound', 'M273 41 C286 100 296 60 316 16')}</svg>`;
 
+// the space bar and the key it stands for · the cover over CLEAR RACK, shut and lifted
+const SPACE = `<div class="typing startstop"><div class="thekey"><span>start</span></div><p>or, on your keyboard</p><div><kbd class="long">space</kbd></div><p>once to start, once more to stop</p></div>`;
+const LIFT = `<div class="lift"><figure><span class="lid"></span><figcaption><b>1</b> lift the striped cover</figcaption></figure><figure><span class="lid up"><i>clear rack</i></span><figcaption><b>2</b> press what is under it</figcaption></figure></div>`;
+
 export const BASICS = {
   id: 'basics', title: 'Learning the basics', end: 'That is all you need to start. Everything in the module list is yours to try.',
   steps: [
-    { title: 'Make a sound', aim: ['knob', 'blip', 'pitch', 'first'],
-      text: `Everything you see here is a <b>rack</b>: a frame with modules in it. Each module is a small machine that does one thing. The red one on the left is a DRONE, and what it does is hum.</p>
-        <p>Press the <b>space bar</b>, or START at the top left, and the whole rack starts. Press it again to stop, whenever you like.</p>
-        <p>Then change the hum with its big PITCH dial, which sets how high or low the note is. Hold the mouse button down on the dial and move the mouse <b>up or down</b>, not round in a circle. The mouse wheel works too.</p>
+    { title: 'Start and stop', aim: ['sel', '#power'], art: SPACE,
+      text: `Everything you see here is a <b>rack</b>: a frame with modules in it. Each module is a small machine that does one thing. It's quiet now, because the rack is switched off.</p>
+        <p>Press <b>START</b>, the red key at the top left, or the <b>space bar</b> on your keyboard. That switches on the whole rack at once. You'll hear a low hum: that's the red module on the left, a DRONE.</p>
+        <p>Press the same key again, and everything stops. You can do that at any time, and nothing is lost.</p>
+        <p>Remember this one above all. If you ever wonder why there's no sound, look here first. Now start it once more and leave it running.`,
+      start: () => ({}), checks: c => { const on = c.studio.running; if (on) c.m.on = true; else if (c.m.on) c.m.off = true; return [
+        { label: 'start the rack (space)', ok: !!c.m.on }, { label: 'stop it', ok: !!c.m.off }, { label: 'and start it again', ok: !!c.m.off && on }]; } },
+    { title: 'Turn a dial', aim: ['knob', 'blip', 'pitch', 'first'],
+      text: `The DRONE holds one note for as long as the rack runs. Its big <b>PITCH</b> dial, in the middle, sets how high or low that note is.</p>
+        <p> Hold the mouse button down on the dial and move the mouse <b>up or down</b>, not round in a circle. The mouse wheel works too.</p>
         <p>Two useful tricks: hold <b>shift</b> to turn a dial in tiny steps, and <b>double-click</b> it to put it back where it was at the start.`,
       start: c => ({ hz: inst(c, 'blip1')?.p.pitch.base }),
       checks: c => [running(c), { label: 'turn PITCH and hear it move', ok: Math.abs(12 * Math.log2((inst(c, 'blip1')?.p.pitch.base ?? c.m.hz) / c.m.hz)) > 1.5 }] },
@@ -89,7 +99,8 @@ export const BASICS = {
         <p>The SITAR is an <b>instrument</b>. It doesn't play notes by itself. It needs to be fed notes by something that generates them, and that's why it has been quiet until now.</p>
         <p>The SEQUENCER is one of those. Each lit step on it is a note, and it goes through them from left to right, over and over. Switch it <b>on</b>, with the lever at its lower left, and the SITAR plays them.</p>
         <p>Homebrew has many other ways to make notes. You can pick chords with CHORDS, for example. Some are more experimental: an ANT FARM turns the movement of ants into a tune, and a LOOM plays the pattern of the cloth it weaves.`,
-      more: [['Modules that need no notes', '<p>Some play as soon as you switch them on. The DRONE is one. Others, like SPACE BAND, are a whole band in a box, with their own drums, bass and tunes.</p><p>A few do both. A FIDDLE plays the notes it\'s sent, but it also knows some tunes and can play them alone.</p>'],
+      more: [['Faster or slower', '<p>Turn <b>TEMPO</b> at the top of the page, and the SEQUENCER goes through its steps faster or slower. It counts for everything on the rack that has a beat.</p>'],
+        ['Modules that need no notes', '<p>Some play as soon as you switch them on. The DRONE is one. Others, like SPACE BAND, are a whole band in a box, with their own drums, bass and tunes.</p><p>A few do both. A FIDDLE plays the notes it\'s sent, but it also knows some tunes and can play them alone.</p>'],
         ['Small helpers', '<p>These make no sound and no notes. They sit in between. A SPLITTER sends one sound to several places, a COMBINER joins several into one, and a SCALER makes sure that every note fits the scale you choose.</p>']],
       checks: c => [running(c), { label: 'the SEQUENCER is on, and the SITAR plays', ok: !!inst(c, 'seq1')?.p.on.base && plays(c) }] },
     { title: 'Cables', aim: ['sel', '.dev[data-type="sitar"] .jack[data-port="notes"]'], art: PAIR,
@@ -129,8 +140,78 @@ export const BASICS = {
         <p>You don't need to save either. Your rack is kept in this browser all the time. Close the page, come back tomorrow, and it's as you left it.`,
       start: c => ({ n: c.studio.inst.size }),
       checks: c => { const n = c.studio.inst.size; c.m.n = Math.max(c.m.n, n); if (n < c.m.n) c.m.gone = true; return [{ label: 'take a module away', ok: !!c.m.gone }, { label: 'and bring it back', ok: !!c.m.gone && n >= c.m.n }]; } },
+    { title: 'An empty rack', aim: ['sel', '#clearguard'], art: LIFT,
+      text: `Sooner or later you'll want to start something new. <b>CLEAR RACK</b>, at the top right, takes everything away at once, modules and cables, and gives you an empty rack.</p>
+        <p>It has a striped cover, so that you can't press it by accident. Click the cover to lift it, then press the key under it.</p>
+        <p>Try it now. You'll get everything back: press <b>ctrl+Z</b>, or the same key again, which now says UNDO.`,
+      more: [['And if I like what I have?', '<p>Then save it first. SAVE / LOAD, beside it, puts your rack into a file that you can open again later. This browser keeps only the one you\'re working on.</p>']],
+      start: () => ({}), checks: c => { const n = c.studio.inst.size; if (!n) c.m.empty = true; return [{ label: 'clear the rack', ok: !!c.m.empty }, { label: 'and bring it back', ok: !!c.m.empty && n > 0 }]; } },
+    { title: 'This book, and what comes next', aim: ['sel', '#lessons'], art: `<div class="typing"><div><kbd>B</kbd></div><p>puts the book away, and takes it out again</p></div>`,
+      text: `When you want the whole table for yourself, put this book away. Press <b>MANUAL</b> at the top right, or the <b>B</b> key. The same key takes it out again, on the page where you left it.</p>
+        <p>Beside it is <b>DEMOS</b>, a list of finished pieces that the studio plays for you. Pick one when you'd like to hear what a rack can do. Your own rack waits, and comes back afterwards.</p>
+        <p>There are more keys along the top and at the bottom right. When you're curious about them, look for <b>What the buttons do</b> on the first page of this book. The three small keys at its upper left take you back, forward, and to that first page.`,
+      start: () => ({}), checks: c => { if (c.away) c.m.away = true; return [{ label: 'put the book away', ok: !!c.m.away }, { label: 'and take it out again', ok: !!c.m.away && !c.away }]; } },
   ],
 };
+
+// WHAT THE BUTTONS DO: everything round the rack that is there from the first moment. The same kind of page as a tip (below), in a section of its own; a new one needs its picture in home.js too
+const named = list => `<dl class="named">${list.map(([k, words]) => `<div><dt>${k}</dt><dd>${words}</dd></div>`).join('')}</dl>`;
+const dots = (xs, y, r = 5) => xs.map(x => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+const RHYTHM = `<svg class="timing" viewBox="0 0 320 400" role="img" aria-label="KEY is the home note, TEMPO is how close together the beats are, SWING moves every second one later">
+  <text class="b" x="0" y="18">KEY</text><text class="i" x="46" y="18">the note everything starts from</text>
+  ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect class="white${i === 5 ? ' home' : ''}" x="${20 + i * 34}" y="32" width="34" height="78" rx="3"/>`).join('')}${[0, 1, 3, 4, 5].map(i => `<rect class="dark" x="${44 + i * 34}" y="32" width="20" height="46" rx="2"/>`).join('')}
+  <text class="b" x="0" y="158">TEMPO</text><text class="i" x="66" y="158">how fast the beats come</text>
+  <text class="s" x="0" y="187">60</text><path d="M34 183H310"/>${dots([40, 128, 216, 304], 183)}<text class="s" x="0" y="219">120</text><path d="M34 215H310"/>${dots([40, 84, 128, 172, 216, 260, 304], 215)}
+  <text class="b" x="0" y="272">SWING</text><text class="i" x="68" y="272">every second step comes late</text>
+  <text class="s" x="0" y="301">0%</text><path d="M34 297H310"/>${dots([40, 78, 116, 154, 192, 230, 268, 306], 297)}<text class="s" x="0" y="333">50%</text><path d="M34 329H310"/>${dots([40, 116, 192, 268], 329)}<g class="late">${dots([91, 167, 243], 329)}</g></svg>`;
+export const BUTTONS = [
+  { id: 'start', title: 'Start and stop', blurb: 'the one you\'ll press most', aim: ['sel', '#power'], art: SPACE,
+    words: ['START switches the whole rack on, and the <b>space bar</b> does the same. Until it\'s on, nothing makes a sound, however many modules you have. While it runs, the key says STOP.',
+      'You don\'t have to stop to change something. Add modules, move cables and turn dials while it plays: that\'s how you hear what each of them does.'],
+    more: [['If you hear nothing', '<p>Go through it in this order. Does the key at the top left say STOP? Then the rack is running. Is the module switched on? Is there a cable from its OUT, and is its channel in the mixer up and not on MUTE?</p><p>An instrument also needs somebody to send it notes: a SEQUENCER, or you on your keyboard.</p><p>If the needles on MASTER move and you still hear nothing, it\'s your computer\'s own volume.</p>'],
+      ['REC, beside it', '<p>REC records what you hear as a sound file. It has a page of its own: <button class="inline" data-topic="rec">record your music</button>.</p>']] },
+  { id: 'rhythm', title: 'Key, tempo and swing', blurb: 'three dials for the whole rack', aim: ['sel', '[data-knob="tempo"]'], art: RHYTHM,
+    words: ['These three dials at the top belong to no module. They count for the whole rack, so that everything on it plays together.',
+      '<b>TEMPO</b> is the speed, in beats per minute (BPM). 60 is one beat a second and feels slow. A lot of dance music is around 120. Sequencers, drums and echoes all follow it.',
+      '<b>SWING</b> makes the rhythm less stiff. Every second small step comes a little late, so it goes long, short, long, short, the way jazz and hip hop often do. At 0% it\'s perfectly even.',
+      '<b>KEY</b> is the home note. The instruments build their scales on it, so if you turn it, the tune moves up or down as a whole and still fits together.'],
+    more: [['Who doesn\'t follow KEY', '<p>A DRONE has a PITCH of its own and stays where you put it. If it sounds sour after you\'ve turned KEY, turn its PITCH until the two agree again.</p>']] },
+  { id: 'list', title: 'The list of modules', blurb: 'everything you can put on the rack', aim: ['sel', '#browser .find'],
+    art: `<div class="threeways">${[['drums', 'rest the mouse on a picture: its name, and what it does'], ['sitar', 'click it: it\'s on your rack'], ['slime', 'a green lamp or a price? That\'s only in a career']].map(([t, words]) => `<figure><img class="tile" src="${body(t, 'icon')}" alt=""><figcaption>${words}</figcaption></figure>`).join('')}</div>`,
+    words: ['On the left is every module there is, as small pictures. Rest the mouse on one and a card says what it\'s called and what it does. Click it, and it\'s on your rack.',
+      'If you know the name, type it into the field at the top and press <b>Enter</b>. Other words work too: try "echo" or "piano". The <b>/</b> key takes you to that field from anywhere.'],
+    more: [['By type, by maker', '<p>BY TYPE sorts them by what they do. BY MAKER sorts them by the company that built them. All of these companies are made up, but each has its own look and its own taste in sounds.</p>'],
+      ['More room for the rack', '<p>The small arrow at the top folds the list away to a strip. The same key brings it back.</p>'],
+      ['Off the rack again', '<p>Click a module on its plate, not on a dial, and press <b>Del</b>.</p>']] },
+  { id: 'demos', title: 'Demos', blurb: 'finished pieces that the studio plays for you', aim: ['sel', '#demo'], key: ['demos', 'on the top bar, to the right'],
+    words: ['DEMOS opens a list of finished pieces. Pick one, and its modules are set down on the rack and play it in front of you: dials turn, cables move, and parts come and go. Nothing in it is a recording. It\'s all made by the modules you see.',
+      'It\'s a good way to find out what a rack can do, or just to listen. <b>Your own rack waits meanwhile</b>, and comes back as it was when the piece is over.'],
+    more: [['Stop one early', '<p>Press DEMOS again. At the very bottom of the list is STOP, and your rack is back.</p>'],
+      ['The ones that say YOU PLAY', '<p>These don\'t play by themselves. They\'re racks made for a game controller, and wait for your hands.</p>'],
+      ['The ones with a green V', '<p>They\'re written around a film, which plays on a VIDEO module and jumps with the beat.</p>']] },
+  { id: 'clear', title: 'Clear the rack', blurb: 'an empty rack, to start something of your own', aim: ['sel', '#clearguard'], art: LIFT,
+    words: ['CLEAR RACK takes everything away at once: all modules, all cables. The mixer, KEY, TEMPO and SWING go back to how they were at the start. It\'s the quickest way to begin something new.',
+      'It has a striped cover, so that you can\'t hit it by accident. Click the cover to lift it, then press the key.',
+      'If you want the old rack back, press <b>ctrl+Z</b>. While the rack is empty, the same key says UNDO and does that too.'],
+    more: [['Keep the old one first', '<p>This browser keeps only the rack you\'re working on. If you like what you have, save it to a file before you clear it: <button class="inline" data-topic="save">save, load and share</button>.</p>'],
+      ['What stays', '<p>Your discoveries, your jars and your points. In a career, the modules you own as well: they go back into the list.</p>']] },
+  { id: 'book', title: 'This book', blurb: 'put it away, move it, find your page again', aim: ['sel', '#lessons'], art: `<div class="typing"><div><kbd>B</kbd></div><p>puts the book away, and takes it out again</p></div>`,
+    words: ['MANUAL on the top bar puts this book away and takes it out again. The <b>B</b> key does the same, and so does the yellow tab at its upper right. It opens on the page you left.',
+      'If it lies on something you need, take it by its cover and drag it somewhere else.',
+      'The three yellow keys at its upper left turn back to where you were, forward again, and go to the first page. From there you can reach everything in it.'],
+    more: [['Without the book', '<p>Rest the mouse on nearly anything here for a moment, and a small note says what it is.</p>']] },
+  { id: 'counts', title: 'Discoveries, points and jars', blurb: 'what the things in the middle of the top bar are', aim: ['sel', '#logkey'],
+    art: named([['screen', 'shows the sound while it plays, and tells you what just happened'], ['cables', 'hides all cables, or shows them again'], ['discoveries', 'counts what you\'ve found out'], ['slime, light, warmth', 'points your creatures make'], ['jars', 'opens the shelf where you keep small recordings of your rack']]),
+    words: ['None of these are needed to make music. They\'re things you\'ll come across on the way.',
+      'A <b>discovery</b> is something in sound that you\'ve made happen, often by accident: two notes that beat against each other, for example. You get a sticker for it, and a page that explains it. Press DISCOVERIES for hints about the ones you haven\'t found.',
+      '<b>Points</b> come from creatures. A SLIME, for example, lives in a glass on your rack, eats sound and makes points out of it. In a career you buy modules with them.'],
+    more: [['Jars', '<p>A jar holds a few bars of your music and plays them round and round, with the whole rack they came from inside. Several of them on the shelf become a song.</p>']] },
+  { id: 'corner', title: 'The bottom right corner', blurb: 'the place, paint, clicks, and hiding it all', aim: ['sel', '#scene'],
+    art: named([['scene', 'picks the place behind the rack'], ['sound, light', 'how loud that place is, and how much light it throws on the rack'], ['paint', 'gives you a brush'], ['clicks', 'turns the sounds of keys and switches on or off'], ['delay', 'shows how long a key takes to be heard. It isn\'t the echo module of the same name'], ['midi', 'listens to a keyboard you\'ve plugged in'], ['hide all', 'clears everything away but the place and your music']]),
+    words: ['These keys are more about the room you\'re in than about the music. The sounds of the place and the clicks of the keys are only for you: they\'re never in a recording.',
+      'The nicest one is <b>HIDE ALL</b>. The camera moves back until your rack stands in the place, still playing, and then follows the music by itself. <b>Esc</b> brings everything back.'],
+    more: [['Three of them have pages of their own', '<p><button class="inline" data-topic="places">The place behind the rack</button></p><p><button class="inline" data-topic="paint">Paint your rack</button></p><p><button class="inline" data-topic="midi">Play with a MIDI keyboard</button></p>']] },
+];
 
 // TIPS AND TRICKS: a new one needs a picture in home.js. { id, title, blurb, aim (what gets the ring on the page), key ([its label, where it is]) or draw (a module's ink drawing) or art, words, more: [[title, html]] }
 const sheet = (type, words) => `<div><img src="${body(type, 'sketch')}" alt=""><p>${words}</p></div>`;

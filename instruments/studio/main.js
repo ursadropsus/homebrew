@@ -44,7 +44,7 @@ import { createVisuals } from './visuals.js';
 import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
-import { BASICS, TOPICS, PRACTICE, isPractice } from './basics.js';
+import { BASICS, BUTTONS, TOPICS, PRACTICE, isPractice } from './basics.js';
 import { PAGES } from './pages.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
@@ -556,7 +556,7 @@ function renderQuest() {
   } else if (les) {
     // the basics wait for somebody to turn the page, an exploration goes on by itself
     const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS, through = seen || (basic && passed);      // through: the page may be drawn again after its last tick (a find, a demo's end)
-    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, aside: basic && s.aim?.[1] !== '.console', dir: turning });
+    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: basic ? 2 + k : 20 + k, aside: basic && s.aim?.[1] !== '.console', dir: turning });
     questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
       <p class="astray" id="astray" hidden>${MODE === 'tutorial' || inside.practising ? 'Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.' : 'This page is about the practice rack. <button data-practice>Set it up</button> to try it.'}</p>
       ${s.more ? sections(s.more, les.id + k, false) : ''}
@@ -567,7 +567,7 @@ function renderQuest() {
   } else {
     // the first page, or one of the sections behind it (home.js)
     const S = SECTIONS[part], { left, right } = S ? S.page({ got: progress.lessons }) : homePage({ got: progress.lessons, at: progress.basics });
-    book.page({ key: S ? `part:${part}` : 'menu', dir: turning, head: S?.name ?? 'Explore', chapter: 'Manual', n: S?.n ?? 0, art: left });
+    book.page({ key: S ? `part:${part}` : 'menu', dir: turning, head: S?.name ?? 'Explore', chapter: 'Manual', n: S?.n ?? 0, art: left, aside: S?.aside });
     questBody.innerHTML = S ? note + right : `<div class="contents home">${right}${note}</div>`;
     if (book.turned) questBody.scrollTop = 0;
   }
@@ -590,14 +590,15 @@ const marksOf = P => {      // the first knob of each try: on the module itself,
 // where the modules of a page's rack stand, for a drawing of all of it
 const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => doc.devices.map(({ id, type, x, y }) => ({ id, type, x: x * G, y: y * G }))));
 const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([id, text, name], i) => ['abcdefgh'[i], id, text, name ?? all.find(q => q.id === id)?.label ?? id]); };
-// TIPS AND TRICKS (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
+// TIPS AND TRICKS and WHAT THE BUTTONS DO (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
+const sectionOf = T => (BUTTONS.includes(T) ? 'buttons' : 'tips');
 function topicPage() {
-  const T = topic, n = TOPICS.indexOf(T), next = TOPICS[n + 1], [label, where] = T.key ?? [];
-  book.page({ key: 'topic:' + T.id, head: 'Tips and tricks', chapter: 'Manual', n: 30 + n, dir: turning, aim: T.draw ? ['dev', T.draw] : null,
+  const T = topic, from = sectionOf(T), list = from === 'buttons' ? BUTTONS : TOPICS, n = list.indexOf(T), next = list[n + 1], [label, where] = T.key ?? [], name = SECTIONS[from].name;
+  book.page({ key: 'topic:' + T.id, head: name, chapter: 'Manual', n: SECTIONS[from].n + 1 + n, dir: turning, aim: T.draw ? ['dev', T.draw] : null,
     art: T.art ?? (T.key ? `<div class="thekey"><span>${label}</span><p>${where}</p></div>` : undefined) });
   questBody.innerHTML = `<b>${T.title}</b>${T.words.map(w => `<p>${w}</p>`).join('')}
     ${sections(T.more, T.id)}
-    <div class="foot stay"><button class="tear" data-part="tips">‹ tips and tricks</button>${next ? `<button class="tear" data-topic="${next.id}">${next.title} ›</button>` : ''}</div>`;
+    <div class="foot stay"><button class="tear" data-part="${from}">‹ ${name.toLowerCase()}</button>${next ? `<button class="tear" data-topic="${next.id}">${next.title} ›</button>` : ''}</div>`;
   if (book.turned) questBody.scrollTop = 0;
 }
 function modulePage(note) {
@@ -683,8 +684,9 @@ questEl.addEventListener('click', e => {
   else if (d.try) tryOut(+d.try);
   else if ('show' in d) showPage(page);
   else if ('leave' in d) endDemo();
-  else if (d.topic) { topic = TOPICS.find(t => t.id === d.topic); page = null; doneNote = ''; renderQuest(); }
+  else if (d.topic) { topic = [...BUTTONS, ...TOPICS].find(t => t.id === d.topic); page = null; doneNote = ''; renderQuest(); }
   else if ('basics' in d) startBasics();
+  else if ('home' in d) goHome();
   else if ('practice' in d) { if (inside.practising) replaceRack(PRACTICE); else inside.practice(PRACTICE); }
   else if (d.part) { part = d.part; page = topic = null; doneNote = ''; renderQuest(); }
   else if (d.lesson) startLesson(d.lesson);
@@ -695,7 +697,7 @@ const menuOpen = () => progress.menu === 'open' || (!progress.menu && MODE === '
 const lesson = () => [BASICS, ...LESSONS].find(l => l.id === progress.lesson?.id) ?? null;
 const lessonStep = () => lesson()?.steps[progress.lesson.step] ?? null;
 let memo = null, played = [], passed = 0, ticked = new Set();       // how things were when the step began · notes since · when it was passed
-const lessonCtx = (rack = snapshotRack(studio)) => ({ studio, rack, m: memo, played, tips: wondered.size });
+const lessonCtx = (rack = snapshotRack(studio)) => ({ studio, rack, m: memo, played, tips: wondered.size, away: questEl.classList.contains('folded') });
 // what somebody has asked by resting the mouse on it: anything with a tooltip, as long as the browser needs to show it
 const wondered = new Set(); let resting = 0;
 addEventListener('pointerover', e => { clearTimeout(resting); const el = e.target.closest?.('[title]:not([title=""])'); if (el && !questEl.contains(el)) resting = setTimeout(() => wondered.add(el), 700); });
@@ -753,7 +755,7 @@ function senseLesson(list) {
   const basic = lesson() === BASICS, checks = lessonStep().checks(lessonCtx());
   if (basic) {      // what was done stays done, whatever is tried afterwards
     checks.forEach((c, i) => { if (c.ok) ticked.add(i); c.ok ||= ticked.has(i); });
-    const lost = !isPractice(studio) && progress.lesson.step < BASICS.steps.length - 2; if ($('astray').hidden === lost) $('astray').hidden = !lost;
+    const lost = !isPractice(studio) && progress.lesson.step < BASICS.steps.length - 4; if ($('astray').hidden === lost) $('astray').hidden = !lost;
   }
   const html = checks.map(c => `<li class="${c.ok ? 'ok' : 'todo'}">${c.label}</li>`).join('');
   if (list.innerHTML !== html) list.innerHTML = html;
@@ -777,7 +779,7 @@ function sense() {
 setInterval(sense, 150);
 function foldLabel() {
   const folded = questEl.classList.contains('folded'), les = lesson();
-  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? FACES[page].model : topic ? 'tips and tricks' : les ? `${les === BASICS ? 'the basics' : 'exploring'} · step ${progress.lesson.step + 1} of ${les.steps.length}` : part ? SECTIONS[part].name : 'the first page'}</small>`;
+  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? FACES[page].model : topic ? SECTIONS[sectionOf(topic)].name : les ? `${les === BASICS ? 'the basics' : 'exploring'} · step ${progress.lesson.step + 1} of ${les.steps.length}` : part ? SECTIONS[part].name : 'the first page'}</small>`;
 }
 const putAway = () => {
   const folded = questEl.classList.toggle('folded');
@@ -1704,7 +1706,7 @@ function newMachine() {
   // a career starts with a DRONE plugged into a SLIME: press start, and points come in from the first second
   if (MODE === 'career') load({ devices: [drone, { id: 'slime1', type: 'slime', n: 1, opts: { on: 1, seed: 0 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: ['slime1'] }] });
   else if (MODE === 'sandbox') load(STARTER);
-  else { load(PRACTICE); progress.lesson = { id: 'basics', step: 0 }; }      // it begins with the basics, and their rack is the player's from the start
+  else { load(PRACTICE); progress.basics = 0; }      // it begins with a page that says hello (below), then the basics, and their rack is the player's from the start
   if (MODE === 'career' && origin?.heirloom && TYPES[origin.heirloom]) for (const type of [origin.heirloom, ...Object.keys(WITH).filter(t => WITH[t] === origin.heirloom)]) { addDevice(type); freshTypes.add(type); }      // the heirloom is on the rack, next to them, with what belongs to it (the ANT FARM's SUGAR JAR)
   history.reset();
 }
@@ -1725,7 +1727,7 @@ try {
 saveProgress();      // so the opening screen knows this mode has begun
 history.reset();
 clearKey(); refill.run();
-if (lesson()) beginStep(); else if (MODE === 'tutorial') renderQuest();
+if (lesson()) beginStep(); else if (MODE === 'tutorial') { if (progress.basics === 0 && !progress.lessons?.basics) part = 'hello'; renderQuest(); }
 Promise.all([preloadDesk(), preloadDials()]);
 arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there

@@ -1,10 +1,10 @@
 // The manual's first page, and the sections behind it: EXPLORE BY MODULE, EXPLORE BY IDEA, TIPS AND TRICKS and the piper's page (docs in CLAUDE.md, "THE HOME PAGE"). Only html: main.js shows it and hears the clicks.
-//   the first page has four pictures to click and no lists. A list belongs in its section, which has a whole spread
+//   the first page has a few pictures to click and no lists. A list belongs in its section, which has a whole spread
 //   [data-basics] starts the basics · [data-part] a section · [data-page] a module's page · [data-lesson] an exploration · [data-topic] a tip
 import { FACES, GROUPS } from '../../devices/faces.js';
 import { PAGES } from './pages.js';
 import { LESSONS } from './lessons.js';
-import { BASICS, TOPICS, ROW } from './basics.js';
+import { BASICS, BUTTONS, TOPICS, ROW } from './basics.js';
 
 const body = (type, f) => new URL(`../../devices/bodies/${type}/${f}.webp`, import.meta.url).href;
 const icon = type => `<img src="${body(type, 'icon')}" alt="">`;
@@ -22,6 +22,16 @@ const TIPS = {
   mic: icon('tape'), midi: icon('midikeys'), modes: icon('slime'), places: place('campfire'),
   paint: ink('<path class="wash a" d="M12 24Q30 12 60 22"/><path class="wash b" d="M14 42Q34 32 58 40"/><path class="wash c" d="M12 59Q28 50 46 58"/><path d="M64 12L45 45M45 45q-8 2-9 14q10-3 13-11z" fill="#fffdf4"/>'),
 };
+const KEYS = {
+  start: ink('<rect x="9" y="20" width="56" height="30" rx="5"/><path d="M9 45v6q0 5 5 5h46q5 0 5-5v-6"/><path class="red" d="M31 27L46 35L31 43Z"/>'),
+  rhythm: ink('<path d="M27 12h20l9 48H18z"/><path d="M21 46h32M37 46L53 16"/><circle class="red" cx="48" cy="25" r="5"/>'),
+  demos: ink('<circle cx="37" cy="37" r="25"/><path class="red" d="M30 25L50 37L30 49Z"/>'),
+  clear: ink('<rect x="10" y="38" width="54" height="22" rx="4"/><path d="M12 36L20 14H62L64 36M24 15L20 35M37 15L35 35M50 15L50 35"/><path class="red" d="M20 45h34v8H20z"/>'),
+  book: ink('<path d="M37 20Q24 11 9 16V56Q24 51 37 60Q50 51 65 56V16Q50 11 37 20V60"/><path d="M16 26q8-2 14 2M16 35q8-2 14 2M44 28q6-4 14-2M44 37q6-4 14-2"/>'),
+  counts: ink('<path d="M22 20h30v6q6 4 6 12v18q0 5-5 5H21q-5 0-5-5V38q0-8 6-12z"/><path d="M20 13h34v7H20z"/><path class="red" d="M37 33l3 7 7.500 .5-6 5 2 7.500-6.500-4-6.500 4 2-7.500-6-5 7.500-.5z"/>'),
+  corner: ink('<path d="M8 52Q22 30 34 44Q46 20 66 52M8 60H66"/><circle class="red" cx="24" cy="20" r="7"/>'),
+  list: icon('drums'),
+};
 
 const card = (attr, art, title, words, more = '') => `<button class="card ${more}" ${attr}><span class="art">${art}</span><span class="cap"><b>${title}</b><small>${words}</small></span></button>`;
 const row = (attr, art, title, words, got) => `<li><button class="entry${got ? ' got' : ''}" ${attr}><span class="art">${art}</span><span><b>${title}</b><small>${words}</small></span></button></li>`;
@@ -31,8 +41,9 @@ export function homePage({ got = {}, at }) {
   const n = BASICS.steps.length;
   return {
     left: `<div class="contents home"><b>The manual</b>
-      ${card('data-basics', ROW, BASICS.title, at ? `go on with step ${at + 1} of ${n}` : got.basics ? 'done · read it again whenever you like' : `new here? ${n} short steps, on a small rack of their own`, got.basics && !at ? 'got' : 'first')}
-      ${card('data-part="tips"', `<span class="loose">${place('campfire')}<kbd>A</kbd>${icon('midikeys')}</span>`, 'Tips and tricks', 'saving, recording, a microphone, painting your rack')}</div>`,
+      ${card(at || got.basics ? 'data-basics' : 'data-part="hello"', ROW, BASICS.title, at ? `go on with step ${at + 1} of ${n}` : got.basics ? 'done · read it again whenever you like' : `new here? ${n} short steps, on a small rack of their own`, got.basics && !at ? 'got' : 'first')}
+      ${card('data-part="buttons"', `<span class="loose">${KEYS.start}${KEYS.clear}${KEYS.demos}</span>`, 'What the buttons do', 'start, tempo, demos, an empty rack', 'slim')}
+      ${card('data-part="tips"', `<span class="loose">${place('campfire')}<kbd>A</kbd>${icon('midikeys')}</span>`, 'Tips and tricks', 'saving, recording, a microphone, paint', 'slim')}</div>`,
     right: `<b>Explore</b>
       ${card('data-part="modules"', `<span class="wall">${Object.keys(PAGES).slice(0, 5).map(icon).join('')}</span>`, 'By module', 'pick a machine, find out what it does and hear it')}
       ${card('data-part="ideas"', joined(['drums', 'poly', 'lfo'], 150), 'By idea', 'pick something to do: make a beat, sample yourself, bend a sound')}
@@ -40,12 +51,29 @@ export function homePage({ got = {}, at }) {
   };
 }
 
+// the DRONE's screen on the hello page: a cat in pixels that blinks
+const CAT = (() => { const px = (rows, cls) => rows.flatMap((r, y) => [...r].map((c, x) => (c === '#' ? `<rect class="${cls}" x="${x}" y="${y}" width=".86" height=".86"/>` : ''))).join('');
+  return `<svg class="cat" viewBox="-7 -1.500 25 11" aria-hidden="true">${px(['#.........#', '##.......##', '###########', '###########', '##.##.##.##', '##.##.##.##', '###########', '.####.####.'], 'fur')}${px(['', '', '', '', '..#.....#..', ''], 'lidded')}</svg>`; })();
 const more = (title, html) => `<details class="more"><summary>${title}</summary><div>${html}</div></details>`;
 const intro = (title, words, rest) => `<div class="contents part"><b>${title}</b>${words.map(w => `<p>${w}</p>`).join('')}${rest}</div>`;
 const tiles = groups => groups.map(([name, types]) => `<div class="chapter">${name}</div><div class="lookup">${types.map(t => `<button data-page="${t}" title="${FACES[t].blurb}">${icon(t)}<span>${FACES[t].model}</span></button>`).join('')}</div>`).join('');
 
 // SECTIONS: name (in the running heads and on the buttons that lead back) and page() → { left, right }
 export const SECTIONS = {
+  // the very first page, before the basics: what is this? The DRONE that says hello is the first thing one hears
+  hello: { name: 'Hello', n: 1, aside: true, page: () => ({
+    left: `<div class="hello" role="img" aria-label="a small red machine with a cat's face, humming"><span class="who"><img src="${body('blip', 'sketch')}" alt="">${CAT}</span><span class="hum">hmmmmmm</span></div>`,
+    right: `<b>Hello!</b>
+      <p>This is Homebrew. It's a table full of strange little music machines, and they're here for you to play with.</p>
+      <p>You put them in a rack, join them with cables, and turn the dials to see what happens. Some of them you may know, like a piano or a drum machine. In others, ants write the tune, or a slime sits in a jar and eats what you play.</p>
+      <p>You don't need to know anything about music, and you can't break anything. There's no right way to do this. If you like how it sounds, it's right.</p>
+      <p>Put on headphones if you have some. Then turn the page, and we'll make a first sound.</p>
+      <div class="foot stay"><button class="tear" data-home>look around by myself</button><button class="tear ready" data-basics>turn the page ›</button></div>` }) },
+  buttons: { name: 'What the buttons do', n: 14, page() {
+    const all = BUTTONS.map(t => row(`data-topic="${t.id}"`, KEYS[t.id], t.title, t.blurb));
+    return { left: intro('What the buttons do', ['Round the rack there are keys and dials that belong to no module. Here is what they\'re for, a page each.'], rows(all.slice(0, 4))),
+      right: rows(all.slice(4)) + '<p class="soon">REC, SAVE / LOAD and the key that changes the mode are under <button class="inline" data-part="tips">tips and tricks</button>.</p>' };
+  } },
   modules: { name: 'By module', n: 59, page() {
     const groups = GROUPS.map(([name, types]) => [name, types.filter(t => PAGES[t])]).filter(g => g[1].length), all = Object.keys(PAGES).length, over = [];
     // with few of them the left page has room for drawings; with many, the first groups go there
