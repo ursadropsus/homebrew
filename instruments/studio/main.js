@@ -1075,7 +1075,7 @@ const UPPER = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', '
 const PIANO = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, Quote: 17 };
 const leadTarget = (chosen = selected?.kind === 'dev' ? selected.id : null) => {
   // a selected player (ARPEGGIATOR, SEQUENCER...) has no sound: the keys go to what it plays
-  const s = chosen && studio.inst.get(chosen), lead = s && isPlayable(s.type) ? s : (s && isPlayer(s.type) && studio.seqTarget(s.id)) || [...studio.inst.values()].find(i => isSynth(i.type));
+  const s = chosen && studio.inst.get(chosen), lead = s && isPlayable(s.type) && s.type !== 'arp' ? s : (s && isPlayer(s.type) && studio.seqTarget(s.id)) || [...studio.inst.values()].find(i => isSynth(i.type));
   const part = lead && !splitId(lead.id)[1] && TYPES[lead.type].picked?.(lead.p);           // the section its keyboard is set to
   return part ? lead.parts.get(part) : lead;
 };

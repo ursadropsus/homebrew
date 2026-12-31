@@ -30,9 +30,11 @@ const SOURCE_FAMILIES = ['voice', 'instrument'];
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot', 'choir', 'pipes'];
 // CHANCE, PHRASING and SCALER stand in a note cable: they take notes and hand them on
 export const handsOn = type => type === 'chance' || type === 'phrase' || type === 'scaler';
+// ...and so does an ARPEGGIATOR, but it makes other notes of them: whoever plays into it plays IT (behind), unless it is off
+const between = type => handsOn(type) || type === 'arp', through = i => handsOn(i?.type) || (i?.type === 'arp' && !i.p.on.value);
 // a GAMEPAD can hit DRUMS as well: `player` plays `type`?
 export const takesHands = (player, type) => isPlayable(type) || (type === 'drums' && !!TYPES[player].hands);
-export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || handsOn(type) || !!TYPES[type]?.playable;
+export const isPlayable = type => PLAYABLE.includes(type) || type === 'sprout' || type === 'tanpura' || type === 'captive' || between(type) || !!TYPES[type]?.playable;
 // the ones that get notes without being asked: a TEXTURE or TANPURA only plays along when it's plugged in or selected
 export const isSynth = type => PLAYABLE.includes(type);
 export const isMover = type => TYPES[type].family === 'mover';
@@ -175,9 +177,11 @@ export class Studio extends EventTarget {
   // the first of them: its scale is the one the notes are from
   seqTarget(id) { return this.seqTargets(id).find(t => isPlayable(t.type)) ?? null; }
   // the instrument at the end of the note cable: a CHANCE, PHRASING or SCALER hands its notes on
-  behind(inst) { for (let n = 0; handsOn(inst?.type) && n < 8; n++) inst = this.seqTarget(inst.id); return handsOn(inst?.type) ? null : inst; }
+  behind(inst) { for (let n = 0; through(inst) && n < 8; n++) inst = this.seqTarget(inst.id); return through(inst) ? null : inst; }
+  // the one that sounds in the end, past an ARPEGGIATOR too
+  end(inst) { for (let n = 0; between(inst?.type) && n < 8; n++) inst = this.seqTarget(inst.id); return between(inst?.type) ? null : inst; }
   // would notes from this player come back to it?
-  circles(id, to, n = 0) { return to === id || (n < 8 && handsOn(this.inst.get(to)?.type) && this.seqTargets(to).some(t => this.circles(id, t.id, n + 1))); }
+  circles(id, to, n = 0) { return to === id || (n < 8 && between(this.inst.get(to)?.type) && this.seqTargets(to).some(t => this.circles(id, t.id, n + 1))); }
   // the CHORDS that says which chords everybody is on
   chordsNow() { return [...this.inst.values()].find(i => i.type === 'chords' && i.dev && i.p.on.value) ?? null; }
   // the SEQUENCER that others follow (their FIT): the first one that is `alone`, rather one that's on
@@ -191,16 +195,16 @@ export class Studio extends EventTarget {
   noteOf(inst, d) { return keyOf(this.home(), this.tuning(inst)).degreeHz(d); }
   // a SCALER on the way says the scale (the last one, if there are several): something that reads and tells like a param, since it can be switched off
   scaled(inst) {
-    const all = []; for (let i = inst, n = 0; handsOn(i?.type) && n < 8; n++) { if (i.type === 'scaler') all.unshift(i); i = this.seqTarget(i.id); } if (!all.length) return null;
-    const end = this.behind(inst), own = end ? this.tuning(end).scale : FIXED('minor pent'), now = () => all.find(i => i.p.on.value && i.p.scale.value)?.p.scale ?? own;
+    const all = []; for (let i = inst, n = 0; between(i?.type) && n < 8; n++) { if (i.type === 'scaler') all.unshift(i); i = this.seqTarget(i.id); } if (!all.length) return null;
+    const end = this.end(inst), own = end ? this.tuning(end).scale : FIXED('minor pent'), now = () => all.find(i => i.p.on.value && i.p.scale.value)?.p.scale ?? own;
     return { get option() { return now().option; }, get value() { return now().value; }, get base() { return now().base; }, on(f) { const offs = [...all.flatMap(i => [i.p.on, i.p.scale]), own].map(q => q.on?.(f)); return () => offs.forEach(x => x?.()); } };
   }
-  tuning(inst) { if (handsOn(inst.type)) { const scale = this.scaled(inst); inst = this.behind(inst); if (scale) return { oct: inst ? this.tuning(inst).oct : FIXED(0), scale }; if (!inst) return { oct: FIXED(0), scale: FIXED('minor pent') }; } return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
+  tuning(inst) { if (between(inst.type)) { const scale = this.scaled(inst); inst = this.end(inst); if (scale) return { oct: inst ? this.tuning(inst).oct : FIXED(0), scale }; if (!inst) return { oct: FIXED(0), scale: FIXED('minor pent') }; } return inst.p.scale ? (inst.p.oct ? inst.p : { oct: FIXED(0), scale: inst.p.scale }) : { oct: FIXED(0), scale: [...this.inst.values()].find(i => i.type === 'melody')?.p.scale ?? FIXED('minor pent') }; }
   // the scale that is heard: the one a SEQUENCER or the like plays in right now, else the module's own. For notes that should fit in (an ORCHESTRA's stage)
   harmony(id) {
     // what is said by a SCALER on the way counts for what it plays; then those in a note cable come last, whoever plays into them knows more
     const players = [...this.inst.values()].filter(i => isPlayer(i.type) && i.p.on?.value); if (players.some(i => i.type === 'scaler')) players.sort((a, b) => handsOn(a.type) - handsOn(b.type));
-    const all = players.map(i => this.seqTargets(i.id).map(t => { const to = this.behind(t), via = to && this.scaled(handsOn(i.type) ? i : t); return to && { id: to.id, via, scale: via ?? to.p.scale }; }).filter(Boolean)).filter(l => l.length), own = t => splitId(t.id)[0] === id, led = this.chordsNow();
+    const all = players.map(i => this.seqTargets(i.id).map(t => { const to = this.end(t), via = to && this.scaled(handsOn(i.type) ? i : t); return to && { id: to.id, via, scale: via ?? to.p.scale }; }).filter(Boolean)).filter(l => l.length), own = t => splitId(t.id)[0] === id, led = this.chordsNow();
     if (led) return led.p.scale;
     const l = all.find(l => own(l[0])) ?? all.find(l => l.some(own) && l[0].scale) ?? all.find(l => l[0].scale);
     return (l && (l[0].via || !own(l[0])) ? l[0].scale : this.inst.get(id)?.p.scale) ?? [...this.inst.values()].find(i => i.p.scale)?.p.scale ?? FIXED('minor pent');      // an effect has no scale of its own
@@ -209,7 +213,7 @@ export class Studio extends EventTarget {
   // near: somebody who knows it is in what comes in (a band, or an instrument that CHORDS or a SEQUENCER plays); else it's only somewhere in the rack
   chordFor(id, s) {
     const all = [...this.inst.values()].filter(i => i.dev?.says && !i.p.mute?.value), fed = this.busOf(id) ? null : new Set(this.upstream(id).map(x => splitId(x)[0])), led = this.chordsNow(), hook = led ? null : this.hookFor(null);
-    const plays = i => (isPlayer(i.type) ? this.seqTargets(i.id).map(t => this.behind(t)).filter(Boolean).map(t => splitId(t.id)[0]) : [i.id]), heard = i => !fed || plays(i).some(x => fed.has(x));
+    const plays = i => (isPlayer(i.type) ? this.seqTargets(i.id).map(t => this.end(t)).filter(Boolean).map(t => splitId(t.id)[0]) : [i.id]), heard = i => !fed || plays(i).some(x => fed.has(x));
     // bands first (their chords are written down), then CHORDS, then what a SEQUENCER's tune asks for
     const bands = all.filter(i => !isPlayer(i.type) || (i.type === 'roll' && i.p.on.value)), order = [...bands.filter(heard), ...(led && heard(led) ? [led] : []), ...bands.filter(i => !heard(i)), ...(led && !heard(led) ? [led] : []), ...(hook ? [hook] : [])];
     const near = bands.some(heard) || (led && heard(led)) || all.some(i => i.type === 'seq' && i.p.on.value && heard(i));
@@ -223,7 +227,8 @@ export class Studio extends EventTarget {
 
   // ---------- the player's notes: through an ARPEGGIATOR if one is on for that device ----------
   // (several on one instrument: `first` = the id of the one that is meant, the selected one)
-  arpFor(inst, first = null) { return [...this.inst.values()].sort((a, b) => (b.id === first) - (a.id === first)).find(i => i.type === 'arp' && i.dev && i.p.on.value && this.seqTargets(i.id).some(t => t === inst || this.behind(t) === inst))?.dev; }
+  // One that another module plays by cable is left to it, unless it is the one that is meant
+  arpFor(inst, first = null) { return [...this.inst.values()].sort((a, b) => (b.id === first) - (a.id === first)).find(i => i.type === 'arp' && i.dev && i.p.on.value && (i.id === first || !this.played(i.id)) && this.seqTargets(i.id).some(t => t === inst || this.behind(t) === inst))?.dev; }
   press(inst, id, hz, first = null, loud = undefined) {
     this.dispatchEvent(new CustomEvent('press', { detail: { type: inst.type, hz } }));
     // an ARPEGGIATOR counts from the octave of the first one it plays
@@ -567,8 +572,8 @@ export class Studio extends EventTarget {
     const plays = isPlayer(inst.type) ? this.seqTargets(id) : [];
     this.inst.delete(id);
     for (const t of plays) if (t.p.plays?.base === NOTES && !this.played(t.id)) this.suits(t.id, ALWAYS);      // a TEXTURE goes on by itself
-    // a CHANCE, PHRASING or SCALER taken out: whatever played through it plays what it played
-    if (handsOn(inst.type)) for (const i of [...this.inst.values()]) if ([i.opts.target, ...(i.opts.also ?? [])].includes(id)) {
+    // a CHANCE, PHRASING, SCALER or ARPEGGIATOR taken out: whatever played through it plays what it played
+    if (between(inst.type)) for (const i of [...this.inst.values()]) if ([i.opts.target, ...(i.opts.also ?? [])].includes(id)) {
       const now = [i.opts.target, ...(i.opts.also ?? [])].flatMap(t => (t === id ? plays.map(q => q.id) : [t])), [first, ...also] = new Set(now);
       i.opts.target = first ?? 'none'; if (also.length) i.opts.also = also; else delete i.opts.also;
     }

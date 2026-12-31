@@ -690,7 +690,7 @@ export const PAGES = {
     words: [
       'Press three keys on a piano together and you have a chord. Play them one after another, over and over, and you have an <b>arpeggio</b>. The word comes from the Italian for "harp", because that is how a harp plays chords.',
       'This module does it for you. You hold a key, and it runs up and down the notes in time with the rack. It makes no sound of its own: here it plays a PIANO.',
-      'It only plays while a key is held. Normally that is your job, so on this page the machine holds one for you. Press another and it takes yours instead.',
+      'It only plays while a key is held. Normally that is your job, or that of a module plugged into it, so on this page the machine holds one for you. Press another and it takes yours instead.',
     ],
     parts: [
       ['rate', 'how fast the notes follow each other', 'speed'],
@@ -719,8 +719,10 @@ export const PAGES = {
       ['Holding the keys yourself', `<p>Click the ARPEGGIATOR, then press a key from A to L on your computer's keyboard. A MIDI keyboard works too. Hold several and it runs through all of them.</p>
         <p>With <b>HOLD</b> on, as here, it goes on when you let go, until you press something else. That leaves your hands free for the knobs.</p>
         <p>If there are two and both are on, the keys go to the one you clicked last. So you can hold one chord on the first and another on the second.</p>`],
-      ['Let something else hold them', `<p>Put a <b>CHORDS</b> module in the rack and plug it into the same instrument the ARPEGGIATOR plays. Then CHORDS holds the keys: it changes the chord, and the ARPEGGIATOR takes each one apart. That is a whole song on its own.</p>
-        <p>Two things to know. If two ARPEGGIATORs play the same instrument, only one of them gets the chords. And a SEQUENCER can't press its keys: it plays straight past it, to the instrument.</p>`],
+      ['Let something else hold them', `<p>The socket at its top left, <b>NOTES</b>, is for that. Whatever you plug in there presses the keys for you, and you don't have to hold anything.</p>
+        <p>Try a <b>CHORDS</b> module first. It goes from one chord to the next, and the ARPEGGIATOR takes each one apart. That is a whole song on its own. Pull a second cable from CHORDS to the other ARPEGGIATOR, and both change chord together.</p>
+        <p>A <b>SEQUENCER</b> works too, best with long, slow steps: each step is a key held down, and the ARPEGGIATOR runs up from it. If the steps are as quick as the ARPEGGIATOR itself, it never gets past the first note.</p>
+        <p>With the ARPEGGIATOR switched off, the notes go straight through it to the instrument.</p>`],
       ['Two that go together', `<p>They play the same notes here and still don't get in each other's way, because everything else is different. One goes up and one goes down. One reaches over two octaves, the other over four. And one is twice as fast as the other.</p>
         <p>So they only land on the same note now and then, and those are the moments that sparkle.</p>`],
       ['Triplets', `<p>Both SPEEDS here are <b>TRIPLETS</b>. Usually a beat is cut into two or four. A triplet cuts it into three, and that gives it a roll, like a wheel or a waltz.</p>

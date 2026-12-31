@@ -35,6 +35,7 @@ export class Hands extends Player {
     for (const to of this.plays?.get(n.slot) ?? []) {
       if (!to?.dev) continue;
       if (to.type === 'drums') { if (!again) { to.dev.hit(this.drum(n), Math.max(t, now + .004), .3 + .8 * loud); host.sent?.(this.id, to.id, t, loud, n.slot); } continue; }
+      if (to.type === 'arp' && !again && !TIMES[this.p.time.option]) to.dev.begin();
       const id = `${this.id}:${n.key}:${this.count2 = (this.count2 + 1) % 10000}:${to.id}`; if (to.dev.noteOn(id, this.pitch(to, n.d, t) * 2 ** (this.p.oct.value + shift), t, loud) === false) continue;
       host.sent?.(this.id, to.id, t, loud, n.slot); this.live.set(id, to); n.ids.push(id);
     }

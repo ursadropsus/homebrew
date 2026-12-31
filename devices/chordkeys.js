@@ -102,11 +102,12 @@ export class ChordKeys extends Player {
     for (const e of old) e.arp?.lift(e.id);
     for (const to of host.seqTargets(this.id)) {
       if (!to.dev) continue;
-      const real = host.behind(to), arp = host.arpFor(to), lead = arp ? host.seqTarget(arp.id) : to, up = host.tuning(lead).oct.value + p.oct.value, hz = x => home * 2 ** (up + x / 12);
+      const real = host.behind(to), arp = to.type === 'arp' && to.p.on.value ? to.dev : host.arpFor(to), lead = arp ? host.seqTarget(arp.id) ?? to : to, up = host.tuning(lead).oct.value + p.oct.value, hz = x => home * 2 ** (up + x / 12);
       if (arp) {
         if (arps.has(arp)) continue;
         arps.add(arp);
         (arp.p.chord.value ? [root] : notes).forEach((x, i) => { const id = `${this.id}:${i}`; arp.press(id, hz(x)); mine.push({ arp, id }); });
+        if (to.dev === arp) host.sent?.(this.id, to.id, t, loud);
         continue;
       }
       const low = ['bass', 'robot', 'upright'].includes(real?.type) || real?.part === 'low', one = low || !real?.dev?.many;

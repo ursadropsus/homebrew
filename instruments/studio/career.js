@@ -112,7 +112,7 @@ export const TRY = {
   split: 'put it behind a sound, then drag B, C and D to a few different effects',
   combine: 'plug a few DRONES into A, B, C and D, then its OUT into anything',
   trem: 'put it after a drone and turn LEFT / RIGHT up',
-  arp: 'hold a chord on the keyboard; it plays the notes one by one',
+  arp: 'hold a chord on the keyboard, or plug CHORDS into it; it plays the notes one by one',
   seq: 'click a few steps on and start the rack',
   sampler: 'press sample to record a bar, then play it on the keyboard',
   marbles: 'start the rack and watch them fall; move a piece',

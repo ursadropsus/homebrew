@@ -517,7 +517,7 @@ export function envPainter(p, live) {
 export function arpPainter(p, live) {
   return (cx, w, h, u, now, c) => {
     const dev = live(), list = dev && p.on.value ? dev.notes() : [];
-    if (!list.length) { pixelText(cx, !dev ? 'press space to start' : p.on.value ? 'hold a key: A to L' : 'off', w / 2, h / 2 - 3, 1, c.dim, 'center'); return; }
+    if (!list.length) { pixelText(cx, !dev ? 'press space to start' : !p.on.value ? 'off' : dev.host.played(dev.id) ? 'waiting for notes' : 'hold a key: A to L', w / 2, h / 2 - 3, 1, c.dim, 'center'); return; }
     const lo = Math.log2(Math.min(...list)), hi = Math.log2(Math.max(...list)), cell = Math.min(16, Math.floor((w - 2) / list.length)), x0 = Math.round((w - cell * list.length) / 2);
     list.forEach((hz, i) => {
       const y = Math.round(h - 5 - (hi > lo ? (Math.log2(hz) - lo) / (hi - lo) : 0.5) * (h - 14)), on = i === dev.at;
