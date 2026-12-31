@@ -8,8 +8,9 @@ import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 
 // grows at the END: params store the index. bpm = its own tempo (measured), trim = to about -24 LUFS
+// beat: where one of its beats is (s), where that is clear: with SYNC on that one falls on the rack's
 export const TRACKS = [
-  { file: 'send-it-up.mp3', title: 'Send It Up', bpm: 140, trim: 0.37 },
+  { file: 'send-it-up.mp3', title: 'Send It Up', bpm: 140, trim: 0.37, beat: 0.12 },
   { file: 'eternity.mp3', title: 'eternity', bpm: 120, trim: 0.4 },
   { file: '35-sixtet.mp3', title: '35 Sixtet', bpm: 88, trim: 0.3 },
   { file: 'newbirth.mp3', title: 'newbirth on the soft range', bpm: 146.5, trim: 0.32 },
@@ -108,7 +109,12 @@ export class Disc extends Device {
   // starts on a beat once the track is there; a track that ends hands over to the next
   step(s, t) {
     if (!this.buf || !this.p.on.value || this.src || this.done || s % 4) return;
-    this.play(t, this.at);
+    this.play(t, this.onBeat(this.at));
+  }
+  // the nearest place that is a beat of the track, so that whatever keeps time with the rack keeps time with it
+  onBeat(at) {
+    const { beat, bpm } = this.song; if (!this.p.sync.value || beat == null) return at;
+    const one = 60 / bpm; return beat + Math.max(0, Math.round((at - beat) / one)) * one;
   }
   play(t, offset) {
     const s = this.ac.createBufferSource(), g = this.gain(0), rate = this.rate;

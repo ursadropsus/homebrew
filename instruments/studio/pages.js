@@ -901,4 +901,129 @@ export const PAGES = {
     ],
     next: [['chance', 'throws dice for the notes that get through'], ['chords', 'plays whole chords into it']],
   },
+  trem: {
+    words: [
+      'You are in a car, a CD is playing, and somebody runs the windows down and up again. The music comes and goes in big gusts: there, gone, there, gone. That is a <b>tremolo</b>. It turns the volume down and up for you, over and over, and it never misses the beat.',
+      'It is one of the oldest effects there is. Guitar amplifiers had one built in long before they had anything else, for a gentle shimmer on long notes. Turned up all the way it does the opposite: it cuts a sound into pieces.',
+      'Here it sits behind a DISC PLAYER and is switched off. The track takes a few seconds to arrive, so let the first big note come, and then open the windows.',
+    ],
+    parts: [
+      ['depth', 'how far down the volume goes. Full: to nothing'],
+      ['time', 'how long one down and up takes, in beats'],
+      ['shape', 'the way it goes: smooth, chopped, falling, rising, a heartbeat, random'],
+      ['width', 'left and right take turns', 'left / right'],
+      ['keep', 'leaves the low notes alone'],
+      ['sync', 'on: with the beat. Off: at its own SPEED', 'in time'],
+      ['on', 'the switch to play with', 'on'],
+    ],
+    show: 'trem1',
+    // the user's idea (2026-12-31): Send It Up on a DISC PLAYER, the bass kept alive, "like opening windows as you play a cd in your car, big whippy cut outs"
+    code: 'HB1.bY9LCsMwDETvMmtR4pBsdBXjRbEFCfnU1KYfjO5e4iZtF91Ig-YxgwoC2BaMAYx8lcWAkHcNwgo2hAe4ITzrvICLEiK4II-LgDtCkJiHiqbhHKWqSSSCjSrt8WFM_ojf9G-8af_lp-fqKzHLTWawObW9qiN4sLXwQwsqH1OdI9yrc3yyEY7st7reNy6BrSMs77WXTmDb92S6hhqnLw.1gij',
+    from: { 'trem1.on': 0 },
+    tries: [
+      { title: 'Open the windows', text: 'Switch it on. On every beat the music is there for half of it and gone for the other half, while the bass goes on underneath as if nothing had happened. Switch it off and on as you please: that is how you play this.', set: { 'trem1.on': 1 } },
+      { title: 'Take the bass away too', text: 'KEEP BASS to nothing. Now everything stops, and there are real holes in the music. Listen to how much smaller it gets, and press again to bring the floor back.', set: { 'trem1.keep': 0 }, needs: { 'trem1.on': 1 } },
+      { title: 'Chop it finer', text: 'ONE TURN from 1/4 to 1/16. Four times as fast, and the gusts become the blades of a helicopter.', set: { 'trem1.time': 0 }, needs: { 'trem1.on': 1 } },
+      { title: 'Take off the edges', text: 'SHAPE to the smooth wave. Nothing is cut any more. The music leans in and leans back again, once on every beat.', set: { 'trem1.shape': 0 }, needs: { 'trem1.on': 1 } },
+      { title: 'Open the other window', text: 'LEFT / RIGHT all the way up. While one side is shut the other one is open, so the music jumps across the car. Best with headphones.', set: { 'trem1.width': 1 }, needs: { 'trem1.on': 1 } },
+      { title: 'Leave it open a crack', text: 'IN TIME off, and SPEED up to ten times a second. It no longer cares about the beat, and flutters as the air does when one window is open on the motorway.', set: { 'trem1.sync': 0, 'trem1.rate': 10 }, aim: 'trem1.rate', needs: { 'trem1.on': 1 } },
+    ],
+    more: [
+      ['Play the switch', `<p>Left on, a tremolo is a pattern, and after a while nobody notices it. Switched on for the last bar before something new begins, it's an event.</p>
+        <p>So keep a finger on the switch. On for a bar, off as the big note lands. Or plug a button of a GAMEPAD into it.</p>`],
+      ['Why KEEP BASS matters', `<p>In most music the low notes hold everything up. Take them away and people stop dancing. DJs know this and do it on purpose, but only for a moment.</p>
+        <p>With KEEP BASS up, only what lies above the bass is cut. You can chop as hard as you like, and the song still stands.</p>`],
+      ['On a single note', `<p>Cutting up a whole song is the loud way to use it. The quiet way: put it behind a DRONE, an ORCHESTRA or a held chord on a POLY SYNTH. A sound that did nothing now has a rhythm, and you haven't written a single note.</p>
+        <p>Try ONE TURN on 1/8 with the falling shape. Each piece begins hard and fades, as if the chord were being plucked.</p>`],
+      ['The shapes', `<p>The first one is <b>SMOOTH</b>, the old guitar amplifier. The second one is <b>CHOPPED</b>: on, off, on, off.</p>
+        <p><b>FALLING</b> starts loud and fades, <b>RISING</b> creeps in and stops short, like a record played backwards. <b>HEARTBEAT</b> is two bumps and a rest: give it a long ONE TURN. <b>RANDOM</b> takes another loudness each time.</p>`],
+      ['Isn\'t that just an LFO?', `<p>Nearly. An LFO on a LEVEL knob does something similar. But knobs move in small steps and take their time, and this one works inside the sound itself. That's why it can cut so cleanly, and why it's never late.</p>`],
+      ['When it doesn\'t fit the music', `<p>IN TIME means in time with the rack. A track on a DISC PLAYER has a tempo of its own, so switch on <b>SYNC</b> there, as here. Otherwise the windows open whenever they like.</p>`],
+    ],
+    next: [['tsalal', 'cuts holes too, but chooses them itself'], ['disc', 'gives it a whole song to cut up']],
+  },
+  repeat: {
+    words: [
+      'You know what a CD does when it gets stuck. For a moment the same tiny piece plays again and again, "t-t-t-t-t", and then the music goes on. This module gets stuck on purpose, and always exactly in time.',
+      'It listens to whatever runs through it, catches a slice, and repeats it. The length of the slice decides what you hear. A long one is an echo of the beat, a short one is a drum roll, and a very short one stops being a rhythm and starts to buzz.',
+      'Here only the <b>hi-hat</b> of the DRUMS goes through it. It has a cable of its own, from the small socket beside its row. Kick and snare keep the beat, so the hi-hat can go mad without anybody falling over.',
+    ],
+    parts: [
+      ['size', 'how long the piece is that it repeats'],
+      ['every', 'how often it does so by itself'],
+      ['length', 'how long it stays stuck'],
+      ['chance', 'how likely it is each time'],
+      ['style', 'steady, faster and faster, slower and slower, or backwards'],
+      ['pitch', 'each repeat a little higher or lower'],
+      ['hold', 'the big key: stuck for as long as you hold it', 'repeat'],
+    ],
+    show: 'repeat1',
+    // the user's own rack (2026-12-31), three codes of it: start (try 1), slowed (3), "twisting hard and peaking" (4). Only the hi-hat goes through it; it is a little louder than sent
+    code: 'HB1.ZY_bCsIwEET_5TwvkmqLur8S8iBtoMWqxdZryL9L1FrFp2WGmbO7gQq1gaZCqY6nXZ8hDKNA2KOZcEWNcEPXwgENUejQwLYZ0IXQnfZljZrZoohR3ryj7_xmGIEv9U80v8S-uXs0j9EJJWotZZ0hgdaffYtm0Uny5l-emS2jc8LlmZ_WpmZKfx5LtcnQ-nnPmE-EHrVO2L3G-64taotCVrkYFx8.cow0',
+    from: { 'repeat1.every': 0 },
+    tries: [
+      { title: 'Get stuck once a bar', text: 'WHEN from BY HAND to EVERY BAR. In the second half of each bar the hi-hat rolls in triplets: three where you expect two or four. That is what makes it skip instead of march.', set: { 'repeat1.every': 3 } },
+      { title: 'Straighten it out', text: 'SLICE from 1/16 TRIPLET to 1/16. The same roll with the skip taken out: four to a beat, neat and tidy. Go back and forth between this and the triplets. It is one knob, and another drummer.', set: { 'repeat1.size': 3 }, needs: { 'repeat1.every': 3 } },
+      { title: 'Slow it down', text: 'SLICE to 1/8 TRIPLET, for three beats instead of two. Now it is hardly a roll any more. It limps along beside the beat, and the whole thing leans back.', set: { 'repeat1.size': 2, 'repeat1.length': 3 }, needs: { 'repeat1.every': 3 } },
+      { title: 'Twist it hard', text: 'SLICE to 1/64, the shortest there is, and STYLE to SLOWER. It starts as a buzz, much too fast to count, and then runs down like a wheel of fortune.', set: { 'repeat1.size': 6, 'repeat1.length': 3, 'repeat1.style': 2 }, needs: { 'repeat1.every': 3 } },
+      { title: 'Climb while you roll', text: 'PITCH up to three half steps. Every repeat is higher than the one before, so the roll runs up the stairs and is out of sight before the bar is over.', set: { 'repeat1.pitch': 3 }, needs: { 'repeat1.every': 3 } },
+      { title: 'Put your foot on it', text: 'The big REPEAT key. It catches what it hears at this moment and doesn\'t let go until you press again. If you caught a silence, you get silence: try once more.', set: { 'repeat1.hold': 1 } },
+    ],
+    more: [
+      ['Give it one drum, not all of them', `<p>Put the whole kit through it, and everything stops each time it gets stuck. That's good for a big moment, but it wears off quickly.</p>
+        <p>With only the hi-hat, the beat goes on underneath and you can do this all day. Every drum has a small OUT at the start of its row. Drag it to the IN here, and that drum leaves the others.</p>`],
+      ['Triplets and sixteenths', `<p>Count "one and two and": that divides a beat in two. Go twice as fast and you have sixteenths, four to a beat. Nearly all dance music is built on them.</p>
+        <p>Now say "straw-ber-ry, straw-ber-ry", one word to a beat. That is a triplet, three in the same time. Put next to something straight it seems to tumble. In trap music the hi-hats jump from one to the other all the time.</p>`],
+      ['Play it by hand', `<p>With WHEN on BY HAND it waits for you. Hold REPEAT and turn <b>SLICE</b> while it is stuck: long to short, and you have the drum roll before every big drop you have ever heard.</p>
+        <p>Hold it for a moment and it lets go with your finger. A short click keeps it stuck until the next click.</p>`],
+      ['Make it less regular', `<p>If it does the same thing every bar, everybody soon knows. Turn <b>CHANCE</b> down to about half, and it leaves some out. Or let an LFO turn SLICE, so no two rolls are alike.</p>
+        <p>With <b>ORIGINAL</b> up you still hear the live sound under the repeats.</p>`],
+      ['Not only for drums', `<p>A SINGER stuck on one syllable is a classic. So is a guitar, one word of a VOICE RECORDER, or a whole song from a DISC PLAYER.</p>`],
+    ],
+    next: [['glitch', 'breaks what comes out of it'], ['drums', 'has an OUT for every drum']],
+  },
+  glitch: {
+    words: [
+      'Old game consoles had a wonderful way of breaking. A bit of dust in the cartridge, and the hero was made of the wrong blocks while the music stuttered in tune with it. A <b>glitch</b> is such a mistake. Musicians liked the sound so much that they began to make it on purpose.',
+      'This one listens to what comes in and answers with three kinds of mistakes. <b>PIXELS</b> are little game bleeps that play along. <b>SCRATCH</b> takes your sound itself, crushes it, and drags it back and forth like a record. <b>CRUMBS</b> are tiny bits of what just happened, hopping about.',
+      'Here it stands behind a BEAT REPEAT, and only the hi-hat goes in. So the hi-hat gets stuck first and broken after that, and what comes out is no longer a hi-hat. It is hard to say what it is. Switch it on and decide for yourself.',
+    ],
+    parts: [
+      ['pixels', 'game bleeps, up and down the chord'],
+      ['scratch', 'your sound, crushed and pulled about'],
+      ['crumbs', 'tiny bits of it, hopping'],
+      ['scenery', 'how much the place behind the rack breaks too'],
+      ['often', 'how many mistakes there are'],
+      ['crush', 'left: clean. Right: big, rough pixels'],
+      ['dry', 'how much of your own sound is left', 'original'],
+      ['on', 'switches it on and off', 'on'],
+    ],
+    show: 'glitch1',
+    // the user's own rack (2026-12-31): "adds glitches to the high hats and now they're... something else wildly different". The hi-hat's way is a little louder than sent
+    code: 'HB1.ZZHbboMwEET_ZZ5XCHNLtb-C_ECJE1DMRWDStMj_XhnHgTZCMtphOTueXXEGlyvaMxjnaelmAYIJBQg9WBAe4JjwDU5iwgBeLWEEr7i1BpwSxqWvG3Acpbm19AROalSVCURfvSOF-IvUqr-aBpzuIH0ZAkVfhiMi8YynK-i2v83gMoyO5vZHgfpF6_2QYVLVGeE8n4qkSIqD8atuTd2Ekb56N_4virF9KD1v8lxPlfF5FJl7ToR6WrrP2UsiE1nh2lSvJk_S6q40WESJtZJQg8sSm4f19c1Kclpy0OLoZKUkfG39foPcbDGH9N1P-4Xc6ZTXsh3PCfuyQrPjujAlofOv53Vv4DLP6SOjWNpf.uneo',
+    from: { 'glitch1.on': 0 },
+    tries: [
+      { title: 'Break the hi-hat', text: 'Switch it on. A moment ago this was a drummer. Now something small and nervous lives between the kick and the snare, and it talks.', set: { 'glitch1.on': 1 } },
+      { title: 'Add the game', text: 'PIXELS nearly all the way up. Little bleeps run about on top. A hi-hat has no notes, so they take theirs from the scale of the rack.', set: { 'glitch1.pixels': 0.9 }, needs: { 'glitch1.on': 1 } },
+      { title: 'Clean the pixels', text: 'CRUSH all the way down. The mistakes stay where they are, but the grit is gone. They turn bright and glassy, like something new instead of something old.', set: { 'glitch1.crush': 0 }, needs: { 'glitch1.on': 1 } },
+      { title: 'Keep only the mistakes', text: 'ORIGINAL down to nothing. Of the hi-hat itself nothing is left between the glitches. What you hear now is made of it, and you would never guess.', set: { 'glitch1.dry': 0 }, needs: { 'glitch1.on': 1 } },
+      { title: 'Ask for other mistakes', text: 'The NEW PATTERN key. Everything falls in other places now. Press this again for the old one, or the key itself for as many as you like.', press: 'new', aim: 'glitch1.new', set: {}, keeps: ['glitch1.seed'], needs: { 'glitch1.on': 1 } },
+      { title: 'Break the place as well', text: 'SCENERY up, and look past the rack. The world slips and shows its pixels, each time you hear something break.', set: { 'glitch1.scenery': 0.9 }, needs: { 'glitch1.on': 1 } },
+    ],
+    more: [
+      ['The heart', `<p>The big heart on the front is a key. <b>Hold it</b>, and all three layers go off at once, as often as they can, and the place breaks along with them. Let go, and it's quiet again.</p>
+        <p>Save that for the end of a part. A bar of it is plenty.</p>`],
+      ['Why it doesn\'t sound like noise', `<p>Real mistakes come at any time and on any note. These don't. They fall on the grid of the beat, they come round again after a while (<b>REPEATS AFTER</b>), and the bleeps keep to notes that belong.</p>
+        <p>That's the trick with all glitch music: it sounds broken, and it's really very tidy.</p>`],
+      ['Where it gets its notes', `<p>If somebody in the rack knows the chord, such as CHORDS, it asks them. The screen then says CHORD. Otherwise it listens and works it out: EAR. Drums have no chord, so here it takes the scale: SCALE.</p>
+        <p>The cat shows which layer is at work. It sings the PIXELS, slips with the SCRATCH and hops with the CRUMBS.</p>`],
+      ['What the LFO does here', `<p>It turns <b>SLICE</b> on the BEAT REPEAT, up and down, all the time. So each roll is cut into other pieces, long ones, short ones, or so short that they buzz, and the GLITCHER gets something new to break.</p>
+        <p>Switch the LFO off, and you'll hear how much more regular it gets.</p>`],
+      ['The order of the effects', `<p>Here the BEAT REPEAT comes first and the GLITCHER second, so rolls get broken. Swap the cables, and it is the mistakes that get stuck and repeated. That is quite another sound, and worth a try.</p>
+        <p>This is true for nearly all effects: who comes first makes a difference.</p>`],
+      ['When it gets too much', `<p>Turn <b>OFTEN</b> down first. A few mistakes in the right places are funnier than a shower of them. Then turn <b>ORIGINAL</b> up, so your own sound holds everything together.</p>
+        <p>On a tune or a voice try it gently, with PIXELS up and SCRATCH low. It then sounds like a small friend who plays along.</p>`],
+    ],
+    next: [['repeat', 'gets a sound stuck before this one breaks it'], ['lfo', 'turns a knob while you watch']],
+  },
 };

@@ -14,7 +14,7 @@ export default await makeBody('glitch', [20, 11], {
     return `<hb-screen class="petscreen" px="2" style="${place(L.screen)}"></hb-screen>
     <span class="heartcap" style="left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px"></span>
     <button class="heartkey" aria-label="hold: everything glitches" title="hold it: all three layers at once, as often as they can, and the whole place glitches along" style="${place({ x: H.x - w / 2, y: H.y - h / 2, w, h })};${raised(L, H.h)}"></button>
-    <button class="pill" data-do="shuffle" title="another pattern: the glitches fall in other places" style="${place(b)};${raised(L, 7)}">${b.label}</button>
+    <button class="pill" data-do="new" title="another pattern: the glitches fall in other places" style="${place(b)};${raised(L, 7)}">${b.label}</button>
     ${around(L, 'loop', ['1 bar', '2 bars', '4 bars', 'never'], 26)}${number('GLITCHER', n, 'left:239px;top:285px')}`;
   },
   mount(el, inst, host) {
@@ -24,7 +24,7 @@ export default await makeBody('glitch', [20, 11], {
     const press = () => { if (down) return; if (!host.running || !inst.dev) { host.say('press space', 'to start'); return; } down = true; inst.dev.hold(true); cap.classList.add('down'); }, lift = () => { if (!down) return; down = false; inst.dev?.hold(false); cap.classList.remove('down'); };
     key.addEventListener('pointerdown', e => { if (e.button) return; key.setPointerCapture(e.pointerId); press(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) key.addEventListener(k, lift);
     key.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } }); key.addEventListener('keyup', e => { if (e.key === 'Enter') lift(); });
-    $('[data-do="shuffle"]').addEventListener('click', () => { p.seed.set((Math.round(p.seed.base) + 1 + Math.floor(Math.random() * 98)) % 100, 'ui'); host.say('new pattern', 'it glitches in other places now', 1600); });
+    $('[data-do="new"]').addEventListener('click', () => { p.seed.set((Math.round(p.seed.base) + 1 + Math.floor(Math.random() * 98)) % 100, 'ui'); host.say('new pattern', 'it glitches in other places now', 1600); });
 
     let last = -1, hit = [-9, -9, -9], who = 0, bits = [], then = 0, count = 0;
     $('.petscreen').paint = (cx, w, h, u, now) => {
