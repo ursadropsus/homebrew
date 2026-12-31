@@ -1619,6 +1619,50 @@ export const PAGES = {
     ],
     next: [['dub', 'gives it somebody to back'], ['cassette', 'has nine more old voices']],
   },
+  ethio: {
+    words: [
+      'Addis Ababa, the capital of Ethiopia, around 1970. By day the best horn players in town belong to the bands of the army, the police and the emperor\'s bodyguard. By night they change their clothes and play jazz, soul and funk in the clubs.',
+      'What they play sounds like nowhere else, because the melodies stay Ethiopian. They use old scales of only <b>five notes</b>, and the steps between those notes are uneven: some tiny, some wide. Put electric bass, organ and saxophones under that and you have <b>Ethio-jazz</b>. It\'s smoky, a little crooked, and it always seems to know something you don\'t.',
+      'This is such a band in a box: <b>drums, bass, organ, vibraphone and horns</b>. It brings its own tunes, so you can\'t send it notes. But you choose the tune and the beat, you decide who gets a solo, and you can sit in with them. The long bars in the middle are a vibraphone, and it\'s yours whenever you want it.',
+    ],
+    parts: [
+      ['tune', 'scale, chords, bass line and melody, all in one', 'tune'],
+      ['beat', 'what the drums do', 'beat'],
+      ['solo', 'how much of the time somebody improvises'],
+      ['who', 'who does it: in turn, or always the same one', 'solo by'],
+      ['sound', 'who plays the chords: organ, electric piano or wah guitar'],
+      ['wear', 'how long the tape has been lying in a drawer'],
+    ],
+    show: 'ethio1', rack: true,
+    // the user's own rack (2027-01-01): the drums leave through BEAT REPEAT and GLITCHER, the bass through a PITCH SHIFTER. Here both effects wait, so that one hears the band as it is first
+    code: 'HB1.bZHdboMwDIXf5VxbFeFvkFdBXFDIIBrQiKRqO8S7Tw5ltGyKlBzH_mwnntFAFjN0AwnlOn0RILjNAGGEFIQ7ZEB4-P0COS8Ew8dCT3ZSRlVug1frLx2-47D6W0EmhF6Nret8sHWPXnn1WTUKMjhFKS-xF2t77epuK7Za_xTL34sZfVe99QnDLMzYbeupYpaJeroOZ-tlp9v1TtXdhQGRpVmaRQyoUU38D6dAxCIWYb63ZV67MsemRO67EvnhB0tCDVkU8Oy8lMQy2mXsZUm4-bD98bxzyDo32UzXwYJ-R8Eus8dG_mKf05bnJcO5spzAHB2ej8E9WMiiJAzr8XzIF2SRJPQRUFAuPw.e2hn',
+    from: { 'pitch1.mix': 0, 'repeat1.chance': 0, 'glitch1.on': 0 },
+    tries: [
+      { title: 'Give the bass a shadow', text: 'The bass has a cable of its own, down to the PITCH SHIFTER. MIX to the middle, and every note gets a second one, seven half steps higher. One bass player, two basses, and the line starts to sing.', set: { 'pitch1.mix': 0.5 } },
+      { title: 'Trip up the drummer', text: 'The drums leave through the BEAT REPEAT and then the GLITCHER. CHANCE all the way up, and on the last beat of every bar they get stuck and stutter, faster and faster. The GLITCHER adds small bleeps on top, on the notes of the band\'s own chords.', set: { 'repeat1.chance': 1, 'glitch1.on': 1 } },
+      { title: 'Hear another old scale', text: 'TUNE from COFFEE SMOKE to OLD RADIO. That\'s a scale called anchihoye. Two of its notes sit right beside others, and it never quite tells you where home is.', set: { 'ethio1.tune': 3 } },
+      { title: 'Ask for a solo', text: 'The green SOLO key. From the next bar on, the next player improvises for eight bars. Listen how it goes: a small idea, the same idea a little changed, a climb, and a landing. Press it again for somebody else.', press: 'solokey', aim: 'ethio1.solokey', set: {} },
+      { title: 'Take over the vibraphone', text: 'The key beside the bars sends the player for a coffee. Now run your mouse along them, or strike one at a time. They\'re tuned to the scale of the tune, so nothing you hit is wrong.', set: { 'ethio1.vibes': 0 } },
+      { title: 'Move to a louder club', text: 'BEAT from SIX-EIGHT to FUNK, with the wah guitar instead of the organ. The slow lope is gone. Now it\'s late, it\'s hot, and somebody has pushed the tables aside.', set: { 'ethio1.beat': 1, 'ethio1.sound': 2 } },
+    ],
+    more: [
+      ['Five notes and a name', `<p>The Ethiopian scales have names, the way people do. A scale is called a <b>qenet</b>, and there are four main ones, some of them with a brighter and a darker version. You find all four on the TUNE dial.</p>
+        <p><b>Tizita</b> is the most loved. The word means memory, or longing, and it's also the name of a whole kind of song: about somebody who isn't there. COFFEE SMOKE is the dark one, HIGHLAND RAIN the bright one.</p>
+        <p><b>Bati</b> is in BLUE TAXI and EUCALYPTUS. <b>Ambassel</b> is in LION GATE, and it's solemn. <b>Anchihoye</b> is in OLD RADIO, and it's the strange one.</p>
+        <p>The tunes themselves were written for this module.</p>`],
+      ['How the horns got there', `<p>In 1924 Ras Tafari, who later became Emperor <b>Haile Selassie</b>, visited Jerusalem. There he heard a brass band of forty Armenian boys, orphans who had survived the genocide. He took them home with him to be the royal band. In Ethiopia they are remembered as the <i>Arba Lijoch</i>, the forty children.</p>
+        <p>They helped to bring brass to Ethiopian music, and their conductor, Kevork Nalbandian, even wrote the country's anthem. Bands of the army, the police and the bodyguard followed. Decades later their musicians were the ones who filled the clubs.</p>`],
+      ['The man with the vibraphone', `<p><b>Mulatu Astatke</b> went abroad to study, and was one of the first Africans at the Berklee school in Boston. There he found the vibraphone, and the idea of his life: to put the old Ethiopian scales together with jazz and Latin rhythms. He called it <b>Ethio-jazz</b>.</p>
+        <p>If you like this module, look for his record <i>Mulatu of Ethiopia</i> from 1972. It's the real thing.</p>`],
+      ['How it stopped, and came back', `<p>In 1974 the emperor was overthrown by soldiers. Under the military government that followed, there was a curfew at night for years, and music was censored. You can't have a night club without a night.</p>
+        <p>From 1997 on a series of records called <i>Éthiopiques</i> brought the old recordings back, and people all over the world fell for them. Turn OLD TAPE up, and you hear roughly what they heard.</p>`],
+      ['Take the band apart', `<p>You can't send this band notes, but every player has an OUT. Put a cable in, and that player leaves the band's mix and goes wherever you like, while the band plays on.</p>
+        <p>That's what happens here with the drums and the bass. The rest is still the old club, so you can be quite rude to those two before anybody complains. Try the horns through a DELAY, or the organ through a TREMOLO.</p>`],
+      ['Who can play with them', `<p>The band tells the rack which chord it's on. A LOOM can follow that, and so can the GLITCHER: that's why its bleeps fit.</p>
+        <p>There's one more key you should know. <b>BREAK</b> gives you one hit from everybody, then silence, until the drums roll back in. Wait for a good moment.</p>`],
+    ],
+    next: [['repeat', 'makes the drummer stumble'], ['dub', 'gives them a voice to make room for']],
+  },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
     art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,

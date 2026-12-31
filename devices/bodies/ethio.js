@@ -17,7 +17,7 @@ export default await makeBody('ethio', [30, 19], {
     <div class="bars">${L.bars.map((b, i) => `<button class="vbar" data-n="${i}" aria-label="vibraphone bar ${i + 1}" title="strike it, or run along the bars" style="${place(b)};${raised(L, 13)}"><i></i></button>`).join('')}</div>
     <button class="cap k-vibes" data-toggle="${q('vibes')}" aria-label="vibraphone plays along" title="does the vibraphone play by itself, or are the bars yours?" style="${key('mute')}">plays</button>
     <button class="cap k-break" style="${key('break')}" title="the next bar: one hit together, then silence until the drums roll back in">break</button>
-    <button class="cap k-solo" style="${key('solo')}" title="from the next bar: eight bars for the next player">solo</button>
+    <button class="cap k-solo" data-do="solokey" style="${key('solo')}" title="from the next bar: eight bars for the next player">solo</button>
     ${around(L, 'tune', Object.keys(TUNES), 26)}${around(L, 'beat', Object.keys(BEATS), 26)}${around(L, 'who', WHO, 26)}${number('ETHIO JAZZ BAND', n, 'left:456px;top:42px')}`;
   },
   mount(el, inst, host, L) {

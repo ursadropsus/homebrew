@@ -1,6 +1,7 @@
 {
   "about": "ETHIO JAZZ BAND: drums, bass, organ and horns on a small stage, a vibraphone before them, the desk below. 1 unit = 1 CSS pixel; x right, y down from the top left of the front; heights rise towards you. Read by ../make.py and the module's script.",
   "size": [874, 544],
+  "spots": [{"id": "vibes", "x": 827, "y": 270, "r": 30, "label": "plays"}, {"id": "solokey", "x": 807, "y": 421, "r": 46, "label": "solo key"}],
   "depth": 62,
   "corner": 16,
   "view": {"side": 0.26, "top": 0.17},
