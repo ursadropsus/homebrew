@@ -1197,4 +1197,182 @@ export const PAGES = {
     ],
     next: [['poly', 'chords that love it'], ['nebula', 'the room for the crowd'], ['delay', 'copies you can count']],
   },
+  pianos: {
+    words: [
+      'Press a key, and somewhere inside a small hammer covered in felt jumps up and hits a string. Let go, and a piece of felt drops back onto the string and stops it. That is all a <b>piano</b> does, 88 times over, and with it one person can sound like a whole orchestra or like somebody thinking aloud.',
+      'This one is a real piano. Every note was recorded, softly and hard, so it doesn\'t only get louder when it\'s struck harder: it changes its colour, as pianos do. There are two in here, an old <b>upright</b> such as one finds in a living room, and a <b>concert grand</b>.',
+      'It needs somebody to play it. Here that is a PIANO ROLL with Debussy\'s <b>Clair de Lune</b>, and it begins in the middle, where the left hand starts to flow. You can also play on the keys yourself, with the mouse or the keyboard.',
+    ],
+    parts: [
+      ['kind', 'which piano: the upright, or the grand', 'instrument'],
+      ['touch', 'how hard the keys are struck. It changes the colour too'],
+      ['pedal', 'whether notes ring on after the key is let go'],
+      ['lid', 'open: bright and close. Shut: dull and far. You can drag the lid itself'],
+      ['room', 'how much of the room you hear'],
+    ],
+    show: 'pianos1',
+    // the user's own rack (2026-12-31), one for PIANO, PIANO ROLL and EQ: "Both things, with default settings to start". Here it begins at bar 27: over the long notes of the opening the pedal is hardly heard
+    code: 'HB1.ZY7RCoMwDEX_5TznwbLJRn6l9EGqbLJORYVtlP77qDrH2EtucsO5SaRGbaStUYa26vrJIMz7hNChRniihfBaao_GJAxZkmz02IfwYXP_T5rTijJX46WZfy4OofINag57rhM8ai3-apCYnBMei_Gl8ir7E2qdcF9le--G2rKU81EKl94.pf9g',
+    tries: [
+      { title: 'Move to the concert hall', text: 'INSTRUMENT from the upright to the grand. It is wider and clearer, and the low notes go deeper. The first time it takes a moment, because the big piano has to be delivered.', set: { 'pianos1.kind': 1 } },
+      { title: 'Shut the lid', text: 'LID all the way down, and watch it close. The hammers disappear, and what is left is round and dark, as if somebody were playing in the flat next door.', set: { 'pianos1.lid': 0 } },
+      { title: 'Foot off the pedal', text: 'PEDAL to UP. Now every note stops as soon as its key is let go. The notes are all still there, but they stand alone, and the water has gone out of the music. This is why pianists have a foot.', set: { 'pianos1.pedal': 0 } },
+      { title: 'Play it for somebody asleep', text: 'TOUCH far down to the soft side. LEVEL goes up a little to make up for it, so listen to the colour: the brightness is gone, and only the warm part of each note is left.', set: { 'pianos1.touch': 0.15, 'pianos1.level': 0.9 } },
+      { title: 'Fill the room', text: 'ROOM all the way up. You were sitting on the piano stool. Now you are at the other end of a large, empty room.', set: { 'pianos1.room': 1, 'pianos1.level': 0.57 } },
+    ],
+    more: [
+      ['What the pedal does', `<p>Pressed down, it lifts the felt off <b>all</b> strings at once. So notes ring on, and strings that nobody has struck begin to hum along. That is the glow you hear around a piano.</p>
+        <p><b>UP</b> is without it. <b>DOWN</b> holds everything, and after a few chords it gets muddy: try that as an effect. <b>WITH THE CHORDS</b> does what a pianist's foot does: it lifts for a moment when the harmony changes, and goes down again.</p>`],
+      ['Who can play it', `<p>Nearly everybody. A SEQUENCER plays it one step at a time, CHORDS gives it whole hands full, an ARPEGGIATOR runs up and down on it, an ANT FARM wanders about. Plug several into its NOTES socket, and they play four-handed.</p>
+        <p>For your own hands: select it and play on the computer keyboard, or on a real one with MIDI. On the keys in the picture, the nearer to the front edge you click, the louder it gets.</p>`],
+      ['The small noises', `<p>A real piano isn't clean. Keys come up, felt drops, the pedal sighs. <b>KEY NOISE</b> is how much of that you hear. It's hardly there while the music is full, and in quiet places it makes you believe that somebody is sitting there.</p>`],
+      ['Finding a place for it', `<p>A piano has low, middle and high notes all at once, so it easily gets in everybody's way. If the rack is full, shut the lid a little, or keep it to one part of the keys with OCTAVE. Alone, open everything.</p>`],
+      ['There is another one', `<p>The <b>FELT PIANO</b> isn't recorded, it's worked out live, string by string, with a strip of felt that you can push between hammers and strings. This one is for when you want a piano. That one is for when you want a secret.</p>`],
+    ],
+    next: [['roll', 'plays Debussy on it'], ['chords', 'gives it both hands'], ['phrase', 'lets it breathe']],
+  },
+  roll: {
+    words: [
+      'Before there were records, there were pianos that played by themselves. Inside ran a long roll of paper with holes in it. Wherever a hole came past, a key went down. People bought <b>piano rolls</b> as they later bought records, and famous pianists punched theirs by playing. Claude Debussy was one of them.',
+      'This is such a machine. Watch the paper run down over the brass bar: every hole is a note, a long hole is a long note, low notes are on the left and high ones on the right. It makes no sound of its own, so it is plugged into a PIANO.',
+      'On it is Debussy\'s <b>Clair de Lune</b>, "moonlight", from the beginning. You could simply let it play. But this machine can also be stubborn, get stuck, and dream.',
+    ],
+    parts: [
+      ['free', 'how much it plays like a person', 'feeling'],
+      ['dream', 'how far it wanders away from what was written'],
+      ['hold', 'the bar that is playing goes round and round'],
+      ['piece', 'which roll is on', 'roll'],
+      ['time', 'off: it takes its own time. On: it keeps to the beat of the rack', 'in time'],
+      ['hall', 'a lamb with one wing. Click it', 'the lamb'],
+    ],
+    show: 'roll1',
+    // the user's own rack (2026-12-31), as sent, with the roll on top
+    code: 'HB1.ZY7BCoMwEET_5Z33kEAF2V8JOUiUVmpVNNCWkH8vqdZSeprZWd7OJlrUJfoWZe6bcVotQjwmhBG1wgM1whO1tTChKQtzkSw7vkzD8IGL_0fNRhKb5dzFn8Z5aEKHmuOqFwLqHOFikZS9F-7v4AuVVclX1Hnhtsn-3BV1VSX1SYzPLw.q857',
+    tries: [
+      { title: 'Take the person away', text: 'FEELING to nothing. These are the same notes, each exactly where the paper says and as long as it says. Everything is correct and nobody is there. Press again, and somebody sits down.', set: { 'roll1.free': 0 } },
+      { title: 'Let it dream', text: 'DREAM well up. It still knows the piece, but its thoughts drift. Endings come back as echoes, high notes fall out of the harmony, and a phrase returns as something else. Give it a minute.', set: { 'roll1.dream': 0.7 } },
+      { title: 'Stay in this moment', text: 'The HOLD key. It finishes the bar and then plays that one again and again. Press it when you hear something you like. A single bar of Debussy is enough for a whole new piece.', set: { 'roll1.hold': 1 } },
+      { title: 'Touch the lamb', text: 'It hangs on a thread under the paper. Touch it, and the old upright becomes a concert grand in a large hall. Touch it again, and you are home.', set: { 'roll1.hall': 1, 'pianos1.kind': 1 } },
+      { title: 'Put on the other roll', text: 'ROLL to the first Arabesque, which Debussy wrote when he was still young. It ripples from the first bar on. The lamb belongs to the other roll, so it is gone meanwhile.', set: { 'roll1.piece': 1 } },
+    ],
+    more: [
+      ['What makes it sound like a person?', `<p>Mostly time. A pianist doesn't play evenly. They hurry a little towards the middle of a phrase, and slow down at its end, as you do when you finish a sentence. The tune is a touch louder than the rest, and wide chords are rolled from the bottom up.</p>
+        <p>Nothing of that is written in the notes. FEELING is how much of it you hear.</p>`],
+      ['Build something around it', `<p>Switch <b>IN TIME</b> on, and its notes keep to the beat of your rack. Now DRUMS and a BASS can join in, and Debussy has a band.</p>
+        <p>Switch <b>RACK'S KEY</b> on as well, and the piece moves to the KEY of the rack, so that everybody else fits.</p>`],
+      ['Working with HOLD', `<p><b>BARS</b> is how many bars it keeps, from one to four. <b>BREATH</b> is how it goes round: it runs a little ahead, and then waits on the last note before it begins again. Without that it is a machine with a loop. With it, it is somebody who can't let go of a thought.</p>
+        <p>While it holds, the strip below the paper shows where you are in the piece. Click there to hold another bar.</p>`],
+      ['Give it other instruments', `<p>It doesn't have to be a piano. Pull its cable over to a POLY SYNTH, an ORCHESTRA or an ACOUSTIC GUITAR. An instrument with only one voice, such as a BANSURI, gets the tune.</p>`],
+      ['Why there is a lamb', `<p>The band Lamb built their song "Angelica" on this piece, going round in bar 27. The lamb hangs at bar 27. It's a small bow to them.</p>`],
+    ],
+    next: [['pianos', 'the piano it plays here'], ['broken', 'a beat made to go round with a held bar'], ['guitar', 'plays Debussy surprisingly well']],
+  },
+  eq: {
+    words: [
+      'A piano has low notes and high notes. But every sound has low and high <b>parts</b> as well, even a single note. A voice on the phone is the same voice, only its lows and highs are missing. An <b>EQ</b> lets you turn those parts up and down one by one. It\'s short for equaliser.',
+      'This one divides a sound in three. <b>BASS</b> is what you feel in your belly. <b>MID</b> is where voices and tunes live, and where your ears are sharpest. <b>TREBLE</b> is the air on top: breath, cymbals, the scratch of a fingernail.',
+      'So that you can compare, the same two bars of <b>Clair de Lune</b> go round and round here, on a grand piano with its lid wide open. All three faders stand in the middle, which means: change nothing.',
+    ],
+    parts: [
+      ['low', 'less or more of the lows', 'bass'],
+      ['mid', 'less or more of the middle'],
+      ['high', 'less or more of the highs', 'treble'],
+      ['midhz', 'which part of the middle MID takes hold of', 'mid pitch'],
+    ],
+    show: 'eq1',
+    // the user's piano rack again (2026-12-31): "We can drop an EQ into that as well. Keeps the sound simple to tell apart". Two bars held, so that every try is heard on the same notes; the grand with its lid open has the most in all three parts
+    code: 'HB1.ZY_bCoMwEET_ZZ6XoqLF7q-EPKQaqpgab70R8u8lVSvi0-4Ow5xZhxIsHOoSjK5WrR1jEKb_BUILjglvcET4gHOCBTtP6MAOTd2WP8NkH0UFjk7nnGDqWTT6qU0QM-9pwQzWmBUS9iMiyWYGJjXc9LSr1hlVaHCcEq5qACeXtUllzQy9qmEEJxtR9ytP90datHvIe0kowEKgqGKQ81ISXj9haxESJYklORiDawQLSbjPYwltwCLLKE8pkv4L.1ikz',
+    tries: [
+      { title: 'Lift it off the floor', text: 'BASS all the way down. The tune hasn\'t changed, but the weight under it is gone. It sounds like a piano coming out of a small radio.', set: { 'eq1.low': -15 } },
+      { title: 'Put it in the cellar', text: 'BASS all the way up. Now the lowest notes bloom and cover the rest. If your speakers are small you may hardly notice: they can\'t play what you have just added.', set: { 'eq1.low': 15 } },
+      { title: 'Scoop out the middle', text: 'MID all the way down. The piano steps back, as if it stood behind a curtain. It gets quieter too, because most of what we hear is in the middle.', set: { 'eq1.mid': -15 } },
+      { title: 'Find the hammers', text: 'MID up, and MID PITCH to 3000 Hz. Now it takes hold of the upper middle, where the knock at the start of each note is. The piano jumps to the front, hard and bright.', set: { 'eq1.midhz': 3000, 'eq1.mid': 12 } },
+      { title: 'Listen for the air', text: 'TREBLE all the way up. Listen closely, for it is only a little sparkle on top of the loudest notes. A piano has hardly anything up there, and an EQ can only turn up what is already in the sound.', set: { 'eq1.high': 15 } },
+      { title: 'Ring somebody up', text: 'BASS and TREBLE down, MID up a little. Only the middle is left, and Debussy is on the telephone.', set: { 'eq1.mid': 6, 'eq1.low': -14, 'eq1.high': -14 } },
+    ],
+    more: [
+      ['Take away before you add', `<p>If a sound is too dull, the first thought is to turn the TREBLE up. Often it's better to turn the BASS down. The sound gets just as clear, and it leaves room for others.</p>
+        <p>That is the secret of a good mix. A guitar on its own may sound thin without its lows. But if a BASS plays along, nobody misses them, and both are easier to hear.</p>`],
+      ['How to find an ugly spot', `<p>Does something boom or sting, and you can't say what? Turn MID all the way <b>up</b>, and turn MID PITCH slowly from one end to the other. At one point it gets really unpleasant. That's the spot. Leave MID PITCH there, and turn MID <b>down</b>.</p>`],
+      ['What the numbers mean', `<p><b>Hz</b> says how many times a second something swings: few is low, many is high. The lowest note of a piano is about 27 Hz, the A that orchestras tune to is 440 Hz, and a hiss sits at 5000 Hz and above.</p>
+        <p><b>dB</b> is how much louder or quieter. 3 is a nudge, 6 is clear, and 15 is as much as this one can.</p>`],
+      ['Hear the TREBLE properly', `<p>Put a NOISE, DRUMS or an ACOUSTIC GUITAR with steel strings through it and move the TREBLE again. There is a lot up there, so there's a lot to turn.</p>`],
+      ['EQ or FILTER?', `<p>An EQ is for setting once: it balances a sound and then you forget it. A <b>FILTER</b> cuts off everything above or below a point, and is made to be moved while you listen. One is a tailor, the other is a door.</p>`],
+    ],
+    next: [['puff', 'the one to move while it plays'], ['air', 'a sound that is all highs'], ['comp', 'evens out loud and quiet instead']],
+  },
+  comp: {
+    words: [
+      'Imagine somebody with a hand on the volume knob. Whenever the music gets loud, they turn it down, quick as a flash. When it\'s quiet again, they turn it back up. That is a <b>compressor</b>, and it does this many times a second.',
+      'Why would anybody want that? Because once the loud moments aren\'t so loud any more, you can turn up the <b>whole</b> thing. And then everything that was quiet comes forward: the ends of notes, the room, the sounds that hid behind the drum. That is why it seems to make things louder and flatter.',
+      'You can hear it best when two sounds have to share one. Here DRUMS and a soft chord are put together in a COMBINER, and both go through the compressor. The chord never changes its loudness. Not yet.',
+    ],
+    parts: [
+      ['threshold', 'how loud a sound has to be before the hand moves'],
+      ['ratio', 'how far it turns down. 1:1 is not at all'],
+      ['attack', 'how quickly it turns down'],
+      ['release', 'how quickly it comes back up'],
+      ['gain', 'how loud all of it is afterwards', 'level'],
+    ],
+    show: 'comp1',
+    // made for this page (2026-12-31), since the user wasn't sure how to show it off: an even chord and a kick in one compressor, so one hears the chord being pushed down and coming back.
+    // Measured: as loud with the first try as without it, but the quiet half comes up by 5 dB, and the chord swells by 8 dB from kick to kick. RATIO 1:1 = it does nothing
+    code: 'HB1.ZZJdboMwEITvMs_byOYvyh6gl0A8OGAVBAFknLYI-e6VY5I4zROesXf0zYoNDbjc0DVgNOZ6WSQI9i5AGMGS8AsWhBUsBWECb44wgzf0nQVnhEF_6wEsDnlOmK9j3XqR5oS-q3twlhancP7U_mHQy6iM3g0pE0KrLFges2PhHO1YdTuZ5sEV1DtYUgQwWGW-tH85T8MqsYM-44Idwvz5PSo9vXa006h9myKPehZJRDhdzt2oH4hBxsG-23rLj4JfAuZoen5n-rd22xq9tNPQgD_SjGCU7abbhLJW-YWLgxCSYPSg1XLDl4lzFaEGlyXqVoI2V1WEn2DsCP6iovL5MzzKeTdqGga8ed9odHmGT17AZUW4hM_O34PLPCcpMhKV-wM.avmb',
+    tries: [
+      { title: 'Put a hand on the knob', text: 'RATIO from 1:1 to 8:1, and LEVEL up to make good what it takes away. Listen to the chord, not to the drums. It ducks under every kick and swells up again behind it. The whole thing has begun to breathe.', set: { 'comp1.ratio': 8, 'comp1.gain': 17 } },
+      { title: 'Let the hit through', text: 'ATTACK from 1 to 40 thousandths of a second. The hand is now a little too slow, so the first knock of each drum slips past before it turns down. The drums get their punch back, more than they had before.', set: { 'comp1.attack': 0.04 }, needs: { 'comp1.ratio': 8, 'comp1.gain': 17 } },
+      { title: 'Breathe more slowly', text: 'RELEASE to nearly a second. It comes back up so slowly that the next kick is there first. The chord stays further back, and the swelling becomes one long lean.', set: { 'comp1.release': 0.8 }, needs: { 'comp1.ratio': 8, 'comp1.gain': 17 } },
+      { title: 'See what it really does', text: 'LEVEL nearly all the way back. It suddenly gets very quiet. This is what a compressor does: it only ever turns down. All the loudness came from turning the rest up afterwards.', set: { 'comp1.gain': 1 }, needs: { 'comp1.ratio': 8 } },
+      { title: 'Be gentle', text: 'RATIO at 2:1. This is how it is mostly used: you don\'t hear it working, but drums and chord hold together a little better. Go back and forth between this and nothing.', set: { 'comp1.ratio': 2, 'comp1.gain': 8 } },
+    ],
+    more: [
+      ['Where you have heard it', `<p>Everywhere. Nearly every voice on nearly every record goes through one, so that you understand the whispers and the shouts don't hurt.</p>
+        <p>The breathing you hear here is called <b>pumping</b>. It was a mistake once. Then dance music fell in love with it, and now whole songs lean in and out with the kick.</p>`],
+      ['Set one in four steps', `<p>First turn <b>RATIO</b> to about 4:1. Then turn <b>THRESHOLD</b> down until you hear that something happens, and a little back again. Then <b>ATTACK</b>: later, if it has lost its bite. Last <b>LEVEL</b>, until it's as loud as before.</p>
+        <p>Only then compare it with RATIO at 1:1. If you like it better now, it's really better, and not just louder.</p>`],
+      ['The needle', `<p>It shows how much the sound is being turned down at this moment. If it never moves, THRESHOLD is too high. If it never comes back, the sound is being held down all the time, and that makes it tired.</p>`],
+      ['On one sound, or on many', `<p>On a single sound it evens it out: a BASS that is sometimes too loud, a voice that wanders. On several together it makes them react to each other, and they become one thing. People call that glue.</p>
+        <p>Click MASTER and add a COMPRESSOR there, and the whole mix goes through it. Be careful: a RATIO of 2:1 is plenty.</p>`],
+      ['Try it on a finished song', `<p>Put a DISC PLAYER through it, and be rough. You'll soon hear the song flatten and get breathless. A finished track has already been through several of these, so there's not much left to squeeze.</p>`],
+      ['PUMP on the DRUMS', `<p>If you only want the ducking, the DRUMS have a knob for it: <b>PUMP</b> pulls all the others down with each kick. It's simpler, but it doesn't bring out the quiet things.</p>`],
+    ],
+    next: [['drums', 'has a PUMP of its own'], ['combine', 'puts several sounds into one'], ['follow', 'listens too, but turns any knob you like']],
+  },
+  follow: {
+    words: [
+      'This module has one ear and four hands. It listens to how loud something is, and while it listens it turns knobs on other modules. Loud: the knob goes up. Quiet: it goes back. So one sound can move another one without knowing it.',
+      'An LFO does something like it, but an LFO only counts: up and down, always the same. A <b>VOLUME FOLLOWER</b> reacts. If somebody plays, something happens. If they stop, it stops too.',
+      'Here a POLY SYNTH plays slow notes, and a TSALAL MACHINE cuts holes into them. Behind it is a choir from a TEXTURE, so quiet that you can\'t hear it. The FOLLOWER listens to the synth and has a cable to the choir\'s LEVEL. Switch it on.',
+    ],
+    parts: [
+      ['from', 'what it listens to: the whole mix, or one mixer channel', 'listens to'],
+      ['sens', 'turn it up for quiet sounds', 'sensitivity'],
+      ['rise', 'how quickly it goes up when it gets louder'],
+      ['fall', 'how slowly it comes down again'],
+      ['amt1', 'how far it turns the knob. To the left: the other way round', 'amount 1'],
+    ],
+    show: 'follow1', rack: true, top: 13,
+    // the user's own rack (2026-12-31): "a texture/choir that rises and falls in volume depending on the rest of the track". Louder than sent, the choir most of all; it listens to the synth's channel instead of the whole mix (there it hears its own choir),
+    // and a second cable, to the choir's SPEED, waits at 0
+    code: 'HB1.ZVNbjuMgELxLfbciwMYPLrEHsPzBJOShEDtj8GaiyHdfAX5MNj8uut00VdXwwgGqeeFygIIz3xwEn5YgdFCc8APFCE8onhF6qBe8Hk4mlN17--SYCPeQHrQ3UILgOJQkOAGVE1wGlRFcnkCmkiJBGY9wVTzD1Qk4m5HPKGbMZsxnlDMWUOU00awjsUpCwvpTiSiSkoW568fuEAkdjB87A8V2PCursiZo7_X-GjKMlUXOyzIQHp3Xly5k84rVUhAGY412BorvZJGzuiTsz_0Q2m7Ujr21_WMhl6JPemz22V66q4Nq4O5DP3q-s-avsaA1dndjDqButDZ-2kXQcehvsedwcbOaqmSlJBy1tVGMkDnjvCLomw8-72oR18HrjbA99gtbe-x_UxX_XYqVbLR_obpSe-eXrgrbZaLOszrfSEjOOGPVRsA7bbVdOKTo07Gsfh-ohhKyIHxBSS4IZ92doPjWtjNfo9VL2xR9tpWLuIfxfzr7hPLDaOZDtmbzOJa3E6PfzXj-NlZvfqBwstq59e30qTj-EoTknmI7IeM1ukNl09QS9lBNg_2Zg15LFZ9aCjnxnmsJj1i9WRj2hdr1hcx_Qm4TETqF3XGai1Et4QbVtKvPV6hGSqpyYu30Dw.zt6d',
+    from: { 'follow1.on': 0 },
+    tries: [
+      { title: 'Wake the choir', text: 'Switch it on. As soon as the synth plays, voices rise behind it. When it falls silent, they do too, even in the short holes. Nobody plays the choir. The synth does, and doesn\'t know.', set: { 'follow1.on': 1 } },
+      { title: 'Let them linger', text: 'FALL to three seconds. The voices still come up at once, but now they take their time to leave. They hang on through the holes and tie it all together.', set: { 'follow1.fall': 3 }, needs: { 'follow1.on': 1 } },
+      { title: 'Turn it upside down', text: 'AMOUNT 1 to the left, and the choir\'s own LEVEL up. Now the voices make room when the synth plays, and come out where it leaves a gap. It is no longer a shadow, it\'s an answer.', set: { 'follow1.amt1': -0.9, 'sprout1.level': 0.7 }, needs: { 'follow1.on': 1 } },
+      { title: 'Turn two knobs at once', text: 'AMOUNT 2 up. A second cable goes to the SPEED of the choir, so the louder it gets, the higher the voices climb. Each note gives them a push.', set: { 'follow1.amt2': 0.6 }, needs: { 'follow1.on': 1 } },
+    ],
+    more: [
+      ['Plug it in', `<p>There are two ends. First tell it <b>what to listen to</b>: drag a sound into its IN, or turn LISTENS TO. The sound isn't used up by that, you go on hearing it.</p>
+        <p>Then tell it <b>what to do</b>: drag a cable from one of its four OUTs to any knob in the rack. Each OUT has an AMOUNT, so one can turn a knob up while another turns one down.</p>`],
+      ['Four things to try with your own rack', `<p><b>Drums open a door:</b> DRUMS in, a FILTER's CUTOFF out. Every hit lets some light in.</p>
+        <p><b>Room only when it's loud:</b> to the REVERB knob of a channel. Quiet notes stay close, loud ones fill a hall.</p>
+        <p><b>Make way for the voice:</b> a voice in, the LEVEL of everything else out, AMOUNT to the left.</p>
+        <p><b>Weather:</b> the whole mix in, a NOISE out. When the music rises, so does the wind.</p>`],
+      ['RISE and FALL', `<p>Both short: it twitches along with every hit. RISE short, FALL long: it jumps up and sinks slowly, as most things in nature do. Both long: it only notices whether the music as a whole is getting louder. That's good for a slow change nobody can explain.</p>`],
+      ['When nothing happens', `<p>Look at the screen. If the line lies flat, the sound is too quiet: turn SENSITIVITY up. If it sticks to the top, it's too loud: turn it down. It should dance between the two.</p>`],
+      ['It can hear itself', `<p>With LISTENS TO on the whole mix, it also hears what it has just turned up, and so turns it up more. Sometimes that's lovely, and swells like a wave. If it runs away from you, let it listen to one channel only, as here.</p>`],
+    ],
+    next: [['lfo', 'turns knobs without listening'], ['env', 'starts a movement on every note'], ['sprout', 'has the choir, and more']],
+  },
 };

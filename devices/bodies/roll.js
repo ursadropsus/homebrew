@@ -14,7 +14,7 @@ export default await makeBody('roll', [24, 18], {
     <button class="rolljump" style="${place(L.map)}" aria-label="where in the piece: left and right go to another phrase" title="the whole piece: click to go to a place"><hb-screen class="rollmap"></hb-screen></button>
     <div class="rollsays" style="${place(L.says)}"><b></b><span></span><span class="rollwho"></span></div>
     ${L.buttons.map(b => `<button class="antkey" data-do="${b.id}" title="${TIPS[b.id]}" ${b.id === 'hold' ? 'aria-pressed="false"' : ''} style="${place(b)};${raised(L, b.lift)}"><span>${b.label}</span></button>`).join('')}
-    <button class="lambcharm" style="${place(CHARM(L))}" aria-pressed="false" aria-label="the lamb: a concert grand in a large hall" title="the lamb: your PIANO becomes a concert grand in a large hall · again: as it was · it hangs at bar 27, the one Lamb's Angelica goes round in"><img alt="" draggable="false" src="${new URL('roll/lamb.webp', import.meta.url)}"></button>
+    <button class="lambcharm" data-do="hall" style="${place(CHARM(L))}" aria-pressed="false" aria-label="the lamb: a concert grand in a large hall" title="the lamb: your PIANO becomes a concert grand in a large hall · again: as it was · it hangs at bar 27, the one Lamb's Angelica goes round in"><img alt="" draggable="false" src="${new URL('roll/lamb.webp', import.meta.url)}"></button>
     ${number('PIANO ROLL', n, 'left:588px;top:484px')}`,
   mount(el, inst, host, L) {
     const { p } = inst, $ = s => el.querySelector(s), W = L.window, P = L.paper, S = L.spools, B = L.bar, wide = P.w / P.keys, PX = (B.y - S.top) / 4.6, calm = matchMedia('(prefers-reduced-motion: reduce)');
