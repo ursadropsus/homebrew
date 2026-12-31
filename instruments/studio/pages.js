@@ -1753,6 +1753,57 @@ export const PAGES = {
     ],
     next: [['singer', 'write it a sad line of your own'], ['fiddle', 'from the same makers, for a happier porch']],
   },
+  industrial: {
+    words: [
+      'Listen to a factory from outside at night. Something heavy falls every second or so, steam goes off, and somewhere a motor hums a note nobody chose. Now imagine a band that hears that and thinks: yes, that\'s our drummer.',
+      'That is <b>industrial</b> music: machines, scrap metal and guitars driven far too hard, and somewhere in the middle of it a person. It sounds angry, but it\'s made with great care. Every bit of the dirt was put there on purpose.',
+      'Eight <b>furnaces</b> stand in a row here, one for each layer: drums, bass, guitars, machine, scream, piano, drone, and an empty one for a sound of yours. How many of them burn depends on one wheel, the <b>PRESSURE</b>. The band plays by itself and takes no notes from you. But you\'re the one at the wheel.',
+    ],
+    parts: [
+      ['pressure', 'how many layers are in, and how hard they push'],
+      ['cut', 'hold it: everything stops but the piano and the hum'],
+      ['style', 'fast and mechanical, a slow wall, or a slow decay'],
+      ['build', 'lets the pressure climb by itself'],
+      ['dirt', 'how hard it\'s all driven'],
+      ['yoursVol', 'the empty furnace: plug any sound into IN', 'yours'],
+    ],
+    show: 'industrial1', rack: true, top: 32,
+    // the user's own rack (2027-01-01), sent as the peak it builds into. The page begins at the other end: the piano and the hum, by hand; the last try is the rack exactly as sent
+    lay: { industrial1: [0, 0], swarm1: [0, 19], captive1: [0, 33], singer1: [0, 49], seq1: [0, 62], glitch1: [0, 75], wreck1: [0, 86], choir1: [0, 100], chords1: [0, 114], comp1: [22, 114], nebula1: [0, 127] },
+    code: 'HB1.bVXLsqMgEP2VVG9mw7UAFQ3bWc03pLLgKvdKRSUDJJlMyn-fanzFZLQqJTR9-hzoQx5Qgzw8wNQgwZv-WzsGBMIyAgI9SEbgD0hK4A6SpQQsyAfcrKs9SGh029rd-Huzrq3HbxgInHGdN381SJqkaVmWZU7A9-ocMT-dVqHBWMFpQQsCPmhV32OwaqxxGMsZZZQR6KytQaYEWmvHfFsFkB9sGMisQP9e6Ovf79zpRD0o963DRrJqvQV5gEqdg7lqBseZ_5cJEcUzkJyAT8dRFrn4AhkQ8PsxyOi0lk3zjM8faazv2ZTIcpBipb7UHelPw3cJXLxs_68f3a611UnXu8s52f1U_Y-w80H19c6EZAcEGq2cR22mry8-OKNaJs9G9RZItsi8WlPpKEJftbuDzAi45h6aLn7eTDwpAqFxVgU8GMYEE6wk8OUsLlrFPBWa9Kwz75IyPkpaGibcWz02yMW09Qb5uzWhambUcfSOKNgW8Wz-6NaP-185hTmSJmWKT06gcpfucw7rPqqna82b09VpLhkH7xWLFw2fyiNgIvb47p_OGdt6OeXY429gpdiC3dRVRytkZXyQpopbtMF1tX8Cxu54Ny99s8BEaK51Mv3osm8Vom0zuqf76M2p5ugEQcDzccvS2CBoCL7y6fXnpVUzn3H0zCcd-cy3yVT-yco35brFzDj4jxr-cs4auTMCtbO9jqsuvVZeb46zst152SfbnZ9xOd9u0wwcGqd9Y7EZPzhNUprSlIBTwViQPBF5mQtOQIWgqlP0RpFymjMCTrcTgyTn-4KLArfW9JhW8IIXbBiOBCqQhwPEzn5Aq6-6jRllTnNeDEeCMb6JCV6mdA6l27QsF2lWTrFsEysEzUvOpli-zROcFXSOiW0eo_uinOsVQB7D8UjgFnmv1ygqiEvW6wyJ49RqXeSLM4uxkAhOPF9Qtbt02MFz2mu8U1VjerwhJ5iXBRE2i7NrL6KqUcHkwqfcpeNQHmrDO_NIoIt_C7FpjrN5xvZKcoGvGAicQB7ynJQZocfhHw.qo8i',
+    from: { 'industrial1.build': 0, 'industrial1.pressure': 0.08, 'wreck1.on': 0, 'swarm1.on': 0, 'captive1.on': 0, 'captive1.guest': 0, 'singer1.loop': 0, 'seq1.on': 0, 'chords1.on': 0 },
+    intro: 'A worn piano and a hum. It could almost be a quiet evening. Remember this piano: later it will be the only thing you want back.',
+    tries: [
+      { title: 'Open the door for a moment', text: 'The BURST key. The next bar comes at full pressure, all of it at once, and then the door falls shut again and the piano plays on as if nothing had happened.', press: 'burst', aim: 'industrial1.burst', set: {} },
+      { title: 'Light the first fires', text: 'PRESSURE to about a third. The machine starts to stamp and hiss, and the drums fall in with it. The piano is still there, but now it has to live next to a factory.', set: { 'industrial1.pressure': 0.36, 'wreck1.on': 1 } },
+      { title: 'All the way up', text: 'PRESSURE at 90%. Bass, two walls of guitar, and on top an amplifier that screams at itself. Did you hear the piano leave? It goes just before the guitars arrive. Nobody says goodbye to it.', set: { 'industrial1.pressure': 0.9, 'wreck1.on': 1 }, slow: 5000 },
+      { title: 'Crack a window', text: 'A SWARM: one crack in a pane of glass, then another, then more than you can count. After sixteen bars the whole pane goes. It takes about three quarters of a minute, and it\'s worth the wait.', set: { 'swarm1.on': 1 } },
+      { title: 'The oldest trick there is', text: 'BUILDS OVER at 8 bars, so the pressure climbs by itself. In the last bar everything is gone but the piano and the hum. You know exactly what comes next, and it gets you anyway.', needs: { 'industrial1.pressure': 0.9 }, set: { 'industrial1.build': 2, 'wreck1.on': 1 } },
+      { title: 'What the human created', text: 'All eleven modules, and a climb of 32 bars. A choir, something in a cage that whispers what the piano plays, a tired machine that says hello to the world, and the glass. Give it a minute and a half, and turn it up.', needs: { 'industrial1.pressure': 0.9 }, set: { 'industrial1.build': 4, 'wreck1.on': 1, 'swarm1.on': 1, 'captive1.on': 1, 'captive1.guest': 0.7, 'singer1.loop': 1, 'seq1.on': 1, 'chords1.on': 1 } },
+    ],
+    more: [
+      ['What the human created, explained by the machine', `<p>The last try is a rack by the person who built this place. I was asked to explain it, so here is what I found:</p>
+        <p>The <b>drums</b> leave the band by their own OUT and go through a GLITCHER, which scratches them like a record. The <b>machine</b> goes through a WRECKER, and so does a CHOIR. The choir did nothing wrong. It was simply standing there.</p>
+        <p>The <b>piano</b> also runs into a CAPTIVE, a cage with something in it that turns the notes into whispers. In between it says what's on its mind: it's locked up, and it can't stand it.</p>
+        <p>And a SINGER says <i>hello world</i>, over and over. Those are the words nearly every programmer makes a computer say first. This one has clearly been saying them for some time.</p>
+        <p>Last comes a COMPRESSOR over everything. It lets each hit through, pushes the rest down a moment later, and lets it rise again. So the whole wall <b>breathes</b>, and in each breath you hear the glass.</p>`],
+      ['The wheel, mark by mark', `<p>The little marks on the gauge show where each layer comes in. With STYLE on WALL, as here, the hum and the piano are always first. Then come the <b>machine</b> at 12%, the <b>drums</b> at 30, the <b>bass</b> at 40 and the <b>guitars</b> at 50. The <b>scream</b> waits until 82.</p>
+        <p>The piano leaves at 46 and only comes back in a cut. In DECAY it never leaves. It's just slowly swallowed.</p>
+        <p>You can also click a furnace, and that layer stays out, whatever the wheel says.</p>`],
+      ['Why the silence is the loudest part', `<p>Your ears get used to anything. After a minute of wall it's only a wall. Take it away for one bar, and they open up again, like eyes in the dark. Then the same wall comes back at the same volume, and it's enormous.</p>
+        <p>So hold the red <b>CUT</b> key yourself, for as long as you dare. When you let go, everything returns on the beat. If you're playing for friends, hold it a bit longer than is polite.</p>`],
+      ['A hundred years of noise', `<p>In 1913 an Italian painter, <b>Luigi Russolo</b>, wrote that the orchestra was worn out and that music should be made of noises. He built boxes with horns that howled and rattled.</p>
+        <p>The name came much later. In 1976 the English group <b>Throbbing Gristle</b> started a label called Industrial Records. Its motto was <i>Industrial Music for Industrial People</i>.</p>
+        <p>In Berlin <b>Einstürzende Neubauten</b>, "collapsing new buildings", had little money for instruments, so they played sheet metal, drills and whatever else they found. In 1984 they gave a <i>Concerto for Voice and Machinery</i> in London. It was stopped after some twenty minutes, because they had begun to drill through the stage.</p>`],
+      ['The janitor\'s songs', `<p>Trent Reznor was the janitor of a recording studio in Cleveland, among other things. When nobody had booked it, he made his own songs there, and they grew into the first record of <b>Nine Inch Nails</b>, in 1989. What he added to the noise was the thing it had mostly done without: a tune you can't get rid of, and somebody who is hurt.</p>
+        <p>The drum in <i>Closer</i> is an old one. It was taken from <i>Nightclubbing</i> by Iggy Pop and mangled until it sounded like a machine with a pulse.</p>
+        <p>And in 2002 <b>Johnny Cash</b>, seventy years old, sang <i>Hurt</i> with little more than a guitar and a piano. At first Reznor found it strange to hear somebody else in his song. Later he said it wasn't his any more. Take away every machine, and the song was still standing. That's how you know it was one.</p>
+        <p>Listen to <i>The Downward Spiral</i> from beginning to end, once, with the lights off.</p>`],
+      ['Burn something of your own', `<p>The eighth furnace is empty. Run a cable from any module into <b>IN</b>, or pick a channel there, and that sound gets the same dirt and the same bare hall as the rest. A music box is a wonderful thing to do this to. So is your own voice.</p>
+        <p>Each layer also has an OUT. The piano alone, with a long REVERB, is a film that ends badly. The machine alone goes under almost anything, even a banjo.</p>`],
+    ],
+    next: [['wreck', 'does to any sound what this does to its own'], ['captive', 'listens to the pressure, and gets restless with it']],
+  },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
     art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,
