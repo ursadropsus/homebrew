@@ -56,6 +56,15 @@ const ARCADE = 'HB1.fVPbrqMwDPyXefapCARI8wH7uh9Q8UBptlRQqCA9p6ji31c2t1bq7hPjOB5P
 const arcade = (...ids) => { const tall = { marbles1: 20, pinball1: 24, strike1: 13, drums1: 16, chords1: 13, poly1: 13, bass1: 10, nebula1: 8 }; let y = 0; return Object.fromEntries(ids.map(id => { const at = [0, y]; y += tall[id]; return [id, at]; })); };
 // all that a try on STRIKE sets, so that one can be pressed right after another
 const ringing = (thing, hit, where, ring, level, length = 0.5) => ({ 'strike1.thing': thing, 'strike1.hit': hit, 'strike1.where': where, 'strike1.ring': ring, 'strike1.level': level, 'marbles1.length': length });
+// THE NIGHT RADIO: the fifth rack of my own (2027-01-01), for TAPE PLAYER, RADIO CHATTER, TEXTURE, SAMPLER and DUB VOICE: a slow song in D round the oldest voice there is, a man who sang "Au clair de la lune"
+// in Paris in April 1860. What he sings was measured (D D D E F# E, D F# E E D), and the chords were chosen under it. At 88 BPM his line and a rest are eight bars, and at 1.015x he is in tune with the piano.
+// Everybody but the band starts silent; a page switches on whom it is about (`from`). Codes hold no recordings, so `takes` cuts them from the TAPE PLAYER's tapes as the page's rack is laid out
+const NIGHT = 'HB1.fVTJkqMwDP0XnVUUJGzxB8x1bnNJcTCgDq44mLFNZzIp_n3KxizdnZ6bJVnSe9qe0AI7P0G0wKDplG5NAgh2lQChB5YgKGBPsFxfyBkHwXvlv3JpFLAz1Nx42fDbIEknUE0Ig3O6ir71IST1F9sBKxFMwyUByxDMEdgRwaTAUgSTzcp8VhbAkmnCgG9LukH4gG_JaNXYdMDi6FgiSOcbR2mGoJW6eXW2RyDpnaRTF-WWa6Fjw_ubPD2t8X6PJOesO6pxVLxOddhStXq8rbm88DLZVVhfoiVpuo-XIQxjH0g7ND3XBOyQ5Qgdt8CyNE-O_v2DnMvxcDoUp7go0w1Iw40ha2mdgCC_hKN9mAJBKjV460WLuc888K6BJUVUOjgDkbNFcZIh3FVdS88hOSB0o1lhr3zyXX2ajlvrJmqZSy--BKV6YDHCuxINGf-siQbzS8m1MKrnOsiHDKHWxG03KxAG0dhR0yLeO2GspMUdoRVcLsZ6NA_fBwT1ZqkPX964DtpeCUNB23EpvzQtzTaSZtBqtAvHWfq0e_QHGFzkPIwdcW3c3u2allb7OiQ4uxQfMiLclBW-Tg7jIPnD-I180243dtOwLnKANIsvy24s1zYwNeIv-Q9aKT93-_nn1vLm6huMoEkSdxVKonIb63yDu1uRsV4XZKz_1_qlK67XTecmM6w-b4Vams4vXPgKZH42tegvX5qTb9l7qkfJFwCz9LE3d7I_e_kAZvVIC6KWGv6Yz1knbjfS4TZQ06l5-KepQmiAnc_QdAngc0mfRMlUodMedto4OhVZ0B8_6xEM9f7SxWX4k-4jbvY0mLPX5kMw54DP8Cy-CbSAKV_bk2yqKoS7J7gdb0fV-S0n1pF08noHHTsfeHePHJs52XoMHAOn2lbHgfaabXQdeB98niCH1WHyq7P0tUK4ATtX60BdgZ2LY5QmeXLCssS4mv4B.a71p';
+const night = first => { const size = { cassette1: 16, sampler1: 16, dub1: 16, chatter1: 14, pianos1: 17, chords1: 13, bass1: 10, drums1: 16, nebula1: 8 }, at = {}, rest = Object.keys(size).filter(id => id !== first); let y = 0;
+  if (first === 'sprout1') { at.sprout1 = [0, 0]; at.chords1 = [13, 0]; y = 13; } else { at[first] = [0, 0]; y = size[first]; }
+  for (const id of rest) { if (at[id]) continue; at[id] = [0, y]; if (id === 'chords1') at.sprout1 = [22, y]; y += size[id]; } return at; };
+// tape (its number in TAPES), from and to (s), and how much faster it is written down, so that its note is exactly the one the SAMPLER takes it for
+const CHOIR = { sampler1: { tape: 7, a: 7.3, b: 8.85, up: 1.023 } }, WIZARD = { dub1: { tape: 6, a: 3.3, b: 16.35 } };
 export const PAGES = {
   nebula: {
     words: [
@@ -2484,6 +2493,206 @@ export const PAGES = {
       ['It listens too', `<p>With a cable in <b>IN</b> any sound strikes it, not just drums. A voice makes the string hum along, as a piano does when you sing into it with the pedal down. Hold a chord on the keyboard first, so that it knows which notes to ring with.</p>`],
     ],
     next: [['marbles', 'hits it for you, all evening'], ['drums', 'can play it through its <b>IN</b>'], ['nebula', 'gives the bells a tower']],
+  },
+  cassette: {
+    words: [
+      'A cassette player with ten old voices on its shelf. Three presidents, a turtle, a talking machine, three men on their way to the Moon. The oldest is a man from Paris who sang a line of <i>Au clair de la lune</i> in April 1860. He\'s the one singing here.',
+      'It plays them like any tape, and because it\'s tape you can also do the wrong things with it: too fast, too slow, backwards, or with your hand on the reel. Tape has no idea of pitch and speed as two separate things. Slower is always deeper.',
+      'You can mark a stretch of it and let it go <b>round</b>. With IN TIME on, every round starts on the beat, and that\'s how a man who died in 1879 gets to sing with a band.',
+    ],
+    parts: [
+      ['speed', 'slower and deeper, or up'],
+      ['wobble', 'a tired motor'],
+      ['hush', 'less crackle between words'],
+      ['tone', 'clear, or through a wall', 'BRIGHTNESS'],
+      ['grid', 'each round waits for the beat', 'IN TIME'],
+      ['back', 'the other way round', 'BACKWARDS'],
+    ],
+    show: 'cassette1',
+    code: NIGHT, lay: night('cassette1'),
+    from: { 'cassette1.on': 1, 'sprout1.plays': 0 },
+    intro: 'The first voice anybody ever wrote down, and a small band that turned up a hundred and sixty-odd years late. He sings his line, then the band has a moment to itself, then he starts again. I found out which notes he sings and put the chords under them.',
+    tries: [
+      { title: 'Make the mistake of 2008', text: 'SPEED to twice what it was. This is the voice the whole world heard first: a girl, singing sweetly out of the past. There was no girl. Somebody had the speed wrong, and it took a year to notice. The story is under the page.', set: { 'cassette1.speed': 2.03 } },
+      { title: 'The giant of Paris', text: 'SPEED to half. He\'s exactly an octave lower, so he\'s still in tune, and he takes twice as long over everything. You can hear now how he wavers on the long notes.', set: { 'cassette1.speed': 0.5075 } },
+      { title: 'Sing it back to front', text: 'BACKWARDS on. Every word breathes in instead of out. It fits the chords just as well as before, because the notes are the same ones, only in the other order.', set: { 'cassette1.back': 1 } },
+      { title: 'Forget it in a hot car', text: 'WOBBLE nearly up and BRIGHTNESS down. The motor staggers and the top is gone. Everybody who had a car in 1985 knows this sound, and owned at least one tape that did it.', set: { 'cassette1.wobble': 0.8, 'cassette1.tone': 0.3 } },
+      { title: 'Change the tape', text: 'The cassette goes back on the shelf and another one goes in: <i>Le Lac</i>, a French poem of 1820, read by a woman called Ezwa. In it somebody in love begs time to stop. The tape runs straight through, and the band plays along.', set: { 'cassette1.reel': 8, 'cassette1.a': 0, 'cassette1.b': 0 }, aim: 'cassette1.on' },
+      { title: 'Make a choir out of him', text: 'One press on the key marked SAMPLER, at the bottom right. It copies his whole line into the SAMPLER further down, and that plays the chords with it. Now he has a cloud of himself behind him.', press: 'sampler', set: { 'sampler1.level': 0.6 }, keeps: ['sampler1.level'], aim: 'cassette1.sampler' },
+    ],
+    more: [
+      ['The girl who was a man', `<p>His name was <b>Édouard-Léon Scott de Martinville</b>, and he was a printer. He wanted sound to do what light does in a photograph: to draw itself. So he let it shake a bristle, and the bristle scratched a wavy line into soot on paper. That was all. He could look at a voice. It never crossed his mind to play one back.</p>
+        <p>In 2008 a group called <b>First Sounds</b> scanned the paper and turned the line into sound again. It made the news everywhere: a girl or a young woman, from 1860. A year later they understood that they'd played it <b>twice too fast</b>. At the right speed it's a man, singing slowly and with great care. It's almost certainly Scott himself, testing his machine.</p>
+        <p>So the first person we can hear singing had no audience and no idea that he'd ever have one. He has one now.</p>`],
+      ['Forty minutes of snoring', `<p>One night in 1965 <b>Keith Richards</b> of the Rolling Stones woke up with a tune in his head. He had a small Philips cassette recorder by the bed, so he played it a few bars and went back to sleep. In the morning he remembered nothing, but the tape had run to its end.</p>
+        <p>He wound it back. First came the riff of <i>Satisfaction</i>, on an acoustic guitar. Then came the sound of a guitar pick being dropped, more or less, and about forty minutes of snoring.</p>
+        <p>The moral isn't that you should sleep more, though you should. It's that the machine has to be <b>right there</b> when the idea comes.</p>`],
+      ['A block of wood in a pocket', `<p><b>Lou Ottens</b> led the team at Philips that made the cassette, shown in Berlin in 1963. The story goes that he cut a block of wood that fitted into his jacket pocket and told his people: that big.</p>
+        <p>The block should be in a museum. It isn't. He had a flat tyre one day, propped the jack up on it, and drove off without it.</p>`],
+      ['Mark a stretch and pass it on', `<p>Drag along the picture of the tape to mark a piece, then press LOOP. IN TIME rounds it up to whole steps, so it never cuts anybody off.</p>
+        <p>The three pale keys at the bottom right give your mark to a <b>DUB VOICE</b>, a <b>VOICE RECORDER</b> or a <b>SAMPLER</b> on the same rack, as if they'd recorded it themselves. The first chops it up, the second lets you layer it, the third turns it into an instrument.</p>
+        <p>And put your hand on the reel. Hold it and he stops. Push it and he hurries. It's how DJs scratch, only slower and with more respect.</p>`],
+      ['Whom to thank', `<p>The voice of 1860 is played back by Patrick Feaster and <b>First Sounds</b> (firstsounds.org), who gave it away under CC BY 4.0. We joined two takes, evened out how loud they are, and here we loop the first one a hair faster than it was. Where the other tapes come from is written on the card of each cassette.</p>`],
+    ],
+    next: [['sampler', 'plays chords with one second of him'], ['dub', 'takes the words apart'], ['space', 'flies along with another of these tapes']],
+  },
+  chatter: {
+    words: [
+      'Somebody left the radio on, and it\'s picking up the Moon. A ground station calls, a ship answers, and between them there are pips, pings and hiss. It never stops and it never quite says anything, which is why it\'s so good to have in the background.',
+      'The voices are real. They are Apollo 11 and Mission Control in July 1969, cut into calls and answered in a new order every time. You can also have them backwards, or in a language that nobody speaks.',
+      'The machines around them play <b>in tune</b>: every beep is a note of the chord that the rest of the rack is on. So you can turn them up as loud as you like and nothing goes sour.',
+    ],
+    parts: [
+      ['voices', 'real, reversed or made up'],
+      ['busy', 'how much they talk', 'TALK'],
+      ['often', 'how busy they are', 'MACHINES'],
+      ['far', 'next door, or far out', 'DISTANCE'],
+      ['noise', 'the hiss that\'s always there', 'STATIC'],
+      ['whistleVol', 'faraway lightning', 'WHISTLERS'],
+    ],
+    show: 'chatter1',
+    code: NIGHT, lay: night('chatter1'),
+    from: { 'chatter1.on': 1, 'chatter1.often': 0.5, 'sprout1.plays': 0 },
+    intro: 'A piano, a bass and dusty drums, some time after midnight, and a few people talking quietly on their way to the Moon. It takes a few seconds before the first call comes. That\'s how radio is.',
+    tries: [
+      { title: 'Wake the machines', text: 'BEEPS, SONAR and MACHINES up. The computers join the band. Listen to the pips when the piano moves to its next chord: they move with it.', set: { 'chatter1.beepsVol': 0.9, 'chatter1.sonarVol': 0.8, 'chatter1.often': 1 }, aim: 'chatter1.beepsVol' },
+      { title: 'A language nobody speaks', text: 'VOICES to MADE-UP. They still ask, answer, hesitate and agree with each other. There isn\'t a single word in it, and you\'ll catch yourself trying to understand anyway.', set: { 'chatter1.voices': 2 } },
+      { title: 'Fly away from everything', text: 'DISTANCE all the way out, with more STATIC. The voices get thin and full of holes, and the wait before each answer gets longer. It\'s the loneliest knob on the whole rack.', set: { 'chatter1.far': 1, 'chatter1.noise': 0.7 } },
+      { title: 'Listen to lightning', text: 'WHISTLERS up. Those long falling notes really exist, and they\'re made by thunderstorms. How a flash of lightning learns to whistle is under the page.', set: { 'chatter1.whistleVol': 1, 'chatter1.often': 1 }, aim: 'chatter1.whistleVol' },
+      { title: 'Alone in the helmet', text: 'The first knob, VOICES, goes down, and BREATH comes up. Nobody\'s calling any more. All that\'s left is you, breathing in and out on the beat. Films about space do this when something is about to go wrong.', set: { 'chatter1.talkVol': 0, 'chatter1.breathVol': 1 }, aim: 'chatter1.breathVol' },
+      { title: 'By the light of the Moon', text: 'A TAPE PLAYER further down starts, and a man sings an old French song. <i>Au clair de la lune</i>, by the light of the Moon, Paris, 1860. The people talking over him are standing on it. A hundred and nine years lie between the two.', set: { 'cassette1.on': 1 }, aim: 'chatter1.on' },
+    ],
+    more: [
+      ['What the beep was for', `<p>If you think of astronauts talking, you hear a beep at the end. It wasn't there to sound like space. The man in Houston spoke into a telephone line that ran to big aerials all over the world, and somebody had to tell the transmitter out there when to switch on.</p>
+        <p>So his button sent a short tone down the same line: 2525 hertz for <b>on</b>, 2475 for <b>off</b>, a quarter of a second each. They're called <b>Quindar tones</b>, after the firm that built the box. Most people never notice that they're two different notes. Now you will, for ever.</p>`],
+      ['How lightning learns to whistle', `<p>In the First World War soldiers listened in on enemy telephone lines, and now and then they heard something that wasn't a person: a whistle that fell from high to low, "piou". The physicist <b>Heinrich Barkhausen</b> wrote it down. After the war he tried to make one himself and couldn't.</p>
+        <p>In the 1950s a student in Cambridge, <b>Owen Storey</b>, worked it out. A flash of lightning is a crack of radio with all pitches at once. Part of it climbs out into space, follows the Earth's magnetic field and comes down again on the other side of the planet. On that long way the high notes are faster than the low ones. What set off as a crack arrives as a slide.</p>
+        <p>By asking why something whistled, he found out that there was something up there for it to whistle through.</p>`],
+      ['The wait', `<p>The Moon is about 384,000 kilometres away, and radio, like light, needs <b>1.3 seconds</b> for that. So if you ask the Moon a question, the quickest answer in the world takes more than two and a half.</p>
+        <p>That's what DISTANCE does to a conversation here. On Mars it would be minutes. Nobody will ever chat with Mars. They'll write letters, out loud.</p>`],
+      ['Keep it small', `<p>This is a spice. On a loud channel it's a radio play; at a third of that it makes a whole piece feel as if it's happening somewhere. Give it some of the purple <b>REVERB</b> and it moves back into the room.</p>
+        <p>The seven keys under the window send one of each <b>right now</b>, so you can place a ping by hand at the end of a line. IN TIME off lets everything come when it wants to, which is calmer still.</p>`],
+    ],
+    next: [['space', 'is the band these people should have had on board'], ['cassette', 'has the whole recording, and nine others'], ['sprout', 'is the weather outside']],
+  },
+  sprout: {
+    words: [
+      'A song with only instruments in it happens nowhere. Put a little rain behind it, or a crackling record, and it happens in a room, at night, in some particular year. That\'s all this module is for. It makes the <b>place</b>.',
+      'It has nine of these: crystal, sparkles, a choir that isn\'t sure which vowel it wants, a singing bowl, whistling overtones, surf, an old radio, a crackling record and a bored computer. None of them is a recording. They\'re made up as they go, so they never come round again.',
+      'You hardly hear it while it\'s there. You notice it when it stops. So that\'s the first thing to try.',
+    ],
+    parts: [
+      ['tex', 'which place it is'],
+      ['speed', 'like tape: slower is deeper'],
+      ['motion', 'calm, or a lot going on'],
+      ['chop', 'cuts it up on the beat'],
+      ['plays', 'always, or only when told'],
+      ['fall', 'how long it takes to go'],
+    ],
+    show: 'sprout1',
+    code: NIGHT, lay: night('sprout1'),
+    from: { 'sprout1.level': 0.85, 'sprout1.plays': 0 },
+    intro: 'The band plays as if from an old record that has been to a lot of parties. The record is the TEXTURE. Listen to the piano for a moment, and then to what\'s behind it.',
+    tries: [
+      { title: 'Take the place away', text: 'The switch marked ON goes off. The band plays exactly what it did before, and suddenly it\'s in a white room with nobody there. Press again and it\'s night.', set: { 'sprout1.on': 0 } },
+      { title: 'Open the window: the sea', text: 'TEXTURE to WAVES. The same four people have moved to a house by the shore. Surf on the left and surf on the right, and they never come at the same moment.', set: { 'sprout1.tex': 5, 'sprout1.level': 1 }, aim: 'sprout1.tex' },
+      { title: 'Turn the dial', text: 'TEXTURE to RADIO: shortwave, somewhere between two stations. It hisses, it whistles, and far away there\'s Morse code for somebody else.', set: { 'sprout1.tex': 6, 'sprout1.level': 0.65 }, aim: 'sprout1.tex' },
+      { title: 'Light a fire', text: 'It\'s still the crackling record, only SPEED is down to a quarter. Every little click is two octaves deeper and four times as long, and now it\'s wood burning. Most of these places have another one hidden inside.', set: { 'sprout1.speed': 0.25, 'sprout1.level': 1 }, aim: 'sprout1.speed' },
+      { title: 'Give the hiss a job', text: 'RADIO again, with CHOP on 3 + 3 + 2. The noise is cut into a rhythm and it\'s a percussionist now. That pattern is the backbone of half the dance music in the world.', set: { 'sprout1.tex': 6, 'sprout1.chop': 4, 'sprout1.level': 0.8 }, aim: 'sprout1.chop' },
+      { title: 'Only where he is', text: 'The TAPE PLAYER starts, with a man singing in 1860, and PLAYS goes to WITH ITS IN. His voice is plugged in there, so the radio opens up around him when he sings and shuts when he\'s quiet. He brings his own weather.', set: { 'cassette1.on': 1, 'sprout1.plays': 8, 'sprout1.tex': 6, 'sprout1.fall': 0.6 }, aim: 'sprout1.plays' },
+    ],
+    more: [
+      ['The band that kicked its own records', `<p>In the early nineties <b>Portishead</b>, from Bristol, wanted to sound as if they'd been found on an old record. They could have borrowed an old record. They made one.</p>
+        <p>They played new music, had it pressed on vinyl, and then <b>Geoff Barrow</b> threw the discs on the floor and kicked them about until they crackled properly. Those they sampled, and built the songs from. The album is called <b>Dummy</b> (1994). The dirt on it is brand new.</p>`],
+      ['A harp that was too quiet', `<p>In 1975 <b>Brian Eno</b> lay in bed after an accident, hardly able to move. A friend, <b>Judy Nylon</b>, brought him a record of old harp music, put it on and left. It was very quiet, and outside it was raining.</p>
+        <p>He couldn't get up to turn the music louder. So he lay there and heard a few notes of a harp coming and going in the rain, and found it beautiful: music as part of a place, like the light. It led him to <i>Discreet Music</i>, and to what he later called <b>ambient</b>. Judy Nylon remembers that part differently. She says that they balanced the harp with the rain on purpose. Good for her.</p>`],
+      ['The most loved boring programme in the world', `<p>Every night at about a quarter to one, BBC Radio 4 plays a sleepy waltz called <b>Sailing By</b>. Then somebody reads out the weather for ships: Viking, Dogger, German Bight. Hardly anyone who listens has a ship. They have a bed.</p>
+        <p>The waltz helps sailors to find the right station in time. For everybody else it's a warm voice describing bad weather that is happening to other people. If you've ever wondered what a TEXTURE is good for, it's that.</p>`],
+      ['Where to put it', `<p>Start with LEVEL at nothing, bring it up until you notice it, and then go back a little. That's the place.</p>
+        <p>Let it stop now and then. If the crackle goes silent for one beat before everything comes back in, the whole room holds its breath.</p>
+        <p>It also takes notes. Plug a SEQUENCER into <b>NOTES</b> and the CHOIR or the GLASS turns into an instrument, one that nobody can quite name.</p>`],
+    ],
+    next: [['chatter', 'puts somebody on that radio'], ['freeze', 'stops one moment and keeps it'], ['nebula', 'makes the room, not what\'s in it']],
+  },
+  sampler: {
+    words: [
+      'This one has no sound of its own. It listens to something, keeps a piece of it, and turns that into an instrument. Anything will do: a door, a dog, a bar of your own music, a man from Paris.',
+      'It does that with a simple trick. If you play a recording faster, it gets higher. So one recorded note is enough for a whole keyboard. The rest is deciding <b>which piece</b> to play, how long it is, and whether it goes round, stands still or happens once.',
+      'Here it has a second and a half of the oldest singer in the world. He holds one note, on the word <i>lune</i>, the Moon. That\'s all it needs for a choir.',
+    ],
+    parts: [
+      ['mode', 'cloud, loop or one hit', 'PLAYBACK'],
+      ['start', 'which bit of it you hear', 'POSITION'],
+      ['size', 'how much of it', 'SLICE'],
+      ['attack', 'creeps in, or bites'],
+      ['oct', 'men, boys or giants', 'OCTAVE'],
+      ['root', 'the note it was sung on', 'BASE NOTE'],
+    ],
+    show: 'sampler1',
+    code: NIGHT, lay: night('sampler1'), takes: CHOIR,
+    from: { 'sampler1.level': 0.55, 'pianos1.level': 0.35, 'sprout1.plays': 0 },
+    intro: 'Those aren\'t strings, and it isn\'t a choir. It\'s one man, singing one note in April 1860, four times at once. The CHORDS below say which notes he gets, and he has never complained.',
+    tries: [
+      { title: 'Play it like tape', text: 'PLAYBACK to TAPE. So far it was a cloud of little pieces from one spot. Now each key plays the note straight, over and over, and the high ones run faster than the low ones. It limps, and that limp is the sound of early samplers.', set: { 'sampler1.mode': 2 } },
+      { title: 'Look at it through a microscope', text: 'SLICE down to the thirty-second part, still on TAPE. The bit that goes round is now so short that it stops being a voice and becomes a buzz. A singer has turned into a synthesiser.', set: { 'sampler1.mode': 2, 'sampler1.size': 5 }, aim: 'sampler1.size' },
+      { title: 'Call the boys\' choir', text: 'OCTAVE up by one. In 1860 he can\'t have known how high he could sing.', set: { 'sampler1.oct': 1 } },
+      { title: 'Hit it', text: 'PLAYBACK to ONCE, a quarter of the SLICE, no ATTACK, and the CHORDS switch to the clave rhythm. The very same note is now a stab, short and rude. Every dance record of the eighties had one of these.', set: { 'sampler1.mode': 3, 'sampler1.size': 2, 'sampler1.attack': 0.003, 'sampler1.release': 0.15, 'chords1.play': 7, 'sampler1.level': 0.85 }, aim: 'sampler1.mode' },
+      { title: 'Give him back his song', text: 'The TAPE PLAYER further down starts, and he sings the whole line, with himself as the choir behind him. Listen for the long high note: that\'s the one you\'ve been hearing all along.', set: { 'cassette1.on': 1 }, aim: 'sampler1.mode' },
+    ],
+    more: [
+      ['Now you', `<p>Press the red <b>SAMPLE</b> key while the rack is playing. It waits for the bar, records two bars of everything, and from then on the choir is gone and the chords are played by your own music. HOW LONG and RECORD FROM decide how much it takes, and from which channel.</p>
+        <p>With <b>OPEN FILE</b> it takes a sound file of yours. Try something that isn't music: a kettle, a fridge, your name. If it sounds out of tune, turn BASE NOTE until it doesn't.</p>
+        <p>The choir comes back when you leave the page and open it again.</p>`],
+      ['A choir of three people', `<p>In 1975 the English band <b>10cc</b> had a song called <i>I'm Not in Love</i> and didn't like it much. Then one of them suggested doing the whole thing with voices. There was no sampler. There was tape.</p>
+        <p>Three of them sang "aah" on one note, sixteen times over. Then the next note, and the next, for thirteen notes. That's <b>624 voices</b>, and it took them about three weeks. Each note became a loop of tape several metres long, running round and round through the studio, and each loop came up on the mixing desk. Then they played the desk like an organ, with the faders.</p>
+        <p>It went to number one. Put it on after this page, with headphones. You now know exactly what you're listening to.</p>`],
+      ['Stravinsky goes to the Bronx', `<p>The <b>Fairlight</b>, from Australia, was one of the first samplers you could buy, if you could also buy a house. <b>Peter Vogel</b>, who built it, needed sounds for its library, so he took a record off his shelf, <b>Stravinsky's</b> <i>Firebird</i>, and kept one single crash of the whole orchestra. The machine hardly had room for more.</p>
+        <p>In 1982 that crash turned up on <b>Afrika Bambaataa's</b> <i>Planet Rock</i>, and after that it was everywhere. You've heard it hundreds of times. It's the sound of a hundred people in evening dress being hit by one finger.</p>`],
+      ['The four ways to play', `<p><b>FREEZE</b> stays in one place and makes a cloud from it. That's for pads, and POSITION is the best knob there. <b>IN TIME</b> goes along at the recording's own pace whatever the key, so a beat stays a beat. <b>TAPE</b> is the honest old way: higher is faster. <b>ONCE</b> is for hits.</p>
+        <p>Turn POSITION with an LFO, very slowly, on FREEZE. The choir then wanders through its own word.</p>`],
+    ],
+    next: [['cassette', 'has nine more people to sample'], ['tape', 'records you, and lets you add layers'], ['choir', 'has nine singers who are really there']],
+  },
+  dub: {
+    words: [
+      'Say something, anything, and this module does to it what a dub engineer does to a song. It cuts it into words, plays them on the beat, and throws every now and then one into the echo, so that it flies off and comes back smaller each time.',
+      'It\'s an engineer who works alone. You choose how he does it, in STYLE, and how wild he gets. He never plays quite the same thing twice, but he always lands on the beat.',
+      'The words here come from a record of 1906 that was played in shops, to sell record players. The machine itself is speaking. "I am the Edison phonograph", it says, "created by the great wizard of the New World". No, it isn\'t shy.',
+    ],
+    parts: [
+      ['style', 'who\'s at the desk tonight'],
+      ['chop', 'whole lines, or crumbs'],
+      ['stutter', 'says it, says it, says it'],
+      ['pitch', 'giants and mice'],
+      ['radio', 'through a very small speaker'],
+      ['again', 'how often the echo returns', 'REPEATS'],
+    ],
+    show: 'dub1',
+    code: NIGHT, lay: night('dub1'), takes: WIZARD,
+    from: { 'dub1.on': 1, 'sprout1.plays': 0 },
+    intro: 'The machine introduces itself, in pieces, over the night band. If you\'d rather hear whole sentences, start with the first try.',
+    tries: [
+      { title: 'Let it finish its sentence', text: 'CHOP and STUTTER to nothing, and fewer words. Now you hear whole lines, as they were spoken, and what a salesman it is. Press again and somebody gets the scissors out.', set: { 'dub1.chop': 0, 'dub1.stutter': 0, 'dub1.busy': 0.2 }, aim: 'dub1.chop' },
+      { title: 'Throw it', text: 'The THROW key is held down for you. As long as it is, every word goes into the echo with its full weight. Press again to let go, and listen to it dying away. By hand it\'s best on one word only, the last one before a gap.', holds: 'throw', set: {}, aim: 'dub1.throw' },
+      { title: 'The echo that moved in', text: 'ECHO full, REPEATS nearly full, SPRINGS up. Nothing goes away any more, and the old words lie under the new ones. All the way up it would never end at all.', set: { 'dub1.echo': 1, 'dub1.again': 0.92, 'dub1.spring': 0.9 }, aim: 'dub1.again' },
+      { title: 'Move to a pirate station', text: 'STYLE to RADIO, and the RADIO knob up. Longer lines, a tiny speaker, a hand on the tuning dial. Somebody\'s on the roof of a tower block with an aerial and hopes that nobody comes.', set: { 'dub1.style': 2, 'dub1.radio': 0.9 }, aim: 'dub1.style' },
+      { title: 'Jungle', text: 'STYLE to JUNGLE, BUSY and STUTTER up. The words are thrown about like a drum break, higher and faster. The machine did say it would amuse you.', set: { 'dub1.style': 3, 'dub1.busy': 0.85, 'dub1.stutter': 0.8 }, aim: 'dub1.style' },
+      { title: 'The great wizard himself', text: 'PITCH down by nine half-tones, with some WOBBLE. The salesman has gone home. This is whatever lives inside the machine.', set: { 'dub1.pitch': -9, 'dub1.wobble': 0.7 }, aim: 'dub1.pitch' },
+    ],
+    more: [
+      ['Put your own words in', `<p>Hold the big red <b>TALK</b> key, say a few words with small gaps between them, and let go. Wear headphones, or it hears the band too. It takes a moment to find the words, then it plays them. ADD keeps the old ones as well.</p>
+        <p>Click a word on the screen to play it, and click its lamp to leave it out. Four good words are better than twenty. Names of friends work very well, and so do shopping lists.</p>
+        <p>Instead of the microphone, you can plug any module into <b>IN</b>.</p>`],
+      ['The cow in the Black Ark', `<p>In the seventies <b>Lee "Scratch" Perry</b> had a studio in his back garden in Kingston, the <b>Black Ark</b>. The equipment was simple, but the records that came out of it sound as if they were made under the sea, by candlelight.</p>
+        <p>On some of them you hear a cow. People have asked about that cow for years. It was a singer, <b>Watty Burnett</b>, who has a very deep voice, mooing through a cardboard tube lined with tinfoil.</p>
+        <p>Start with <b>Super Ape</b>, or with <i>Heart of the Congos</i> by the Congos. It's the best use anybody has made of a cardboard tube.</p>`],
+      ['The remix that ate the album', `<p>In the nineties <b>Massive Attack</b> from Bristol asked <b>Mad Professor</b>, a dub engineer in London, for one remix. They liked it so much that they gave him another song, and another, until he'd done nearly the whole record.</p>
+        <p>He'd taken most of the singing out, thrown the rest into the echo and left the bass where it was. It came out in 1995 as <b>No Protection</b>. The album it's made from is called <i>Protection</i>. Listen to a song on one and then on the other. That's the whole idea of dub in ten minutes.</p>`],
+      ['The voice that sold its own machine', `<p><b>Len Spencer</b> was one of the first people who made a living from being recorded. In 1906 he played the phonograph itself, on a cylinder that dealers used in their shops. You walked in, and the furniture spoke to you and told you how good it was.</p>
+        <p>We laughed at that, and then we bought loudspeakers that answer when we call them. The whole tape is in the TAPE PLAYER: it's the one called <i>I Am the Edison Phonograph</i>.</p>`],
+      ['Three keys for your hands', `<p>Switch <b>PLAYS ALONE</b> off and the engineer goes for a break. Then you play the words with the keyboard, and <b>THROW</b>, <b>DROP</b> and <b>SIREN</b> are yours. DROP cuts the voice and leaves only its echo. SIREN needs no explaining. Use it once per evening.</p>`],
+    ],
+    next: [['riddim', 'is the band he used to work for'], ['cassette', 'has nine more people who can talk'], ['captive', 'has a voice you shouldn\'t cut up']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

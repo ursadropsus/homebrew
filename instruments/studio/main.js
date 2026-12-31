@@ -48,6 +48,8 @@ import { LESSONS } from './lessons.js';
 import { BASICS, BUTTONS, TOPICS, PRACTICE, isPractice } from './basics.js';
 import { PAGES } from './pages.js';
 import { ACTS } from './acts.js';
+import { tapeOf, cutOut } from '../../devices/cassette.js';
+import { level } from '../../kit/samples.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
@@ -635,11 +637,20 @@ function gamesPage(P, key, turned) {
   if (turned) questBody.scrollTop = 0;
 }
 questBody.addEventListener('toggle', e => { const id = e.target.dataset?.more; if (id && e.target.isConnected) unfolded.set(id, e.target.open); }, true);
+// save codes hold no recordings: what a page's SAMPLER or DUB VOICE begins with is cut from one of the TAPE PLAYER's tapes (`takes` in pages.js). Without the tape they are simply empty
+async function lend(P, rack) {
+  for (const [id, { tape, a, b, up = 1 }] of Object.entries(P.takes ?? {})) {
+    const to = rack.devices.find(d => d.id === id), t = to && await tapeOf(tape).wait, key = 'page.' + id; if (!t) continue;
+    const l = cutOut(t, a, b, 48000), r = l.slice(); level(l, r);
+    try { await studio.samples.put(key, { l, r, rate: Math.round(48000 * up), body: Math.max(0.05, (b - a) / up - 0.15) }); to.opts = { ...to.opts, sample: key }; } catch { /* no room in the browser */ }
+  }
+}
 const showPage = async type => {
   const P = PAGES[type], rack = await fromCode(P.code, studio);
   for (const d of rack.devices) if (P.lay?.[d.id]) [d.x, d.y] = P.lay[d.id];
   const place = id => { const [who, k] = id.split('.'); return k ? [(rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params, k] : [rack.panel, who]; };      // (no dot: a dial of the top bar, TEMPO)
   for (const [id, v] of Object.entries(P.from ?? {})) { const [on, k] = place(id); on[k] = v; }
+  await lend(P, rack);
   P.start = Object.fromEntries(P.tries.flatMap(t => t.keeps ?? Object.keys(t.set ?? {})).map(id => { const [on, k] = place(id); return [id, on?.[k]]; }));
   if (P.build) {      // it begins with the first one only; the others come one by one (bringIn)
     P.whole = Object.fromEntries(rack.devices.map(d => [d.id, d])); const id = P.tries[0].brings, ch = rack.wires.find(w => /^ch\d+$/.test(w[1]))[1];
@@ -682,9 +693,9 @@ const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
 // (a knob that turns smoothly counts for the try it is nearest to, if several use it; one that a try leaves where the rack begins says nothing about it)
 // a key on a module's panel by its name, however its maker marked it. One that is held (`holds` in a try: WAIT, WRECK IT) goes down and up as under Enter
-const panelKey = (id, k) => els.get(id)?.querySelector(`[data-${k}], [data-do="${k}"], [data-sec="${k}"], .k-${k}, .sw${k}`);
+const panelKey = (id, k) => els.get(id)?.querySelector(`[data-${k}], [data-do="${k}"], [data-sec="${k}"], [data-hand="${k}"], .k-${k}, .sw${k}`);
 const leanOn = (id, k, on) => panelKey(id, k)?.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'Enter', cancelable: true }));
-const leaning = (id, k) => !!panelKey(id, k)?.classList.contains('busy');
+const leaning = (id, k) => { const key = panelKey(id, k)?.classList; return !!key && (key.contains('busy') || key.contains('on')); };
 // GROOVE MAKER's BUILD with a ROBOT VOICE held back meanwhile: let go in the last bar of the roll, so that both drop on the same beat
 function dropWith(drums, bass) {
   const dev = studio.inst.get(drums)?.dev, b = dev?.building, rack = demo; if (!b) { leanOn(bass, 'hold', false); return; }
@@ -700,7 +711,7 @@ function sensePage() {
   questBody.querySelectorAll('[data-try]').forEach(b => { const on = String(isOn(PAGES[page], PAGES[page].tries[b.dataset.try])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
 }
 // knobs are turned while one watches; switches and knobs with steps go there at once
-const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter(([p]) => p.options).forEach(([p, v]) => p.set(v, 'motor')); glide(at.filter(([p]) => !p.options), ms); };
+const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter(([p]) => p.options).forEach(([p, v]) => p.set(v, 'motor')); at.filter(([p]) => p.leaps).forEach(([p, v]) => p.set(v, 'motor')); glide(at.filter(([p]) => !p.options && !p.leaps), ms); };
 // the book keeps its size and its place, and covers part of a tall module: what is being tried moves up to where it can be seen
 function inSight(watch) {
   const wrap = document.querySelector('.rackwrap'), el = (watch && els.get(PAGES[page].show)?.querySelector(`[data-${watch}]`)) ?? wrap.querySelector('.dev .beacon'); if (!el) return;
@@ -774,6 +785,7 @@ async function tryOut(i) {
   if (t.like) { const box = dressed(P); box.value = back ? P.like : t.like; box.dispatchEvent(new Event('change')); }
   if (t.press) {      // a key on the module: pressed as a hand would, and what it changed is put back
     if (back) t.keeps?.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else panelKey(P.show, t.press)?.click();
+    if (t.set) turnTo(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? begun(P, id) : v]));
     if (t.with) dropWith(P.show, t.with);
     trying = aimOf(t); beacon(); inSight(); return;
   }

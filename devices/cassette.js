@@ -79,7 +79,7 @@ export class TapePlayer extends Device {
   static type = 'cassette';
   static family = 'instrument';
   static params() {
-    const on = { options: ['off', 'on'], mod: false }, place = { min: 0, max: 600, mod: false, default: 0, fmt: fmt.sec };
+    const on = { options: ['off', 'on'], mod: false }, place = { min: 0, max: 600, mod: false, leaps: true, default: 0, fmt: fmt.sec };      // leaps: a page in the manual puts the mark there at once, a mark that glides would play every place on its way
     return [
       { id: 'on', label: 'play', options: ['stop', 'play'], mod: false, default: 0 },
       { id: 'reel', label: 'tape', options: TAPES.map(t => t.title), mod: false, default: 0 },
