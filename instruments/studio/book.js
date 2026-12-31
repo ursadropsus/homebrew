@@ -64,6 +64,8 @@ async function rackOf(stands, marks, room) {
   return `<div class="plate rackplan" style="width:${Math.round(W * k)}px;height:${Math.round(H * k)}px">${pictures}${rings}</div>`;
 }
 
+const FREE = 210;      // px of the rack that stay in sight above the book
+
 export class Book {
   constructor(el) {
     this.el = el;
@@ -74,13 +76,13 @@ export class Book {
     this.folios = el.querySelectorAll('.folio');
     this.key = null; this.aim = null;
     this.token = 0;
-    this.size = [660, 420];
-    // as large as it fits in the room the rack has (between the module list and the mixer), never larger than itself
+    this.size = [920, 640];
+    // One size for every page (the user, 2026-12-31: it shrank as a page's rack opened, and nobody knew where they were). Only the window decides, not the rack's own
+    // width, which changes when the module list folds: as wide as the room between list and mixer, and as high as leaves a strip of the rack above it (FREE), where what a page is about is scrolled to (inSight in main.js)
     const fit = () => {
       const rack = document.querySelector('.rackwrap')?.getBoundingClientRect();
-      const w = rack?.width || innerWidth - 720, h = (rack?.height || innerHeight - 64) - 40;
-      // a module's page is larger: as wide as the rack allows, and as high as what is left under the module it is about, which stands at the top of the rack
-      const [W, H] = this.size = this.tome ? [Math.max(660, Math.min(920, Math.floor(w - 60))), Math.max(420, Math.min(640, Math.floor(h - 26 - (this.tome.under?.() ? this.tome.under() + 46 : 0))))] : this.room ? [Math.max(660, Math.min(this.room[0], Math.floor(w - 60))), this.room[1]] : [660, 420];
+      const w = innerWidth - 720, h = innerHeight - 104, W = Math.max(660, Math.min(920, Math.floor(w - 60))), k = Math.min(1, (w - 40) / (W + 12));
+      const H = Math.max(460, Math.min(640, Math.floor((h - FREE) / k))); this.size = [W, H];
       el.style.setProperty('--w', W + 'px'); el.style.setProperty('--h', H + 'px');
       el.style.setProperty('--s', Math.max(.45, Math.min(1, (w - 40) / (W + 12), h / (H + 20))).toFixed(3));
       el.style.setProperty('--west', `${(rack?.left ?? 250) + 20}px`);
@@ -136,7 +138,7 @@ export class Book {
   // never lie on what the step is about: move to another corner of the rack if it would (bottom right first).
   // Where it was put down by hand counts for that page: it only steps aside on the next one.
   dodge(target) {
-    if (!target || this.el.hidden || this.el.classList.contains('folded') || this.el.classList.contains('carried') || this.heldOn === this.key) return;
+    if (!target || this.stay || this.el.hidden || this.el.classList.contains('folded') || this.el.classList.contains('carried') || this.heldOn === this.key) return;
     const t = target.getBoundingClientRect(), b = this.el.getBoundingClientRect();
     const over = (r, s) => r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom;
     if (!t.width || !over(t, b)) return;
@@ -151,13 +153,12 @@ export class Book {
     }
   }
   // the live page: called by renderQuest. Turns the page when it is a different one.
-  // room: [w, h] = a book somewhat larger than usual · aside: it lies over the mixer, so that the rack is free
-  // tome: a module's page, larger ({ under: () => how high the module is that stands above it, px }) · dir -1: the page turns back
-  page({ key, head, chapter, aim, art, n = 0, tome = null, room = null, aside = false, dir = 1 }) {
+  // aside: it lies over the mixer, so that the rack is free · stay: it never steps aside, the rack is scrolled instead (a module's page) · dir -1: the page turns back
+  page({ key, head, chapter, aim, art, n = 0, aside = false, stay = false, dir = 1 }) {
     const turn = this.key !== null && key !== this.key; this.turned = key !== this.key;
     if (turn) this.flip(dir);
-    if (turn && tome && !aim) this.el.classList.remove('west', 'north');      // nothing to step aside for
-    this.tome = tome; this.room = room; this.aside = aside; this.el.classList.toggle('aside', aside); this.el.classList.toggle('tome', !!tome); this.fit();
+    if (stay || (turn && !aim)) this.el.classList.remove('west', 'north');      // nothing to step aside for
+    this.aside = aside; this.stay = stay; this.el.classList.toggle('aside', aside); this.fit();
     if (this.at && this.el.classList.contains('placed')) this.place(this.at.x, this.at.y);
     this.key = key; this.live = { head, chapter, aim, art, n };
     this.spread(this.live);
@@ -190,7 +191,7 @@ export class Book {
     const ring = at ? `<span class="ring" style="left:${(at.x + 2) / w * 100}%;top:${(at.y + 2) / h * 100}%;width:${2 * at.r / w * 100}%"><b>1</b></span>` : '';
     const rings = ringed(L, w, h, s.marks);
     const note = at ? `<b>1</b> ${esc(at.label.toUpperCase())}` : s.note ?? '';
-    const wide = this.tome ? this.size[0] / 2 - 100 : 270, lines = s.legend ?? [], tall = this.tome ? this.size[1] - 96 - (strip ? STRIP + 14 : 0) - (s.plate ? 74 : 0) - lines.length * 31 : strip ? 150 : this.size[1] - 130 - lines.length * 24;
+    const wide = this.size[0] / 2 - 100, lines = s.legend ?? [], tall = this.size[1] - 96 - (strip ? STRIP + 14 : 0) - (s.plate ? 74 : 0) - lines.length * 31;
     const legend = lines.length ? `<dl class="legend">${lines.map(([no, , text, label]) => `<div><dt>${no}</dt><dd><b>${esc(label.toUpperCase())}</b> ${esc(text)}</dd></div>`).join('')}</dl>` : '';
     const plate = s.plate ? `<div class="busplate"><img src="${new URL('bus/sketch.webp', BODIES)}" alt="the reverb bus"><b>${s.plate}</b><span>the REVERB BUS, under the channels</span></div>` : '';
     this.left.innerHTML = `<figure>${strip}<div class="plate${s.type === 'channel' ? ' lone' : ''}" style="width:${Math.round(w * Math.min(wide / w, tall / h))}px"><img src="${new URL(`${s.type}/sketch.webp`, BODIES)}" alt="" onerror="this.closest('figure').outerHTML = '${none}'">${ring}${rings}</div>${plate}${legend}

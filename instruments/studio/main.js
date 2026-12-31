@@ -554,9 +554,9 @@ function renderQuest() {
   } else if (topic) {
     topicPage();
   } else if (les) {
-    // the basics wait for somebody to turn the page, and their book is a little larger; an exploration goes on by itself
+    // the basics wait for somebody to turn the page, an exploration goes on by itself
     const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS, through = seen || (basic && passed);      // through: the page may be drawn again after its last tick (a find, a demo's end)
-    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [780, 580] : undefined, aside: basic && s.aim?.[1] !== '.console', dir: turning });
+    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, aside: basic && s.aim?.[1] !== '.console', dir: turning });
     questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
       <p class="astray" id="astray" hidden>${MODE === 'tutorial' || inside.practising ? 'Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.' : 'This page is about the practice rack. <button data-practice>Set it up</button> to try it.'}</p>
       ${s.more ? sections(s.more, les.id + k, false) : ''}
@@ -567,7 +567,7 @@ function renderQuest() {
   } else {
     // the first page, or one of the sections behind it (home.js)
     const S = SECTIONS[part], { left, right } = S ? S.page({ got: progress.lessons }) : homePage({ got: progress.lessons, at: progress.basics });
-    book.page({ key: S ? `part:${part}` : 'menu', tome: {}, dir: turning, head: S?.name ?? 'Explore', chapter: 'Manual', n: S?.n ?? 0, art: left });
+    book.page({ key: S ? `part:${part}` : 'menu', dir: turning, head: S?.name ?? 'Explore', chapter: 'Manual', n: S?.n ?? 0, art: left });
     questBody.innerHTML = S ? note + right : `<div class="contents home">${right}${note}</div>`;
     if (book.turned) questBody.scrollTop = 0;
   }
@@ -593,7 +593,7 @@ const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([
 // TIPS AND TRICKS (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
 function topicPage() {
   const T = topic, n = TOPICS.indexOf(T), next = TOPICS[n + 1], [label, where] = T.key ?? [];
-  book.page({ key: 'topic:' + T.id, head: 'Tips and tricks', chapter: 'Manual', n: 30 + n, tome: {}, dir: turning, aim: T.draw ? ['dev', T.draw] : null,
+  book.page({ key: 'topic:' + T.id, head: 'Tips and tricks', chapter: 'Manual', n: 30 + n, dir: turning, aim: T.draw ? ['dev', T.draw] : null,
     art: T.art ?? (T.key ? `<div class="thekey"><span>${label}</span><p>${where}</p></div>` : undefined) });
   questBody.innerHTML = `<b>${T.title}</b>${T.words.map(w => `<p>${w}</p>`).join('')}
     ${sections(T.more, T.id)}
@@ -603,7 +603,7 @@ function topicPage() {
 function modulePage(note) {
   const P = PAGES[page], on = shown() === page, name = FACES[page].model, about = leaf === 'about', key = `module:${page}:${leaf}`, turned = book.key !== key;
   book.page({ key, head: about ? name : 'Things to try', chapter: about ? GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules' : name, n: 60 + 2 * Object.keys(PAGES).indexOf(page) + !about,
-    tome: { under: () => (on ? (els.get(P.show)?.offsetHeight ?? 0) * fit.k : 0) }, dir: about && book.key === `module:${page}:try` ? -1 : turning,
+    stay: true, dir: about && book.key === `module:${page}:try` ? -1 : turning,
     aim: about ? ['page', page, letters(P).map(([no, id]) => [no, id]), [], 0, letters(P)] : ['page', page, ...marksOf(P)] });
   const mine = on ? `<button class="tear" data-leave>back to my rack</button>${$('codekey').hidden ? '' : '<button class="tear" data-take>keep this rack</button>'}` : '<button class="tear" data-part="modules">‹ all modules</button>';
   questBody.innerHTML = about ? `${note}<b>${name}</b>${P.words.map(w => `<p>${w}</p>`).join('')}
@@ -633,12 +633,11 @@ const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.add
 const isOn = (P, t) => (t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
 function sensePage() {
   if (!shown()) return;
-  book.dodge(els.get(PAGES[page].show)); if (trying) book.dodge(aimAt());      // the book lies beside the module, or at least beside the knob
   questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
 }
 // knobs are turned while one watches; switches and knobs with steps go there at once
 const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter(([p]) => p.options).forEach(([p, v]) => p.set(v, 'motor')); glide(at.filter(([p]) => !p.options), ms); };
-// in a low window the book covers part of a tall module: what is being tried moves up to where it can be seen
+// the book keeps its size and its place, and covers part of a tall module: what is being tried moves up to where it can be seen
 function inSight() {
   const wrap = document.querySelector('.rackwrap'), el = wrap.querySelector('.dev .beacon'); if (!el) return;
   const r = el.getBoundingClientRect(), top = wrap.getBoundingClientRect().top + 24, low = questEl.getBoundingClientRect().top - 40, by = r.bottom > low ? r.bottom - low : r.top < top ? r.top - top : 0;

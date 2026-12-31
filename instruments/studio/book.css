@@ -9,7 +9,7 @@
 .quest {
   --paper: #f3ecdc; --ink: #24222a; --pencil: #6c6a72; --red: #b8402a; --cloth: #2f4a5c; --s: 1;
   --book: Bainsley, var(--sans); --label: ZF2334, var(--mono);
-  position: fixed; right: 490px; bottom: 22px; z-index: 30; width: var(--w, 660px); height: var(--h, 420px);
+  position: fixed; right: 490px; bottom: 22px; z-index: 30; width: var(--w, 920px); height: var(--h, 640px);
   transform: scale(var(--s)); transform-origin: right bottom; perspective: 2000px;
   color: var(--ink); font: 14px/1.45 var(--book);
   transition: width .5s cubic-bezier(.3, .8, .3, 1), bottom .5s cubic-bezier(.3, .8, .3, 1), height .5s cubic-bezier(.3, .8, .3, 1), transform .5s cubic-bezier(.3, .8, .3, 1);
@@ -67,14 +67,14 @@
 .quest .draw .legend dt { flex: 0 0 18px; height: 18px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px/17px var(--book); text-align: center; }
 .quest .draw .legend dd { margin: 0; font: 13.5px/18px var(--book); color: #34312b; }
 /* pages that are words on both sides: the contents, a new find */
-.quest .contents { flex: 1; min-height: 0; padding: 18px 8px 0 0; overflow-y: auto; scrollbar-width: thin; }
+.quest .contents { flex: 1; min-height: 0; padding: 18px 8px 0 0; overflow-y: auto; }
 .quest .found { flex: 1; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; font: italic 13px var(--book); color: #5d594e; }
 .quest .found .sticker { padding: 10px 16px; border-radius: 6px; font: 800 13px var(--mono); font-style: normal; letter-spacing: .12em; color: #1a1a22; transform: rotate(-6deg);
   background: linear-gradient(135deg, color-mix(in oklab, var(--c), #fff 45%), var(--c) 55%, color-mix(in oklab, var(--c), #ffd23f 30%));
   box-shadow: 0 2px 3px rgba(0, 0, 0, .35), inset 0 0 0 2px rgba(255, 255, 255, .75); }
 
 /* the right page: what to do */
-.quest .body { position: relative; height: 100%; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+.quest .body { position: relative; height: 100%; overflow-y: auto; padding-right: 4px; }
 .quest .chapter { margin-top: 4px; font: 10.5px var(--label); letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
 .quest b { font-weight: 700; }
 .quest .body > b, .quest .contents > b { display: block; margin: 4px 0 10px; font: 700 25px/1.1 var(--book); letter-spacing: -.01em; }
@@ -112,17 +112,23 @@
 .quest .tries b { display: block; font: 700 14.5px/1.25 var(--book); }
 .quest .tries small { font: 12.5px/1.3 var(--book); color: #5d594e; }
 .quest .with { margin: 8px 0 0; font: italic 12.5px/1.35 var(--book); color: #6b665b; }
-.quest .foot.stay { position: sticky; bottom: 0; margin-top: 6px; padding: 6px 0 2px 4px; background: #f3ecdc; }      /* the way out is always in sight */
+.quest .foot.stay { position: sticky; bottom: 0; margin-top: 22px; padding: 6px 0 2px 4px; background: #f3ecdc; }      /* the way out is always in sight */
 .quest .foot.stay .tear { margin-top: 0; }
-/* a module's page is larger, and set larger: it is there to be read */
-.quest.tome .page { padding: 34px 34px 38px; }
-.quest.tome .body { padding-right: 10px; }
-.quest.tome .body p { font-size: 15.5px; line-height: 1.5; }
-.quest.tome .body > b { font-size: 30px; margin-bottom: 12px; }
-.quest.tome .tries button { padding: 8px 4px 8px 32px; } .quest.tome .tries button::before { top: 10px; }
-.quest.tome .tries b { font-size: 16px; } .quest.tome .tries small { font-size: 14px; }
+.quest .foot.stay::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; pointer-events: none; background: linear-gradient(rgba(243, 236, 220, 0), #f3ecdc); }      /* what goes on below fades out instead of being cut off */
+/* set large: it is there to be read */
+.quest .page { padding: 34px 34px 38px; }
+.quest .body { padding-right: 10px; }
+.quest .body p { font-size: 15.5px; line-height: 1.5; }
+.quest .body > b { font-size: 30px; margin-bottom: 12px; }
+.quest .tries button { padding: 8px 4px 8px 32px; } .quest .tries button::before { top: 10px; }
+.quest .tries b { font-size: 16px; } .quest .tries small { font-size: 14px; }
 /* the contents: the basics first, then pages of words; a small visitor in the margin (his game: piper/) */
-.quest :is(.body, .contents) { scrollbar-color: #cbbf9f transparent; }
+/* the scrollbar: broad and red, in a groove of its own, so nobody misses that a page goes on (Firefox can only do the colour) */
+@supports not selector(::-webkit-scrollbar) { .quest :is(.body, .contents) { scrollbar-color: var(--red) #ddd1b6; } }
+.quest :is(.body, .contents)::-webkit-scrollbar { width: 14px; }
+.quest :is(.body, .contents)::-webkit-scrollbar-track { border-radius: 7px; background: #ddd1b6; box-shadow: inset 0 1px 3px rgba(60, 45, 20, .4); }
+.quest :is(.body, .contents)::-webkit-scrollbar-thumb { min-height: 48px; border: 2px solid transparent; border-radius: 7px; background: var(--red) padding-box; }
+.quest :is(.body, .contents)::-webkit-scrollbar-thumb:hover { background-color: #9c3421; }
 /* the first page (home.js): four pictures to click */
 .quest .body:has(> .home) { overflow: hidden; } .quest .contents.home { display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; padding: 4px 6px 8px 2px; } .quest .body > .home { height: 100%; } .quest .home > .donenote { margin: 0 4px; }
 .quest .contents.home > b { margin: 0; font-size: 30px; } .quest .contents.part { padding-top: 0; } .quest .contents.part > b { font-size: 30px; }

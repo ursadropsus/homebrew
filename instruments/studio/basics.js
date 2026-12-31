@@ -14,13 +14,14 @@ const inst = (c, id) => c.studio.inst.get(id), all = (c, type) => [...c.studio.i
 const plays = c => c.studio.seqTargets('seq1').some(t => t.id === 'sitar1');
 const running = c => ({ label: 'sound is running (space)', ok: c.studio.running });
 
+// everything a step asks for stands clear of the book, which covers the right part of the rack from the second row down
 export const PRACTICE = {
   format: 'homebrew-rack', version: 2, instrument: 'studio',
   devices: [
     { id: 'blip1', type: 'blip', n: 1, x: 0, y: 0, opts: {}, params: { on: 1, pitch: 55, level: 0.55, wave: 2 } },
     { id: 'sitar1', type: 'sitar', n: 1, x: 6, y: 0, opts: {}, params: {} },
-    { id: 'seq1', type: 'seq', n: 1, x: 6, y: 9, opts: { target: 'sitar1' }, params: { on: 0 } },
-    { id: 'nebula1', type: 'nebula', n: 1, x: 0, y: 22, opts: { wetOnly: true }, params: {} },
+    { id: 'seq1', type: 'seq', n: 1, x: 0, y: 18, opts: { target: 'sitar1' }, params: { on: 0 } },
+    { id: 'nebula1', type: 'nebula', n: 1, x: 6, y: 9, opts: { wetOnly: true }, params: {} },
   ],
   channels: ['ch1', 'ch2'].map(id => ({ id, params: { level: 0.8, pan: 0, send: 0, mute: 0 } })),
   wires: [['blip1', 'ch1'], ['sitar1', 'ch2']],
