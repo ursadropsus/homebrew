@@ -2,7 +2,7 @@
 //   the first page has a few pictures to click and no lists. A list belongs in its section, which has a whole spread
 //   [data-basics] starts the basics · [data-part] a section · [data-page] a module's page · [data-lesson] an exploration · [data-topic] a tip
 import { FACES, GROUPS } from '../../devices/faces.js';
-import { PAGES, pageOf } from './pages.js';
+import { PAGES } from './pages.js';
 import { LESSONS } from './lessons.js';
 import { BASICS, BUTTONS, TOPICS, ROW } from './basics.js';
 
@@ -56,8 +56,10 @@ const CAT = (() => { const px = (rows, cls) => rows.flatMap((r, y) => [...r].map
   return `<svg class="cat" viewBox="-7 -1.500 25 11" aria-hidden="true">${px(['#.........#', '##.......##', '###########', '###########', '##.##.##.##', '##.##.##.##', '###########', '.####.####.'], 'fur')}${px(['', '', '', '', '..#.....#..', ''], 'lidded')}</svg>`; })();
 const more = (title, html) => `<details class="more"><summary>${title}</summary><div>${html}</div></details>`;
 const intro = (title, words, rest) => `<div class="contents part"><b>${title}</b>${words.map(w => `<p>${w}</p>`).join('')}${rest}</div>`;
+// modules that share a page (the TINY boxes) share a tile: all of them in one picture
+const face = t => (PAGES[t].all ? `<span class="together">${PAGES[t].all.map(icon).join('')}</span><span>${PAGES[t].name}</span>` : `${icon(t)}<span>${FACES[t].model}</span>`);
 // groups of one or two modules stand side by side as long as they fit into a row of three
-const tiles = groups => `<div class="kinds">${groups.map(([name, types]) => `<section style="--n:${Math.min(3, types.length)}"><div class="chapter">${name}</div><div class="lookup">${types.map(t => `<button data-page="${pageOf(t)}" title="${FACES[t].blurb}">${icon(t)}<span>${FACES[t].model}</span></button>`).join('')}</div></section>`).join('')}</div>`;
+const tiles = groups => `<div class="kinds">${groups.map(([name, types]) => `<section style="--n:${Math.min(3, types.length)}"><div class="chapter">${name}</div><div class="lookup">${types.map(t => `<button data-page="${t}" title="${PAGES[t].all ? PAGES[t].all.map(m => FACES[m].model).join(', ') : FACES[t].blurb}">${face(t)}</button>`).join('')}</div></section>`).join('')}</div>`;
 
 // SECTIONS: name (in the running heads and on the buttons that lead back) and page() → { left, right }
 export const SECTIONS = {
@@ -76,7 +78,7 @@ export const SECTIONS = {
       right: rows(all.slice(4)) + '<p class="soon">REC, SAVE / LOAD and the key that changes the mode are under <button class="inline" data-part="tips">tips and tricks</button>.</p>' };
   } },
   modules: { name: 'By module', n: 59, page() {
-    const groups = GROUPS.map(([name, types]) => [name, types.filter(pageOf)]).filter(g => g[1].length), all = groups.reduce((n, g) => n + g[1].length, 0), over = [];
+    const groups = GROUPS.map(([name, types]) => [name, types.filter(t => PAGES[t])]).filter(g => g[1].length), all = Object.keys(PAGES).reduce((n, t) => n + (PAGES[t].all?.length ?? 1), 0), over = [];
     // with few of them the left page has room for drawings; with many, the first groups go there
     if (all > 12) for (let k = 0; groups.length > 1 && k + groups[0][1].length <= all * .4;) { k += groups[0][1].length; over.push(groups.shift()); }
     return { left: intro('Explore by module', ['Each module in here has two pages. The first says what it is, what it does to a sound and why you might want it.', 'The second has a few things to try, on a small rack that\'s set up for it. You press one, and listen to what changes. Your own rack waits meanwhile, and comes back just as you left it.'],

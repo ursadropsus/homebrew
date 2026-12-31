@@ -12,6 +12,7 @@
 //   tries   two to four things worth hearing: { title, text, set: { param: value }, needs }. Pressed, the machine turns those knobs itself, pressed again it turns them back;
 //           the first param in `set` is the one that gets the ring. needs = what has to be up (at least) for it to be heard at all
 //           slow = ms it takes to get there · aim = what gets the ring, if it isn't the first of `set` · maness: true = a TSALAL MACHINE's key is pressed too
+//           watch = what is kept in sight above the book instead of the ring: a data-… of the module (RIPPLES' water)
 //           press = instead of knobs: a key on the module (data-…), and keeps = the settings it changes, which are put back when the try is pressed again
 //           adds = instead of knobs: { type, set }: a module that is put on the reverb bus, the way a hand would do it (the plate is clicked first)
 //   next    what it goes well with: [type, why]
@@ -1379,6 +1380,47 @@ export const PAGES = {
       ['It can hear itself', `<p>With LISTENS TO on the whole mix, it also hears what it has just turned up, and so turns it up more. Sometimes that's lovely, and swells like a wave. If it runs away from you, let it listen to one channel only, as here.</p>`],
     ],
     next: [['lfo', 'turns knobs without listening'], ['env', 'starts a movement on every note'], ['sprout', 'has the choir, and more']],
+  },
+  ripples: {
+    words: [
+      'Throw a stone into a pond and a ring runs out over the water. It reaches the near bank first and the far one later, and by then it is weaker. This module does that with sound: whatever you play falls into the water, and every stone its ring touches <b>plays it again</b>.',
+      'So it\'s an echo, like the DELAY, but one you can see and arrange. A stone close by answers at once, one far away answers late and softly. Move the stones, and you have written another rhythm.',
+      'Here it gets as little as possible: a piano that strikes <b>one single note</b> in every bar, and a bass that keeps it company. The small bubbling is the water itself, one drop on every beat. Everything else will come from the stones.',
+    ],
+    parts: [
+      ['buoy', 'where every ring begins. You can drag it', 'the orange buoy'],
+      ['stones', 'new stones lie here: drag one into the water', 'the dish'],
+      ['time', 'how long a ring needs to cross the water'],
+      ['beat', 'whether the stones wait for the beat'],
+      ['back', 'how long the stones go on answering each other'],
+      ['mix', 'how loud the echoes are'],
+      ['sound', 'what a drop sounds like when it falls in'],
+      ['drops', 'how often one falls by itself'],
+    ],
+    show: 'ripples1',
+    // the user's own rack (2027-01-01): "a single piano note into ripple, with bass along for ride". It was sent with the echoes on; here the page switches them on
+    code: 'HB1.ZVJLboMwFLzLrF8r_MPgqyAWJLgElRIKVE0Ucffq2SZNmw3zPvZ4GM0NLVx1Q9_CYfGfAoQ1liCMcIJwgcsI1_A9w92wNnPn-dTUN-N5EdgIEy-6ZvXhyiLgNGFRcC_cmoQ2YZlQiL2Qe6G52DZKmvYnoqzYPSsTKkrbhUy-bQY4SRiY5YFv7qdp8HfC1D4zquwv46E5vsNlr6bIisyWhLem9TyQRaEKlRO--3Y98SQrZSlLZQgfPfO9KmFzm5eEdj5PS3iHq3DWaqutYa_OX2MbdnMzdh6uJBw8j6QmDH7sIrs0hMPcd6c1SL2IMNRaGisJ19gaaTVruujwiBHK5FlOuIa-lEIWufo15dAsd0e4frbDiL92rOcx_r0sZCFLwjL00Q9hhRHmwfHFf8r_qZIP1Ln4H6so5ylUb_0abnK4OCoygoqgIxg4RVjyCEWEMoUyS5gIRGIQKh7j7AVMJIJZtq0mHOGqCseTAN22mriUoawJ32H3kCve8Znf6N6XPN7NZja-v8BVNeEjQjL5Ha4yhgpNWb39AA.zgip',
+    // the four stones that come later already know their places
+    from: { 'ripples1.on': 0, 'ripples1.x5': 0.12, 'ripples1.y5': 0.55, 'ripples1.x6': 0.38, 'ripples1.y6': 0.72, 'ripples1.x7': 0.6, 'ripples1.y7': 0.86, 'ripples1.x8': 0.9, 'ripples1.y8': 0.3 },
+    tries: [
+      { title: 'Wake the stones', text: 'ON, with AMOUNT turned up. The piano still plays only one note in a bar, but now four stones play it after it, and then pass it on to each other. One note has become a little tune. Watch the ring and listen: a stone lights up as you hear it.', watch: 'stones', set: { 'ripples1.on': 1, 'ripples1.mix': 0.8 } },
+      { title: 'Turn the bubbles to something soft', text: 'SOUND from bubble to soft, and DROP LEVEL a little higher. The drops stop popping and start to hum, as if somebody were breathing in time with the piano.', set: { 'ripples1.sound': 6, 'ripples1.drop': 0.2 } },
+      { title: 'Throw in four more stones', text: 'Eight instead of four. The gaps between the notes fill up, and what was an echo becomes almost a shower. Drag any stone out of the tray to be rid of it.', set: { 'ripples1.k5': 1, 'ripples1.k6': 1, 'ripples1.k7': 1, 'ripples1.k8': 1 }, aim: 'ripples1.stones', needs: { 'ripples1.on': 1, 'ripples1.mix': 0.8 } },
+      { title: 'Make it a lake', text: 'RING TIME from about one second to more than four. The rings crawl, and the last stone answers when you had nearly forgotten the question.', watch: 'stones', set: { 'ripples1.time': 4.5 }, needs: { 'ripples1.on': 1, 'ripples1.mix': 0.8 } },
+      { title: 'Let go of the beat', text: 'ON THE BEAT down to nothing. Until now every stone waited politely for the next step. Now each one sounds exactly when the ring touches it, a little early or a little late, the way real water would do it.', watch: 'stones', set: { 'ripples1.beat': 0 }, needs: { 'ripples1.on': 1, 'ripples1.mix': 0.8 } },
+    ],
+    more: [
+      ['Play it with your hands', `<p>This is the best part. <b>Click anywhere on the water</b> and a drop falls in there. On the left the drops are low, on the right they are high, and always on a note that fits.</p>
+        <p><b>Drag a stone</b> closer to the buoy and its echo comes sooner. Drag the <b>buoy</b> itself, and all of them change at once. That is a new rhythm in a single move.</p>`],
+      ['How it differs from a DELAY', `<p>A DELAY has one distance, and repeats the sound at that distance until it has faded. It's regular, like a clock.</p>
+        <p>Here every stone has a distance of its own. So the echoes come in groups, with gaps, and from left and right, depending on where the stones lie. LEFT / RIGHT says how far apart you hear them.</p>`],
+      ['RING ON', `<p>When a ring reaches a stone, the stone makes a ring too, and that one reaches the next stone. <b>RING ON</b> is how much gets passed on. At nothing, each stone answers once and that's it. High up, the note wanders round the pond for a long time. It always dies away in the end.</p>`],
+      ['What the drops are for', `<p>The knobs in the bottom row, under THE DROP, belong to the drops alone. They are a small instrument of their own: water, bubble, bell, glass, wood and more, with PITCH and LENGTH.</p>
+        <p><b>DROPS</b> lets them fall by themselves. Try it on every 3 steps: that doesn't fit into a bar, so the drops keep falling in different places. With DROPS off and nothing plugged in, the pond is yours to play.</p>`],
+      ['What to feed it', `<p>The less, the better. One note, one drum hit, one word. Each comes back many times, and a busy tune turns into a puddle.</p>
+        <p>Two modules know this pond especially well. When a marble of <b>MARBLES</b> or the ball of <b>PINBALL</b> hits something, and its sound goes through here, the ring starts at the very place where it landed.</p>`],
+    ],
+    next: [['marbles', 'drops its marbles right into the water'], ['delay', 'does the same with a ruler']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

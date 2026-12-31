@@ -665,8 +665,8 @@ function sensePage() {
 // knobs are turned while one watches; switches and knobs with steps go there at once
 const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter(([p]) => p.options).forEach(([p, v]) => p.set(v, 'motor')); glide(at.filter(([p]) => !p.options), ms); };
 // the book keeps its size and its place, and covers part of a tall module: what is being tried moves up to where it can be seen
-function inSight() {
-  const wrap = document.querySelector('.rackwrap'), el = wrap.querySelector('.dev .beacon'); if (!el) return;
+function inSight(watch) {
+  const wrap = document.querySelector('.rackwrap'), el = (watch && els.get(PAGES[page].show)?.querySelector(`[data-${watch}]`)) ?? wrap.querySelector('.dev .beacon'); if (!el) return;
   const r = el.getBoundingClientRect(), top = wrap.getBoundingClientRect().top + 24, low = book.aside ? wrap.getBoundingClientRect().bottom - 40 : questEl.getBoundingClientRect().top - 40, by = r.bottom > low ? r.bottom - low : r.top < top ? r.top - top : 0;
   if (by) wrap.scrollBy({ behavior: reduced ? 'auto' : 'smooth', top: by / fit.k });
 }
@@ -728,7 +728,7 @@ async function tryOut(i) {
   }
   if (t.maness) studio.maness(P.show);
   turnTo(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? begun(P, id) : v]), back ? undefined : t.slow);
-  trying = aimOf(t); beacon(); inSight();
+  trying = aimOf(t); beacon(); inSight(t.watch);
 }
 questEl.addEventListener('click', e => {
   if (e.target.closest('a.hear')) setPower(false);      // off to the piper's game, in another tab: two musics at once would be one too many

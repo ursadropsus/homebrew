@@ -36,6 +36,8 @@ function spotOf(L, s) {
   if (s.knob === 'screen' && L.screen) return { x: L.screen.x + L.screen.w / 2, y: L.screen.y + L.screen.h / 2, r: L.screen.w / 2 + 4, flat: (L.screen.h + 8) / (L.screen.w + 8), label: 'screen' };
   const g = s.knob && L.keys?.find?.(b => b.id === s.knob && b.w);      // a gadget's lamp key: x and y are its corner
   if (g) return { x: g.x + g.w / 2, y: g.y + g.h / 2, r: Math.max(g.w, g.h) / 2 + 7, label: g.label ?? s.knob };
+  const spot = s.knob && L.spots?.find(p => p.id === s.knob);      // a place that is no knob: RIPPLES' buoy, its dish of stones
+  if (spot) return spot;
   if (s.knob === 'hall' && L.charm) return { x: L.charm.x, y: L.charm.y, r: 32, label: 'the lamb' };      // PIANO ROLL's lamb
   const t = s.toggle && [...(L.toggles ?? []), ...(L.pushes ?? [])].find(t => t.id === s.toggle);
   if (t) return { x: t.x, y: t.y, r: 20, label: t.label ?? t.id };

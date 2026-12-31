@@ -14,7 +14,7 @@ const CELL = 3, GW = Math.ceil(WATER.w / CELL), GH = Math.ceil(WATER.h / CELL), 
 const CREST = Float32Array.from({ length: 129 }, (_, i) => { const d = (i / 64 - 1) * 2.2; return Math.cos(d * 2.1) * Math.exp(-d * d * 1.1); });
 
 export default await makeBody('ripples', [20, 21], {
-  extra: (L, n) => `<button class="board water" style="${place(L.board)}" aria-label="water: enter lets a drop fall at the buoy, left and right pick a stone, shift and arrows move it, delete removes it" title="click: a drop falls in · drag the stones · the orange buoy is where rings start · drag a stone off the tray to remove it"><canvas></canvas></button>
+  extra: (L, n) => `<button class="board water" data-stones style="${place(L.board)}" aria-label="water: enter lets a drop fall at the buoy, left and right pick a stone, shift and arrows move it, delete removes it" title="click: a drop falls in · drag the stones · the orange buoy is where rings start · drag a stone off the tray to remove it"><canvas></canvas></button>
     ${fromTray(1, 'stone', L.nest, cutout(L, SHEET, L.board, L.sheet.stone[4], 44, 40))}${number('RIPPLES', n, 'left:223px;top:458px')}<span class="says" style="left:112px;top:496px"></span>`,
   mount(el, inst, host, L) {
     const { p } = inst, board = el.querySelector('.board'), canvas = board.firstChild, c = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');

@@ -14,7 +14,7 @@ part('buoy0', loft('float', edge(lambda i: circle(13 - i, 64), 0, 7, 3.5, 7), M[
 def assemble():
     wear(M['paint'], COL['paint'], printed()); put('body', 'body')
     put('tray', 'tray', g['x'] + g['w'] / 2, g['y'] + g['h'] / 2); put('nest', 'nest', t['x'] + t['w'] / 2, t['y'] + t['h'] / 2)
-    if 'thumb' in ONLY:                 # in the list's picture they lie about in the water
+    if ONLY & {'thumb', 'sketch'}:      # in the list's picture and the drawing they lie about in the water
         for i, (x, y) in enumerate(((.24, .3), (.7, .22), (.84, .7), (.36, .8), (.12, .62), (.5, .16), (.64, .84), (.9, .3))): put(f'stone{i}', f'stone{i}', g['x'] + x * g['w'], g['y'] + y * g['h'])
         put('buoy0', 'buoy0', g['x'] + .5 * g['w'], g['y'] + .55 * g['h'])
     else:
