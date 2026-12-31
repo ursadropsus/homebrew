@@ -637,7 +637,8 @@ function holdKeys(keys = heldKeys ?? PAGES[shown()]?.keys) {
 const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
-const isOn = (P, t) => (t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p?.options ? p.base === v : p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
+// (a knob that turns smoothly counts for the try it is nearest to, if several use it)
+const isOn = (P, t) => (t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
   questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });

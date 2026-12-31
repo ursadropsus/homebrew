@@ -31,7 +31,7 @@ export class Tanpura extends Device {
     super(host, p, opts);
     this.node = this.track(new AudioWorkletNode(this.ac, 'hb-tanpura', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { set: this.knobs() } }));
     this.lvl = this.gain(0);
-    this.node.connect(this.lvl);
+    this.node.connect(this.biquad('highpass', 10, -3)).connect(this.lvl);      // the bridge pushes the strings to one side: without this the wave sits off centre
     this.outs.out = { kind: 'audio', node: this.lvl };
     this.ins.notes = { kind: 'note', node: this };
     this.held = new Set(); this.wait = 0; this.turn = 0; this.lastNote = -9;

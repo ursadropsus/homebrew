@@ -1026,4 +1026,175 @@ export const PAGES = {
     ],
     next: [['repeat', 'gets a sound stuck before this one breaks it'], ['lfo', 'turns a knob while you watch']],
   },
+  air: {
+    words: [
+      'Turn an old radio to a place between two stations, and you hear this: <b>noise</b>. It has no note and no beat, and it never changes. A whole module for that, with a single knob? It seems like a joke.',
+      'But noise is every pitch at once. That makes it the raw block of marble among sounds: you don\'t listen to it, you carve something out of it. Wind, rain, surf, breath, steam and the hiss of a cymbal are all noise that somebody or something has shaped.',
+      'Here four of them build a machine. Other modules open and close them at different speeds, and EQs decide which part of the hiss is left. At first you only hear the first one, just as it is. Then start the machine, one part after the other.',
+    ],
+    parts: [
+      ['air', 'how loud the noise is. That is all there is', 'noise'],
+    ],
+    show: 'air1', rack: true, top: 22,
+    // the user's own rack (2026-12-31): "sculpted into its own hissy mechanical sound ... steampunk and train-like as LFOs run noise machines at different tempos". Two quieter layers a little louder than sent
+    code: 'HB1.lVTBbqswEPyXPTvI9npj8K8gDqglCaoJTUqTPiH-_ck2FExJql7A9sLszOxAD69g8h7qVzBQ1lcBDLqwBAZnMILBFxjO4J-_tmD6gcE7mN4_Y3hCmmuuxTCwGUauYaSHoScwegawh3biYQ_tkoeIiICtz28fYHLPPPHNzp_WzpdibBJhyzV2ICfxIbZ8hg0fp_K9AqMYXMuuApMyKJtOOFF7EiQI5_bVZVJWXX4anMXO2PYOZieIQeNedotTfTz5s8huXNuNS7cE_mZ4dZErVsESQZsAnhcmai8I05Hc7gG7Q2tte59Eh91P4UgbrmNw3bFLXI-w8j3iAZRNJ52iVKBAobz96O13e8TIK7X2Si14CL0dcTdFEScU1ynCRcSl3NCj_pQinijKiOR-TpPWUksdpQlXcwsk5JO5zXnaZUmqhdbZNDhKKEuRZ4sG59t3Xs-36EvMHgitLvg9LVxMK1bbXevjsbp6vyZ5KSEhBb0SzI4nhBy5TIehYPACJs_h5SSA9UPB3FIC68FWt8qCEeMZbpyp-KxgcPdg4__OYboHw7fpYN1u_Iu5w1CUvohTEUMexyL6opqKKsgH18u5UjBows2bdWvtZ1M5MgzewORELFWMF8N_.u23n',
+    from: { 'lfo1.on': 0, 'lfo2.on': 0, 'lfo3.on': 0, 'env1.on': 0, 'follow1.on': 0, 'air2.air': 0, 'air3.air': 0, 'air4.air': 0 },
+    tries: [
+      { title: 'Let it breathe', text: 'Switch on the first LFO. It turns the NOISE knob up and down, slowly, one breath in about seven seconds. A moment ago this was a broken radio. Now it could be the wind.', set: { 'lfo1.on': 1 } },
+      { title: 'Start the wheels', text: 'A second NOISE, and an LFO that opens and shuts it eight times a second. The shape of that LFO is square: fully on, fully off, nothing between. So it chuffs.', set: { 'lfo2.on': 1, 'air2.air': 0.7 } },
+      { title: 'Let off steam', text: 'The third layer, and the loudest. An LFO opens the valve for a second and shuts it for a second, and an ENVELOPE gives the hiss a kick on every beat.', set: { 'air4.air': 0.5151517, 'lfo3.on': 1, 'env1.on': 1 } },
+      { title: 'Fill the gaps', text: 'The last NOISE is worked by a VOLUME FOLLOWER, which listens to all the others. When they get louder, it opens too. It is a faint one: the pipes that rattle along.', set: { 'air3.air': 0.5303034, 'follow1.on': 1 } },
+      { title: 'Take the shape away', text: 'The EQ of the wheels goes flat. Before, it had cut the lows and the highs and pushed the middle, so the wheels sounded like metal. Now they are plain hiss and melt into the rest. Press again, and they step forward.', set: { 'eq1.mid': 0, 'eq1.low': 0, 'eq1.high': 0 }, needs: { 'lfo2.on': 1, 'air2.air': 0.7 } },
+      { title: 'Pull into the station', text: 'SPEED on the wheels\' LFO, from eight times a second to twice. The train slows down. Press again and it leaves.', set: { 'lfo2.rate': 2 }, needs: { 'lfo2.on': 1, 'air2.air': 0.7 } },
+    ],
+    more: [
+      ['How to carve a sound', `<p>There are only two questions. <b>When</b> do you hear it, and <b>which part</b> of it?</p>
+        <p>When: an LFO, an ENVELOPE or a VOLUME FOLLOWER on the NOISE knob. A short burst is a hi-hat, a long swell is a wave on the beach. Which part: an EQ or a FILTER behind it. Bright and thin is steam, dull and dark is something heavy, far away.</p>`],
+      ['Things you can make', `<p><b>Surf:</b> an LFO at about ten seconds, smooth shape, a REVERB behind it.</p>
+        <p><b>A hi-hat:</b> an ENVELOPE set to EVERY BEAT, with a very short DECAY.</p>
+        <p><b>The whoosh before a drop:</b> a FILTER behind the noise, and you open it slowly by hand while everybody waits.</p>`],
+      ['Four at different speeds', `<p>If all layers moved together, you would hear one sound getting louder and softer. Here each one has its own time: seven seconds, an eighth of a second, two seconds, and every beat. They keep meeting in new ways, so it sounds like a machine with many parts, and it doesn't repeat for a long time.</p>`],
+      ['A little under everything', `<p>The quiet use is the most common one. A touch of noise under a DRONE or a PIANO, so low that you only notice when it's gone. It fills the silence behind the notes, like the hiss of an old tape, and the music seems to be in a place.</p>`],
+    ],
+    next: [['lfo', 'opens and closes it for you'], ['env', 'makes it a hit'], ['puff', 'carves out a part of it, and moves']],
+  },
+  drive: {
+    words: [
+      'Every amplifier has a limit. Push more into it than it can take, and it can\'t draw the tops of the sound waves any more: it squashes them flat. That was a fault once. Then guitarists turned their amplifiers up on purpose, and rock music had its sound. It\'s called <b>distortion</b>.',
+      'This module is such an amplifier. A little of it makes things warm and close. A lot of it makes them roar. Notes also last longer, because the quiet end of each note is pushed up as far as its beginning.',
+      'Here an ANT FARM plays an ACOUSTIC GUITAR with nylon strings. It goes through the DRIVE, which does nothing yet, and then through a DELAY. It\'s a gentle little scene. Plug in the amplifier.',
+    ],
+    parts: [
+      ['drive', 'how hard you push. Left: hardly touched. Right: roaring'],
+      ['shape', 'what happens at the limit: warm, tube, hard or fold', 'type'],
+      ['tone', 'takes the fizz off the top', 'brightness'],
+      ['level', 'how loud it is afterwards'],
+    ],
+    show: 'drive1',
+    // the user's own rack (2026-12-31): "turning an acoustic into an electric-amp-distorted rock-type thing". LEVEL is up here so that clean and driven are equally loud
+    code: 'HB1.bZLdjoMgEIXf5VxPGkAQnVcxXphKWtO_jdquxvjuG37quulefZyBMwcmLGjB1YKuBeP07MamlyCMmwLhDpaECSwIM1hqwgO8rIQvj5WSvbmPw9vs159WVUQrxqY_uXEXmZpFH-eE_vG8t8E3ONeCZakJkwSLgy6NzYqcMAdpSpWp0hAmFWSelUpowhykzayUIidMWfBKpYXxu0Faq6W2lnDRIetiIvIIG1FElBFSJMpEleg7_k6j7buXe48jiM95iD-TTKf8tQqd6UwThnPz5cCKcHUvdwXLg9lFuGszbxFe7COk-i9j7G4OrNe1JhzBVYXjWYKWta4J36GwtfU7NVW7f5Ee5Yvb-9Jx7x_AVU24RaTYC7gyhgpNol5_AA.smge',
+    from: { 'drive1.drive': 0, 'drive1.level': 0.8 },
+    tries: [
+      { title: 'Plug in the amplifier', text: 'DRIVE up to 78 %. The same guitar, the same notes, the same ants. But now it is electric, and somebody is standing in a garage with their legs apart.', set: { 'drive1.drive': 0.7843434, 'drive1.level': 1.5 } },
+      { title: 'Only warm it up', text: 'DRIVE at 30 %. You would hardly call it distortion. The plucks are rounder and the notes hold on a little longer, as if the guitar had moved closer to you.', set: { 'drive1.drive': 0.3, 'drive1.level': 0.9 } },
+      { title: 'Fold it', text: 'TYPE to FOLD. The tops of the waves aren\'t cut off here, they are bent back down. That gives bright, metallic tones which move as each note fades. It isn\'t a guitar any more, more like a wire being tuned.', set: { 'drive1.shape': 3 }, needs: { 'drive1.drive': 0.7843434, 'drive1.level': 1.5 } },
+      { title: 'Shut the garage door', text: 'BRIGHTNESS down to a quarter. All the roar is still there, but the fizz is gone. It is thick and dark, and suddenly there is room for a voice on top.', set: { 'drive1.tone': 0.25 }, needs: { 'drive1.drive': 0.7843434, 'drive1.level': 1.5 } },
+    ],
+    more: [
+      ['Why it sounds richer', `<p>A note is never only one tone. Above it are fainter, higher ones, the <b>overtones</b>, and they decide whether something sounds like a flute or a trumpet.</p>
+        <p>A wave with its tops cut off has many more of them. So distortion adds something that wasn't there: brightness, grit and body, all made from your own sound.</p>`],
+      ['The four types', `<p><b>WARM</b> rounds the tops gently, like tape. <b>TUBE</b> squashes one side of the wave more than the other, as old amplifiers with glass tubes do. <b>HARD</b> cuts them straight off: that's the one you hear here. <b>FOLD</b> bends them back, and gets metallic.</p>`],
+      ['One note, two notes, many notes', `<p>Play one note and it sings. Play two notes a fifth apart and you have the famous <b>power chord</b>. Play a full, colourful chord, and it turns to mud, because every note gets mixed up with every other one.</p>
+        <p>The ants play mostly single notes, so you can push hard. If you send in CHORDS, turn DRIVE down.</p>`],
+      ['Now play it like a rock guitarist', `<p>Turn up <b>PALM MUTE</b> on the ACOUSTIC GUITAR. The hand lies on the strings, and through this much DRIVE each note becomes a short, angry chug.</p>`],
+      ['Why the DELAY comes after', `<p>The guitar goes into the DRIVE first, and what comes out gets echoes. Each echo is a clean copy of a dirty note.</p>
+        <p>The other way round, notes and echoes would all be pushed into the amplifier together and smear into one another. That's a sound of its own, and loved by some. Swap the cables and hear it.</p>`],
+      ['Louder is not better', `<p>Distortion makes things louder, and louder always seems better at first. So use <b>LEVEL</b> to bring it back to where it was, and then decide. In the first try here the machine does that for you.</p>`],
+      ['Not only for guitars', `<p>A little on a BASS makes it heard on small speakers. On DRUMS it glues the kit together. On a DRONE it wakes up everything that was asleep in there.</p>`],
+    ],
+    next: [['guitar', 'plays with palm mute, chords and grips'], ['delay', 'puts the roar in a big space'], ['ants', 'played this one']],
+  },
+  tanpura: {
+    words: [
+      'At a concert of Indian classical music there is often somebody at the back with a long-necked instrument who never plays a tune. They pluck four strings, one after the other, over and over, for the whole evening. That is the <b>tanpura</b>, and everything else rests on it.',
+      'Each string is a single, open note. But listen to what happens after the pluck: the note opens up and shimmers, as if a light were moving through it. That comes from the bridge, which is almost flat, so the string keeps brushing against it. The buzz is called <b>jawari</b>.',
+      'In front of this steady sound a singer can take one note and stay on it for a minute, and you hear exactly how it leans against the ground. The home note is called <b>Sa</b>. Here it is the KEY of your rack.',
+    ],
+    parts: [
+      ['jawari', 'the buzz of the bridge, which makes each note bloom'],
+      ['first', 'what the first of the four strings plays'],
+      ['tone', 'dark or bright strings', 'brightness'],
+      ['wander', 'how much the hands and the tuning drift'],
+      ['scale', 'the raag for notes that you send in'],
+      ['on', 'plucks round and round, or lets the strings ring out', 'on'],
+    ],
+    show: 'tanpura1', rack: true, top: 40,
+    // the user's own rack (2026-12-31), one code for TANPURA, TABLA and CHORUS: "I added a sequencer in as a way to totally build the track into something with a real harmony". Laid out anew for each page
+    code: 'HB1.bVPRjqsgEP2X8zx7IyiI_Irxga70rnetbcVNtzH--w2olbZiIjOTmXOGwzCihi5HNDU0BtNdfnrDQBg2F4QOmhF-oRPCPfzP0ONEuECPGM6dhU7-iCRLskQQbqarbe9DMldccTVN9EzB9yh4RFE8Uxyb3g0h45-5mb7x2JyznOWMHvxMCimkjPjfeNM93jTiZWqXOGJJc7-KGPrQRpod2h3FslfJjGmh-QsIfweJNRG7ICmhtp1rhvvcnf8ywrFpWxeuIPVLEIbmywThknApIroVZ6_rAZy9vrfP85kZg-n_2iHWc23m3IXkYzOr5di8pdCC4AT0h3cltCK4HDonuAJa-tQEOvM7W3we7t-xbKliAlpu3da2Nfe13-C8dyxftOrtxZphFoQpplhBODW_wVe5yv28dU8TYztnT4fWrkSrH3MVu1yPTA9XET6hyxKfXww0ThV5k29mupkymBXhFiqi5-iLfU70fDyIDz3U8FA-EDfuMaM6P_5L_hxdhm4reYTZc7giOOiyIpzmbTnwN3QpBKmMkmr6Dw.lyog',
+    from: { 'tanpura2.on': 0, 'tanpura3.on': 0, 'tabla1.on': 0, 'tabla2.on': 0 },
+    tries: [
+      { title: 'Take the buzz away', text: 'JAWARI to nothing. Now they are plain strings: plucked, and then they fade. It is still a nice sound, but nobody is at home in it. Press again and hear it light up.', set: { 'tanpura1.jawari': 0 } },
+      { title: 'Lean against the door', text: 'FIRST STRING from Pa to Ni. Pa is at peace with Sa. Ni lies right below it and wants to go up, and each round it does: a small question, and its answer.', set: { 'tanpura1.first': 2 } },
+      { title: 'Sit a second one beside it', text: 'Singers often have two tanpuras, one on each side. This one is darker and hardly buzzes, so it puts a floor under the first. Two people never pluck together, and that is the beauty of it.', set: { 'tanpura2.on': 1 } },
+      { title: 'Now play a tune on it', text: 'The SEQUENCER plays notes on the third TANPURA, with a DELAY behind it. They sound on a thin string of their own. Listen to how each note is either at rest or pulls somewhere, because the ground never moves.', set: { 'seq1.on': 1, 'delay1.on': 1 } },
+    ],
+    more: [
+      ['The four strings', `<p>The round goes: first string, the two in the middle, then the lowest one, and a breath. The two in the middle are both Sa, and the last one is Sa again, an octave lower.</p>
+        <p>So only the first string has a choice. <b>Pa</b> is the fifth and suits most raags. <b>Ma</b> is for raags without a Pa. <b>Ni</b> makes it yearn. <b>Sa</b> is the plainest of all.</p>`],
+      ['What is a raag?', `<p>More than a scale and less than a tune. A <b>raag</b> says which notes there are, which ones matter, and how you move between them. Many belong to a time of day, or to the rain.</p>
+        <p>SCALE has the notes of several. The rest is up to whoever plays.</p>`],
+      ['Notes without chords', `<p>Most Western music moves by changing its chords. Here the ground stays where it is, and the tune moves. That sounds like less, but it does something chords can't: every single note has its own colour, since you always hear it against the same Sa.</p>
+        <p>Turn SCALE on the third TANPURA while the SEQUENCER plays. The ground is the same, the steps are the same, and the mood is quite different.</p>`],
+      ['A drone for anything', `<p>You don't have to play Indian music with it. Under a FIDDLE, a LEAD or a slow PIANO it gives everybody something to stand on. Keep the melody in the same KEY and it will fit.</p>
+        <p>Turn it down until you just notice it. It's a floor, not a wall.</p>`],
+      ['Add the drums', `<p>Two TABLAS are waiting further down in this rack. Scroll down and switch one on: it's all in the same key and in time. They have a page of their own.</p>`],
+    ],
+    next: [['tabla', 'the drums that go with it'], ['sitar', 'plays the tune over it'], ['blip', 'the electric way to hold a note']],
+  },
+  tabla: {
+    words: [
+      'Two small drums and ten fingers. The <b>tabla</b> can ring like a bell, click like a stone and swoop like a voice, and good players do it so fast that it seems to be talking. In a way it is: every stroke has a name, such as <b>dha</b>, <b>tin</b> or <b>na</b>, and players learn a rhythm by saying it aloud first.',
+      'The small drum is tuned to the home note of the music. The big one has no fixed note. The player presses the heel of the hand into the skin while it sounds, and the note rises: "gheee".',
+      'The rhythm goes in circles, and such a circle is a <b>taal</b>. This one is called Dadra and has six beats. Watch the strip under the drums: it shows the strokes as they come. When the circle is full, it lands on the first beat again. That beat is called <b>sam</b>, and it is where everybody meets.',
+    ],
+    parts: [
+      ['taal', 'which circle it plays, from 6 to 16 beats'],
+      ['density', 'only the main strokes, or many in between'],
+      ['fills', 'how often it improvises before the circle closes'],
+      ['tihai', 'how often it ends with a phrase played three times'],
+      ['bend', 'how far the big drum swoops', 'bayan bend'],
+      ['on', 'plays, or stops', 'on'],
+    ],
+    show: 'tabla1', rack: true, top: 20,
+    // the same rack of the user's as on TANPURA's page. Its two tablas are in six and in seven beats
+    code: 'HB1.bVNdk6MgEPwv_Tx3JShI-CuWD2Qlt94ZkxW3sinL_341fkSSiA_MTM10tw0MqGCLAXUFi9611-_OCRD6LQWhhRWEH9iEcIeVCeECO4yEK-yA_tJ62OS3SrIkSxTh5trKd1zSuZFGmnGkZw65xyFjjsMzx6nuQj-1_HU319UMLqXIRS7oIUBopZXWkYA34nSPOI2IU7NLHLGkOa9DDH1sIteOzY5nr5Y518DKFwz5jhF7InZBUkLl21D391kcfxnhVDdNmI4g5aUIff3pJt-S6VBUdCrBf636g_96V5_lMzN61_3xfWznKubSTs2nejYriHlLYRUhKNhfnGpYQwg5bE4IB1jNrQlsxrtYcgl74D1bpoSC1ZvayjfuvuqdklixnhTrF686f_Wunw0RRhhxIJzrnyk3ucn5urVPF8a3wZ-PjV-J1vzdnVeuRyfDlYQP2KLAx6cADWNJHMotTLdQT2FJuE0T0XvkYe6Jng-DcOnhBkNxIRbOmNEc3_6lf64ul24beZTFc7kkBNiiJJznbfnhf7CFUmQySsrxPw.hg97',
+    from: { 'tabla2.on': 0, 'tanpura2.on': 0, 'tanpura3.on': 0 },
+    tries: [
+      { title: 'Fill in the spaces', text: 'DENSITY all the way up. The circle is the same and the main strokes stay where they were, but the fingers no longer rest between them.', set: { 'tabla1.density': 1 } },
+      { title: 'Press the heel in', text: 'BAYAN BEND all the way up. The big drum rises further each time the hand leans into it. This is the sound that makes people say a tabla can speak.', set: { 'tabla1.bend': 1 } },
+      { title: 'Walk a longer circle', text: 'TAAL to Teentaal, the most common one of all: sixteen beats, in four groups of four. Count along, and you will notice that the big drum falls silent for a while in the third group. That tells you where you are.', set: { 'tabla1.taal': 0 } },
+      { title: 'Say it three times', text: 'TIHAI all the way up. More than half of the circles now end with one phrase played three times, worked out so that the very last stroke lands on sam. Wait for it. It feels like jumping down the last three steps and landing on both feet.', set: { 'tabla1.tihai': 1 } },
+      { title: 'Six against seven', text: 'The second TABLA comes in with Rupak, a circle of seven beats, while the first one goes round in six. They drift apart, and after 42 beats they are back together, about half a minute later.', set: { 'tabla2.on': 1 } },
+    ],
+    more: [
+      ['Learn one by heart', `<p>Dadra goes: <b>dha dhin na, dha tin na</b>. Say it with the drums, and tap on each "dha".</p>
+        <p>In the first half the big drum rings along. In the second half you say "tin" instead of "dhin", and it is silent. That small change is enough to know in which half you are.</p>`],
+      ['The five taals', `<p><b>Teentaal</b> has 16 beats and is everywhere. <b>Keherwa</b> has 8 and is the one in songs and films. <b>Dadra</b> has 6 and sways like a waltz.</p>
+        <p><b>Rupak</b> has 7, counted 3 + 2 + 2, and it begins without the big drum, which is unusual. <b>Jhaptaal</b> has 10, counted 2 + 3 + 2 + 3, and seems to limp in the most elegant way.</p>`],
+      ['When the circle doesn\'t fit the bar', `<p>Your rack counts in fours. A circle of six or seven doesn't care, and starts its next round in the middle of a bar. That's how it should be. Let a SEQUENCER play in four beside it, and they meet in a new place each time.</p>
+        <p>If you want everything to line up, take Teentaal or Keherwa.</p>`],
+      ['In tune with the rest', `<p>The small drum sounds the KEY of the rack, so it already fits. <b>TUNING</b> moves it, by up to an octave. A fifth up (+7) is a good second drum.</p>`],
+      ['The tune is waiting', `<p>Under the drums is a TANPURA, which you hear, and a SEQUENCER that is switched off. Scroll down and switch it on, and you have a whole small ensemble.</p>`],
+    ],
+    next: [['tanpura', 'the ground under it'], ['ensemble', 'makes two hands into six'], ['drums', 'the beat you write yourself']],
+  },
+  ensemble: {
+    words: [
+      'One person sings a note. Now thirty people sing the same note. It isn\'t just louder, it\'s wider and softer, and it seems to glow. That\'s because no two of them are ever exactly together: one is a hair late, another a hair too high.',
+      'A <b>chorus</b> does this to any sound. It makes three copies, one on the left, one in the middle and one on the right. Each is a tiny moment late, and that moment keeps changing, so each copy drifts slightly in and out of tune. Your ears hear a group.',
+      'This one has a single knob. Two of them stand in this rack: two TANPURAS go through the first, and a TABLA is waiting at the second. Both are at zero, so nothing happens yet.',
+    ],
+    parts: [
+      ['ensemble', 'how much chorus: from one player to a crowd', 'chorus'],
+    ],
+    show: 'ensemble1', rack: true, top: 14,
+    // the same rack of the user's as on TANPURA's page, with a second CHORUS so that strings and drums can be told apart
+    code: 'HB1.hVPRjpswEPyXed5WtsGG-FcQD87h9GgJyWGqXIT498oGgglINQ_2rpaZ2Vl7QAVdDKgraPSmvf_tDAehX0MQWmhO-IY-EZ7QPCXcoIeRcIce0N9aC81-SpaylEnCw7SV7XxKZbnIRT6OtOUQRxwi4hDJluNSd64PJb_Nw3S1BxeCZzzj9BLAlVRSqUjAjjg5Ik4CMQvEiTgkjliSzK9TDH1uItfOzcazCTblb54Z00CLNxCxBxERiDwESQiVbV3dPyd1_ksJl7ppXJhB4pck9PWnCcaxMBUZjcXZr6UBZ79i-VwEajYxozfdL9vHfi5ibm2outSTW45PWwItCU5C__Chgs4JLoPOCO4ErXwpg079zudYhGvgeDr_xSW0WtVWtjHPRW8I9oa_X9LO3q3pJ0N4znN-Ilzr7xDnWZ6daOpgZbGts9dzYxeiJd5zsS3Vq_AITRyiTVNW_0UrCR_QRYGPTwEaxpL8MVmPKhxLwiOURU96bcdXRs9hdtNnX8Zui2MnPFsEIEJKzKn5Hay9vtJil44N8bq9aAddlITrtM0u_IEupKQ8JVaO_wA.or0u',
+    from: { 'tabla1.on': 0, 'tabla2.on': 0, 'tanpura2.on': 0 },
+    tries: [
+      { title: 'A few friends', text: 'CHORUS up to half. The strings come loose and begin to float. You might not notice an effect at all, only that it is nicer. Press again to hear what is gone.', set: { 'ensemble1.ensemble': 0.5 } },
+      { title: 'The whole crowd', text: 'CHORUS all the way up. Now it sways, and you can hear the copies slide against each other. It is dreamy, a little seasick, and exactly right for some songs.', set: { 'ensemble1.ensemble': 1 } },
+      { title: 'Give the drums some too', text: 'A TABLA joins in, through the second CHORUS, which is all the way up. A drum has a short, hard beginning, and three copies of that blur it. So it gets wide and watery, as if several people played at the bottom of a pool. Turn that CHORUS down by hand, and they are back on dry land.', set: { 'ensemble2.ensemble': 1, 'tabla1.on': 1 } },
+      { title: 'Let somebody sing over it', text: 'The SEQUENCER starts a tune on one of the TANPURAS. It goes through a DELAY and then into the same CHORUS as the strings. So they all share one shimmer, and belong together.', set: { 'seq1.on': 1, 'delay1.on': 1 }, needs: { 'ensemble1.ensemble': 0.5 } },
+    ],
+    more: [
+      ['Where you have heard it', `<p>Clean guitars of the eighties swim in it. So do the string machines of the seventies: keyboards that sounded thin and cheap, until somebody put a chorus behind them.</p>`],
+      ['What to put in it', `<p>It loves long, steady sounds: a DRONE, a POLY SYNTH, an ORCHESTRA, a CHOIR. They have the time to move.</p>
+        <p>It's less kind to a BASS. Low notes hold a track together because they stand still in the middle. Spread them out, and the floor starts to wobble. Leave the bass dry and give the chorus to whatever sits on top.</p>`],
+      ['Chorus, delay or reverb?', `<p>All three add copies. In a <b>DELAY</b> they come so late that you can count them. In a <b>REVERB</b> there are thousands, and they make a room. In a chorus there are three, and they come so soon that they melt into the sound itself.</p>
+        <p>So a reverb changes where a sound is, and a chorus changes what it is.</p>`],
+      ['Headphones help', `<p>Much of what it does happens between left and right. On a single small speaker you only hear the swaying.</p>`],
+    ],
+    next: [['poly', 'chords that love it'], ['nebula', 'the room for the crowd'], ['delay', 'copies you can count']],
+  },
 };
