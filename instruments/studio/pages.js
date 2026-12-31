@@ -381,4 +381,180 @@ export const PAGES = {
     ],
     next: [['puff', 'has the best knob to put it on'], ['seq', 'changes its feel when NOTE LENGTH moves']],
   },
+  drums: {
+    words: [
+      'A drum machine is a drummer who plays exactly what you write down, for as long as you like. You write it as a picture: every row is a drum, every column a moment, from left to right. Sixteen columns are one bar, and then it starts again from the left.',
+      'Click a key and that drum hits there. The four strong moments, where you would tap your foot, are the 1st, 5th, 9th and 13th column. Here are two of them: a small, crisp kit that keeps things moving, and a deep one that waits to be switched on.',
+    ],
+    parts: [
+      ['kit', 'the whole set of drums: soft, dusty, booming, even a cathedral'],
+      ['decay', 'all drums short and tight, or long and ringing', 'length'],
+      ['order', 'which beats take turns, a bar each'],
+      ['beatB', 'four beats of your own. The letter you press is the one on the keys', 'A to D'],
+      ['Sound', 'another sound for only the drum you clicked last', 'sound'],
+      ['punch', 'thicker and heavier'],
+      ['new', 'makes up a beat', 'new beat'],
+    ],
+    show: 'drums1', rack: true,
+    // the user's own rack (2026-12-31): two kits, "one crispy and high, the other low and boomy once we turn it on"
+    code: 'HB1.dZHNboMwEITfZc6ryjb-gT3m0JdAHBAggUgIIonSCvndK9vUSlT1Ys94R2vv5x09uN4x9WD02-NykyDcfw0IC1gSvsCC8B3XK3j3hBW8Y57uYE3oh64N1Y_CFYXTlrA-lm6MJ4bwHKdgJOG69cMW1Tx1M1iZKsnPYTjH89vSbgNYS6UOk0rWVNopQnduV7AWlSWM7T220DLqFFSlLZR1pQ5vXYcFbHW64wSWqiwO837jYXPfE9hIWyadG0tRVFZa7-mVmfrLTL0wk_Yd2nWJlcjOvLBzWlT6X3KJl3Ta6QxJHAjypCIPqoSx3jeEDlzX6EYJ2n1DQaooG8Iz1vK_h1BI5KFCNORu4LohXNJ2zDKDa2NIKkGi8T8.pm60',
+    tries: [
+      { title: 'Bring in the big one', text: 'The second kit, on BOOM. It has only two hits in the bar, and the floor shakes. Two kits share the work: one ticks, one hits you in the stomach.', set: { 'drums2.on': 1 } },
+      { title: 'Let the booms take turns', text: 'ORDER of the second kit to A B. It has another beat under A, so the deep hits now fall in other places every second bar.', set: { 'drums2.order': 1 }, needs: { 'drums2.on': 1 } },
+      { title: 'Tell a longer story', text: 'ORDER to A A A B on both. Three bars the same, and the fourth is different: your ear starts to wait for it.', set: { 'drums1.order': 2, 'drums2.order': 2 }, needs: { 'drums2.on': 1 } },
+      { title: 'Let the crisp one ring', text: 'LENGTH of the first kit, in the bottom row, far up. The same beat, but every hit has a tail now. Press again and it is tight and dry.', set: { 'drums1.decay': 1.8 } },
+      { title: 'The same beat, other drums', text: 'KIT from DUSTY to CHUNKY. Not one hit has moved, and still it is another song.', set: { 'drums1.kit': 3 } },
+      { title: 'Ask for a new beat', text: 'NEW BEAT makes one up for the letter that is lit, here B. You hear it every second bar, in turns with the old A.', press: 'new', aim: 'drums1.new', set: {}, keeps: ['kick', 'snare', 'clap', 'hat', 'open', 'tom'].flatMap(t => [`drums1.${t}B`, `drums1.${t}BFeel`]) },
+    ],
+    more: [
+      ['Your first beat', `<p>Press CLEAR and start with nothing. Put the <b>kick</b>, the deep one, on the 1st and 9th column. Put the <b>snare</b>, the sharp one, on the 5th and 13th. That is boom, clack, boom, clack, and it is under most of the songs you know.</p>
+        <p>Now the <b>hi-hat</b>, the little metal tick, on every second column. It says how fast the song feels.</p>
+        <p>Then move just one kick a column earlier or later. That small push is where a beat starts to dance.</p>`],
+      ['Hard hits and soft ones', `<p>Click a lit key with the right mouse button. The first time it becomes a hard hit, the second time a soft one, then a normal one again.</p>
+        <p>Real drummers never hit twice the same. Soft snares between the loud ones are the best trick there is: you hardly hear them, but the beat begins to roll. Look at the snare in beat A of the first kit, it does just that.</p>`],
+      ['Beats A to D', `<p>Each kit has room for four beats. Click a letter and that beat lies on the keys, ready to be changed. COPY and then another letter carries a beat over, so you only have to change what should be different.</p>
+        <p>ORDER says how they take turns. ONE BEAT plays only the letter you picked. With the others, each letter gets one bar. A A A B is the oldest recipe there is: say it three times, then answer.</p>`],
+      ['Why two kits', `<p>One kit could play all of this, but then every knob would count for all of it. With two you can have the low drums long and round and the high ones short and dry.</p>
+        <p>They also have a mixer channel each, so you can give the small kit some reverb and keep the big one clean. Deep drums with a lot of reverb quickly turn to mud.</p>`],
+      ['PUMP', `<p>Turn it up and every kick pushes the rest of the rack down for a moment. It swells back at once, and the whole song seems to breathe with the drum. You know it from dance music.</p>
+        <p>It needs something long to push on. Here it would hardly do a thing. Try it under a DRONE or a POLY SYNTH.</p>`],
+      ['A cable for every drum', `<p>The small sockets beside the rows are for one drum each. Drag a cable from the snare to a DELAY, and only the snare gets echoes.</p>`],
+      ['TAP and GRAB', `<p>TAP: click it along with a song in your head, the first click on the "one", and the rack takes your tempo.</p>
+        <p>GRAB: plug any sound into IN and press it. It listens for one bar, picks out the hits and lays them on the keys as a beat, with the sounds it has just heard.</p>`],
+    ],
+    next: [['bass', 'locks in with the kick'], ['repeat', 'stutters it at the end of a line']],
+  },
+  chords: {
+    words: [
+      'Play one note and you have a tune. Play three at once that belong together, and you have a chord. Chords are what a guitarist strums under a singer. They tell you how to feel about the tune: the same melody can be happy over one chord and heartbroken over the next.',
+      'Finding notes that belong together is the hard part, and this module does it for you. It has seven big keys, a finished chord on each, and an order in which they come round by themselves. It makes no sound of its own. Here one of them tells an ACOUSTIC GUITAR what to strum, and a second one, with the same chords, plays an UPRIGHT BASS.',
+    ],
+    parts: [
+      ['play', 'the rhythm they are played in'],
+      ['kind', 'what a chord is made of: plain, richer, or bare'],
+      ['every', 'how long each chord lasts'],
+      ['length', 'how many chords there are before it starts again'],
+      ['scale', 'the family all seven chords come from, so the mood'],
+      ['lay', 'the notes close together or spread out wide'],
+      ['new', 'makes up another order', 'new order'],
+    ],
+    show: 'chords2', rack: true,
+    // the user's own rack (2026-12-31): its peak ("sounds like NIN riff or something"). It starts as their other code, the build-up. Only moved round, so that CHORDS stands on top
+    code: 'HB1.jZJbboMwEEX3cr9HkQ2GJrOJLsDyBwULUChBYJJGiL1XvGmo1P55NJ7je2A6JGDdIU_ASNvcRbUEwa0VCCVYEr7AgvAEeyHhBu56QgXu0MRRYcHS63uaQW1V52nmFtJcHlFK_ImKs1udNAtpqo4g6U8guKhOrdtHWNjXvEzAIaGIBglCNR4kba8SGjm2Gm9q-ONAo8BiS1Taj7aIlkRTtU8kwx9ueFj3XhZPsKtbO6d59fN-8fN2fuJVb_lVB7tq0funlSHEYK0RZxLUobB3W4DFKfADpS7n3tDQ83Y9eRJSXdRbbwzhMQ5vmzNghpHdCgzTw9UGrNevZwifYG3WBbiCdRDQWZEw_Tc.ft5x',
+    from: { 'chords1.kind': 0, 'chords1.lay': 1, 'chords2.kind': 0, 'chords2.play': 1 },
+    tries: [
+      { title: 'Strum on every beat', text: 'RHYTHM to QUARTERS. The same four chords, but the guitar stops waiting and starts to walk.', set: { 'chords2.play': 2 } },
+      { title: 'Take the heart out', text: 'COLOUR to OPEN FIFTH. The note that makes a chord happy or sad is gone. What is left is bare and hard, a riff more than a chord. With QUARTERS under it this is the peak.', set: { 'chords2.kind': 6 }, needs: { 'chords2.play': 2 } },
+      { title: 'Now make it rich', text: 'COLOUR to NINTH. Two notes more instead of one less. Softer, hazier, a little like late-night jazz.', set: { 'chords2.kind': 2 } },
+      { title: 'Give it a limp', text: 'RHYTHM to CLAVE: five strums that refuse to sit evenly. Half the dances of Cuba stand on it.', set: { 'chords2.play': 7 } },
+      { title: 'Pick, don\'t strum', text: 'RIGHT HAND on the guitar to ROLLING, and the chords plain and HELD. Now it takes each chord apart, string by string.', set: { 'guitar1.hand': 2, 'chords2.play': 0, 'chords2.kind': 0 } },
+      { title: 'Let some light in', text: 'SCALE from PHRYGIAN to DORIAN, on both. Two of the four chords change, and the shadow lifts.', set: { 'chords1.scale': 3, 'chords2.scale': 3 } },
+    ],
+    more: [
+      ['Write your own order', `<p>In the window every column is a place in the order, and every row is one of the seven chords. Click where you want one. An empty place lets the chord before it go on.</p>
+        <p>Or simply press the big keys while it plays. A key counts until the order gets to its next place, so you can jump in and it finds its own way back. Switch LOOP off and only your fingers play.</p>
+        <p>There are no wrong keys. All seven are built from the same few notes.</p>`],
+      ['The guitar knows what to do with a chord', `<p>Most instruments simply play the notes they are sent. The ACOUSTIC GUITAR does more. When three different notes or more arrive together, it looks for the place on its neck where a hand could really hold that chord, over as many strings as it can. That's why it sounds like somebody strumming.</p>
+        <p>Its RIGHT HAND can go on from there: strumming, rolling, picking with thumb and fingers. It works for as long as a chord is held, so give it one with RHYTHM on HELD.</p>
+        <p>An OPEN FIFTH has only two different notes. That isn't enough for a full grip, so the guitar plays just those two strings, and the RIGHT HAND rests. Rock guitarists do the same on purpose. They call it a power chord.</p>`],
+      ['Who plays what', `<p>One cable can go to several instruments, and each takes what suits it. A BASS or an UPRIGHT BASS plays only the lowest note, the one the chord is named after. An instrument with a single voice, like a flute, gets the top note. A piano or a guitar gets everything.</p>
+        <p>Give an instrument an ARPEGGIATOR and it runs through the chord, one note after another.</p>`],
+      ['Why there are two of them', `<p>So that guitar and bass can have a RHYTHM each. The bass plays once a bar and holds the floor, while the guitar is free to do what it wants.</p>
+        <p>If you change the order on one, change it on the other as well. Otherwise the two of them argue.</p>`],
+      ['What the colours do', `<p><b>PLAIN</b> is three notes, and clear. <b>SEVENTH</b>, <b>SIXTH</b> and <b>NINTH</b> add to it: warmer, dreamier, a little less sure of themselves.</p>
+        <p><b>SUS 2</b> and <b>SUS 4</b> hang in the air and want to go somewhere. <b>OPEN FIFTH</b> is neither happy nor sad, only strong.</p>`],
+      ['Why this one sounds so dark', `<p>The four chords are C, A#, Gm and Am. The last one is home. What makes it brood is the A#, which sits right above home, as close as two notes can get. That is the mark of the PHRYGIAN scale: flamenco and a good deal of metal are built on it.</p>
+        <p>In DORIAN that chord turns into Bm, one small step further away, and Gm turns into a bright G.</p>`],
+      ['The rest of the rack listens', `<p>A LOOM or an ANT FARM with its CHORDS switch on follows these chords by itself, and so does a SEQUENCER whose FIT isn't on ALONE. Put CHORDS in first, and whatever you add later will agree with it.</p>`],
+    ],
+    next: [['guitar', 'turns every chord into a real grip'], ['arp', 'takes them apart, note by note']],
+  },
+  ants: {
+    words: [
+      'Yes, really. There are ants in there, and they make music. You lay out crumbs on the sand. The ants walk from crumb to crumb, and every crumb they reach is a note: the further up it lies, the higher it sounds. You don\'t write a tune, you set the table.',
+      'Like real ants they leave a scent, and the others follow it. So they start out in a muddle and find a tune together, all by themselves. They make no sound of their own. Here six ants and three crumbs play a whole band, one player after another. (The maker of this studio isn\'t supposed to have a favourite. It\'s this one.)',
+    ],
+    parts: [
+      ['ants', 'how many there are'],
+      ['round', 'how long a walk may take, there and back: the length of the tune'],
+      ['trail', 'they hop from crumb to crumb', 'trail'],
+      ['carry', 'they fetch crumbs and play all the way home', 'carry'],
+      ['dig', 'they dig tunnels, and every chamber is a note', 'dig'],
+      ['scent', 'how faithfully they follow each other', 'follow'],
+      ['apart', 'how far apart the ants sing'],
+      ['scatter', 'throws crumbs and stones anywhere', 'scatter'],
+    ],
+    show: 'ants1', rack: true,
+    // the user's own rack (2026-12-31): "a small handful of ants driving a whole song". It starts with the BASS alone and is built up as they asked for: "then double bass, then acoustic to finish it off". Only moved round
+    code: 'HB1.ZZLRjoMgEEX_5T5PNgKCyk_sBxgfaGtqU1cbxa3G-O8bQGvd-nK5wpzJXJhxgc5n3C7QGB7d7VpZBoLdLQgNNCOM0BFhgo45oYWeF8LDyUIrwDS236rd-rM0CpWwpruW9tjT1H0LneNkek-5DjdrOoZi7ROQWhG6dmguHmYeprO-hW2Hc-X_jQw6-uIyFSrOCJO3MU9ErARh5M7KLOZcSMLkLVNCCRUTRuFskrIo45wweas4V4JLwj32De4yiAqSBEmDZEFYtCpbla_qiHti26x2XX8mxtJD2OjD7GxnbDkFSnCfHP6PUxmH4TumKU9DbTZMcO8Ypg6Xj2dpv5t6grbdUL6eQkE4Q-c5zhUDzajL37L2mWZCyUguBbk9fthLVZZEaULoS3-vXywV7lsPC9C8FAXh6clvT8Y1cWe2GB3Y-T0SV-1Ke_eythELwg90XrwSuUPnUlIaU1Qsfw.iijl',
+    from: { 'upright1.level': 0, 'guitar1.level': 0 },
+    tries: [
+      { title: 'Add a double bass', text: 'LEVEL of the UPRIGHT BASS comes up. It has been getting the same notes from the same ants all along. Now you hear wood and fingers on top of the machine.', set: { 'upright1.level': 0.7 } },
+      { title: 'And a guitar to finish', text: 'LEVEL of the ACOUSTIC GUITAR as well. It can play several ants at once, and picks what they give it. That\'s the whole song, and it runs on three crumbs.', set: { 'guitar1.level': 0.7 }, needs: { 'upright1.level': 0.7 } },
+      { title: 'Send all but one home', text: 'ANTS down to 1. Now you can hear what a single ant does: a small, bare tune with room in it. Press again and the others come back out.', set: { 'ants1.ants': 1 } },
+      { title: 'Let them carry', text: 'CARRY. They walk out to a crumb without a sound, take a piece, and play one note at every step on the way home, always going down.', set: { 'ants1.mode': 1 }, aim: 'ants1.carry' },
+      { title: 'Let them dig', text: 'DIG. Now you see the farm from the side. They tunnel from crumb to crumb and wander about in what they have dug.', set: { 'ants1.mode': 2 }, aim: 'ants1.dig' },
+      { title: 'Throw crumbs everywhere', text: 'SCATTER. A dozen crumbs, other ants, another song, a new one each time you press the key itself. Press this again for the old one.', press: 'scatter', aim: 'ants1.scatter', set: {}, keeps: ['seed', ...Array.from({ length: 20 }, (_, i) => ['k', 'x', 'y'].map(k => k + (i + 1))).flat()].map(k => `ants1.${k}`) },
+    ],
+    more: [
+      ['Play with your food', `<p>Take a crumb and drag it. Up, and its note goes up. Down, and it goes down. Click a bare place in the sand for one more crumb, and drag one out of the glass to be rid of it.</p>
+        <p>It matters how far apart they lie, too. A long way takes longer to walk, so the rhythm changes along with the tune. Crumbs close together make quick notes, one far out makes the ant arrive late.</p>
+        <p>Do it while they are walking. They notice, and look for a new way.</p>`],
+      ['How they find a tune', `<p>Every ant that comes home leaves a scent on the way it took. The next one sniffs, and most likely goes there too, which makes the scent stronger. After a while they all walk the same round. Nobody has told them to. Real ants find the shortest way to your jam like this.</p>
+        <p>FOLLOW says how much they trust the scent. FADING says how soon it is gone, and then they have to look again. RESTLESS sends one off on its own now and then, and that's what keeps a tune from getting stuck.</p>
+        <p>Are you tired of their tune? Brush over a trail with the mouse, or press FORGET, and they start afresh.</p>`],
+      ['Three crumbs, three instruments', `<p>One cable each, and all three get the same notes. What makes it a band is that every one of them does something else with them.</p>
+        <p>The BASS makes them short and round. The UPRIGHT BASS plucks them and lets them ring. The guitar has its RIGHT HAND on ROLLING, so when several ants arrive at once it picks through their notes on its own.</p>
+        <p>So before you write a second part, try the same part on a second instrument.</p>`],
+      ['When it goes quiet', `<p>An ant only sets out if it can be home again in time. With ROUND on HALF A BAR, as here, that is a short trip. Lay all the crumbs far away from the nest, or make each step last longer, and nobody goes at all.</p>
+        <p>Then turn ROUND up, or put a crumb closer to home.</p>`],
+      ['Stones', `<p>The dish on the right holds crumbs and stones. Drag a stone into the sand and the ants have to walk round it, or can't get through at all. It's how you take away a turn you don't like without moving the crumbs.</p>`],
+      ['Habits that help', `<p>Start with three or four crumbs. With twelve it is lovely chaos, but you can't tell any more who does what.</p>
+        <p>Leave the CHORDS switch on and add a CHORDS module. The ants keep walking just as they did, but their notes bend to every chord, and it sounds as if they knew.</p>`],
+    ],
+    next: [['chords', 'tells them which notes are good right now'], ['sugar', 'hangs below and catches what they carry home']],
+  },
+  loom: {
+    words: [
+      'Long before there were computers, there was already a machine that ran on patterns. A loom lifts some of its threads, a new line of cloth goes through under them, and then it lifts others. Which threads go up, and in which order, is all that decides whether you get stripes or diamonds.',
+      'Here every thread is a note: low ones on the left, high ones on the right. Every row of the cloth is a step in time, and what goes up is played. So you look at a pattern and hear it as well. It makes no sound of its own. It plays a HORSEHEAD FIDDLE, an old instrument of the Mongolian steppe, and later a TEXTURE too.',
+    ],
+    parts: [
+      ['next', 'the next ready-made pattern', 'next weave'],
+      ['new', 'a pattern nobody has seen yet', 'make one up'],
+      ['threads', 'in which order the threads are hung up'],
+      ['pedals', 'in which order the pedals are pressed'],
+      ['rate', 'how long each row lasts'],
+      ['width', 'how many threads: more of them reach higher'],
+      ['turns', 'how often the pattern is turned round'],
+      ['rows', 'plays whole rows, not one melody', 'rows'],
+    ],
+    show: 'loom1', rack: true,
+    // the user's own rack (2026-12-31): the LOOM plays a HORSEHEAD FIDDLE and a TEXTURE. The TEXTURE comes in later and louder than it was sent: next to the fiddle it could hardly be heard (measured, 16 dB under it)
+    code: 'HB1.ZY_RisMgFET_ZZ4viyaxDfdXgg_SSLPUrhKTbkvw3xcTkxb2RefCGTizoAd3C757MJz3dwnCVDIIP2BJeIIF4bW-HrxgMuPVZuw2zPOYO8ZFD-4Qw-jnSUInQljRYbSmj-CaEGxvXIkSrCQhVGApKkKowZVoCKEBS5URVZDTjpx3pF2RlKiYHxqH06d71XzKF7F3eVfe2tv1f7o87dvtE4yrMzFiH-k3ODjziuBzSppwAXcdLoMELUlTjhVogbMP68DiS7VKqLpKWhN-V_iYkVu58lbL5QxGcKcJ9-0re27gTilqGxI6_QE.o5om',
+    from: { 'sprout1.on': 0, 'sprout1.level': 0.9 },
+    tries: [
+      { title: 'Add a second player', text: 'The TEXTURE has a cable to the same LOOM. Switched on, a glassy sparkle runs along with the fiddle, note for note.', set: { 'sprout1.on': 1 } },
+      { title: 'Weave slowly', text: 'A ROW LASTS four times as long. The fiddle finally has time to draw its bow, and you can watch every row as it is played.', set: { 'loom1.rate': 2 } },
+      { title: 'Ride across the steppe', text: 'BOWING on the fiddle to GALLOP. One long stroke, two short ones, on the same slow notes: that is how this fiddle plays horses.', set: { 'khuur1.bowing': 1 }, needs: { 'loom1.rate': 2 } },
+      { title: 'Take another pattern', text: 'NEXT WEAVE: from BASKET to WAVES. Other shapes in the cloth, another tune. Press the key itself for the ones after that.', press: 'next', aim: 'loom1.next', set: {}, keeps: ['threads', 'pedals', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'].map(k => `loom1.${k}`) },
+      { title: 'Use half the threads', text: 'WIDTH down to 8. The high notes are gone, and the tune turns round in a small, dark room.', set: { 'loom1.width': 8 } },
+    ],
+    more: [
+      ['Weave something yourself', `<p>The small grid shows what each pedal lifts: a column for every pedal, and the lit squares are the threads that go up. Click squares on and off while it plays. The cloth changes from the next row on, and the tune with it.</p>
+        <p>Below it are the eight pedals. Hold one down and the loom repeats that one row for as long as you stay on it. Let go, and it goes on weaving.</p>
+        <p>You can also drag the mouse across the threads that hang down, and pluck them like a harp.</p>`],
+      ['Take a note out', `<p>Every thread has a small weight at its end. Click it and that thread is pulled out: its note is gone, and there is a gap in the cloth. Click again and it is back.</p>
+        <p>That is the quickest way to get rid of one note you don't like. Three or four gaps can turn a busy pattern into a real tune.</p>`],
+      ['PATTERN and ROWS', `<p><b>PATTERN</b> follows the shapes with one melody, always going to the nearest thread. On an instrument that can play several notes at once it adds a lower second voice.</p>
+        <p><b>ROWS</b> plucks everything that goes up, as small chords. A fiddle has only one voice, so it takes one note from each. Plug in a PIANO or an ACOUSTIC GUITAR and you hear all of them.</p>`],
+      ['It never plays anything by chance', `<p>There are no dice in here. The same settings always weave the same cloth, on any day and any computer.</p>
+        <p>It still doesn't get dull so soon, because of CHANGES. Every few bars the pattern is run backwards, then turned over, then both, then it is back as it was. You recognise it, but you can't quite sing along.</p>`],
+      ['The horsehead fiddle', `<p>Two strings of horsehair, a bow of horsehair, and a carved horse's head at the top. The herders of Mongolia call it <b>morin khuur</b>. A lot of its music is about horses, and quite a bit of it sounds like them.</p>
+        <p>It holds each note for as long as the thread stays up, so in the cloth you can see how long the bow is.</p>`],
+      ['Habits that help', `<p>It fits whatever it plays: it takes the SCALE from the first instrument it is plugged into. Change that one and the same cloth has another mood.</p>
+        <p>With a CHORDS module in the rack and the CHORDS switch on, the threads are tuned again for each chord.</p>`],
+    ],
+    next: [['sitar', 'is another old instrument that loves it'], ['chords', 'takes the whole cloth through a song']],
+  },
 };

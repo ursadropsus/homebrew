@@ -45,6 +45,7 @@
 .quest .draw .ring b { position: absolute; left: 100%; top: -14px; margin-left: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px/20px var(--book); text-align: center; transform: rotate(8deg); }
 .quest .draw .ring.many b { left: 50%; top: -25px; margin-left: 0; width: auto; min-width: 20px; padding: 0 4px; box-sizing: border-box; white-space: nowrap; transform: translateX(-50%) rotate(8deg); }
 /* the whole rack, small: every module where it stands */
+.quest .draw .ring.flat { border-radius: 9px; transform: translate(-50%, -50%) rotate(-1deg); } .quest .draw .ring.edge b { left: 100%; top: 50%; margin: -10px 0 0 5px; transform: rotate(4deg); }
 .quest .draw .rackplan { margin-top: 22px; } .quest .draw .rackplan img { position: absolute; height: auto; } .quest .draw .rackplan .ring { background: rgba(200, 50, 30, .16); }
 .quest .draw figcaption { max-width: 260px; text-align: center; font: italic 13px/1.4 var(--book); color: #5d594e; }
 .quest .draw figcaption b { display: inline-block; width: 18px; height: 18px; margin-right: 3px; border-radius: 50%; background: var(--red); color: #fff; font: 700 10.5px/18px var(--book); font-style: normal; text-align: center; }
@@ -98,6 +99,7 @@
 .quest .foot { display: flex; justify-content: space-between; }
 .quest .foot .tear { margin-left: 0; }
 /* a module's page (pages.js): hear it, and things to try, numbered as on the drawing */
+.quest .kinds { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 12px; } .quest .kinds section { width: calc(var(--n) * 120px - 12px); } .quest .kinds .chapter { line-height: 1.35; letter-spacing: .12em; }
 .quest .lookup { display: grid; grid-template-columns: repeat(auto-fill, 108px); gap: 16px 12px; margin: 10px 0 20px; }
 .quest .lookup button { display: grid; gap: 6px; justify-items: center; align-content: start; padding: 0; border: 0; background: none; color: var(--ink); font: 700 14px/1.15 var(--book); }
 .quest .lookup img { display: block; width: 100px; height: 100px; object-fit: cover; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }

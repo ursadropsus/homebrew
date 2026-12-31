@@ -631,7 +631,7 @@ const showPage = async type => {
 const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
-const isOn = (P, t) => (t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
+const isOn = (P, t) => (t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p?.options ? p.base === v : p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
 function sensePage() {
   if (!shown()) return;
   questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
@@ -665,7 +665,7 @@ async function tryOut(i) {
     return;
   }
   if (t.press) {      // a key on the module: pressed as a hand would, and what it changed is put back
-    if (back) t.keeps.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}]`)?.click();
+    if (back) t.keeps.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}], [data-do="${t.press}"]`)?.click();
     trying = aimOf(t); beacon(); inSight(); return;
   }
   if (t.maness) studio.maness(P.show);
@@ -794,7 +794,7 @@ addEventListener('keydown', e => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
-  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}]`);
+  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}], [data-do="${trying.split('.')[1]}"]`);
   if (!g?.aim || demo) return null;
   const placed = g.then && [...studio.inst.values()].some(i => i.type === g.aim[1]);      // its module is there: on to what comes next
   const [kind, type, local, which] = placed ? g.then : g.aim;

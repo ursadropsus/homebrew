@@ -32,7 +32,7 @@ function spotOf(L, s) {
   if (k) return { x: k.x, y: k.y, r: (L.kinds?.[k.kind]?.r ?? 16) + 9, label: k.label ?? k.id };
   // a footswitch, a block of ice, a key with a name of its own: x and y are the middle of a switch, the corner of a key
   const w = s.knob && (L.switch && (L.switch.id ?? 'on') === s.knob ? L.switch : s.knob === 'hold' && L.ice ? L.ice : [...(L.buttons ?? []), ...(L.toggles ?? []), ...(L.pushes ?? [])].find(b => b.id === s.knob));
-  if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
+  if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, ...(w.w > w.h * 1.6 && { flat: (w.h + 8) / (w.w + 8), edge: w.x + w.w > L.size[0] - 34 }), label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
   const t = s.toggle && [...(L.toggles ?? []), ...(L.pushes ?? [])].find(t => t.id === s.toggle);
   if (t) return { x: t.x, y: t.y, r: 20, label: t.label ?? t.id };
   const j = s.jack && (L.jacks ?? []).find(j => (s.jack === true ? j.id !== 'in' : j.id === s.jack));
@@ -40,10 +40,12 @@ function spotOf(L, s) {
   return null;
 }
 
+// a wide key gets a flat ring, so that keys in a stack stay apart; at the right edge its badge stands beside it
+const shaped = m => (m.flat ? [` flat${m.edge ? ' edge' : ''}`, `;aspect-ratio:${1 / m.flat}`] : ['', '']);
 // several numbers on one knob share a badge
 const joined = marks => [...(marks ?? []).reduce((all, [no, id]) => all.set(id, all.has(id) ? `${all.get(id)} · ${no}` : no), new Map())].map(([id, no]) => [no, id]);
 const ringed = (L, w, h, marks) => joined(marks).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1])
-  .map(([no, m]) => `<span class="ring many" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%"><b>${no}</b></span>`).join('');
+  .map(([no, m]) => `<span class="ring many${shaped(m)[0]}" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%${shaped(m)[1]}"><b>${no}</b></span>`).join('');
 // the top of a mixer channel, at its real size, for knobs that aren't on the module: [number, knob id]. What it is stands beside it.
 const STRIP = 142;      // px of it that are shown: socket, REVERB, PAN
 async function stripOf(marks) {
@@ -60,7 +62,7 @@ async function rackOf(stands, marks, room) {
   const all = await Promise.all(stands.map(async d => { const L = await layoutOf(d.type); return L && { ...d, L, w: L.size[0] + L.depth * L.view.side + 6, h: L.size[1] + 6 }; })).then(l => l.filter(Boolean));
   const x0 = Math.min(...all.map(d => d.x)), y0 = Math.min(...all.map(d => d.y)), W = Math.max(...all.map(d => d.x + d.w)) - x0, H = Math.max(...all.map(d => d.y + d.h)) - y0, k = Math.min(room[0] / W, room[1] / H);
   const pictures = all.map(d => `<img src="${new URL(`${d.type}/sketch.webp`, BODIES)}" alt="" style="left:${(d.x - x0) / W * 100}%;top:${(d.y - y0) / H * 100}%;width:${d.w / W * 100}%">`).join('');
-  const rings = joined(marks).map(([no, at]) => { const [who, id] = at.split('.'), d = all.find(d => d.id === who), m = d && spotOf(d.L, { knob: id }); return m ? `<span class="ring many" style="left:${(d.x - x0 + m.x + 2) / W * 100}%;top:${(d.y - y0 + m.y + 2) / H * 100}%;width:${Math.max(15, 2 * m.r * k)}px"><b>${no}</b></span>` : ''; }).join('');
+  const rings = joined(marks).map(([no, at]) => { const [who, id] = at.split('.'), d = all.find(d => d.id === who), m = d && spotOf(d.L, { knob: id }); return m ? `<span class="ring many${shaped(m)[0]}" style="left:${(d.x - x0 + m.x + 2) / W * 100}%;top:${(d.y - y0 + m.y + 2) / H * 100}%;width:${Math.max(15, 2 * m.r * k)}px${shaped(m)[1]}"><b>${no}</b></span>` : ''; }).join('');
   return `<div class="plate rackplan" style="width:${Math.round(W * k)}px;height:${Math.round(H * k)}px">${pictures}${rings}</div>`;
 }
 

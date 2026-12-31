@@ -56,7 +56,8 @@ const CAT = (() => { const px = (rows, cls) => rows.flatMap((r, y) => [...r].map
   return `<svg class="cat" viewBox="-7 -1.500 25 11" aria-hidden="true">${px(['#.........#', '##.......##', '###########', '###########', '##.##.##.##', '##.##.##.##', '###########', '.####.####.'], 'fur')}${px(['', '', '', '', '..#.....#..', ''], 'lidded')}</svg>`; })();
 const more = (title, html) => `<details class="more"><summary>${title}</summary><div>${html}</div></details>`;
 const intro = (title, words, rest) => `<div class="contents part"><b>${title}</b>${words.map(w => `<p>${w}</p>`).join('')}${rest}</div>`;
-const tiles = groups => groups.map(([name, types]) => `<div class="chapter">${name}</div><div class="lookup">${types.map(t => `<button data-page="${t}" title="${FACES[t].blurb}">${icon(t)}<span>${FACES[t].model}</span></button>`).join('')}</div>`).join('');
+// groups of one or two modules stand side by side as long as they fit into a row of three
+const tiles = groups => `<div class="kinds">${groups.map(([name, types]) => `<section style="--n:${Math.min(3, types.length)}"><div class="chapter">${name}</div><div class="lookup">${types.map(t => `<button data-page="${t}" title="${FACES[t].blurb}">${icon(t)}<span>${FACES[t].model}</span></button>`).join('')}</div></section>`).join('')}</div>`;
 
 // SECTIONS: name (in the running heads and on the buttons that lead back) and page() → { left, right }
 export const SECTIONS = {
