@@ -33,6 +33,8 @@ function spotOf(L, s) {
   // a footswitch, a block of ice, a key with a name of its own: x and y are the middle of a switch, the corner of a key
   const w = s.knob && (L.switch && (L.switch.id ?? 'on') === s.knob ? L.switch : s.knob === 'hold' && L.ice ? L.ice : [...(L.buttons ?? []), ...(L.toggles ?? []), ...(L.pushes ?? [])].find(b => b.id === s.knob));
   if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, ...(w.w > w.h * 1.6 && { flat: (w.h + 8) / (w.w + 8), edge: w.x + w.w > L.size[0] - 34 }), label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
+  const g = s.knob && L.keys?.find?.(b => b.id === s.knob && b.w);      // a gadget's lamp key: x and y are its corner
+  if (g) return { x: g.x + g.w / 2, y: g.y + g.h / 2, r: Math.max(g.w, g.h) / 2 + 7, label: g.label ?? s.knob };
   const t = s.toggle && [...(L.toggles ?? []), ...(L.pushes ?? [])].find(t => t.id === s.toggle);
   if (t) return { x: t.x, y: t.y, r: 20, label: t.label ?? t.id };
   const j = s.jack && (L.jacks ?? []).find(j => (s.jack === true ? j.id !== 'in' : j.id === s.jack));

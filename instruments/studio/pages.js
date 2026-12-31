@@ -780,4 +780,125 @@ export const PAGES = {
     ],
     next: [['chance', 'throws dice for every note instead'], ['sitar', 'a tune that wants to be bent']],
   },
+  env: {
+    words: [
+      'Think of a door on a spring. Somebody gives it a push, it swings open, and then it falls shut by itself. An <b>envelope</b> does that to a knob: something happens, the knob goes up, and then it comes back down.',
+      'It looks like an LFO, and you plug it in the same way: a cable from an OUT to a knob. The difference is who decides. An LFO goes round and round by itself, whatever you play. An envelope lies still and waits until something <b>sets it off</b>: a note, a drum, or the beat.',
+      'It makes no sound of its own. Here three DRONES are turned down to nothing, and their LEVEL knobs hang on the first ENVELOPE. It listens to the kick of the DRUMS. So a drum opens the door, and the drones come through it.',
+    ],
+    parts: [
+      ['trigger', 'what sets it off: a note, a drum or the beat', 'triggered by'],
+      ['attack', 'how long the way up takes'],
+      ['decay', 'how long the way down takes'],
+      ['sustain', 'where it waits while a note is held'],
+      ['release', 'how long it takes to fall after the note is let go'],
+      ['amt1', 'how far it turns the knob on OUT 1, and which way'],
+      ['on', 'switched off, the knobs stay where you set them', 'on'],
+    ],
+    show: 'env1', rack: true, top: 45,
+    // the user's own rack (2026-12-31): a kick that opens three drones, and the hi-hat reshaping the drums; the drones a little louder than sent. Added for the page: a tune through a FILTER with an ENVELOPE of its own, because only held notes show SUSTAIN and RELEASE
+    code: 'HB1.jZTNkpswDMffRWeX8Qfmw8d9hR4zHFjiBCYEWDDZbjO8e0c2DibpTjs5xLJs6ae_hO9wBHW4Q3MEBe9tMzAgYNY1EOhAMQK_QPGYwBconhDoQd2h_-x-1uWgQZlx1gR6d7L-DUpKAq2-6RYUjVICn-VNg-ILgQFvepd30GUhAQB_AeAWQND_Bsh4FCIgj0vFnhn2qcVLahHWHst_p2aMRnGQO5Zbmd_mrvrre9NpL_1q7tRPLQETjmANtUXQ3c3f1t0tvOlUoyt523SXCdTBlRs5FOJ031nMW93ctoVHN2NzPuvRxi6NKasL1kipSJOYxRmBo65KbFLECUzzZMqmwxMioTRhnEB5NczdvhruFwKPZKlIRZpuJR3H-Tr5oqzxWpbId3rApTG2ZysGtj7OqWAEhrmraouCDakbNBiBqStHbaPVpXEyDbqzi0tTXd5AMcql9b6BSnO-k5w_S-4mlcm_a-4qihwc8aYjszp_I7YIxeaSSpFuNbKIyoym0mtLozTBn_Aa00jmNKc526GLZ3QRyOrHbEMf5tOJRdVs-tMpYN0DhxMhgybEu1lAdUbd6nLSth8beLYR2nwrIq7D1q_yPn0LsMIpllFMMIFKkGEw9e5bm_SHDzzpj9eRerwvphzPGo9dddsfvxj4RL2bj3NpbAEZgSm2-k0S1A8cqgQU1pyuZmYHY2LcnWLxakt8kB5gPo1jc9YrnpT7qofS4CiHz12-LAWBCtThAFXNgNyXguCSA3m8Psilu6OdqNUtAjdGKQoCny7K9j7hMTzun8uHy2_ycJPA-8PB9o7KOh4fOYLixqaCGwHc88OAFSAUTmRB4Or-VjUuoA5SkiwmtFj-AA.17rz',
+    from: { 'env1.on': 0, 'env2.on': 0, 'env3.on': 0 },
+    tries: [
+      { title: 'Let the kick open the door', text: 'Switch the first one on. Three DRONES that were silent swell up with every kick and sink away again, as if the drum stood in a huge hall.', set: { 'env1.on': 1 } },
+      { title: 'Let the door fall shut slowly', text: 'DECAY from two seconds to four. The next kick comes before the drones are gone, so they pile up into one long, dark breath.', set: { 'env1.decay': 4 }, needs: { 'env1.on': 1 } },
+      { title: 'Let one drum bend another', text: 'The second ENVELOPE listens to the hi-hat and turns two knobs on the DRUMS themselves, LENGTH and PUNCH. Whatever is hit just after a hi-hat rings longer and lands harder.', set: { 'env2.on': 1 } },
+      { title: 'Now a tune, with its mouth shut', text: 'Switch the SEQUENCER on. A LEAD plays through a FILTER that is nearly closed, so it sounds like somebody humming behind a wall.', set: { 'seq1.on': 1 } },
+      { title: 'Open its mouth on every note', text: 'The third ENVELOPE turns the CUTOFF of that FILTER. Every note opens it and lets it close: "wow, wow, wow". Much of what you know as a synthesizer sound is just this.', set: { 'env3.on': 1 }, needs: { 'seq1.on': 1 } },
+      { title: 'Open it slowly instead', text: 'ATTACK up to about a third of a second. The notes no longer begin with their bright part, they grow into it. Short ones hardly get that far.', set: { 'env3.attack': 0.3 }, needs: { 'seq1.on': 1, 'env3.on': 1 } },
+    ],
+    more: [
+      ['An envelope or an LFO?', `<p>Ask yourself whether the movement should go on by itself or answer to something. Wind, waves, a slow swaying: that is an LFO. A pluck, a thump, a gasp: that is an envelope.</p>
+        <p>With TRIGGERED BY on EVERY BEAT the two come close, because it is set off again and again. But each time it starts afresh, right on the beat.</p>`],
+      ['The four knobs, on a piano', `<p>Press a piano key and hold it. The note jumps up at once: a short <b>ATTACK</b>. Then the first bang wears off: that is the <b>DECAY</b>.</p>
+        <p>Now think of an organ. As long as the key is down, the sound stays at one height. That height is <b>SUSTAIN</b>. And when you take your finger away, the sound needs a moment to be gone. That is the <b>RELEASE</b>.</p>
+        <p>Musicians say ADSR, after the first letters. You will find those four knobs on nearly every synthesizer ever built.</p>`],
+      ['When SUSTAIN and RELEASE do nothing', `<p>A drum is hit, and that's it. Nobody holds a kick, so nobody lets go of it either. With a drum or the beat in TRIGGERED BY, the envelope goes up (ATTACK), comes all the way down (DECAY), and the other two knobs have nothing to do. Their names go pale on the panel.</p>
+        <p>Set it to ANY NOTE, and they count.</p>`],
+      ['How far, and which way', `<p>Each OUT has an AMOUNT beside it. Your knob stays where you set it, and that is where it rests. To the right, the envelope pushes it up from there. To the left, it pulls it down.</p>
+        <p>So for a sound that appears, turn its knob down and the AMOUNT to the right. For a sound that ducks away, leave its knob up and turn the AMOUNT to the left: put that on the LEVEL of something loud, triggered by the kick, and the kick always has room.</p>`],
+      ['Why the drones are never sudden', `<p>The LEVEL of a DRONE fades gently on purpose. However short you make the ATTACK, it takes its time. That is why they swell here instead of banging.</p>
+        <p>A FILTER follows at once. If you want something to snap, put the envelope on its CUTOFF.</p>`],
+      ['Things worth trying', `<p>CUTOFF on a FILTER, set off by any note. PITCH on something, with a very short DECAY and a small AMOUNT: every note gets a little chirp at its start. The REVERB knob of a mixer channel, set off by the snare, so that only the snare flies off into the distance.</p>
+        <p>Or the SPEED of an LFO. Then every note gives the wobble a kick, and it calms down again.</p>`],
+    ],
+    next: [['lfo', 'moves knobs too, but never waits for anybody'], ['puff', 'has the best knob to put it on']],
+  },
+  chance: {
+    words: [
+      'A SEQUENCER plays the same steps every time round. That is what it is for, and after a minute you know them by heart. This module stands between the SEQUENCER and the instrument with a pair of <b>dice</b>, and throws them for every single note.',
+      'Should this one be played at all? An octave higher, perhaps? Twice? A little softer? You decide how likely each of those is, and the dice do the rest. The tune is still there, and yet it never comes round quite the same.',
+      'Here a very simple tune goes to a STRIKE, whose strings ring on for a long time. So a note that jumps up or down hangs in the air above the others, and after a while it seems as if a second instrument had joined in.',
+    ],
+    parts: [
+      ['odds', 'how likely a note is played at all', 'chance'],
+      ['jump', 'how often one leaps an octave up or down', 'octave'],
+      ['aside', 'how often one is swapped for its neighbour', 'other note'],
+      ['again', 'how often one comes twice or three times', 'twice'],
+      ['soft', 'how much softer some of them are', 'softer'],
+      ['round', 'throws the same dice again after so long'],
+      ['on', 'switched off, every note goes through as it comes', 'on'],
+    ],
+    show: 'chance3',
+    // the user's own rack (2026-12-31), as sent: "almost a second instrument, since each lower/higher octave strike rings out in a layer"
+    code: 'HB1.bZDNjsIwDITfZc5zqPsn1q8S5VCVCBBaYJtKC6ry7qhxSvewp88_GduTBUeoW3A5QhHDj4CYLQRxgwrxhFbECyotcYcumIfpFNZn43m4jaFBIh5rYxrmAK2JUw6EiALtiVgbGkNr6KANEXvDwfCV10WpCqWwLiwjpMyQrrCH9ilx8zJPl2v42MnZP47MUDl_V2--TG2ZqZusrtu_8v0_tq2fgZ4Yoc5hPAu4JO-J31zYD1xbaz1CnSe-DeWuK9R1HQ8tK5_e.yjed',
+    from: { 'chance3.on': 0 },
+    tries: [
+      { title: 'Throw the dice', text: 'Switch it on. A moment ago every step was played. Now one in four stays silent, some are softer, and here and there one jumps out of the row.', set: { 'chance3.on': 1 } },
+      { title: 'Leave most of them out', text: 'CHANCE down to 40%. More than half of the notes are gone, and the strings have time to ring. Nobody would guess how plain the tune is.', set: { 'chance3.odds': 0.4 }, needs: { 'chance3.on': 1 } },
+      { title: 'Call up the second instrument', text: 'OCTAVE all the way up. Every note leaps, either up or down. The deep ones and the high ones ring on over each other, like two people who share one tune.', set: { 'chance3.jump': 1 }, needs: { 'chance3.on': 1 } },
+      { title: 'Stumble', text: 'TWICE all the way up. The notes come in quick little bursts of two and three, like a ball that bounces before it lies still.', set: { 'chance3.again': 1 }, needs: { 'chance3.on': 1 } },
+      { title: 'Let it wander', text: 'OTHER NOTE up to 70%. Most notes are swapped for the one beside them. It makes up a new tune as it goes, and still sounds right, because the neighbour always belongs to the scale.', set: { 'chance3.aside': 0.7 }, needs: { 'chance3.on': 1 } },
+      { title: 'Keep what the dice said', text: 'ROUND from ALWAYS NEW to 1 BAR. The same throws come again every bar, so the accident turns into a pattern. If you don\'t like this one, press NEW DICE.', set: { 'chance3.round': 1 }, aim: 'chance3.round', needs: { 'chance3.on': 1 } },
+    ],
+    more: [
+      ['Why accidents help', `<p>Your ear is very good at noticing that something repeats, and once it has, it stops listening. A single missing note is enough to wake it up again.</p>
+        <p>That's why a little goes a long way. As it comes, one note in four is left out and one in ten leaps. That already changes everything.</p>`],
+      ['A second instrument for free', `<p>This trick needs a sound that rings for a long time: a STRIKE, a PIANO with its pedal down, or anything with a DELAY or a REVERB behind it. Then the notes that jumped are still there when the next ones come.</p>
+        <p>Your ear sorts them by height. What is high becomes one voice, what is low another. Turn RING TIME on the STRIKE down, and the second instrument is gone.</p>`],
+      ['ROUND and NEW DICE', `<p>With ROUND on ALWAYS NEW you never hear the same bar twice. That is good for something that runs for a long time in the background.</p>
+        <p>For a song you want something you can recognise. Set ROUND to 1 or 2 BARS and press NEW DICE until you like what comes out. It then stays, and it's saved with your rack.</p>`],
+      ['Where it goes', `<p>Into a note cable, between whoever plays and whoever sounds. Add it from the list, and it takes its place there by itself. Take it away, and the cable closes again.</p>
+        <p>The SEQUENCER isn't changed. Its steps stay exactly as you wrote them, so you can always go back.</p>`],
+      ['Good on some, bad on others', `<p>Give it to hi-hats, bells, plucked things, high little tunes. Keep it away from whatever holds the song together: a bass line that is missing its first note doesn't sound free, it sounds broken.</p>
+        <p>A little LATE and SOFTER makes a stiff pattern looser. If you want it to sound like a person, though, PHRASING does that better: it knows where a tune breathes, and dice don't.</p>`],
+    ],
+    next: [['scaler', 'decides which notes there are'], ['phrase', 'plays a tune the way a person would']],
+  },
+  scaler: {
+    words: [
+      'A piano has twelve different notes, and then they repeat higher up. Hardly any tune uses all twelve. It picks five, six or seven of them, and that choice is called a <b>scale</b>. It decides more than anything else whether music sounds happy, sad, or like a street in the rain.',
+      'This gadget sits in a note cable and lets only the notes of <b>one</b> scale through. Choose another one, and the whole tune changes its mood.',
+      'Now look at the SEQUENCER while you do it. Not one step moves. But the names of the notes on its left change. A step never said "play a D". It only says "play the fourth note of the scale", and which note that is, the SCALER now decides.',
+    ],
+    parts: [
+      ['scale', 'which notes there are. Free means all of them'],
+      ['way', 'what happens to a note that doesn\'t belong', 'other notes'],
+      ['on', 'the lamp key: dark, and every note goes through as it comes', 'on'],
+    ],
+    show: 'scaler1', rack: true,
+    // the user's CHANCE rack with a SCALER in it (their idea, 2026-12-31, "maximally confusing" on purpose: STRIKE has a SCALE of its own). The CHORDS are for their other idea, a harmony out of discord
+    code: 'HB1.hZDNboNADITfZc4-rPlZJX4VxAHBKonSQssitRXad69YmyQqh56-tY2HGa8YIM2K2wBBDJ8MwqJPEEYIE74hjvAD4ZIwQVYs3XwJ22f9tRv7UCIRPrbB3C0BUhAu-cGEyBBPiIWiVFSKGlISolecFOf8u8jOyMbCaBJsGlwbPcSnRHuWZb7dwyNOro6JnAYy-8_tPZdua6XbZd4uqrx-_nuP2HdvYWYcBPeB2cnVqx0TdAdBi7EfeBoh7tXnNA-RHz636piy8P_4VFnSNoR9Si2hhzQN-iuD1tS2hK_ceF52G239CGlawrvCDnqHNHVNp4pcm34B.qm8w',
+    tries: [
+      { title: 'Put it in another scale', text: 'A click on the lamp key switches it on, and the tune goes from minor to BLUES. Watch the names on the left of the SEQUENCER: they change, and the steps stay where they are.', set: { 'scaler1.on': 1 } },
+      { title: 'And in a brighter one', text: 'SCALE to MAJOR. The same steps once more, and the third mood. Turn the knob yourself and stop at each scale for a while. The window says what it\'s called.', set: { 'scaler1.scale': 5 }, needs: { 'scaler1.on': 1 } },
+      { title: 'Turn the knob that has no say', text: 'STRIKE has a SCALE of its own, and this sets it to MAJOR. With the SCALER on you hear nothing at all: the gadget in the cable has the last word. Now press 1 to switch it off, and the knob counts again.', set: { 'strike1.scale': 5 }, aim: 'strike1.scale', needs: { 'scaler1.on': 1 } },
+      { title: 'Let two scales argue', text: 'CHORDS come in, in LYDIAN, while the tune is in minor, and the SCALER stands on FREE and lets everything pass. Some notes now rub against each other, a half step apart.', set: { 'chords1.on': 1, 'scaler1.scale': 0, 'strike1.scale': 4 }, aim: 'chords1.on', needs: { 'scaler1.on': 1 } },
+      { title: 'Make peace', text: 'SCALE to MINOR PENT, five notes that never fight. Tune and chords both go through the SCALER, so both have to agree. Nobody was told to play anything else.', set: { 'scaler1.scale': 1 }, needs: { 'scaler1.on': 1, 'chords1.on': 1 } },
+    ],
+    more: [
+      ['Who decides the scale?', `<p>This is the confusing part, so slowly. Most instruments have a SCALE knob. A SEQUENCER has none: it asks the instrument it plays, and takes that one.</p>
+        <p>Put a SCALER between them, and the SEQUENCER asks the SCALER instead. The knob on the instrument stays where it is, but the SEQUENCER doesn't listen to it any more. Switch the SCALER off, or turn it to FREE, and the instrument is asked again.</p>
+        <p>If there are several SCALERS in a row, the last one before the instrument decides.</p>`],
+      ['Why have one, if instruments have a knob?', `<p>With one instrument you don't need it. It's for when there are more. One SCALER can take the cables of several players and feed several instruments, and then a single knob changes the mood of all of them.</p>
+        <p>It also helps with players that don't care about scales at all, such as a MIDI keyboard. Put a SCALER behind it, and you can't hit a wrong note.</p>`],
+      ['OTHER NOTES', `<p>CHORDS come with notes of their own, and some won't fit. <b>NEAREST</b> moves such a note to the closest one that does. <b>UP</b> and <b>DOWN</b> always go one way. <b>LEAVE OUT</b> drops it, and the chords get holes.</p>
+        <p>You can see it in the window. The tall bars are the notes of the scale. When a bar flashes red, a note came in there that didn't belong, and the light one beside it is where it went.</p>`],
+      ['It works on notes, not on sound', `<p>It has to stand in a <b>note</b> cable, before the instrument. Once something has become sound, it is too late: the notes in it can't be told apart any more, just as you can't take the eggs back out of a cake.</p>
+        <p>You don't need a COMBINER for two players either. Plug both into the NOTES of the same SCALER, as here.</p>`],
+      ['A few scales to begin with', `<p><b>MINOR PENT</b> and <b>MAJOR PENT</b> have five notes, and nothing you do with them sounds wrong. <b>MAJOR</b> is bright and <b>MINOR</b> is sad. <b>DORIAN</b> is minor with some hope in it, <b>LYDIAN</b> is major that floats.</p>
+        <p><b>PHRYGIAN</b> and <b>HIDJAZ</b> are dark and tense. The Indian ones, such as <b>YAMAN</b> and <b>BHAIRAV</b>, each belong to an hour of the day.</p>`],
+    ],
+    next: [['chance', 'throws dice for the notes that get through'], ['chords', 'plays whole chords into it']],
+  },
 };
