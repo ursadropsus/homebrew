@@ -179,11 +179,6 @@
 .quest .path .line, .quest .path .line path { fill: none; stroke: #5d594e; stroke-width: 1.6; } .quest .path .copy path { stroke: #6d4bb8; stroke-dasharray: 4 3; }
 .quest .path .knob { fill: #b79ae8; stroke: #5d594e; stroke-width: 1.4; }
 .quest .path .t { font: 700 13px var(--book); fill: var(--ink); text-anchor: middle; } .quest .path .s { font: italic 12px var(--book); fill: #5d594e; }
-/* a page looked back at: stamped */
-.quest .past .stamp { display: inline-block; margin-top: 18px; padding: 3px 10px; border: 2.5px solid var(--red); border-radius: 4px; color: var(--red);
-  font: 15px var(--label); letter-spacing: .22em; transform: rotate(-8deg); opacity: .8; }
-.quest .body[hidden] { display: none; }
-.quest.looking #questbody { display: none; }
 .quest.hot .page.right { background: linear-gradient(90deg, #d5d3b8, #eef0dc 11%); }
 
 /* the ribbon: a bookmark, and the tab that puts the book away */
@@ -191,6 +186,10 @@
   background: linear-gradient(90deg, #8e2a1c, #b8402a 50%, #8e2a1c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 95%, 0 100%); }
 .quest .fold { position: absolute; right: 16px; top: -26px; z-index: 6; height: 26px; padding: 0 12px; border: 0; border-radius: 5px 5px 0 0; cursor: pointer;
   background: #e9c46a; color: #2a2a30; font: 11px/26px var(--label); letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 -2px 6px rgba(0, 0, 0, .25); }
+.quest .trail { position: absolute; left: 16px; top: -26px; z-index: 6; height: 26px; display: flex; border-radius: 5px 5px 0 0; overflow: hidden; background: #e9c46a; box-shadow: 0 -2px 5px rgba(0, 0, 0, .3); }
+.quest .trail button { width: 38px; height: 26px; border: 0; background: none; color: var(--ink); display: grid; place-content: center; } .quest .trail button + button { border-left: 1px solid rgba(36, 34, 42, .28); }
+.quest .trail svg { width: 16px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.quest .trail button:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: #f1d27f; } .quest .trail button:focus-visible { outline-offset: -3px; } .quest .trail [aria-disabled="true"] { cursor: default; } .quest .trail [aria-disabled="true"] svg { stroke: rgba(36, 34, 42, .3); }
 .quest .fold:hover, .quest .fold:focus-visible { background: #f1d27f; }
 
 /* turning a page */
@@ -225,7 +224,7 @@
   transform: none; transition: none; animation: hb-shelve .35s cubic-bezier(.3, 1.3, .5, 1) both;
 }
 @keyframes hb-shelve { from { transform: translateY(-18px) rotate(-1.5deg); opacity: 0; } }
-.quest.folded :is(.spread, .ribbon, .leaf, .cover) { display: none; }
+.quest.folded :is(.spread, .ribbon, .leaf, .cover, .trail) { display: none; }
 .quest.folded .fold {
   position: absolute; inset: 0; height: auto; padding: 0 18px; border-radius: 4px 7px 7px 4px; cursor: pointer;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #e9c46a;

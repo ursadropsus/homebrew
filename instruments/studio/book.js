@@ -1,7 +1,7 @@
 // The manual: the basics, the pages and the explorations as a book lying on the desk. main.js decides what the current page says
 // (renderQuest writes the right-hand page into #questbody); this draws the rest of the spread: the ink drawing of the
 // module a step is about on the left (its body's sketch.webp, `make.py -- <type> --only sketch`), with the knob, switch
-// or socket circled, and it turns pages: forward when the page changes, back through earlier steps (read only, stamped).
+// or socket circled, and it turns pages, forward or back.
 import { storeKey } from './progress.js';
 const PLACE = storeKey('homebrew.studio.book');      // where the book was last put down by hand: { x, y }
 const BODIES = new URL('../../devices/bodies/', import.meta.url);
@@ -59,16 +59,13 @@ export class Book {
   constructor(el) {
     this.el = el;
     this.left = el.querySelector('.page.left .draw');
-    this.past = el.querySelector('.past');
     this.leaf = el.querySelector('.leaf');
     this.head = el.querySelector('.running.r');
     this.headL = el.querySelector('.running.l');
     this.folios = el.querySelectorAll('.folio');
-    this.key = null; this.aim = null; this.back = 0; this.earlier = () => [];
+    this.key = null; this.aim = null;
     this.token = 0;
     this.size = [660, 420];
-    el.querySelector('.back').addEventListener('click', () => this.leafTo(this.back + 1));
-    el.querySelector('.fwd').addEventListener('click', () => this.leafTo(this.back - 1));
     // as large as it fits in the room the rack has (between the module list and the mixer), never larger than itself
     const fit = () => {
       const rack = document.querySelector('.rackwrap')?.getBoundingClientRect();
@@ -82,7 +79,9 @@ export class Book {
       this.rack = rack;
     };
     this.fit = fit;
-    addEventListener('resize', () => { fit(); this.redraw(); if (this.el.classList.contains('placed')) this.place(this.at.x, this.at.y); }); fit();
+    const again = () => { fit(); this.redraw(); if (this.el.classList.contains('placed')) this.place(this.at.x, this.at.y); };
+    addEventListener('resize', again); fit();
+    const wrap = document.querySelector('.rackwrap'); if (wrap) new ResizeObserver(again).observe(wrap);      // the rack takes its new size a moment after the window; so it does when the module list folds
     this.drag();
     try { const at = JSON.parse(localStorage.getItem(PLACE)); if (at) this.place(at.x, at.y); } catch {}
   }
@@ -144,18 +143,15 @@ export class Book {
   }
   // the live page: called by renderQuest. Turns the page when it is a different one.
   // room: [w, h] = a book somewhat larger than usual · aside: it lies over the mixer, so that the rack is free
-  // tome: a module's page, larger ({ under: () => how high the module is that stands above it, px }) · dir -1: it is an earlier page
+  // tome: a module's page, larger ({ under: () => how high the module is that stands above it, px }) · dir -1: the page turns back
   page({ key, head, chapter, aim, art, n = 0, tome = null, room = null, aside = false, dir = 1 }) {
     const turn = this.key !== null && key !== this.key; this.turned = key !== this.key;
     if (turn) this.flip(dir);
     if (turn && tome && !aim) this.el.classList.remove('west', 'north');      // nothing to step aside for
     this.tome = tome; this.room = room; this.aside = aside; this.el.classList.toggle('aside', aside); this.el.classList.toggle('tome', !!tome); this.fit();
     if (this.at && this.el.classList.contains('placed')) this.place(this.at.x, this.at.y);
-    this.key = key; this.back = 0; this.live = { head, chapter, aim, art, n };
+    this.key = key; this.live = { head, chapter, aim, art, n };
     this.spread(this.live);
-    this.past.hidden = true;
-    this.el.classList.remove('looking');
-    this.arrows();
   }
   spread({ head, chapter, aim, art, n }) {
     this.head.textContent = head ?? '';
@@ -163,29 +159,7 @@ export class Book {
     this.folios[0].textContent = 2 * n + 2; this.folios[1].textContent = 2 * n + 3;
     this.draw(aim, art, n);
   }
-  redraw() { if (this.live && !this.back) this.draw(this.live.aim, this.live.art, this.live.n); }
-  arrows() {
-    const k = this.earlier().length;
-    this.el.querySelector('.back').hidden = this.back >= k;
-    this.el.querySelector('.fwd').hidden = this.back === 0;
-  }
-  // leaf back through steps already done (0 = the live page)
-  leafTo(back) {
-    const pages = this.earlier();
-    back = Math.max(0, Math.min(pages.length, back));
-    if (back === this.back) return;
-    this.flip(back > this.back ? -1 : 1);
-    this.back = back;
-    if (!back) { this.spread(this.live); this.past.hidden = true; this.el.classList.remove('looking'); }
-    else {
-      const p = pages[pages.length - back];
-      this.spread(p);
-      this.past.innerHTML = `<b>${esc(p.title)}</b><p>${p.text}</p>${p.done === false ? '' : '<div class="stamp">DONE</div>'}`;
-      this.past.hidden = false;
-      this.el.classList.add('looking');
-    }
-    this.arrows();
-  }
+  redraw() { if (this.live) this.draw(this.live.aim, this.live.art, this.live.n); }
   // the left page: the drawing, or what `art` asks for (html of its own)
   async draw(aim, art, n = 0) {
     const same = JSON.stringify([aim, art, n, this.size]);

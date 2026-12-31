@@ -496,11 +496,28 @@ let doneNote = '';                     // one line: what was just completed
 const firstLine = s => s.split(/(?<=\.)\s/)[0];
 // the manual (book.js): the left page shows the module a step is about, the right page is written here
 const book = new Book(questEl);
-book.earlier = () => {
-  const les = lesson();
-  if (news.length || page || topic || !les) return [];
-  return les.steps.slice(0, progress.lesson.step).map((s, i) => ({ ...s, aim: s.draw ?? s.aim, head: `Step ${i + 1} of ${les.steps.length}`, chapter: chapterOf(les), n: 20 + i }));
-};
+// BACK and FORWARD: the pages somebody was on, in the order they were on them (not the order of the steps), as in a browser. Kept until the page is loaded again
+const trail = []; let at = -1, turning = 1;      // turning: which way the next page turns
+const placeOf = () => (page ? { key: `page:${page}:${leaf}`, page, leaf, name: leaf === 'try' ? `${FACES[page].model}, things to try` : FACES[page].model } : topic ? { key: `topic:${topic.id}`, topic, name: topic.title }
+  : lesson() ? { key: `${progress.lesson.id}:${progress.lesson.step}`, lesson: { ...progress.lesson }, name: `${lesson().title}, step ${progress.lesson.step + 1}` } : { key: 'contents', name: 'Contents' });
+function visit() {
+  const p = placeOf(), here = trail[at];
+  if (here?.key !== p.key) { if (here) here.top = questBody.scrollTop; trail.splice(++at, Infinity, p); if (trail.length > 200) { trail.shift(); at--; } }
+  for (const b of questEl.querySelectorAll('[data-trail]')) {
+    const to = trail[at + +b.dataset.trail], word = +b.dataset.trail < 0 ? 'back' : 'forward';
+    b.setAttribute('aria-disabled', !to); b.title = to ? `${word} to: ${to.name}` : word; b.setAttribute('aria-label', b.title);
+  }
+}
+function retrace(by) {
+  if (news.length) { if (by < 0) { news.length = 0; renderQuest(); } return; }      // from a new find: to the page it lay on
+  const to = trail[at + by]; if (!to) return;
+  trail[at].top = questBody.scrollTop; at += by; turning = by; doneNote = '';
+  page = to.page ?? null; leaf = to.leaf ?? 'about'; topic = to.topic ?? null; progress.lesson = to.lesson ? { ...to.lesson } : null;
+  if (!to.lesson) { progress.menu = 'open'; saveProgress(); }
+  if (shown() && shown() !== page) endDemo();      // a module's rack goes with its page
+  if (to.lesson) beginStep(true); else renderQuest();
+  turning = 1; questBody.scrollTop = to.top ?? 0;
+}
 const chapterOf = les => (les === BASICS ? 'The basics' : 'Explorations');
 // modules that just opened, in a sentence: a few by name, never a list of them all
 const inWords = types => (types.length > 3 ? `${types.length} new modules` : types.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1'));
@@ -510,10 +527,13 @@ function renderQuest() {
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
   const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
+  if (!item && !questEl.hidden) visit();
+  $('questearlier').hidden = !!(item || page || topic || !progress.lesson?.step);
   if (item) {
     // a find gets the page until read
     const { ph, opened } = item;
     questEl.style.setProperty('--c', ph.color);
+    questEl.querySelector('[data-trail="-1"]').setAttribute('aria-disabled', false);
     book.page({ key: 'find:' + ph.id, head: `New find · No. ${PHENOMENA.indexOf(ph) + 1}`, chapter: 'Finds', n: 40 + PHENOMENA.indexOf(ph),
       art: `<div class="found"><i class="sticker" style="--c:${ph.color}">★ ${ph.tag}</i><span>A sticker for it is now on your rack.</span></div>` });
     questBody.innerHTML = `<div class="chapter">New find</div><b>${ph.name}</b><p>${firstLine(ph.lore)}</p>
@@ -528,17 +548,17 @@ function renderQuest() {
   } else if (les) {
     // the basics wait for somebody to turn the page, and their book is a little larger; an exploration goes on by itself
     const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS;
-    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [780, 580] : undefined, aside: basic && s.aim?.[1] !== '.console' });
+    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [780, 580] : undefined, aside: basic && s.aim?.[1] !== '.console', dir: turning });
     questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
-      <p class="astray" id="astray" hidden>Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.</p>
+      <p class="astray" id="astray" hidden>${MODE === 'tutorial' || inside.practising ? 'Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.' : 'This page is about the practice rack. <button data-practice>Set it up</button> to try it.'}</p>
       ${s.more ? sections(s.more, les.id + k, false) : ''}
-      <div class="foot${basic ? ' stay' : ''}"><button class="tear" id="lessonquit">contents</button><button class="tear" id="lessonskip">skip this step</button></div>`;
+      <div class="foot${basic ? ' stay' : ''}"><button class="tear" id="lessonquit">contents</button><button class="tear${seen ? ' ready' : ''}" id="lessonskip">${seen ? onward() : 'skip this step'}</button></div>`;
     $('lessonquit').addEventListener('click', () => { doneNote = ''; leaveLesson(); });
     $('lessonskip').addEventListener('click', () => { doneNote = ''; nextStep(); });
     if (book.turned) questBody.scrollTop = 0;
   } else {
     const got = progress.lessons ?? {}, at = progress.basics, n = BASICS.steps.length;
-    book.page({ key: 'menu', tome: {}, head: 'Look it up', chapter: 'Contents', n: 18,
+    book.page({ key: 'menu', tome: {}, dir: turning, head: 'Look it up', chapter: 'Contents', n: 18,
       art: `<div class="contents"><b>Contents</b>
         <button class="begin${got.basics ? ' got' : ''}" data-basics><b>${BASICS.title}</b><small>${at ? `go on with step ${at + 1} of ${n}` : `${n} short steps, on a small rack of their own`}</small></button>
         <div class="chapter">Good to know</div><ul class="topics">${TOPICS.map(t => `<li><button data-topic="${t.id}"><b>${t.title}</b><small>${t.blurb}</small></button></li>`).join('')}</ul>
@@ -569,7 +589,7 @@ const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([
 // GOOD TO KNOW (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
 function topicPage() {
   const T = topic, n = TOPICS.indexOf(T), next = TOPICS[n + 1], [label, where] = T.key ?? [];
-  book.page({ key: 'topic:' + T.id, head: 'Good to know', chapter: 'Contents', n: 30 + n, tome: {}, aim: T.draw ? ['dev', T.draw] : null,
+  book.page({ key: 'topic:' + T.id, head: 'Good to know', chapter: 'Contents', n: 30 + n, tome: {}, dir: turning, aim: T.draw ? ['dev', T.draw] : null,
     art: T.art ?? (T.key ? `<div class="thekey"><span>${label}</span><p>${where}</p></div>` : undefined) });
   questBody.innerHTML = `<b>${T.title}</b>${T.words.map(w => `<p>${w}</p>`).join('')}
     ${sections(T.more, T.id)}
@@ -579,7 +599,7 @@ function topicPage() {
 function modulePage(note) {
   const P = PAGES[page], on = shown() === page, name = FACES[page].model, about = leaf === 'about', key = `module:${page}:${leaf}`, turned = book.key !== key;
   book.page({ key, head: about ? name : 'Things to try', chapter: about ? GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules' : name, n: 60 + 2 * Object.keys(PAGES).indexOf(page) + !about,
-    tome: { under: () => (on ? (els.get(P.show)?.offsetHeight ?? 0) * fit.k : 0) }, dir: about && book.key === `module:${page}:try` ? -1 : 1,
+    tome: { under: () => (on ? (els.get(P.show)?.offsetHeight ?? 0) * fit.k : 0) }, dir: about && book.key === `module:${page}:try` ? -1 : turning,
     aim: about ? ['page', page, letters(P).map(([no, id]) => [no, id]), [], 0, letters(P)] : ['page', page, ...marksOf(P)] });
   const mine = on ? `<button class="tear" data-leave>back to my rack</button>${$('codekey').hidden ? '' : '<button class="tear" data-take>keep this rack</button>'}` : '<button class="tear" data-contents>contents</button>';
   questBody.innerHTML = about ? `${note}<b>${name}</b>${P.words.map(w => `<p>${w}</p>`).join('')}
@@ -647,7 +667,9 @@ async function tryOut(i) {
 questEl.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset;
   if (!d) return;
-  if (d.page) { page = d.page; topic = null; leaf = 'about'; doneNote = ''; renderQuest(); }
+  if (d.trail) { if (b.getAttribute('aria-disabled') !== 'true') retrace(+d.trail); }
+  else if (b.id === 'questearlier') { progress.lesson.step--; doneNote = ''; turning = -1; beginStep(true); turning = 1; }
+  else if (d.page) { page = d.page; topic = null; leaf = 'about'; doneNote = ''; renderQuest(); }
   else if (d.leaf) { leaf = d.leaf; renderQuest(); }
   else if (d.try) tryOut(+d.try);
   else if ('show' in d) showPage(page);
@@ -668,27 +690,40 @@ const lessonCtx = (rack = snapshotRack(studio)) => ({ studio, rack, m: memo, pla
 const wondered = new Set(); let resting = 0;
 addEventListener('pointerover', e => { clearTimeout(resting); const el = e.target.closest?.('[title]:not([title=""])'); if (el && !questEl.contains(el)) resting = setTimeout(() => wondered.add(el), 700); });
 studio.addEventListener('press', e => { played.push(e.detail); if (played.length > 200) played.shift(); });
-function beginStep() {
-  const les = lesson();
-  played = []; passed = 0; memo = null; ticked = new Set(); wondered.clear();
+// again: a step somebody was on before. Its ticks are kept, and one that was left behind (`seen`) never goes on by itself: it's there to be read
+const kept = new Map(), stepKey = () => `${progress.lesson.id}:${progress.lesson.step}`; let seen = false;
+const onward = () => (progress.lesson.step < lesson().steps.length - 1 ? 'turn the page ›' : 'finish ›');
+function beginStep(again = false) {
+  const les = lesson(), was = again && kept.get(stepKey());
+  played = []; passed = 0; memo = null; ticked = new Set(); wondered.clear(); seen = again && (was?.done ?? true);
+  if (again) {
+    ticked = was?.ticked ?? ticked; memo = was?.memo ?? lessonStep().start?.(lessonCtx()) ?? null; passed = seen ? 1 : 0;
+    kept.set(stepKey(), { ticked, memo, done: seen }); saveProgress(); renderQuest(); return;
+  }
   const there = s => s && !s.start && s.checks(lessonCtx()).every(c => c.ok);      // nothing left to do in this step
-  if (les === BASICS) progress.basics = progress.lesson.step; else while (there(lessonStep())) progress.lesson.step++;      // the basics are for reading too: no page is passed over
+  if (les === BASICS) progress.basics = Math.max(progress.basics ?? 0, progress.lesson.step); else while (there(lessonStep())) progress.lesson.step++;      // the basics are for reading too: no page is passed over
   if (!lessonStep()) { finishLesson(); return; }
   lessonStep().enter?.(lessonCtx());
   memo = lessonStep().start?.(lessonCtx()) ?? null;
+  kept.set(stepKey(), { ticked, memo, done: false });
   saveProgress();
   renderQuest();
 }
 // on the practice rack: where it still stands the steps go on, else it is put in front of the player's own (inside.js)
 function startBasics() {
-  const there = isPractice(studio) && (inside.practising || (MODE === 'tutorial' && progress.basics));
+  const there = isPractice(studio) && (inside.practising || (MODE === 'tutorial' && progress.basics != null));
   if (!there && !inside.practice(PRACTICE)) return;
   startLesson('basics', progress.basics ?? 0);
 }
 function startLesson(id, step = 0) { page = topic = null; progress.lesson = { id, step }; doneNote = ''; questEl.classList.remove('folded'); beginStep(); }
-function nextStep() { progress.lesson.step++; beginStep(); }
+function nextStep() {
+  const was = kept.get(stepKey()); if (was) was.done = true;
+  progress.lesson.step++;
+  const next = lessonStep() && kept.get(stepKey());
+  beginStep(!!next && seen);      // after leafing back: on through pages one knows, up to the step one had come to
+}
 function finishLesson() {
-  const les = lesson();
+  const les = lesson(); for (const [k, was] of kept) if (k.startsWith(les.id + ':')) was.done = true;
   (progress.lessons ??= {})[les.id] = Date.now(); if (les === BASICS) delete progress.basics;
   doneNote = `✓ ${les.title}: done. ${les.end}`;
   celebrate();
@@ -697,7 +732,7 @@ function finishLesson() {
 }
 function leaveLesson() { progress.lesson = null; progress.menu = 'open'; saveProgress(); renderQuest(); }
 // devices that arrive during a step join what it compares against
-studio.addEventListener('change', () => { const s = !demo && lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) memo = { ...s.start(lessonCtx()), ...memo }; });
+studio.addEventListener('change', () => { const s = !demo && lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) { memo = { ...s.start(lessonCtx()), ...memo }; const was = kept.get(stepKey()); if (was) was.memo = memo; } });
 $('lessons').addEventListener('click', () => {
   const open = !questEl.hidden && !questEl.classList.contains('folded');
   if (lesson() || page || topic) questEl.classList.toggle('folded', open);
@@ -714,8 +749,9 @@ function senseLesson(list) {
   if (list.innerHTML !== html) list.innerHTML = html;
   const ok = checks.every(c => c.ok);
   questEl.classList.toggle('hot', ok);
+  if (seen) return;
   if (!ok) { passed = 0; return; }
-  if (basic) { if (!passed) { passed = 1; celebrate(1200); $('lessonskip').textContent = progress.lesson.step < BASICS.steps.length - 1 ? 'turn the page ›' : 'finish ›'; $('lessonskip').classList.add('ready'); } return; }
+  if (basic) { if (!passed) { passed = 1; celebrate(1200); $('lessonskip').textContent = onward(); $('lessonskip').classList.add('ready'); } return; }
   passed ||= performance.now();
   if (performance.now() - passed < 900) return;      // long enough to see the last box tick
   doneNote = `✓ ${lessonStep().title}: done.`;

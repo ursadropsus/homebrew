@@ -94,11 +94,15 @@
 <section class="quest" id="quest" aria-live="polite" hidden>
   <div class="cover"></div>
   <div class="spread">
-    <div class="page left"><span class="running l"></span><div class="draw"></div><button class="leafkey back" title="the page before">‹ earlier</button><span class="folio"></span></div>
-    <div class="page right"><span class="running r"></span><div class="body" id="questbody"></div><div class="body past" hidden></div><button class="leafkey fwd" title="back to where you are" hidden>now ›</button><span class="folio"></span></div>
+    <div class="page left"><span class="running l"></span><div class="draw"></div><button class="leafkey" id="questearlier" title="the step before this one" hidden>‹ earlier</button><span class="folio"></span></div>
+    <div class="page right"><span class="running r"></span><div class="body" id="questbody"></div><span class="folio"></span></div>
   </div>
   <div class="leaf" hidden><div class="page front"></div><div class="page rear"></div></div>
   <div class="ribbon"></div>
+  <div class="trail" role="group" aria-label="pages you have been on">
+    <button data-trail="-1" aria-disabled="true"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M7 2L2 7L7 12M2.5 7H14"/></svg></button>
+    <button data-trail="1" aria-disabled="true"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M9 2L14 7L9 12M13.5 7H2"/></svg></button>
+  </div>
   <button class="fold" id="questfold" title="put the manual away, or take it out again (B)" aria-expanded="true">put away</button>
 </section>
 <aside class="mixer rack" id="mixer" aria-label="mixer"></aside>
