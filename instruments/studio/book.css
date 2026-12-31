@@ -9,7 +9,7 @@
 .quest {
   --paper: #f3ecdc; --ink: #24222a; --pencil: #6c6a72; --red: #b8402a; --cloth: #2f4a5c; --s: 1;
   --book: Bainsley, var(--sans); --label: ZF2334, var(--mono);
-  position: fixed; right: 490px; bottom: 22px; z-index: 30; width: 660px; height: 420px;
+  position: fixed; right: 490px; bottom: 22px; z-index: 30; width: var(--w, 660px); height: var(--h, 420px);
   transform: scale(var(--s)); transform-origin: right bottom; perspective: 2000px;
   color: var(--ink); font: 14px/1.45 var(--book);
   transition: width .5s cubic-bezier(.3, .8, .3, 1), bottom .5s cubic-bezier(.3, .8, .3, 1), height .5s cubic-bezier(.3, .8, .3, 1), transform .5s cubic-bezier(.3, .8, .3, 1);
@@ -53,6 +53,15 @@
 .quest .draw .where p { margin: 0 0 4px; font: 700 13px/18px var(--book); }
 .quest .draw .strip .ring { background: rgba(138, 99, 216, .5); }      /* these knobs are purple: a wash of it, so the eye knows what to look for */
 .quest .draw .strip .ring b { left: 100%; top: 50%; margin: -10px 0 0 6px; }
+/* the reverb bus under the module, with its number */
+.quest .draw .busplate { position: relative; width: 78%; }
+.quest .draw .busplate img { display: block; width: 100%; background: linear-gradient(rgba(138, 99, 216, .3), rgba(138, 99, 216, .3)) no-repeat 0 0 / 94% 78%; }
+.quest .draw .busplate b { position: absolute; right: -14px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px/20px var(--book); text-align: center; }
+.quest .draw .busplate span { display: block; margin-top: 2px; text-align: center; font: italic 13px/1.3 var(--book); color: #5d594e; }
+.quest .draw .legend { width: 88%; margin: 6px 0 0; display: grid; gap: 6px; }
+.quest .draw .legend div { display: flex; gap: 8px; }
+.quest .draw .legend dt { flex: 0 0 18px; height: 18px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px/17px var(--book); text-align: center; }
+.quest .draw .legend dd { margin: 0; font: 13.5px/18px var(--book); color: #34312b; }
 /* pages that are words on both sides: the contents, a new find */
 .quest .contents { padding-top: 26px; }
 .quest .found { flex: 1; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; font: italic 13px var(--book); color: #5d594e; }
@@ -109,8 +118,30 @@
 .quest .tries b { display: block; font: 700 14.5px/1.25 var(--book); }
 .quest .tries small { font: 12.5px/1.3 var(--book); color: #5d594e; }
 .quest .with { margin: 8px 0 0; font: italic 12.5px/1.35 var(--book); color: #6b665b; }
-.quest .with ~ .foot { position: sticky; bottom: 0; margin-top: 6px; padding: 6px 0 2px; background: #f3ecdc; }      /* the way out is always in sight */
-.quest .with ~ .foot .tear { margin-top: 0; }
+.quest .foot.stay { position: sticky; bottom: 0; margin-top: 6px; padding: 6px 0 2px 4px; background: #f3ecdc; }      /* the way out is always in sight */
+.quest .foot.stay .tear { margin-top: 0; }
+/* a module's page is larger, and set larger: it is there to be read */
+.quest.tome .page { padding: 34px 34px 38px; }
+.quest.tome .body { padding-right: 10px; }
+.quest.tome .body p { font-size: 15.5px; line-height: 1.5; }
+.quest.tome .body > b { font-size: 30px; margin-bottom: 12px; }
+.quest.tome .tries button { padding: 8px 4px 8px 32px; } .quest.tome .tries button::before { top: 10px; }
+.quest.tome .tries b { font-size: 16px; } .quest.tome .tries small { font-size: 14px; }
+/* sections that open */
+.quest .more { border-top: 1px solid #ddd3bd; }
+.quest .more summary { padding: 9px 4px 8px 22px; position: relative; list-style: none; cursor: pointer; font: 700 15.5px/1.3 var(--book); color: var(--ink); }
+.quest .more summary::-webkit-details-marker { display: none; }
+.quest .more summary::before { content: ""; position: absolute; left: 4px; top: 14px; width: 7px; height: 7px; border: solid var(--red); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; }
+.quest .more[open] summary::before { transform: rotate(45deg); top: 12px; }
+.quest .more summary:is(:hover, :focus-visible) { background: rgba(233, 196, 106, .25); }
+.quest .more > div { padding: 2px 4px 8px 22px; }
+.quest .more .platepic { display: block; width: 100%; margin: 2px 0 8px; }
+/* where the sound goes: a drawing in ink, the copy's way in purple */
+.quest .path { display: block; width: 100%; margin: 4px 0 12px; }
+.quest .path :is(.box rect, .purple) { fill: none; stroke: #5d594e; stroke-width: 1.4; } .quest .path .purple { fill: rgba(138, 99, 216, .22); stroke: #6d4bb8; }
+.quest .path .line, .quest .path .line path { fill: none; stroke: #5d594e; stroke-width: 1.6; } .quest .path .copy path { stroke: #6d4bb8; stroke-dasharray: 4 3; }
+.quest .path .knob { fill: #b79ae8; stroke: #5d594e; stroke-width: 1.4; }
+.quest .path .t { font: 700 13px var(--book); fill: var(--ink); text-anchor: middle; } .quest .path .s { font: italic 12px var(--book); fill: #5d594e; }
 /* a page looked back at: stamped */
 .quest .past .stamp { display: inline-block; margin-top: 18px; padding: 3px 10px; border: 2.5px solid var(--red); border-radius: 4px; color: var(--red);
   font: 15px var(--label); letter-spacing: .22em; transform: rotate(-8deg); opacity: .8; }
@@ -119,7 +150,7 @@
 .quest.hot .page.right { background: linear-gradient(90deg, #d5d3b8, #eef0dc 11%); }
 
 /* the ribbon: a bookmark, and the tab that puts the book away */
-.quest .ribbon { position: absolute; left: 50%; top: -9px; width: 11px; height: 452px; margin-left: 5px; z-index: 5; pointer-events: none;
+.quest .ribbon { position: absolute; left: 50%; top: -9px; width: 11px; height: calc(100% + 32px); margin-left: 5px; z-index: 5; pointer-events: none;
   background: linear-gradient(90deg, #8e2a1c, #b8402a 50%, #8e2a1c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 95%, 0 100%); }
 .quest .fold { position: absolute; right: 16px; top: -26px; z-index: 6; height: 26px; padding: 0 12px; border: 0; border-radius: 5px 5px 0 0; cursor: pointer;
   background: #e9c46a; color: #2a2a30; font: 11px/26px var(--label); letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 -2px 6px rgba(0, 0, 0, .25); }
@@ -134,7 +165,7 @@
 
 
 
-@media (prefers-reduced-motion: reduce) { .quest { transition: none; } .quest .checks li.ok::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quest, .quest .more summary::before { transition: none; } .quest .checks li.ok::after { animation: none; } }
 .quest .numeral { flex: 1; display: grid; place-content: center; font: 700 150px/1 var(--book); color: transparent; -webkit-text-stroke: 1.4px #8a8576; opacity: .55; }
 .quest.west { right: auto; left: var(--west); transform-origin: left bottom; }
 .quest.north { bottom: auto; top: var(--north); transform-origin: right top; }
