@@ -54,7 +54,9 @@ const ringed = (L, w, h, marks) => joined(marks).map(([no, id]) => [no, spotOf(L
   .map(([no, m]) => `<span class="ring many${shaped(m)[0]}" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%${shaped(m)[1]}"><b>${no}</b></span>`).join('');
 // the top of a mixer channel, at its real size, for knobs that aren't on the module: [number, knob id]. What it is stands beside it.
 const STRIP = 142;      // px of it that are shown: socket, REVERB, PAN
+const DIAL = no => `<div class="strip"><svg class="tempodial" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="40" r="22"/><circle cx="37" cy="40" r="15"/><path d="M37 40L48 24M12 52l-5 3M8 36H2M16 20l-5-4M37 11V5M58 20l5-4M66 36h6M62 52l5 3"/></svg><div class="where"><p><b class="no">${no}</b> TEMPO KNOB</p><span>at the very top of the window, beside KEY</span></div></div>`;
 async function stripOf(marks) {
+  const dial = joined(marks).find(m => m[1] === 'tempo'); if (dial) return DIAL(dial[0]);      // (a page uses either this or a channel)
   const L = marks?.length && await layoutOf('channel');
   if (!L) return '';
   const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6;

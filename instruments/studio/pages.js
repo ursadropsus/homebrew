@@ -15,6 +15,9 @@
 //           watch = what is kept in sight above the book instead of the ring: a data-… of the module (RIPPLES' water)
 //           press = instead of knobs: a key on the module (data-…), and keeps = the settings it changes, which are put back when the try is pressed again
 //           adds = instead of knobs: { type, set }: a module that is put on the reverb bus, the way a hand would do it (the plate is clicked first)
+//           back = { param: value }: where it goes when pressed again, if that isn't how the page began (another try has moved it meanwhile)
+//           kick = a TEMPO change with the whole band, on a half bar: the id of the BARN CROWD that hollers into it (kickOff in main.js). 'tempo' in from, set = the dial of the top bar
+//   lay     { module: [x, y] }: where a module stands instead, so that several pages can share one code and each has its own on top
 //   next    what it goes well with: [type, why]
 // One page for several modules (the TINY boxes): `all` = their types, `name` = what they are called together, `art` = the first left page. It is built up instead of tried out:
 //   build   [title, text] of the second spread · drawn = the words under its drawing · gaps = empty places in that drawing: { x, y, gap: [w, h] }, in cells
@@ -31,6 +34,10 @@ const path = `<svg class="path" viewBox="0 0 360 132" role="img" aria-label="The
   <g class="t"><text x="40" y="33">guitar</text><text x="170" y="33">channel</text><text x="315" y="33">speakers</text><text x="170" y="113">reverb bus</text></g>
   <g class="s"><text x="184" y="70">a copy</text><text x="228" y="104">only the room</text></g></svg>`;
 const drawing = type => new URL(`../../devices/bodies/${type}/sketch.webp`, import.meta.url).href;
+// THE HOOTENANNY: the user's own rack (2027-01-01) for FIDDLE, BANJO, UPRIGHT BASS and BARN CROWD, with their idea of how to begin: "from say 80-ish BPM to 120 ... felt best if something is playing first, and then it switches up tempo suddenly".
+// It was sent at 120 with everybody in it; here it begins slowly, the crowd is quiet and the LOOM rests, until the player wants them
+const HOOT = 'HB1.ddLBboMwDAbgd_nPVkWAdCWvgjhQyAprShCEdhPKu09JQ6Fi4wA2Rp8thxk1RD6jrSHw2da1kgwE88pA6CAY4RsiIvz4u4aYLaGHmGGmTkKkhGvb1RDMWgrc1A_tpTGLF9ItyNL_RUao9NQZH42q7CGiA_fXx9rjXHZfeungk_3AcfyXz7d-X1bybfZq0I96cX2yd5Pju3uWpfFuo5WSw-gGjjOe8ey0wkrr2-K6eM_ysA6YcrhIszmX0MjaglBB5DmqhoFmKHmX6rkflp3SxBbkavGmxg7RMeU8VBLQHMLUhwXh4cX1H3C2-2RzjI50r15bd5JnlnU5z2EjRF4Qbs9H2NIVIuecWBxRVNhf.8ey3';
+const lull = { tempo: 80, 'crowd1.beat': 0, 'loom1.on': 0 }, KICK = { title: 'Kick it off', set: { tempo: 120, 'crowd1.beat': 5 }, aim: 'tempo', kick: 'crowd1' };
 export const PAGES = {
   nebula: {
     words: [
@@ -1421,6 +1428,150 @@ export const PAGES = {
         <p>Two modules know this pond especially well. When a marble of <b>MARBLES</b> or the ball of <b>PINBALL</b> hits something, and its sound goes through here, the ring starts at the very place where it landed.</p>`],
     ],
     next: [['marbles', 'drops its marbles right into the water'], ['delay', 'does the same with a ruler']],
+  },
+  fiddle: {
+    words: [
+      'A fiddle is a violin. The wood is the same, the strings are the same, and only the company is different: a violin sits in a concert hall, a <b>fiddle</b> stands in a barn and makes people dance.',
+      'This is a real one, recorded stroke by stroke. What makes it sound alive is the <b>bow</b>. Several notes can share one stroke, others get a stroke each, and between them come the little flicks and slides that nobody writes down. The module does all of that for you.',
+      'It plays whatever notes you send it. And it knows four tunes by heart, so it can start the evening alone. Here it plays one of them, slowly, with a BANJO and an UPRIGHT BASS. It\'s late afternoon, and nobody is dancing yet.',
+    ],
+    parts: [
+      ['tune', 'which tune it plays, or only the notes you send', 'tune'],
+      ['kind', 'singing: long strokes. Bouncing: short, springy ones', 'bow'],
+      ['style', 'Irish or bluegrass: other ornaments', 'style'],
+      ['orn', 'how often it flicks or slides into a note'],
+      ['slur', 'how many notes share one stroke'],
+      ['drone', 'a second string that hums along'],
+    ],
+    show: 'fiddle1', rack: true, top: 32, drawn: 'the top of the rack you hear',
+    code: HOOT, lay: { fiddle1: [0, 0], banjo1: [14, 0], loom1: [0, 16], upright1: [0, 32], crowd1: [16, 32] },
+    // a little louder than it was sent, so that one can follow what it does
+    from: { ...lull, 'ch1.level': 0.75 },
+    tries: [
+      { ...KICK, text: 'Let it amble along for a bit first. Then press this: somebody hollers, the TEMPO jumps from 80 to 120, and the whole barn is on its feet. It\'s the same tune. It just stopped being polite.' },
+      { title: 'Let the LOOM get into it', text: 'The LOOM has been plugged into the fiddle all along, only switched off. Now it throws its own notes in, and the fiddler has to take every one of them. The BANJO holds on to the tune and the fiddle goes wild over it, with bits of the tune still flashing through.', set: { 'loom1.on': 1 } },
+      { title: 'Draw the bow out', text: 'BOW from bouncing to singing. The short, springy strokes grow long, and the notes begin to lean on each other. Most beautiful while it\'s slow.', set: { 'fiddle1.kind': 0 } },
+      { title: 'Learn it in Kentucky', text: 'STYLE from Irish to bluegrass, with all the ORNAMENTS. It no longer flicks at notes from above. It slides up into them from below, like somebody grinning.', set: { 'fiddle1.style': 1, 'fiddle1.orn': 1 } },
+      { title: 'Now a real jig', text: 'TUNE to JIG, on the fiddle and on the banjo. A jig goes in threes: <i>diddle-dee, diddle-dee</i>. The bass and the crowd notice by themselves and come along.', set: { 'fiddle1.tune': 1, 'banjo1.tune': 2 } },
+    ],
+    more: [
+      ['Feed it extra notes', `<p>With TUNE on one of its own, the fiddle still listens to its NOTES socket, and what comes in there <b>always goes first</b>. The tune waits, and takes over again as soon as there's a gap.</p>
+        <p>So you can plug anything into a fiddle that is already playing. A LOOM makes it frantic. A SEQUENCER with only two or three steps lit throws in the same little hook each time round. Or play a few notes yourself on the keyboard, and let go: it picks up the tune where the others are.</p>
+        <p>It stays in tune with the band because the LOOM hears which chord the tune is on, and hangs its threads to match. That's its CHORDS switch.</p>`],
+      ['How to keep the LOOM on a leash', `<p>All the time is a lot. Switch it on for the last few bars before something changes, and off again. Like that it's a fiddler showing off, and everybody loves it.</p>
+        <p>Or let it say less: click the weights at the ends of its threads to pull some of them out. Wherever a note is missing, the tune looks through.</p>`],
+      ['Play it with your hands', `<p>Press on the strings and you put a finger there. Move along a string and the note slides.</p>
+        <p>Take hold of the <b>bow</b> and draw it to and fro. How fast you go is how loud it gets, and every time you turn round is a new stroke. That's all there is to it, and it takes people about ten years.</p>`],
+      ['The four tunes', `<p><b>JIG</b> goes in threes. <b>BREAKDOWN</b> is the fast American one, <b>REEL</b> the fast Irish one, and <b>OLD HILLS</b> is dark and a little lonesome. All of them were written for this fiddle, in the manner of the old ones.</p>
+        <p>They follow the KEY and the TEMPO at the top. At 150 and above they go at half the speed, or nobody could follow.</p>`],
+      ['Open strings', `<p>A fiddler often lets the string next to the melody sound along. It doesn't move, it just hums. <b>OPEN STRINGS</b> is how often that happens, and only when it fits the chord. Turn it down for a clean line, up for a fiddle that sounds like two.</p>`],
+    ],
+    next: [['loom', 'gives it more notes than it asked for'], ['banjo', 'knows the same tunes']],
+  },
+  banjo: {
+    words: [
+      'Stretch a skin over a drum, put a long neck on it and add strings, and you have a <b>banjo</b>. That\'s why it sounds the way it does: every note is half a string and half a drum. It starts with a snap and is gone almost at once.',
+      'Since its notes don\'t last, a banjo player simply plays a great many of them. Three fingers go round and round over the strings, and that rippling pattern is called a <b>roll</b>. The fifth string is shorter than the others, and rings high above everything.',
+      'This one was built in the 1920s, and recorded note by note. Send it single notes and it picks them. Send it a chord and it rolls through it for as long as the chord lasts. Here it plays a tune together with a FIDDLE, slowly, before the dancing begins.',
+    ],
+    parts: [
+      ['tune', 'a tune of its own, rolling along, or only what you send', 'tune'],
+      ['hand', 'how the fingers go through a chord', 'right hand'],
+      ['pace', 'how fast the rolls are', 'rolls'],
+      ['ring', 'how long the strings ring'],
+      ['tone', 'plucked with bare fingers, or with steel picks'],
+      ['fifth', 'how loud the short, high string is'],
+    ],
+    show: 'banjo1',
+    code: HOOT, lay: { banjo1: [0, 0], fiddle1: [22, 0], upright1: [0, 16], crowd1: [16, 16], loom1: [0, 38] },
+    from: lull,
+    tries: [
+      { ...KICK, text: 'Listen to it slowly first, a note at a time. Then press this: a holler, the TEMPO jumps from 80 to 120, and suddenly you hear what all those little notes are for.' },
+      { title: 'Leave the tune to the fiddle', text: 'TUNE to ROLL ALONG. The banjo stops playing the melody, listens for the chords instead, and rolls through them underneath. That is what a banjo does for most of the evening.', set: { 'banjo1.tune': 1 } },
+      { title: 'Roll twice as fast', text: 'ROLLS from 1/8 to 1/16. Now there\'s a note in every gap, and it ripples like water over stones.', set: { 'banjo1.pace': 0, 'banjo1.tune': 1 }, back: { 'banjo1.tune': 1 } },
+      { title: 'Brush it instead', text: 'RIGHT HAND to BRUSHED. A bass note, then a quick stroke across the strings: <i>bum-ditty, bum-ditty</i>. It\'s older than the rolls, and it sounds like a porch.', set: { 'banjo1.hand': 4, 'banjo1.tune': 1 }, back: { 'banjo1.tune': 1 } },
+      { title: 'Put on the steel picks', text: 'PICKS all the way to steel, and RING ON up. Bright, sharp and very sure of itself. This one gets heard over any crowd.', set: { 'banjo1.tone': 1, 'banjo1.ring': 0.8 } },
+    ],
+    more: [
+      ['Give it chords', `<p>This is the quickest way to a banjo part of your own. Plug a <b>CHORDS</b> module into its NOTES socket, pick a few chords, and choose a RIGHT HAND. It finds the strings for each chord and keeps rolling until the next one comes.</p>
+        <p>Or hold down two or three keys on the keyboard, and it rolls through those.</p>`],
+      ['The right hands', `<p><b>AS SENT</b> plays a chord once, as it comes. <b>ROLLS</b> mixes several patterns, so it never gets stuck. <b>FORWARD</b> and <b>BACKWARD</b> run in one direction, in groups of three. Laid over a beat of four, those keep landing in new places, and that is the drive you hear in bluegrass.</p>
+        <p><b>BRUSHED</b> is the odd one out: strokes, not picking.</p>`],
+      ['ROLL ALONG', `<p>With this it needs no cable at all. It listens to whoever knows the chords in your rack: a FIDDLE with a tune, a CHORDS module, or one of the bands in a box. So you can put a banjo into nearly anything. Try it in a rack where it has no business being.</p>`],
+      ['Play it with your hands', `<p>Press on a string along the neck to play that note. Over the round part, hold the mouse button down and drag across the strings to strum. You get whatever chord the rack is on, so it always fits.</p>`],
+      ['Habits that help', `<p>A banjo is small and sharp, and it cuts through everything. In a full rack turn it down before you turn anybody else up. If it gets on your nerves, move PICKS towards the bare fingers.</p>`],
+    ],
+    next: [['fiddle', 'plays the tune while it rolls'], ['chords', 'gives it something to roll through']],
+  },
+  upright: {
+    words: [
+      'It\'s taller than most people who play it. The <b>upright bass</b>, or double bass, is the largest of the violins, and in a barn band nobody bows it. It gets plucked, hard, with two fingers.',
+      'You may not notice it at first, and that\'s how it wants it. But the low notes tell your feet where the beat is, and they tell everybody else where the tune is going. Take it away, and the whole band seems to float.',
+      'This one is a real bass, recorded note by note. It can play the notes you send it, or make a whole line out of a single one. Here it isn\'t told anything. It <b>plays along</b>: it hears which chord the FIDDLE\'s tune is on, and does the rest by itself.',
+    ],
+    parts: [
+      ['tune', 'plays along, plays a tune, or only what you send', 'tune'],
+      ['line', 'what it makes of a chord: two notes, or a walk', 'line'],
+      ['slap', 'how hard the string snaps back on the wood'],
+      ['slide', 'how often it slides into a note'],
+      ['long', 'how long the notes ring'],
+      ['tone', 'round and dark, or more finger and wood'],
+    ],
+    show: 'upright1',
+    code: HOOT, lay: { upright1: [0, 0], crowd1: [16, 0], fiddle1: [0, 22], banjo1: [14, 22], loom1: [0, 38] },
+    from: lull,
+    tries: [
+      { ...KICK, text: 'Find the bass while it\'s slow: two low notes in every bar, <i>boom</i> and <i>boom</i>. Then press this. A holler, the TEMPO jumps from 80 to 120, and those two notes are what everybody stamps to.' },
+      { title: 'Go for a walk', text: 'LINE to WALKING. Now there\'s a step on every beat, and each one leads towards the next chord. The band feels as if it had somewhere to be.', set: { 'upright1.line': 2 } },
+      { title: 'Slap it', text: 'SLAP all the way up. The string is pulled so far that it cracks back onto the wood. That\'s a bass and a drummer in one, for a band that can\'t afford both.', set: { 'upright1.slap': 1 } },
+      { title: 'Slide home', text: 'SLIDES all the way up, and RING ON as well. It no longer steps from note to note. It leans into them from below and lets them hang, big and lazy.', set: { 'upright1.slide': 1, 'upright1.long': 1 } },
+      { title: 'Let it play the tune', text: 'TUNE to OLD HILLS. The biggest one in the room wants to play the melody too. So now three of them play the same tune, one high, one in the middle and one down in the cellar.', set: { 'upright1.tune': 5 } },
+    ],
+    more: [
+      ['The two-beat', `<p>What it plays here is the oldest trick there is. On the first beat comes the note the chord is named after, the <b>root</b>. On the next comes the <b>fifth</b>, a few steps away, which fits just as well and says a bit less. Root, fifth, root, fifth: that's country, polka and half of all folk music.</p>`],
+      ['Walking', `<p>A walking bass plays on every beat, and never stays anywhere for long. The last note before a new chord is already right beside it, so when the chord changes, it feels as if it had to.</p>
+        <p>It's the sound of jazz, too. Put this one under a PIANO with CHORDS and you're in another kind of bar.</p>`],
+      ['A line out of one note', `<p>LINE also works on notes you send. Hold a single key, or plug in a SEQUENCER with one long note per bar, and choose TWO-BEAT or WALKING. You say where, and the bass works out how to get there.</p>
+        <p>From a <b>CHORDS</b> module it takes the root and leaves the rest to the others.</p>`],
+      ['Play it with your hands', `<p>Press on one of the strings to pluck it. Keep the button down and move along the string, and the note slides with you.</p>`],
+      ['This one, or the other BASS?', `<p>The BASS module is a synthesiser: smooth, electric, and as low as you like. Here you hear wood, a finger and a room. If the rack is all wires and lamps, this is a good way to put a person in it.</p>`],
+    ],
+    next: [['fiddle', 'tells it where the tune goes'], ['chords', 'gives it something to walk through']],
+  },
+  crowd: {
+    words: [
+      'Every band sounds better in a room full of people. This module is the people: boots on the floorboards, clapping hands, beer mugs on the table, and somebody at the back who can\'t help shouting. All of it was really recorded.',
+      'It\'s a drum kit, in other words, only that nobody brought any drums. And like any real crowd, they aren\'t quite together. One claps a little early, another always late, and because each of them <b>keeps their habit</b>, it sounds like a room and not like a mistake.',
+      'When you start this rack, there are only a FIDDLE, a BANJO and a bass, playing slowly for themselves. The crowd is there, but it\'s looking into its beer. You can click the boot or the hands to nudge it. Or press the first thing on the next page.',
+    ],
+    parts: [
+      ['beat', 'what the crowd does by itself', 'beat'],
+      ['people', 'how many there are, from one to twelve'],
+      ['loose', 'how far apart they land'],
+      ['rowdy', 'how often somebody hollers, or the hands run off'],
+      ['mugs', 'how loud the mugs are. Boots, hands and hollers have a knob each too'],
+      ['room', 'how much of the barn you hear'],
+    ],
+    show: 'crowd1',
+    code: HOOT, lay: { crowd1: [0, 0], upright1: [20, 0], fiddle1: [0, 14], banjo1: [14, 22], loom1: [0, 36] },
+    from: lull,
+    tries: [
+      { ...KICK, text: 'Let the three play for a while first. Then press this. One holler, the TEMPO jumps from 80 to 120, and the crowd is up: BEAT goes to WHOLE BARN, with boots, hands and mugs.' },
+      { title: 'Send them all home but one', text: 'PEOPLE down to just one. A single boot and a single pair of hands. It\'s still the same beat, but now it\'s somebody sitting on the porch.', set: { 'crowd1.people': 1 }, needs: { 'crowd1.beat': 5 } },
+      { title: 'Pack the barn', text: 'PEOPLE to twelve, and LOOSE well up. The claps smear out into a real crowd, the kind that has had a few.', set: { 'crowd1.people': 12, 'crowd1.loose': 0.8 }, needs: { 'crowd1.beat': 5 } },
+      { title: 'Last orders', text: 'BEAT to LAST ORDERS. The hands get a rest, the mugs come down on the table, and everybody wants one more.', set: { 'crowd1.beat': 4 }, back: { 'crowd1.beat': 5 } },
+      { title: 'Hoot and holler', text: 'ROWDY and HOLLERS up. Somebody is shouting every few bars now, and at the end of a round the hands can\'t stop themselves. Give it a few bars to get going.', set: { 'crowd1.rowdy': 1, 'crowd1.hollers': 0.7 }, needs: { 'crowd1.beat': 5 } },
+    ],
+    more: [
+      ['Click them', `<p>The boot, the hands, the mugs and the hat are all keys. Click one and you hear it, right in the middle of whatever the crowd is doing. The hat is the holler.</p>`],
+      ['Play it with notes', `<p>Plug a SEQUENCER into its NOTES socket and set BEAT to AS SENT. Each step of the scale is one of the four: boot, hands, mugs, holler, and then the same again. So you can write a beat for people the way you'd write a tune.</p>
+        <p>An ARPEGGIATOR on it is very silly. You should try it.</p>`],
+      ['Why the speed-up works', `<p>You could have started this rack at 120, and it would be a fast tune. Coming from 80 it's an <b>event</b>, because your ears had settled in. Nothing about the tune is different, only what came before it.</p>
+        <p>You can do that with anything. Play something slowly for longer than feels right, and then don't glide: jump, on the first beat of a bar. A holler just before it helps.</p>`],
+      ['It isn\'t only for barns', `<p>Real hands make machines sound friendlier. Put CLAP ALONG over a techno beat, or STOMP STOMP CLAP under a synthesiser, and turn BARN up until they stand behind it.</p>
+        <p>With a tune in the rack it counts the way the tune does, in fours or in threes. Without one, its COUNT switch decides.</p>`],
+    ],
+    next: [['fiddle', 'gives it a reason to dance'], ['drums', 'brings the drums that nobody brought']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

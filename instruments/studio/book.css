@@ -54,6 +54,7 @@
 .quest .draw .cut { padding-right: 16px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 .quest .draw .where { width: 130px; font: italic 13px/1.35 var(--book); color: #5d594e; }
 .quest .draw .where p { margin: 0 0 4px; font: 700 13px/18px var(--book); }
+.quest .draw .strip .tempodial { width: 74px; height: 74px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; } .quest .draw .strip .no { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 4px; border-radius: 10px; background: var(--red); color: #fff; font: 700 12px/1 var(--book); }
 .quest .draw .strip .ring { background: rgba(138, 99, 216, .5); }      /* these knobs are purple: a wash of it, so the eye knows what to look for */
 .quest .draw .strip .ring b { left: 100%; top: 50%; margin: -10px 0 0 6px; transform: rotate(8deg); }
 /* a whole channel by itself (the basics): letters beside it, the purple knob washed as above */

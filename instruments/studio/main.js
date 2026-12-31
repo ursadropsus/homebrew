@@ -589,11 +589,11 @@ const unfolded = new Map();      // which sections somebody has opened or shut: 
 const sections = (more, name, first = true) => more.map(([title, html], i) => { const id = `${name}:${i}`; return `<details class="more" data-more="${id}"${unfolded.get(id) ?? (first && !i) ? ' open' : ''}><summary>${title}</summary><div>${html}</div></details>`; }).join('');
 const aimOf = t => t.aim ?? Object.keys(t.set)[0] ?? '.';      // what a try is about
 const marksOf = P => {      // the first knob of each try: on the module itself, on a channel of the mixer, or the bus it adds something to
-  const all = P.tries.map((t, i) => [i + 1, ...aimOf(t).split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, who, id]) => [n, P.rack ? `${who}.${id}` : id]), strip = who => /^ch\d+$/.test(who);
-  return [on(who => (P.rack ? who && !strip(who) : who === P.show)), all.filter(([, who]) => strip(who)).map(([n, , id]) => [n, id]), P.tries.findIndex(t => t.adds) + 1, null, P.rack && standing(P), P.drawn ?? !!P.top];
+  const all = P.tries.map((t, i) => [i + 1, ...aimOf(t).split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, who, id]) => [n, P.rack ? `${who}.${id}` : id]), strip = who => who === 'tempo' || /^ch\d+$/.test(who);
+  return [on(who => (P.rack ? who && !strip(who) : who === P.show)), all.filter(([, who]) => strip(who)).map(([n, who, id]) => [n, id ?? who]), P.tries.findIndex(t => t.adds) + 1, null, P.rack && standing(P), P.drawn ?? !!P.top];
 };
 // where the modules of a page's rack stand, for a drawing of all of it
-const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => [...doc.devices.filter(d => d.y < (P.top ?? Infinity)).map(d => ({ ...d, ...P.tries.find(t => t.brings === d.id)?.to })), ...(P.gaps ?? [])].map(({ id, type, x, y, gap }) => ({ id, type, x: x * G, y: y * G, ...(gap && { gap: gap.map(v => v * G) }) }))));
+const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => [...doc.devices.map(d => ({ ...d, ...(P.lay?.[d.id] && { x: P.lay[d.id][0], y: P.lay[d.id][1] }) })).filter(d => d.y < (P.top ?? Infinity)).map(d => ({ ...d, ...P.tries.find(t => t.brings === d.id)?.to })), ...(P.gaps ?? [])].map(({ id, type, x, y, gap }) => ({ id, type, x: x * G, y: y * G, ...(gap && { gap: gap.map(v => v * G) }) }))));
 const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([id, text, name], i) => ['abcdefgh'[i], id, text, name ?? all.find(q => q.id === id)?.label ?? id]); };
 // TIPS AND TRICKS and WHAT THE BUTTONS DO (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
 const sectionOf = T => (BUTTONS.includes(T) ? 'buttons' : 'tips');
@@ -636,8 +636,10 @@ function gamesPage(P, key, turned) {
 questBody.addEventListener('toggle', e => { const id = e.target.dataset?.more; if (id && e.target.isConnected) unfolded.set(id, e.target.open); }, true);
 const showPage = async type => {
   const P = PAGES[type], rack = await fromCode(P.code, studio);
-  for (const [id, v] of Object.entries(P.from ?? {})) { const [who, k] = id.split('.'); (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who)).params[k] = v; }
-  P.start = Object.fromEntries(P.tries.flatMap(t => t.keeps ?? Object.keys(t.set ?? {})).map(id => { const [who, k] = id.split('.'); return [id, (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params[k]]; }));
+  for (const d of rack.devices) if (P.lay?.[d.id]) [d.x, d.y] = P.lay[d.id];
+  const place = id => { const [who, k] = id.split('.'); return k ? [(rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params, k] : [rack.panel, who]; };      // (no dot: a dial of the top bar, TEMPO)
+  for (const [id, v] of Object.entries(P.from ?? {})) { const [on, k] = place(id); on[k] = v; }
+  P.start = Object.fromEntries(P.tries.flatMap(t => t.keeps ?? Object.keys(t.set ?? {})).map(id => { const [on, k] = place(id); return [id, on?.[k]]; }));
   if (P.build) {      // it begins with the first one only; the others come one by one (bringIn)
     P.whole = Object.fromEntries(rack.devices.map(d => [d.id, d])); const id = P.tries[0].brings, ch = rack.wires.find(w => /^ch\d+$/.test(w[1]))[1];
     rack.devices = [P.whole[id]]; rack.channels = rack.channels.filter(c => c.id === ch); rack.wires = [[id, ch]];
@@ -656,7 +658,7 @@ const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
 // (a knob that turns smoothly counts for the try it is nearest to, if several use it)
-const isOn = (P, t) => (t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
+const isOn = (P, t) => (t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
   const onward = questBody.querySelector('[data-leaf="games"]'); if (onward && onward.hidden === !!theGame()) { onward.hidden = !theGame(); onward.parentNode.firstElementChild.hidden = !onward.hidden; }
@@ -700,6 +702,17 @@ function slotHere() {
   slotEl = Object.assign(document.createElement('div'), { className: 'ghost slothere', innerHTML: '<b>here</b>' }); slotEl.setAttribute('aria-hidden', 'true');
   Object.assign(slotEl.style, { left: t.to.x * G + 'px', top: t.to.y * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' }); caseEl.append(slotEl);
 }
+// a whole band changes its tempo at once: on a half bar, with a holler of BARN CROWD's (`who`) that starts before it and lands exactly there.
+// Not before two bars were heard, since only then can one feel it. The last step before it gets the new settings, so the next one is the first at the new pace
+function kickOff(moves, who) {
+  const c = studio.conductor; if (!c || c.kick) return;
+  if (!('kick' in c)) { const own = c.step; c.step = (s, t, dur) => {
+    own(s, t, dur); const k = c.kick; if (!k) return;
+    if (k.at == null) { k.at = Math.ceil(Math.max(s + 1 + (k.who ? 1.1 / dur : 0), k.who ? 32 : 0) / 8) * 8; if (k.who) studio.inst.get(k.who)?.dev?.hit('holler', t + (k.at - s) * dur, 1); }
+    if (s >= k.at - 1) { c.kick = null; k.moves.forEach(([id, v]) => getParam(id)?.set(v, 'motor')); }
+  }; }
+  c.kick = { moves, who };
+}
 async function tryOut(i) {
   const type = page, P = PAGES[type], t = P.tries[i];
   if (shown() !== type) { await showPage(type); if (shown() !== type) return; }
@@ -726,8 +739,9 @@ async function tryOut(i) {
     if (back) t.keeps.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}], [data-do="${t.press}"]`)?.click();
     trying = aimOf(t); beacon(); inSight(); return;
   }
+  if (t.kick) { kickOff(Object.entries(t.set).map(([id, v]) => [id, back ? begun(P, id) : v]), !back && t.kick); trying = aimOf(t); beacon(); return; }
   if (t.maness) studio.maness(P.show);
-  turnTo(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? begun(P, id) : v]), back ? undefined : t.slow);
+  turnTo(Object.entries(t.set).map(([id, v]) => [getParam(id), back ? t.back?.[id] ?? begun(P, id) : v]), back ? undefined : t.slow);
   trying = aimOf(t); beacon(); inSight(t.watch);
 }
 questEl.addEventListener('click', e => {
@@ -854,7 +868,7 @@ addEventListener('keydown', e => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
-  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : !trying.includes('.') ? els.get(trying) : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}], [data-do="${trying.split('.')[1]}"]`);
+  if (shown() && trying) return trying === 'tempo' ? document.querySelector('[data-knob="tempo"]') : trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : !trying.includes('.') ? els.get(trying) : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}], [data-do="${trying.split('.')[1]}"]`);
   if (!g?.aim || demo) return null;
   const placed = g.then && [...studio.inst.values()].some(i => i.type === g.aim[1]);      // its module is there: on to what comes next
   const [kind, type, local, which] = placed ? g.then : g.aim;

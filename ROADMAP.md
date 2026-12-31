@@ -394,7 +394,8 @@ programmatic discoveries. Blend of playground + laboratory; challenges optional;
   - [ ] The seven older explorations redone in the manner of the pages
   - [ ] Pages for all the others, in batches by group (92 modules, five done; 18 still need their ink drawing); then concepts (one OUT into several places, knobs that move, order of effects) and an index of sounds one might want
   - [x] One page for all five TINY boxes, a track built up box by box; the player drags the last one in and TINY GAME arrives, with a page for its two games (2027-01-01).
-  - [x] RIPPLES, from the author's rack: one piano note a bar that four stones turn into a tune; the TINY boxes share one tile under EXPLORE BY MODULE (2027-01-01). 40 of 92 modules have a page
+  - [x] RIPPLES, from the author's rack: one piano note a bar that four stones turn into a tune; the TINY boxes share one tile under EXPLORE BY MODULE (2027-01-01).
+  - [x] FIDDLE, BANJO, UPRIGHT BASS and BARN CROWD, four pages from one rack of the author's: a tune that ambles at 80 until somebody hollers and the whole barn goes at 120; the LOOM drives the fiddle wild (2027-01-01). 44 of 92 modules have a page
   - [ ] After the book: TUTORIAL as guided scenes in 3D that stage the same material. CAREER and SANDBOX have the manual alone; what it means for a career that a page lets you try anything is a later question
       (beat, play, cables, sampling, effects, mixing). They use the rack as it is, lock nothing, resume after a reload
 - [x] Clear rack (after the tutorial): empties the rack, keeps discoveries; Ctrl+Z brings back a cleared or replaced rack
