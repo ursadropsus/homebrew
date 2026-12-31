@@ -9,9 +9,9 @@ const note = hz => { const m = 69 + 12 * Math.log2(hz / 440), n = Math.round(m);
 const WHY = { none: ['no microphone', 'none is plugged in, or this browser can\'t use it'], refused: ['not allowed', 'the browser keeps the microphone shut: allow it beside the address'] };
 
 export default await makeBody('band', [26, 13], {
-  extra: (L, n) => `<hb-screen class="hairs" title="the overtones of your voice, the lowest at the bottom · click one to pluck it" style="${place(L.hairs)}"></hb-screen>
+  extra: (L, n) => `<hb-screen class="hairs" data-hairs title="the overtones of your voice, the lowest at the bottom · click one to pluck it" style="${place(L.hairs)}"></hb-screen>
     ${L.players.map(q => `<i class="who" style="left:${q.x - 2}px;top:${q.y + 2}px"></i>`).join('')}
-    <button class="mickey" aria-pressed="false" title="hear yourself with the band: put headphones on first, or it hears itself · asks for the microphone" style="${place(L.mic)};${raised(L, 10)}"><span>mic</span></button>${number('ACCOMPANIST', n, 'right:24px;top:311px')}`,
+    <button class="mickey" data-mic aria-pressed="false" title="hear yourself with the band: put headphones on first, or it hears itself · asks for the microphone" style="${place(L.mic)};${raised(L, 10)}"><span>mic</span></button>${number('ACCOMPANIST', n, 'right:24px;top:311px')}`,
   mount(el, inst, host, L) {
     const $ = s => el.querySelector(s), key = $('.mickey'), who = [...el.querySelectorAll('.who')], still = matchMedia('(prefers-reduced-motion: reduce)');
     key.addEventListener('click', async () => {

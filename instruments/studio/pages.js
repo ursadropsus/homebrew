@@ -1851,6 +1851,58 @@ export const PAGES = {
     ],
     next: [['chatter', 'gives it somebody to talk to'], ['cassette', 'has nine more old voices to fly with']],
   },
+  band: {
+    words: [
+      'Every band in a box plays its own music, and you can only stand beside it and nod. This one does it the other way round. It sits there in silence until <b>you</b> sing, and then four players from the grasslands of Central Asia listen and come along.',
+      'It was made for <b>throat singing</b>: one person, one breath, and two notes at the same time. A low one that stays where it is, and high above it a thin whistle with a tune of its own. It sounds impossible, and people have been doing it beside their sheep for longer than anybody can say.',
+      'You don\'t have to be able to do that. Humming works. So does the thing you only sing when you\'re sure that nobody is home. The band has no opinion.',
+    ],
+    parts: [
+      ['hairs', 'sixteen strings: the notes hidden in your voice', 'the window'],
+      ['mic', 'lets the band hear you. Headphones on first!', 'mic'],
+      ['energy', 'how soon they join in, and how wild it gets'],
+      ['follow', 'whether the fiddler copies you or has ideas'],
+      ['sens', 'how quietly you may sing'],
+      ['voice', 'how loud you hear yourself'],
+    ],
+    show: 'band1', rack: true, top: 26,
+    lay: { band1: [0, 0], singer1: [0, 13], seq1: [0, 26] },
+    // the user's own rack (2027-01-01), a robot that stands in for whoever is too shy: its "o ii" is tuned to be heard well by the band, so leave SINGER and SEQUENCER as they are. Only the players' levels, ENERGY and the robot's channel were turned up for the page
+    code: 'HB1.dZLBcoMgGIRfpbPnvx1BSZRXcTxYIdGpggHbTOr47h3AJO2hp2-RZf5dZIWCrFcMChLvrVEMhGXXIBhIRrCQK5bWnXXYMtZoEHrdOg9Zww_mrB0D8WYjzMF7GpQaNWT2Jgh96-YoBUG5zyno45HgtfFBs5KVnKCNdudb-JATTnYc7TUOPzk7QfJtoz3mY14MmlZ_o16tUx4S9mUYcM_kh28dLd60IQ-h6-3gYjIuuCBM1ipITvCz1ipsFATX35Z-gswJo7VzGtItkK-MMOovPQYjr7KK_YqoL498-vLPPd57PALymMrnCUWCSDgkHBPKhCr1YdlOtjNPLVixU-w8xHtsCB1kXaPrGWjdGgqSg9Znn0psTUO4Rt_9XQR_MD9_QDgWfOEdNIQpIdTcCB-QtRBUFpQ12w8.5h0a',
+    intro: 'A robot goes first, so nobody has to be brave yet. It knows two sounds, <i>o</i> and <i>ii</i>, and it is giving them everything it has. Wait for a few bars: the players come in one after another.',
+    tries: [
+      { title: 'Saddle up', text: 'ENERGY goes up. The jaw harp gets busy, and the drum turns from a slow heartbeat into a horse that has seen its stable.', set: { 'band1.energy': 0.85 } },
+      { title: 'Let the fiddler wander', text: 'FOLLOW goes down. Until now the fiddle was the robot\'s shadow. Now it takes its time between the notes, and often picks another one that goes with yours.', set: { 'band1.follow': 0.15 } },
+      { title: 'The strings nobody plays', text: 'Fiddle, jaw harp and drum fall silent. What is left are twelve strings without a player. The voice alone makes them shiver, the way a glass in the cupboard hums when a lorry goes by.', set: { 'band1.strings': 1, 'band1.fiddle': 0, 'band1.harp': 0, 'band1.drum': 0, 'band1.level': 1 } },
+      { title: 'Your turn', text: 'The robot steps back and bows. Put your headphones on, press the MIC key on the module and allow the microphone. Then take a deep breath and hold one long, low <i>ooo</i>. Slide it very slowly to <i>iii</i> without changing the note, and watch the window.', set: { 'singer1.level': 0, 'band1.sens': 0.55 }, aim: 'band1.mic' },
+      { title: 'Hear yourself out there', text: 'YOUR VOICE comes up, so you stand in the middle of the band. Only with headphones: through loudspeakers the microphone hears itself and howls, and not in the good way.', set: { 'band1.voice': 0.55 } },
+    ],
+    more: [
+      ['One throat, two notes', `<p>Here is the secret: <b>every</b> voice is many notes at once. When you sing one low note, a whole ladder of quieter ones sits on top of it, the <b>overtones</b>. You never notice them, because they melt into one sound. That sound is what makes an <i>o</i> an <i>o</i>, and an <i>ii</i> an <i>ii</i>: your mouth makes some steps of the ladder louder than others.</p>
+        <p>A throat singer does the same, only much more sharply. In 2020 researchers put singers from Tuva into a scanner to see how. They squeeze the way out in two places at once, with the tongue and far back in the throat, until a single step of the ladder stands out so clearly that you hear it as a note of its own.</p>
+        <p>The strings in the window are that ladder, with the low note at the bottom. If one of them turns gold, that's the whistle. That's you, and you may shout, but not into the microphone.</p>`],
+      ['How to begin', `<p>Choose a low note that costs you nothing, and stay on it. Go from <i>ooo</i> to <i>iii</i> as slowly as you can, as if you were chewing the note. Somewhere on the way something thin and glassy moves above your voice. Go back and find it again.</p>
+        <p>Then let the tip of your tongue rest behind your upper teeth, as if you were about to say <i>L</i>, and try the same. A bathroom helps. Everybody sounds like a mountain in a bathroom.</p>
+        <p>It should buzz, and it should never hurt. If it scratches, stop and drink something. The deep growl you may have heard on records is best learned from somebody who can do it.</p>`],
+      ['Get a friend, press REC', `<p>With headphones on, you hear a fiddle, a drum and the wide open steppe. Everybody else in the room hears a person going <i>ooooiiiiioooo</i> with their eyes shut. Both are true, and both are worth keeping.</p>
+        <p><b>REC</b> on the top bar records the mix, and you're in it as soon as YOUR VOICE is up. Noise cancelling headphones make it even better, since you no longer hear how loud you are. A friend with a phone takes care of the other version. Agree beforehand on who gets to see it.</p>
+        <p>Stop for a breath now and then. If you sang a few different notes, the fiddle says them back to you.</p>`],
+      ['Singing with a river', `<p>Throat singing comes from <b>Mongolia</b>, from <b>Tuva</b> just north of it, and from their neighbours. The people who made it lived outdoors with their animals, and much of it is an answer to what they heard there: wind, birds, running water. Some singers go and sit by a stream, and sing with it.</p>
+        <p>There are many ways to do it. <i>Khöömii</i> is the name for all of it, and for a soft one in the middle. <i>Sygyt</i> is the high clear whistle. <i>Kargyraa</i> is the deep one that seems to come up through the floor.</p>`],
+      ['The four who listen', `<p>The <b>fiddle</b> has two strings and a carved horse's head. It bows your low note, and plays your tune further down.</p>
+        <p>The <b>jaw harp</b> is throat singing with a tool. Its tongue of metal only ever gives one low note, and the player's mouth picks out the overtones. The same trick as yours, but you may keep your dignity.</p>
+        <p>The <b>strings</b> ring by themselves, tuned to your overtones. The <b>drum</b> is a big loose skin with bits of metal on it, and it waits the longest before it trusts you.</p>
+        <p>All of them tune themselves to you, even if you're between two piano keys. That's not out of tune here. It's where the piano is wrong.</p>`],
+      ['The physicist and the stamps', `<p>As a boy <b>Richard Feynman</b> collected stamps, and the strangest ones were triangles from a country called Tannu Tuva. Many years and one Nobel Prize later he wondered what had become of it. He found out that its capital was called Kyzyl, and decided that any place with such a name had to be interesting.</p>
+        <p>He and his friend <b>Ralph Leighton</b> tried for years to get there. The invitation came in 1988, a few weeks after Feynman had died. Leighton went, and helped to bring Tuva's singers to the rest of the world.</p>`],
+      ['The bluesman and the radio', `<p><b>Paul Pena</b> was a blind blues musician in San Francisco. One night in 1984 he was turning the dial of a shortwave radio, and Radio Moscow played something he couldn't explain. He wanted to know how it was done, so he taught himself, alone, over years.</p>
+        <p>In 1995 he stood on a stage in Kyzyl, at the big throat singing contest, and sang the deep growl mixed with the blues. The audience went wild. The film about it is called <i>Genghis Blues</i>, and it's a very good evening.</p>
+        <p>More to listen to: <b>Huun-Huur-Tu</b> from Tuva, for horses and wide spaces. <b>The HU</b> from Mongolia, if you'd like the horses to bring electric guitars.</p>`],
+      ['A game you lose by laughing', `<p>Far away in the Arctic, Inuit women have a throat singing of their own, <i>katajjaq</i>. It has no whistle and no tune. Two of them stand face to face and throw rhythms and breaths at each other, faster and faster, and whoever laughs first has lost.</p>
+        <p>Missionaries once banned it. Since the 1980s it has come back, and now it's heard on big stages. So if you can't do this without giggling, you're in a good tradition.</p>`],
+    ],
+    next: [['harmonizer', 'turns the same voice into a choir'], ['tape', 'keeps what you sang, in layers'], ['khuur', 'is the fiddle, for your own hands']],
+  },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
     art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,
