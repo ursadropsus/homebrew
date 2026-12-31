@@ -513,6 +513,8 @@ book.earlier = () => {
   const upto = g ? GOALS.indexOf(g) : GOALS.length;
   return GOALS.slice(0, upto).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${GOALS.length}`, chapter: 'First steps', n: i, done: isGoalDone(s, ctx()) }));
 };
+// modules that just opened, in a sentence: a few by name, never a list of them all
+const inWords = types => (types.length > 3 ? `${types.length} new modules` : types.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1'));
 function renderQuest() {
   const g = goalNow(), item = shown() ? null : news[0], les = lesson();
   questEl.hidden = !item && !page && !g && !les && !menuOpen();
@@ -526,7 +528,7 @@ function renderQuest() {
     book.page({ key: 'find:' + ph.id, head: `New find · No. ${PHENOMENA.indexOf(ph) + 1}`, chapter: 'Finds', n: 40 + PHENOMENA.indexOf(ph),
       art: `<div class="found"><i class="sticker" style="--c:${ph.color}">★ ${ph.tag}</i><span>A sticker for it is now on your rack.</span></div>` });
     questBody.innerHTML = `<div class="chapter">New find</div><b>${ph.name}</b><p>${firstLine(ph.lore)}</p>
-      ${opened.length ? `<p class="opens">Now in the list: ${opened.map(t => FACES[t].model).join(', ')}</p>` : ''}
+      ${opened.length ? `<p class="opens">Now in the list: ${inWords(opened)}</p>` : ''}
       <button class="tear" id="questnext">${news.length > 1 ? `next page (${news.length - 1} more)` : 'turn the page'}</button>`;
     $('questnext').addEventListener('click', () => { news.shift(); renderQuest(); });
     questEl.classList.remove('folded');
@@ -560,10 +562,15 @@ function renderQuest() {
 // That rack is a demo like any other (the player's own waits, nothing is saved or earned), but the book stays open beside it and START and STOP don't end it.
 let page = null, trying = null;      // the module whose page is open · the knob its last try turned
 const shown = () => (demo?.which.manual ?? null);
+// the numbers on the page's drawings: the first knob of each try, on the module itself or on a channel of the mixer (drawn beside it)
+const marksOf = P => {
+  const all = P.tries.map((t, i) => [i + 1, ...Object.keys(t.set)[0].split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, , id]) => [n, id]);
+  return [on(who => who === P.show), on(who => /^ch\d+$/.test(who))];
+};
 function modulePage(note) {
   const P = PAGES[page], on = shown() === page, name = FACES[page].model;
   book.page({ key: 'module:' + page, head: name, chapter: GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules', n: 60 + Object.keys(PAGES).indexOf(page),
-    aim: ['page', page, P.tries.map((t, i) => [i + 1, Object.keys(t.set)[0]]).filter(([, id]) => id.startsWith(P.show + '.')).map(([n, id]) => [n, id.split('.')[1]])] });
+    aim: ['page', page, ...marksOf(P)] });
   questBody.innerHTML = `${note}<b>${name}</b><p>${P.words}</p>
     ${on ? '' : '<button class="hear" data-show>▶ hear it</button>'}
     <ol class="tries">${P.tries.map((t, i) => `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`).join('')}</ol>
@@ -1579,7 +1586,7 @@ function discover(ph) {
   opened.forEach(t => freshTypes.add(t));
   const step = GOALS.find(g => g.phenomenon === ph.id);
   if (!progress.sandbox && (step || currentGoal(ctx()))) {
-    const added = opened.length ? ` ${opened.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1')} added to your list.` : '';
+    const added = opened.length ? ` ${inWords(opened)} added to your list.` : '';
     doneNote = step ? `✓ ${step.title}: done.${added}` : `✓ Bonus find: ${firstLine(ph.lore).replace(/\.$/, '')}.${added}`;
     if (step) settle(step);
   } else if (lesson()) doneNote = `★ New find: ${ph.name}. ${firstLine(ph.lore)}`;      // don't interrupt a lesson

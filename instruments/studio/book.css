@@ -46,6 +46,13 @@
 .quest .draw .ring.many b { left: 50%; top: -25px; margin-left: -10px; }
 .quest .draw figcaption { max-width: 260px; text-align: center; font: italic 13px/1.4 var(--book); color: #5d594e; }
 .quest .draw figcaption b { display: inline-block; width: 18px; height: 18px; margin-right: 3px; border-radius: 50%; background: var(--red); color: #fff; font: 700 10.5px/18px var(--book); font-style: normal; text-align: center; }
+/* a mixer channel above the module: only its top, fading out, and beside it where to find it */
+.quest .draw .strip { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+.quest .draw .cut { padding-right: 16px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.quest .draw .where { width: 130px; font: italic 13px/1.35 var(--book); color: #5d594e; }
+.quest .draw .where p { margin: 0 0 4px; font: 700 13px/18px var(--book); }
+.quest .draw .strip .ring { background: rgba(138, 99, 216, .5); }      /* these knobs are purple: a wash of it, so the eye knows what to look for */
+.quest .draw .strip .ring b { left: 100%; top: 50%; margin: -10px 0 0 6px; }
 /* pages that are words on both sides: the contents, a new find */
 .quest .contents { padding-top: 26px; }
 .quest .found { flex: 1; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; font: italic 13px var(--book); color: #5d594e; }
@@ -60,7 +67,7 @@
 .quest .body > b, .quest .contents > b { display: block; margin: 4px 0 10px; font: 700 25px/1.1 var(--book); letter-spacing: -.01em; }
 .quest p { margin: 0 0 9px; font: 14px/1.45 var(--book); color: #34312b; }
 .quest .opens { font: 11px/1.4 var(--label); letter-spacing: .08em; text-transform: uppercase; color: #7d7869; }
-.quest .donenote { margin: -6px 0 10px; font: italic 13px/1.35 var(--book); color: #3f5b86; transform: rotate(-1deg); }
+.quest .donenote { margin: 4px 0 10px; font: italic 13px/1.35 var(--book); color: #3f5b86; transform: rotate(-1deg); }
 .quest .checks { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 6px; }
 .quest .checks li { position: relative; padding-left: 28px; font: 13.5px/1.4 var(--book); color: #34312b; }
 .quest .checks li::before { content: ""; position: absolute; left: 1px; top: 2px; width: 15px; height: 15px; border: 1.3px solid var(--pencil); border-radius: 1px 3px 1px 2px; transform: rotate(-2deg); }

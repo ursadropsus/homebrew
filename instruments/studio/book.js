@@ -23,7 +23,7 @@ function subject(aim) {
   if (kind === 'knob') return { type: a, knob: b };
   if (kind === 'order') return { type: a, note: 'Click it in the list of modules on the left.' };
   if (kind === 'dev') return { type: a };
-  if (kind === 'page') return { type: a, marks: b };      // a module's own page: several knobs, each with its number
+  if (kind === 'page') return { type: a, marks: b, strip: aim[3] };      // a module's own page: several knobs, each with its number, some of them on a mixer channel
   if (kind !== 'sel') return null;
   const type = a.match(/data-type="(\w+)"/)?.[1] ?? (a.includes('data-family="voice"') ? 'blip' : a.includes('data-bus="master"') ? 'master'
     : a.includes('data-bus="space"') ? 'bus' : a.includes('.console') ? 'channel' : null);
@@ -38,6 +38,19 @@ function spotOf(L, s) {
   const j = s.jack && (L.jacks ?? []).find(j => j.id !== 'in');
   if (j) return { x: j.x, y: j.y, r: 18, label: 'socket' };
   return null;
+}
+
+const ringed = (L, w, h, marks) => (marks ?? []).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1])
+  .map(([no, m]) => `<span class="ring many" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%"><b>${no}</b></span>`).join('');
+// the top of a mixer channel, at its real size, for knobs that aren't on the module: [number, knob id]. What it is stands beside it.
+const STRIP = 142;      // px of it that are shown: socket, REVERB, PAN
+async function stripOf(marks) {
+  const L = marks?.length && await layoutOf('channel');
+  if (!L) return '';
+  const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6;
+  const names = marks.map(([, id]) => `<p>${esc((spotOf(L, { knob: id })?.label ?? id).toUpperCase())} KNOB</p>`).join('');
+  return `<div class="strip"><div class="cut" style="height:${STRIP}px"><div class="plate" style="width:${w}px"><img src="${new URL('channel/sketch.webp', BODIES)}" alt="">${ringed(L, w, h, marks)}</div></div>
+    <div class="where">${names}<span>on the sound's own channel in the mixer, right of the rack</span></div></div>`;
 }
 
 export class Book {
@@ -169,15 +182,15 @@ export class Book {
     const t = ++this.token;
     if (art) { this.left.innerHTML = art; return; }
     const s = subject(aim);
-    const L = s && await layoutOf(s.type);
+    const L = s && await layoutOf(s.type), strip = await stripOf(s?.strip);
     if (t !== this.token) return;
     const none = `<div class=numeral>${n % 20 + 1}</div>`;      // nothing to draw: the step's number, large
     if (!L) { this.left.innerHTML = none; return; }
     const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6, at = spotOf(L, s);
     const ring = at ? `<span class="ring" style="left:${(at.x + 2) / w * 100}%;top:${(at.y + 2) / h * 100}%;width:${2 * at.r / w * 100}%"><b>1</b></span>` : '';
-    const rings = (s.marks ?? []).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1]).map(([no, m]) => `<span class="ring many" style="left:${(m.x + 2) / w * 100}%;top:${(m.y + 2) / h * 100}%;width:${2 * m.r / w * 100}%"><b>${no}</b></span>`).join('');
+    const rings = ringed(L, w, h, s.marks);
     const note = at ? `<b>1</b> ${esc(at.label.toUpperCase())}` : s.note ?? '';
-    this.left.innerHTML = `<figure><div class="plate" style="width:${fitW(w, h)}px"><img src="${new URL(`${s.type}/sketch.webp`, BODIES)}" alt="" onerror="this.closest('figure').outerHTML = '${none}'">${ring}${rings}</div>
+    this.left.innerHTML = `<figure>${strip}<div class="plate" style="width:${Math.round(fitW(w, h) * (strip ? Math.min(1, 150 / (h * fitW(w, h) / w)) : 1))}px"><img src="${new URL(`${s.type}/sketch.webp`, BODIES)}" alt="" onerror="this.closest('figure').outerHTML = '${none}'">${ring}${rings}</div>
       ${note ? `<figcaption>${note}</figcaption>` : ''}</figure>`;
   }
   // a page turning over: forward (1) lifts the right page onto the left, back (-1) the other way
