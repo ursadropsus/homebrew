@@ -1,4 +1,4 @@
-// LEARNING THE BASICS, and the pages GOOD TO KNOW (docs in CLAUDE.md, "THE BASICS"). Data only: main.js runs the steps the way it runs the explorations (lessons.js).
+// LEARNING THE BASICS, and TIPS AND TRICKS (docs in CLAUDE.md, "THE BASICS"). Data only: main.js runs the steps the way it runs the explorations (lessons.js).
 // The basics are what one has to know before any module matters: tooltips, switches, cables, the mixer. They have a small rack of their own (PRACTICE): a new TUTORIAL
 // begins with it as the player's rack, anywhere else it is put in front of theirs (inside.js) until they go back, or keep it. Nothing is locked, anybody may wander off.
 //   draw: what the left page shows, where that isn't the aim
@@ -55,6 +55,8 @@ const PAIR = `<svg class="chain" viewBox="0 0 330 420" role="img" aria-label="Th
   ${wire('notes', 'M201 259 C222 300 262 190 232 45')}${ringAt(232, 45, 1)}${ringAt(201, 259, 2)}
   <text class="i" x="250" y="168">notes</text>
   ${says(0, 346, 1, 'NOTES on the SITAR', 'where the notes come in: pull the plug out here')}${says(0, 394, 2, 'NOTES on the SEQUENCER', 'where they go out: drag from here to the SITAR')}</svg>`;
+// the same three side by side, for the picture on the manual's first page
+export const ROW = `<svg class="chain" viewBox="0 0 372 118" aria-hidden="true">${module('seq', 0, 14, 150, 625, LIT)}${module('sitar', 162, 34, 134, 301)}${module('delay', 308, 7, 64, 1574)}${wire('notes', 'M131 79 C150 128 262 100 265 41')}${wire('sound', 'M273 41 C286 100 296 60 316 16')}</svg>`;
 
 export const BASICS = {
   id: 'basics', title: 'Learning the basics', end: 'That is all you need to start. Everything in the module list is yours to try.',
@@ -129,7 +131,7 @@ export const BASICS = {
   ],
 };
 
-// GOOD TO KNOW: { id, title, blurb, aim (what gets the ring on the page), key ([its label, where it is]) or draw (a module's ink drawing) or art, words, more: [[title, html]] }
+// TIPS AND TRICKS: a new one needs a picture in home.js. { id, title, blurb, aim (what gets the ring on the page), key ([its label, where it is]) or draw (a module's ink drawing) or art, words, more: [[title, html]] }
 const sheet = (type, words) => `<div><img src="${body(type, 'sketch')}" alt=""><p>${words}</p></div>`;
 const PLACES = ['campfire', 'balcony', 'beach', 'orbit', 'foundry', 'coast'];
 export const TOPICS = [
