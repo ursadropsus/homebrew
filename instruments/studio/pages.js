@@ -18,6 +18,7 @@
 //           back = { param: value }: where it goes when pressed again, if that isn't how the page began (another try has moved it meanwhile)
 //           kick = a TEMPO change with the whole band, on a half bar: the id of the BARN CROWD that hollers into it (kickOff in main.js). 'tempo' in from, set = the dial of the top bar
 //   lay     { module: [x, y] }: where a module stands instead, so that several pages can share one code and each has its own on top
+//   acts    the name of a run in acts.js, for a rack where one thing has to come after the other: tries with `act` (and `aim`) happen by themselves, the others wait until those are through. `intro` = the words above them
 //   next    what it goes well with: [type, why]
 // One page for several modules (the TINY boxes): `all` = their types, `name` = what they are called together, `art` = the first left page. It is built up instead of tried out:
 //   build   [title, text] of the second spread · drawn = the words under its drawing · gaps = empty places in that drawing: { x, y, gap: [w, h] }, in cells
@@ -1572,6 +1573,51 @@ export const PAGES = {
         <p>With a tune in the rack it counts the way the tune does, in fours or in threes. Without one, its COUNT switch decides.</p>`],
     ],
     next: [['fiddle', 'gives it a reason to dance'], ['drums', 'brings the drums that nobody brought']],
+  },
+  riddim: {
+    words: [
+      'Say <i>rhythm</i> the way it is said in Jamaica, and you get <b>riddim</b>. It means more than the beat, though. A riddim is the whole ground a song stands on: the drums, the bass line, and the chords chopped in between.',
+      'And in Jamaica a good one belongs to more than one song. A producer has a riddim that people love, so the next singer gets it too, and the next, and someone who talks over it, and ten years later somebody else again. The bass line is the star. The singers come and go.',
+      'This module is such a band: <b>drums, bass, skank and bubble</b>, each in a speaker box of their own. It brings its own riddims along, so you can\'t send it notes. You choose what it plays, how lazily, and how much the engineer is allowed to mess with it.',
+    ],
+    parts: [
+      ['line', 'which riddim: a bass line with its chords', 'riddim'],
+      ['beat', 'what the drums do under it', 'beat'],
+      ['dub', 'how much the engineer throws people out and into the echo'],
+      ['lazy', 'how far behind the beat they lean'],
+      ['room', 'how much it steps back while somebody talks'],
+      ['weight', 'the bass: a string, or something you feel in your belly'],
+    ],
+    show: 'riddim1', rack: true, acts: 'dubplate', lay: { cassette1: [0, 0], dub1: [0, 16], riddim1: [0, 32] },
+    intro: 'This one takes its time. The first three things happen by themselves, one after the other, because each needs the one before: nobody can cut up a tape they haven\'t heard. Give it about half a minute.',
+    // the user's own rack (2027-01-01), without the recording that was in its DUB VOICE: here it listens to the tape itself, every time
+    code: 'HB1.bY_BCoMwEET_Zc57aFqFsr8SclCTorSpJSo9hP33slWJhZ4yA_tmJhkebDMGD0bXTFOY52BAmA8ehCfYEEZwFsILnJFCeIArEdpov7Q76Jf2h0EfmjSB7bHCuD3qlsYINiUqDd4PcU9b3b8RIo7Qga1F1xtQFkcqz0VevtIR3uvZ4YuK6NE2XDG1pVxpRXW5I8T12frvYFvXdK3o5OQD.ux28',
+    from: { 'cassette1.on': 0, 'dub1.on': 0, 'riddim1.on': 0, 'riddim1.bass': 0, 'riddim1.skank': 0, 'riddim1.bubble': 0 },
+    tries: [
+      { act: 'tape', aim: 'cassette1.on', title: 'First, the tape', text: 'The TAPE PLAYER plays a speech from 1921. The man speaking is Marcus Garvey, from Jamaica. A cable takes his voice down to the DUB VOICE, and that one is listening.' },
+      { act: 'cut', aim: 'dub1.on', title: 'Then, the cut', text: 'It needs a moment to find where every word begins and ends. Then it plays them as if they were drums: on the beat, out of order, and off into the echo.' },
+      { act: 'drop', aim: 'riddim1.bass', title: 'And now, the riddim', text: 'A roll on the timbales, and the band drops in underneath. The words haven\'t changed. But now they have somewhere to stand.' },
+      { title: 'Pull up!', text: 'When a crowd loves a tune, they shout until the record is wound back and starts again from the top. The PULL UP key does just that. Best used when it\'s going well.', press: 'pull', aim: 'riddim1.pull', set: {} },
+      { title: 'Same words, other riddim', text: 'RIDDIM from HARBOUR to LANTERN. The bass finds another line, the chords turn from minor to major, and the same old speech is suddenly in a good mood.', set: { 'riddim1.line': 4 } },
+      { title: 'Let the engineer loose', text: 'ECHO and DUB nearly all the way up. Somebody at the mixing desk now throws players out for a few bars and lets them back in with a splash of echo. Give it eight bars or so.', set: { 'riddim1.echo': 0.9, 'riddim1.dub': 0.85 } },
+      { title: 'Get them marching', text: 'BEAT from ONE DROP to STEPPERS. One drop leaves the first beat empty, which is why it sways. Steppers puts a kick on every single beat, and nobody stands still.', set: { 'riddim1.beat': 2 } },
+    ],
+    more: [
+      ['Who does what', `<p>The <b>bass</b> carries the tune. In this music it isn't at the bottom of things, it's in front.</p>
+        <p>The <b>drums</b> leave out what you expect. In ONE DROP the first beat stays empty, and the kick falls on the third.</p>
+        <p>The <b>skank</b> is the short chop of the guitar in between the beats. The <b>bubble</b> is an organ that fills the gaps around it, so quietly that you may only notice it when it's gone.</p>
+        <p>Click on a speaker to take its player out. Click again and they come back with a splash.</p>`],
+      ['How dub was born', `<p>In the 1950s the dances in Kingston were outdoors, with records and walls of loudspeakers: the <b>sound systems</b>. They competed fiercely, and each wanted music that nobody else had.</p>
+        <p>The story goes that in the late 1960s a man called Ruddy Redwood had a record cut for his sound system, and the singer was left off by mistake. He played it at his dance all the same, with somebody talking over the empty places, and the crowd loved it. Soon many singles had such a <i>version</i> on the back.</p>
+        <p>Then came <b>King Tubby</b>, who knew his way round amplifiers and transformers, and ran a sound system of his own. He took finished songs and played the <b>mixing desk</b> as if it were an instrument: voice out, bass alone, one word into the echo, everything back. That's <b>dub</b>. Nearly every remix since then owes him something.</p>`],
+      ['The man on the tape', `<p><b>Marcus Garvey</b> was born in Jamaica in 1887, and called on Black people all over the world to stand together and be proud of where they came from. Hardly any recording of his voice exists. This one was made in New York in July 1921.</p>
+        <p>Reggae never forgot him. The singer Burning Spear named an album after him in 1975, and a year later it came out again as dub. Its title: <i>Garvey's Ghost</i>. So a rack that turns his voice into dub is in good company.</p>`],
+      ['Put your own voice in', `<p>The DUB VOICE has a big TALK key. In your own rack, with nothing plugged into its IN, it listens to your microphone instead. Hold the key, say a sentence, let go, and you're the one in the echo.</p>
+        <p>The band hears it coming. MAKES ROOM is how far it steps back while somebody talks, so the words stay clear.</p>`],
+      ['Take the band apart', `<p>You can't send this band notes, but you can take people <b>out</b> of it. Beside every speaker is an OUT. Plug a cable into the bass, and it leaves the band's mix and gets a mixer channel to itself, or a DRIVE, or whatever you like.</p>
+        <p>Others can follow it, too. A SEQUENCER with FIT on, a LOOM or a BANJO that rolls along all listen for its chords and play what goes with them. A banjo in a reggae band? Nobody can stop you.</p>`],
+    ],
+    next: [['dub', 'gives it somebody to back'], ['cassette', 'has nine more old voices']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

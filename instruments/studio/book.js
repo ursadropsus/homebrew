@@ -34,8 +34,10 @@ function spotOf(L, s) {
   const w = s.knob && (L.switch && (L.switch.id ?? 'on') === s.knob ? L.switch : s.knob === 'hold' && L.ice ? L.ice : [...(L.buttons ?? []), ...(L.toggles ?? []), ...(L.pushes ?? [])].find(b => b.id === s.knob));
   if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, ...(w.w > w.h * 1.6 && { flat: (w.h + 8) / (w.w + 8), edge: w.x + w.w > L.size[0] - 34 }), label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
   if (s.knob === 'screen' && L.screen) return { x: L.screen.x + L.screen.w / 2, y: L.screen.y + L.screen.h / 2, r: L.screen.w / 2 + 4, flat: (L.screen.h + 8) / (L.screen.w + 8), label: 'screen' };
-  const g = s.knob && L.keys?.find?.(b => b.id === s.knob && b.w);      // a gadget's lamp key: x and y are its corner
+  const g = s.knob && L.keys?.find?.(b => (b.id === s.knob || (s.knob === 'on' && b.id === 'play')) && b.w);      // a gadget's lamp key: x and y are its corner
   if (g) return { x: g.x + g.w / 2, y: g.y + g.h / 2, r: Math.max(g.w, g.h) / 2 + 7, label: g.label ?? s.knob };
+  const box = s.knob && L.boxes?.find?.(b => b.id === s.knob && b.w);      // a speaker of RIDDIM SECTION: a key as large as that
+  if (box) return { x: box.x + box.w / 2, y: box.y + box.h / 2, r: box.w / 2, label: box.id };
   const spot = s.knob && L.spots?.find(p => p.id === s.knob);      // a place that is no knob: RIPPLES' buoy, its dish of stones
   if (spot) return spot;
   if (s.knob === 'hall' && L.charm) return { x: L.charm.x, y: L.charm.y, r: 32, label: 'the lamb' };      // PIANO ROLL's lamb

@@ -47,6 +47,7 @@ import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
 import { BASICS, BUTTONS, TOPICS, PRACTICE, isPractice } from './basics.js';
 import { PAGES } from './pages.js';
+import { ACTS } from './acts.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
 import { createJars } from './jars.js';
@@ -618,12 +619,12 @@ function modulePage(note) {
     ${sections(P.more, page)}
     <p class="with">Goes well with ${P.next.map(([t, why]) => `<b>${FACES[t].model}</b>, which ${why}`).join(', and ')}.</p>
     <div class="foot stay">${mine}<button class="tear" data-leaf="try">${P.build ? 'build a track' : 'things to try'} ›</button></div>`
-    : `${note}<b>${P.build?.[0] ?? 'Things to try'}</b><p>${P.build?.[1] ?? 'Press one and the machine does it for you while you listen. Press it again and it goes back. Or turn the knobs yourself.'}</p>
+    : `${note}<b>${P.build?.[0] ?? 'Things to try'}</b><p>${P.build?.[1] ?? P.intro ?? 'Press one and the machine does it for you while you listen. Press it again and it goes back. Or turn the knobs yourself.'}</p>
     ${on ? '' : '<button class="hear" data-show>▶ hear it</button>'}
-    <ol class="tries">${P.tries.map((t, i) => `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`).join('')}</ol>
+    <ol class="tries">${P.tries.map((t, i) => (t.act ? `<li class="act" data-act="${t.act}" data-is="waits"><b>${t.title}</b><small>${t.text}</small><i aria-live="polite"></i></li>${P.tries[i + 1]?.act ? '' : '<li class="over"><button class="tear" data-top hidden>start the tape over</button></li>'}` : `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`)).join('')}</ol>
     <div class="foot stay"><button class="tear" data-leaf="about">‹ what ${P.name ? 'they are' : 'it is'}</button>${mine}${P.games ? '<button class="tear ready" data-leaf="games" hidden>what is that? ›</button>' : ''}</div>`;
   if (turned) questBody.scrollTop = 0;
-  sensePage();
+  sensePage(); senseActs();
 }
 // what comes at the end of the TINY boxes' page, once it is there
 function gamesPage(P, key, turned) {
@@ -645,8 +646,29 @@ const showPage = async type => {
     rack.devices = [P.whole[id]]; rack.channels = rack.channels.filter(c => c.id === ch); rack.wires = [[id, ch]];
   }
   trying = heldKeys = asleep = null; leaf = 'try';
-  await startDemo({ title: calledPage(type), manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.show, set: {}, turn: {} }] });
+  await startDemo({ title: calledPage(type), manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.acts ? P.tries[0].aim.split('.')[0] : P.show, set: {}, turn: {} }] });
+  if (P.acts && shown() === type) startActs(P);
 };
+// a page whose first entries happen by themselves, in their order and their own time (acts.js). Whoever is on is brought into sight
+let acts = null;
+function startActs(P) {
+  const c = studio.conductor; if (!c) return;
+  const run = acts = ACTS[P.acts](studio, (aim, what, sub) => {
+    if (acts !== run) return;
+    const el = els.get(aim.split('.')[0]), wrap = $('rackwrap'); if (trying !== aim && el) { let top = -12; for (let e = el; e && e !== wrap; e = e.offsetParent) top += e.offsetTop; wrap.scrollTo({ behavior: reduced ? 'auto' : 'smooth', top }); }
+    trying = aim; beacon(); if (what) say(what, sub, 3200);
+  });
+  const own = c.step; c.step = (s, t, dur) => { own(s, t, dur); if (studio.conductor === c) { run.step(s, t, dur); if (s % 2 === 0) senseActs(); } }; senseActs();
+}
+function senseActs() {
+  const P = PAGES[page], on = shown() === page && !!acts; if (!P?.acts) return;
+  questBody.querySelectorAll('[data-act]').forEach(li => {
+    const [far, words] = (on && acts.how[li.dataset.act]) || [0, ''], is = far >= 1 ? 'done' : on && far > 0 ? 'now' : 'waits', i = li.querySelector('i');
+    if (li.dataset.is !== is) li.dataset.is = is; const says = is === 'now' && !studio.running ? 'stopped: START begins at the top again' : words; if (i.textContent !== says) i.textContent = says; li.style.setProperty('--far', far.toFixed(2));
+  });
+  const wait = !(on && acts.done), again = questBody.querySelector('[data-top]'); if (again && again.hidden !== !on) again.hidden = !on;
+  questBody.querySelectorAll('[data-try]').forEach(b => { if (b.disabled !== wait) b.disabled = wait; });
+}
 // an ARPEGGIATOR needs a key held down, and no save code holds keys: the page presses one (steps of the scale above the rack's KEY), HOLD keeps it
 let heldKeys = null;
 function holdKeys(keys = heldKeys ?? PAGES[shown()]?.keys) {
@@ -658,11 +680,11 @@ const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
 // (a knob that turns smoothly counts for the try it is nearest to, if several use it)
-const isOn = (P, t) => (t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
+const isOn = (P, t) => (t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
   const onward = questBody.querySelector('[data-leaf="games"]'); if (onward && onward.hidden === !!theGame()) { onward.hidden = !theGame(); onward.parentNode.firstElementChild.hidden = !onward.hidden; }
-  questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+  questBody.querySelectorAll('[data-try]').forEach(b => { const on = String(isOn(PAGES[page], PAGES[page].tries[b.dataset.try])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
 }
 // knobs are turned while one watches; switches and knobs with steps go there at once
 const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter(([p]) => p.options).forEach(([p, v]) => p.set(v, 'motor')); glide(at.filter(([p]) => !p.options), ms); };
@@ -736,7 +758,7 @@ async function tryOut(i) {
   }
   if (t.keys) { holdKeys(back ? P.keys : t.keys); trying = aimOf(t); beacon(); inSight(); sensePage(); return; }
   if (t.press) {      // a key on the module: pressed as a hand would, and what it changed is put back
-    if (back) t.keeps.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}], [data-do="${t.press}"]`)?.click();
+    if (back) t.keeps?.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}], [data-do="${t.press}"]`)?.click();
     trying = aimOf(t); beacon(); inSight(); return;
   }
   if (t.kick) { kickOff(Object.entries(t.set).map(([id, v]) => [id, back ? begun(P, id) : v]), !back && t.kick); trying = aimOf(t); beacon(); return; }
@@ -754,6 +776,7 @@ questEl.addEventListener('click', e => {
   else if ('away' in d) putAway();
   else if (d.page) { page = d.page; topic = null; leaf = 'about'; doneNote = ''; renderQuest(); }
   else if (d.leaf) { leaf = d.leaf; renderQuest(); }
+  else if ('top' in d) { if (studio.running) { acts.top(); studio.inst.get(PAGES[page].tries[0].aim.split('.')[0])?.dev?.allNotesOff(); } else setPower(true); senseActs(); }
   else if (d.try) tryOut(+d.try);
   else if ('show' in d) showPage(page);
   else if ('leave' in d) endDemo();
@@ -846,7 +869,7 @@ function senseLesson(list) {
 // live part of the card: the checklist with current values
 function sense() {
   slotHere();
-  if (shown()) sensePage();
+  if (shown()) { sensePage(); senseActs(); }
   if (demo) return;
   const list = $('questchecks'); if (!news.length && lesson() && list) senseLesson(list);
 }

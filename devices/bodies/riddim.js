@@ -13,7 +13,7 @@ export default await makeBody('riddim', [26, 18], {
     return `<hb-screen class="count" style="${place(L.screen)}"></hb-screen>
     ${L.boxes.map((b, i) => `<button class="spk" data-toggle="${q(b.id)}" aria-label="${b.id}" title="${b.id}: a click takes them out, another brings them back" style="${place(b, 7)}">${L.cones.filter(c => c.p === i && c.kind === 'cone').map(c => { const r = inside(c.r); return `<i class="cone" data-x="${c.x - r}" data-y="${c.y - r}" style="left:${c.x - r - b.x - 7}px;top:${c.y - r - b.y - 7}px;width:${r * 2}px;height:${r * 2}px"></i>`; }).join('')}<i class="heat"></i></button>`).join('')}
     <button class="cap k-fill" style="${key('fill')}" title="a roll on the timbales up to the next bar">fill</button>
-    <button class="cap k-pull" style="${key('pull')}" title="wind the record back: the band stops, and starts again from the top on the next bar">pull up</button>
+    <button class="cap k-pull" data-do="pull" style="${key('pull')}" title="wind the record back: the band stops, and starts again from the top on the next bar">pull up</button>
     ${around(L, 'beat', Object.keys(BEATS), 26)}${around(L, 'line', Object.keys(RIDDIMS), 26)}${number('RIDDIM SECTION', n, 'left:424px;top:46px')}`;
   },
   mount(el, inst, host, L) {

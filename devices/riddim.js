@@ -143,6 +143,8 @@ export class Riddim extends Device {
     this.origin = this.crash = to; this.fillTo = 0; this.back = [true, false, true, true]; this.say({ pull: { at: now, end: when(to) - 0.02 } });
     return when(to) - now;
   }
+  // comes in exactly on step `at`, from the top of the riddim and with everybody in it; if it is on by then, a roll leads there
+  enter(at) { this.origin = at - 256 / this.pace; this.fillTo = this.crash = at; }
   allNotesOff() { this.say('hush'); this.origin = 0; this.fillTo = 0; this.crash = -1; }
   dispose() { this.gone = true; for (const k of NAMES) { this.parts[k].outs.out.node.disconnect(); this.parts[k].home.disconnect(); } super.dispose(); }
 }
