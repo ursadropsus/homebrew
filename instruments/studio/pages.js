@@ -6,6 +6,8 @@
 //   more    [title, html]: sections that open, for whoever wants to know more. The first stands open. As long as they need to be
 //   code    the rack, a save code: heard as it was sent in, so what it starts with belongs to the page
 //   rack    true = the drawing beside the tries is the whole rack: for a page whose tries turn knobs on several modules
+//   top     with rack: only the modules above this row are drawn, for a tall rack (every try has to be among them)
+//   keys    { arpeggiator: step of the scale }: the keys the page holds down, since a code holds none. A try with `keys` (and `aim`) holds others instead
 //   from    how it starts, where that isn't as in the code: { param: value }
 //   tries   two to four things worth hearing: { title, text, set: { param: value }, needs }. Pressed, the machine turns those knobs itself, pressed again it turns them back;
 //           the first param in `set` is the one that gets the ring. needs = what has to be up (at least) for it to be heard at all
@@ -556,5 +558,176 @@ export const PAGES = {
         <p>With a CHORDS module in the rack and the CHORDS switch on, the threads are tuned again for each chord.</p>`],
     ],
     next: [['sitar', 'is another old instrument that loves it'], ['chords', 'takes the whole cloth through a song']],
+  },
+  bass: {
+    words: [
+      'Take the bass out of a song and it floats away. It is the part you feel in your stomach more than you hear it, and everything else stands on it.',
+      'This one is made of two layers. Underneath is the <b>sub</b>: a clean, deep tone that nothing touches. On top is the <b>body</b>, the part with a character: round, hollow, growling, squealing. The body is what you recognise on small speakers, the sub is what shakes the big ones.',
+      'Here are two of them, playing the same notes from the same SEQUENCER. One growls and has an echo, the other is smooth and sits an octave above. Together they sound like one large machine from a science fiction film.',
+    ],
+    parts: [
+      ['sound', 'what the body is made of'],
+      ['tone', 'darker or brighter'],
+      ['squelch', 'how far every note opens its mouth, and how much it rings'],
+      ['drive', 'dirt, on the body only'],
+      ['sub', 'the clean, deep layer underneath'],
+      ['length', 'short, dry notes or long ones'],
+      ['slide', 'how long it takes to glide from one note to the next'],
+      ['oct', 'higher or lower by whole octaves', 'octave'],
+    ],
+    show: 'bass1', rack: true,
+    // the user's own rack (2026-12-31): two of them on one SEQUENCER, one with an LFO and a DELAY. Only the modules stand elsewhere, and the second one waits
+    code: 'HB1.bVLbbqwwDPyXeXZXuUFCfgXxQCFtV02h27C9CPHvVULSQ_dUkTLYju3xmBUjbLviPMLivg-Bg7DkbxAmWE74hGWEr3TPsOtGeIVdEebrNMJKwjJPDpadFEuHEC5X54en6JMNa1jDt41yn-AupU1wl_-7iNwGS__26JYDs96HGbZNtkBXeLz1i4MVhCBSjSB3ULCRSrVb9Q56d5odmt3JWUaeUexhnitxlbHK_hpW_ZvIP8xlIv8wHycSNyP58_Qcygj8VGSibCcdabp6n66bCdmJyYo1pjqIuUtxuzRxkJPfbK3sqmaaaVYTwvU-2tpww40geDc9Lml1Wte61oYQ_HlMSVJIJpkg9MPgpiW6Gq200hVhHhbYuwO30fn-qwiTjF_S1H_9Uy_nz9RZyXi2rSMMsG2L4YmDVnj37nx8YZQUlTRbRzEmf8W01pzXW9cRPlLyD5NYJWYU2WJmsWM8P4yZcU0d4WWHzPEZtq0qMopYt30D.h9r4',
+    from: { 'bass2.level': 0 },
+    tries: [
+      { title: 'Lay a smooth one over it', text: 'LEVEL of the second BASS comes up. Same notes, an octave higher, with long, soft sliding notes. Now it is one big sound with a rough side and a smooth side.', set: { 'bass2.level': 0.7 } },
+      { title: 'Make it squeal', text: 'SOUND of the first one to ACID: a thin, sharp body that whistles when it opens. A whole kind of dance music was built on that noise.', set: { 'bass1.sound': 2 } },
+      { title: 'Stop the echo', text: 'AMOUNT on the DELAY down to nothing. The notes are the same, but the room between them is gone, and with it the little gallop.', set: { 'delay1.mix': 0 } },
+      { title: 'Pull the floor out', text: 'SUB down on both. You still hear every note, but nothing carries it any more. Press again and feel it come back.', set: { 'bass1.sub': 0, 'bass2.sub': 0 } },
+      { title: 'Keep it short', text: 'LENGTH of the second one far down. It stops singing and starts to tap, and the growl gets more room.', set: { 'bass2.length': 0.1 }, needs: { 'bass2.level': 0.7 } },
+      { title: 'Put both in the same place', text: 'OCTAVE of the second one to -2, where the first one is already. It gets heavier, but also muddier: the two stand on each other\'s feet.', set: { 'bass2.oct': -2 }, needs: { 'bass2.level': 0.7 } },
+    ],
+    more: [
+      ['Why two?', `<p>A bass that is deep, growls, echoes and slides all at once soon turns to mud. So you share out the work. One is there for the weight and stays simple. The other is there for the character and may do whatever it likes.</p>
+        <p>Three things keep them out of each other's way here: they are an octave apart, they have different sounds, and only one of them has the echo.</p>
+        <p>To do it yourself, pull a second cable from the NOTES of the SEQUENCER to the second BASS. One cable each, as many as you like.</p>`],
+      ['What the LFO does here', `<p>Listen to the growling one for half a minute. It slowly gets sharper and then duller again. Nobody is turning that: the LFO has a cable to its SQUELCH and another to its TONE, and one round takes it almost thirty seconds.</p>
+        <p>It's a good trick for a line that never changes its notes. The ear notices that something moves, and doesn't get tired.</p>`],
+      ['The six sounds', `<p><b>SUB</b> is deep and round, <b>RUBBER</b> hollow, <b>ACID</b> squeals, <b>GROWL</b> chews on its notes, <b>STRING</b> is plucked, and <b>REED</b> is like a big wooden pipe.</p>
+        <p>Turn SQUELCH while you try them. It is the knob that makes them most different from each other.</p>`],
+      ['Notes that bite', `<p>In the SEQUENCER, a right click on a note makes it a hard one. The BASS answers with its ACCENT: a hard note is louder, brighter and shorter.</p>
+        <p>Three or four of them in a bar are enough to turn a row of equal notes into a groove.</p>`],
+      ['The velvet', `<p>The purple strip is there to be stroked. Drag along it and the bass follows your finger, sliding all the way. Further up on the strip it bites harder.</p>`],
+      ['Habits that help', `<p>Many small speakers can't play the sub at all. If the bass disappears on a laptop, don't turn it up. Give the body more to do, with DRIVE or TONE.</p>
+        <p>If there are DRUMS with a big kick, try a little less SUB. Two deep things at once fight, and the kick usually needs to win.</p>`],
+    ],
+    next: [['seq', 'gives it a line to repeat'], ['drums', 'locks in with it']],
+  },
+  melody: {
+    words: [
+      'The lead is the voice at the front: the singer, the solo guitar, the tune you hum afterwards. It plays one note at a time, just as you can only sing one.',
+      'That sounds like a limit, but it is what makes it a voice. When a new note comes, the old one makes way for it, and with GLIDE it even slides there.',
+      'You may know the floor of this rack: it is the one from the BASS page, turned down a little. Two LEADS stand on top. One just calls, a plain beep, once a bar, like a warning light you can hear. The other one rolls around it with a tune of its own.',
+    ],
+    parts: [
+      ['patch', 'which instrument it is', 'sound'],
+      ['colour', 'changes its character: something else for each sound'],
+      ['glide', 'how long it slides from note to note'],
+      ['attack', 'how slowly each note fades in'],
+      ['release', 'how long a note rings when it is over'],
+      ['oct', 'higher or lower by whole octaves', 'octave'],
+      ['scale', 'which notes it can play'],
+    ],
+    show: 'melody2', rack: true, top: 33,
+    // the user's own rack (2026-12-31): the one of BASS with two leads on top. The basses are turned down and the leads up: as sent the leads were 14 dB under them (measured)
+    code: 'HB1.bVTZjuowDP0XP_tWWZs0v4J46LSZAU1ooQmzCPHvV1kKbRlFwrET7OPjk96gB7O7wbEHA2-t9xQQQtkDwgCGIvyAIQi_YIRCGMHc7ghnMDfw43XowXCEMA4WDKkESQvBX67WdYcY4w1pSEPvdyyFvL3Mdby9vJapSxkI7fRhwwJa6_wIZpd8BvsZx9QGC4YheJZyeJ6NABOhyOzV2agc1Nk0OUhJsbRYlo9pyURFsbLEazDi2ZF7H-eO3Pu47IhtWnLH4dPPLdBqpgmLn3jE4epc-tl0SCrCJWm0XJCZqdhOjS3olJupzbOqiSKK1Aj--hZ9pammmiE4O3yENDqlalUrjeDdsU9_4owTThhC23V2CDHUKKGEkghjF8D8W2DrrWt_Z2KS8wc1nK_hnY4_qbTgcT2Tnawb-0e27L1qh62zrUTHtqJbsjTDeIpuLriZwZMfjfBR5qIlwvsxJCyeZo3wSEYWXLJNsVFjecPmjVjz5u2Fb7HyBVZKtli7Qzt0douVPQEywphiUQlTb6d0lPCKFd46w5UZLS9gZcHKC1RZHsDLcNgfw1lyTNaTPrchfiEkQje68TpFnJTXcT3EhNCG0HafSfxEMa5Z3SBM1tnWWzC04nXNKMJ3-2VXkGZKMqTsreTHlpi2Y2cPKse-92AW0-nG0_mRdjyd_9A03XQaDpP1h9H1YP4xVWmlVWyiDccRjKhITZokpmMkrErPcPOK2OsrYss2qF5XnOzZtsGnb7KQceH8smrNNNP8ft8jdGB2O-gOFPAGzn5Zl9QsOJNc3_cYzxjgrWz56ppSitK6HIl0a4_wnVI-nn7MHW_M36mYZPbjebkYQ88XHovGyKP1mP95JUXSFFLtMo9yOWKIX9g9wimbwssnmJ2UqAWS_f0_.sxk0',
+    from: { 'bass1.level': 0.55, 'bass2.level': 0.55, 'melody1.level': 0.9, 'melody2.level': 0 },
+    tries: [
+      { title: 'Let the second one in', text: 'LEVEL of the upper LEAD comes up. It has a SEQUENCER of its own, and runs rings round the beep.', set: { 'melody2.level': 0.9 } },
+      { title: 'Take the juice away', text: 'RELEASE down, and no more echo from the DELAY. This is the bare tune: small, dry dots. All the rest was what comes after each note.', set: { 'melody2.release': 0.05, 'delay2.mix': 0 }, needs: { 'melody2.level': 0.9 } },
+      { title: 'Hand it to a thumb piano', text: 'SOUND to KALIMBA. The very same notes, but now they are little metal tongues, and the machine turns friendly.', set: { 'melody2.patch': 7 }, needs: { 'melody2.level': 0.9 } },
+      { title: 'Make it slide', text: 'SOUND to THEREMIN and GLIDE up. It never quite lands on a note before it has to leave again. Very old science fiction.', set: { 'melody2.patch': 1, 'melody2.glide': 0.3 }, needs: { 'melody2.level': 0.9 } },
+      { title: 'Leave half of it out', text: 'The CHANCE between the SEQUENCER and the LEAD plays only every second note, and never the same ones. A tune needs air, and now it has some.', set: { 'chance1.odds': 0.5 }, needs: { 'melody2.level': 0.9 } },
+      { title: 'Give the beep a mouth', text: 'SOUND of the lower LEAD to VOX. The warning light starts to sing.', set: { 'melody1.patch': 4 } },
+    ],
+    more: [
+      ['A caller and a runner', `<p>Two tunes at once work best when they are not alike. Here one plays a single note in each bar and hardly moves. The other has short notes, and lots of them.</p>
+        <p>The ear can hold on to the slow one while the fast one does its tricks. Two fast ones would only be a crowd.</p>
+        <p>There is some help, too. On both SEQUENCERS the FIT knob is up: one keeps <b>IN HARMONY</b> with the bass line, and the other <b>ANSWERS</b> it, so it mostly speaks when the bass pauses.</p>`],
+      ['What stands between it and the speakers', `<p>The upper LEAD takes the long way round. Its notes come through a <b>CHANCE</b>, which can leave some of them out. Its sound goes into a <b>COMPRESSOR</b>, which turns down whatever is too loud and so brings the quiet ends of the notes forward. And then the <b>DELAY</b> repeats all of it.</p>
+        <p>None of them is loud about it. Together they turn a thin tone into something you want to follow.</p>`],
+      ['COLOUR', `<p>This knob means something else for every SOUND. It can open a mouth, tighten a string or let more breath through. So whenever you pick a new SOUND, turn COLOUR from one end to the other before you decide you don't like it.</p>`],
+      ['Play it yourself', `<p>Click a LEAD and play on the row from A to L on your computer's keyboard. All those keys fit the SCALE, so nothing you press will be wrong. You can also drag along the strip on its panel.</p>
+        <p>With HOLD on, the last note stays when you let go.</p>`],
+      ['Habits that help', `<p>If a lead gets lost in the mix, don't reach for LEVEL first. Try another OCTAVE. Often something else is simply standing in the same place.</p>
+        <p>And let it be silent sometimes. The nicest moment of a lead is when it comes back.</p>`],
+    ],
+    next: [['bass', 'gives it a floor to stand on'], ['phrase', 'teaches it to breathe like a singer']],
+  },
+  poly: {
+    words: [
+      '"Poly" is Greek for "many". A LEAD can play one note at a time. A POLY SYNTH plays as many as you press, and lets each of them ring as long as it wants to.',
+      'That is what you need for chords, and for wide, soft sounds that fill the space behind everything else. Musicians call those <b>pads</b>.',
+      'This rack is as simple as it gets: a SEQUENCER climbs up a scale, one step after another, and the POLY SYNTH plays along. The trick is the CHORD knob. It turns every single note into several.',
+    ],
+    parts: [
+      ['chord', 'what one note turns into'],
+      ['sound', 'which instrument it is'],
+      ['tone', 'darker or brighter', 'brightness'],
+      ['pluck', 'each note starts bright and closes down'],
+      ['detune', 'two tunings a hair apart: wider and richer', 'thickness'],
+      ['attack', 'how slowly each note fades in'],
+      ['sustain', 'how loud a note stays while it is held'],
+      ['release', 'how long it rings after that'],
+    ],
+    show: 'poly1', rack: true,
+    // the user's own racks (2026-12-31): a SEQUENCER and a POLY SYNTH; the settings of their second code are the fourth try
+    code: 'HB1.ZZA7DsIwDEDv8mYPTdsU8FWiDIhWgPiTSlBVuTtKE1hY_Cxbz5Y906Nu5tij3G_nySCMJUe4okZ4o5UwLfGGzlG4J0QpZhgeXzEMj3_PNFlk3D73w_jbVQbx3I4DWguhXpTQLH5oM2zudRlrtBHCBm2FYKpCg9rEurBBu8S20KKrxA5dxeiFHeocu4NB5ui98FoK3y-kRqoG1HnhklHOP6HOWlm3Uvn4AQ.pb3b',
+    tries: [
+      { title: 'Two notes for one', text: 'CHORD to FIFTH. Every note now brings a second one along, a little higher. Suddenly it sounds old and wide, like a stone hall.', set: { 'poly1.chord': 2 } },
+      { title: 'A whole chord for one', text: 'CHORD to SCALE CHORD: three notes, always ones that belong to the scale. Some come out sad and some bright, and the plain ladder has become a journey.', set: { 'poly1.chord': 3 } },
+      { title: 'And one more', text: 'SCALE CHORD + adds a fourth note on top. Richer and a little undecided, as if it had more to say.', set: { 'poly1.chord': 4 } },
+      { title: 'The same notes, another instrument', text: 'Now nearly everything but the notes: SOUND to STRINGS, more PLUCK, no THICKNESS, longer DECAY. Watch how many knobs move. Not one of them changes the tune.', set: { 'poly1.sound': 1, 'poly1.tone': 0.60152, 'poly1.pluck': 1, 'poly1.detune': 0, 'poly1.attack': 0.16812, 'poly1.decay': 3.2848, 'poly1.sustain': 0.36191, 'poly1.release': 1.2156, 'poly1.level': 0.77 }, needs: { 'poly1.chord': 3 } },
+      { title: 'Little hammers', text: 'SUSTAIN to nothing and a short DECAY. Each note is struck and gone at once, and you can count them.', set: { 'poly1.sustain': 0, 'poly1.decay': 0.3, 'poly1.pluck': 1 } },
+      { title: 'Let it breathe', text: 'STEP SIZE on the SEQUENCER to 1/4, a slow ATTACK and a long RELEASE. The same ladder turns into clouds that drift into each other.', set: { 'seq1.rate': 0, 'poly1.attack': 0.6, 'poly1.release': 3, 'poly1.level': 0.77 }, needs: { 'poly1.chord': 3 } },
+    ],
+    more: [
+      ['Why the chords change their mood', `<p>With <b>SCALE CHORD</b> you always get the note itself, then every second note of the scale above it. The scale isn't evenly spaced, so on some steps the chord comes out dark and on others bright. You climb up a plain ladder, and the feeling changes on every rung.</p>
+        <p><b>MAJOR</b> and <b>MINOR</b>, further round on the same knob, are different: they build exactly the same chord on every note, whether it fits or not. It's stranger, and good for something cold and electronic.</p>
+        <p>A <b>FIFTH</b> has nothing in it that says happy or sad. That's why it sounds so open.</p>`],
+      ['The life of a note', `<p>Four knobs tell the story of every note. <b>ATTACK</b>: how long it takes to arrive. <b>DECAY</b>: how long it then takes to settle. <b>SUSTAIN</b>: how loud it is while it is held. <b>RELEASE</b>: how long it takes to disappear.</p>
+        <p>With a short ATTACK and no SUSTAIN you get a struck thing, like a piano or a bell. With a long ATTACK and a long RELEASE you get something that swells, like a choir or the sea.</p>
+        <p>You will meet these four on nearly every synth in the world, so it's worth playing with them once.</p>`],
+      ['The six sounds', `<p><b>WARM PAD</b> is soft and wide, <b>STRINGS</b> is brighter and finer, <b>HOLLOW</b> has a wooden middle, <b>ORGAN</b> stands there evenly, <b>ELECTRIC PIANO</b> has a bit of a bell in it, and <b>GLASS</b> is clear and cold.</p>`],
+      ['Play it yourself', `<p>Switch the SEQUENCER off and click the POLY SYNTH. Then use the row from A to L on your keyboard, or its own keys. With CHORD up, one finger is enough for a whole chord.</p>
+        <p>With HOLD on, the notes stay after you let go.</p>`],
+      ['Habits that help', `<p>Chords take up a lot of room. When a tune should be in front, turn BRIGHTNESS of the pad down a little and it steps back by itself.</p>
+        <p>Deep chords turn to mud quickly. If it rumbles, go up an OCTAVE and leave the bottom to a BASS.</p>`],
+    ],
+    next: [['chords', 'gives it a real song to play'], ['nebula', 'makes its clouds larger still']],
+  },
+  arp: {
+    words: [
+      'Press three keys on a piano together and you have a chord. Play them one after another, over and over, and you have an <b>arpeggio</b>. The word comes from the Italian for "harp", because that is how a harp plays chords.',
+      'This module does it for you. You hold a key, and it runs up and down the notes in time with the rack. It makes no sound of its own: here it plays a PIANO.',
+      'It only plays while a key is held. Normally that is your job, so on this page the machine holds one for you. Press another and it takes yours instead.',
+    ],
+    parts: [
+      ['rate', 'how fast the notes follow each other', 'speed'],
+      ['order', 'which way it runs through them'],
+      ['chord', 'the notes it adds to the key you hold'],
+      ['octaves', 'how far up it climbs before it starts again'],
+      ['gate', 'short notes or long ones', 'note length'],
+      ['chance', 'lower leaves out a note now and then'],
+      ['hold', 'goes on when you let go', 'hold'],
+    ],
+    show: 'arp1', rack: true,
+    // the user's own rack (2026-12-31): two of them on one PIANO, one up, one down. The second one waits, and the PIANO is louder than it was sent (it was 10 dB under the other pages).
+    // They held the keys by hand: `keys` does that here, with HOLD on for both
+    code: 'HB1.ZZDdboQgEIXf5VxPNuJKV3mJPoDxggpZN6Vi0P0xhndvQF1tDQmZOTDzzZkJCqKccFMQkK5jIAxzCEILwQgviIQwxttCTBiku-rwq7NmZPCELshODhoiI9SNdSpG1yglJ34uzkVGaKxREMx7WpDdTba2X6lzdgSnC3kldVpJEx9N6MIIRj90UE4ZT8PZCNJ16X9T6a43O7paZvrrixOsU9pFnK0H-dD9zuPOU6u_7kaunubs6Ol8WbhPPXy2ZoQY3F0vTO8rQg1RlqgbBpo2gx95lvKwy163Kghplhd5UfiqIjxjybbUUBz0HqJ8z1URfiDK6r3Tb4iSc7pwSir_Cw.ujxh',
+    keys: { arp1: 0, arp2: 0 },
+    from: { 'arp2.on': 0, 'arp2.hold': 1, 'pianos1.level': 0.75 },
+    tries: [
+      { title: 'Send a second one down', text: 'The other ARPEGGIATOR is switched on. It holds the same key, but it is faster and runs from the top to the bottom. One climbs, one falls, and they keep meeting.', set: { 'arp2.on': 1 } },
+      { title: 'Take another key', text: 'The machine lets go of its key and holds one further up, for both of them. That is all it takes to get to the next chord. Do it yourself with the keys from A to L.', keys: { arp1: 3, arp2: 3 }, aim: 'arp1.hold' },
+      { title: 'Only the key you hold', text: 'CHORD to ONE NOTE on both. This is what is left when they add nothing: a single note, climbing in octaves. All the rest came out of that one knob.', set: { 'arp1.chord': 0, 'arp2.chord': 0 } },
+      { title: 'As fast as it goes', text: 'SPEED to 1/32. You stop hearing notes and start hearing a shimmer, the way a harp player sweeps across the strings.', set: { 'arp1.rate': 3 } },
+      { title: 'Leave holes', text: 'CHANCE to half on both. Notes are missing at random, and it sounds less like a machine and more like rain.', set: { 'arp1.chance': 0.5, 'arp2.chance': 0.5 } },
+      { title: 'Foot on the pedal', text: 'PEDAL of the PIANO to DOWN. No note stops any more, they all ring into each other, and the run becomes a cloud.', set: { 'pianos1.pedal': 2 } },
+    ],
+    more: [
+      ['Holding the keys yourself', `<p>Click the ARPEGGIATOR, then press a key from A to L on your computer's keyboard. A MIDI keyboard works too. Hold several and it runs through all of them.</p>
+        <p>With <b>HOLD</b> on, as here, it goes on when you let go, until you press something else. That leaves your hands free for the knobs.</p>
+        <p>If there are two and both are on, the keys go to the one you clicked last. So you can hold one chord on the first and another on the second.</p>`],
+      ['Let something else hold them', `<p>Put a <b>CHORDS</b> module in the rack and plug it into the same instrument the ARPEGGIATOR plays. Then CHORDS holds the keys: it changes the chord, and the ARPEGGIATOR takes each one apart. That is a whole song on its own.</p>
+        <p>Two things to know. If two ARPEGGIATORs play the same instrument, only one of them gets the chords. And a SEQUENCER can't press its keys: it plays straight past it, to the instrument.</p>`],
+      ['Two that go together', `<p>They play the same notes here and still don't get in each other's way, because everything else is different. One goes up and one goes down. One reaches over two octaves, the other over four. And one is twice as fast as the other.</p>
+        <p>So they only land on the same note now and then, and those are the moments that sparkle.</p>`],
+      ['Triplets', `<p>Both SPEEDS here are <b>TRIPLETS</b>. Usually a beat is cut into two or four. A triplet cuts it into three, and that gives it a roll, like a wheel or a waltz.</p>
+        <p>Try 1/8 or 1/16 without the triplet, and the same notes start to march.</p>`],
+      ['Habits that help', `<p>An arpeggio is busy by nature. Let it be the busy one, and give the others long notes.</p>
+        <p>If it gets on your nerves, it is mostly too loud or too even. Turn it down behind a REVERB, or lower CHANCE a little.</p>`],
+    ],
+    next: [['chords', 'can hold the keys for it'], ['poly', 'sounds lovely when it is taken apart']],
   },
 };

@@ -20,7 +20,7 @@ function subject(aim) {
   if (kind === 'knob') return { type: a, knob: b };
   if (kind === 'order') return { type: a, note: 'Click it in the list of modules on the left.' };
   if (kind === 'dev') return { type: a };
-  if (kind === 'page') return { type: a, marks: b, strip: aim[3], plate: aim[4], legend: aim[5], rack: aim[6] };      // a module's own page: several knobs, each with its number, some of them on a mixer channel, one perhaps on the reverb bus, and a line about each. rack = the whole rack is drawn, for tries on several modules: marks then say which one as well
+  if (kind === 'page') return { type: a, marks: b, strip: aim[3], plate: aim[4], legend: aim[5], rack: aim[6], cut: aim[7] };      // a module's own page: several knobs, each with its number, some of them on a mixer channel, one perhaps on the reverb bus, and a line about each. rack = the whole rack is drawn, for tries on several modules: marks then say which one as well
   if (kind !== 'sel') return null;
   const type = a.match(/data-type="(\w+)"/)?.[1] ?? (a.includes('data-family="voice"') ? 'blip' : a.includes('data-bus="master"') ? 'master'
     : a.includes('data-bus="space"') ? 'bus' : a.includes('.console') ? 'channel' : null);
@@ -186,7 +186,7 @@ export class Book {
     if (!L) { this.left.innerHTML = none; return; }
     if (s.rack) {
       const plan = await rackOf(await s.rack, s.marks, [this.size[0] / 2 - 84, this.size[1] - 124 - (strip ? STRIP + 14 : 0)]);
-      if (t === this.token) this.left.innerHTML = `<figure>${strip}${plan}<figcaption>the rack you hear, as it stands</figcaption></figure>`;
+      if (t === this.token) this.left.innerHTML = `<figure>${strip}${plan}<figcaption>${s.cut ? 'the top half of the rack you hear' : 'the rack you hear, as it stands'}</figcaption></figure>`;
       return;
     }
     const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6, at = spotOf(L, s);

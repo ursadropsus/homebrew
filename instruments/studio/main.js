@@ -585,10 +585,10 @@ const sections = (more, name, first = true) => more.map(([title, html], i) => { 
 const aimOf = t => t.aim ?? Object.keys(t.set)[0] ?? '.';      // what a try is about
 const marksOf = P => {      // the first knob of each try: on the module itself, on a channel of the mixer, or the bus it adds something to
   const all = P.tries.map((t, i) => [i + 1, ...aimOf(t).split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, who, id]) => [n, P.rack ? `${who}.${id}` : id]), strip = who => /^ch\d+$/.test(who);
-  return [on(who => (P.rack ? who && !strip(who) : who === P.show)), all.filter(([, who]) => strip(who)).map(([n, , id]) => [n, id]), P.tries.findIndex(t => t.adds) + 1, null, P.rack && standing(P)];
+  return [on(who => (P.rack ? who && !strip(who) : who === P.show)), all.filter(([, who]) => strip(who)).map(([n, , id]) => [n, id]), P.tries.findIndex(t => t.adds) + 1, null, P.rack && standing(P), !!P.top];
 };
 // where the modules of a page's rack stand, for a drawing of all of it
-const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => doc.devices.map(({ id, type, x, y }) => ({ id, type, x: x * G, y: y * G }))));
+const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => doc.devices.filter(d => d.y < (P.top ?? Infinity)).map(({ id, type, x, y }) => ({ id, type, x: x * G, y: y * G }))));
 const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([id, text, name], i) => ['abcdefgh'[i], id, text, name ?? all.find(q => q.id === id)?.label ?? id]); };
 // TIPS AND TRICKS and WHAT THE BUTTONS DO (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
 const sectionOf = T => (BUTTONS.includes(T) ? 'buttons' : 'tips');
@@ -623,15 +623,21 @@ questBody.addEventListener('toggle', e => { const id = e.target.dataset?.more; i
 const showPage = async type => {
   const P = PAGES[type], rack = await fromCode(P.code, studio);
   for (const [id, v] of Object.entries(P.from ?? {})) { const [who, k] = id.split('.'); rack.devices.find(d => d.id === who).params[k] = v; }
-  P.start = Object.fromEntries(P.tries.flatMap(t => t.keeps ?? Object.keys(t.set)).map(id => { const [who, k] = id.split('.'); return [id, (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params[k]]; }));
-  trying = null; leaf = 'try';
+  P.start = Object.fromEntries(P.tries.flatMap(t => t.keeps ?? Object.keys(t.set ?? {})).map(id => { const [who, k] = id.split('.'); return [id, (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params[k]]; }));
+  trying = heldKeys = null; leaf = 'try';
   await startDemo({ title: FACES[type].model, manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.show, set: {}, turn: {} }] });
 };
+// an ARPEGGIATOR needs a key held down, and no save code holds keys: the page presses one (steps of the scale above the rack's KEY), HOLD keeps it
+let heldKeys = null;
+function holdKeys(keys = heldKeys ?? PAGES[shown()]?.keys) {
+  heldKeys = keys ?? null;
+  for (const [id, d] of Object.entries(keys ?? {})) { const arp = studio.inst.get(id), to = arp && studio.seqTarget(id); if (arp?.dev && to) { arp.dev.press('page', keyOf(studio.home(), studio.tuning(to)).degreeHz(d)); arp.dev.lift('page'); } }
+}
 // is a try turned up? Read off the knobs, so it is right too when a hand turned them
 const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
-const isOn = (P, t) => (t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p?.options ? p.base === v : p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
+const isOn = (P, t) => (t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); return p?.options ? p.base === v : p && Math.abs(p.norm - p.toNorm(v)) < Math.abs(p.norm - p.toNorm(begun(P, id))); }));
 function sensePage() {
   if (!shown()) return;
   questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
@@ -664,6 +670,7 @@ async function tryOut(i) {
     }, reduced ? 0 : 900);
     return;
   }
+  if (t.keys) { holdKeys(back ? P.keys : t.keys); trying = aimOf(t); beacon(); inSight(); sensePage(); return; }
   if (t.press) {      // a key on the module: pressed as a hand would, and what it changed is put back
     if (back) t.keeps.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}], [data-do="${t.press}"]`)?.click();
     trying = aimOf(t); beacon(); inSight(); return;
@@ -1050,6 +1057,7 @@ async function setPower(on) {
   if (on) { await studio.start(); if (!wanted) { studio.stop(); return; } display.analyser = studio.analyser; }
   else { studio.stop(); setTimeout(() => { if (!studio.running) stopRec(); }, 350); }      // after the fade
   awake(on);
+  if (on && shown()) holdKeys();
   if (on) arrival.wake();
   document.body.classList.toggle('powered', on);
   $('rpower').setAttribute('aria-pressed', on);
