@@ -29,10 +29,10 @@ function subject(aim) {
 // where that part is on the drawing, in the layout's own pixels
 function spotOf(L, s) {
   const k = s.knob && (L.knobs?.find(k => k.id === s.knob) ?? L.knobs?.find(k => k.each?.some?.(e => e + k.id === s.knob)));      // one knob for several sections of an ORCHESTRA: highHow is its HOW
-  if (k) return { x: k.x, y: k.y, r: (L.kinds?.[k.kind]?.r ?? 16) + 9, label: k.label ?? k.id };
+  if (k) return { x: k.x, y: k.y, r: (L.kinds?.[k.kind]?.r ?? 16) + 9, label: k.label ?? k.id, edge: !!L.beside };      // `beside` in a layout: its knobs stand close below each other, so the badges go beside them
   // a footswitch, a block of ice, a key with a name of its own: x and y are the middle of a switch, the corner of a key
   const w = s.knob && (L.switch && (L.switch.id ?? 'on') === s.knob ? L.switch : s.knob === 'hold' && L.ice ? L.ice : [...(L.buttons ?? []), ...(L.toggles ?? []), ...(L.pushes ?? [])].find(b => b.id === s.knob));
-  if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, ...(w.w > w.h * 1.6 && { flat: (w.h + 8) / (w.w + 8), edge: !!w.beside || w.x + w.w > L.size[0] - 34 }), label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
+  if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, ...(w.w > w.h * 1.6 && { flat: (w.h + 8) / (w.w + 8), edge: !!w.beside || w.x + w.w > L.size[0] - 34 }), label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, edge: !!L.beside, label: w.label ?? s.knob };
   if (s.knob === 'screen' && L.screen) return { x: L.screen.x + L.screen.w / 2, y: L.screen.y + L.screen.h / 2, r: L.screen.w / 2 + 4, flat: (L.screen.h + 8) / (L.screen.w + 8), label: 'screen' };
   const g = s.knob && L.keys?.find?.(b => (b.id === s.knob || (s.knob === 'on' && b.id === 'play')) && b.w);      // a gadget's lamp key: x and y are its corner, its middle where the layout says `keys_mid`
   if (g) return { x: L.keys_mid ? g.x : g.x + g.w / 2, y: L.keys_mid ? g.y : g.y + g.h / 2, r: Math.max(g.w, g.h) / 2 + 7, ...(L.keys_mid && { flat: (g.h + 8) / (g.w + 8) }), label: g.label ?? s.knob };
@@ -49,7 +49,7 @@ function spotOf(L, s) {
 }
 
 // a wide key gets a flat ring, so that keys in a stack stay apart; at the right edge, or with `beside` in its layout, its badge stands beside it
-const shaped = m => (m.flat ? [` flat${m.edge ? ' edge' : ''}`, `;aspect-ratio:${1 / m.flat}`] : ['', '']);
+const shaped = m => [`${m.flat ? ' flat' : ''}${m.edge ? ' edge' : ''}`, m.flat ? `;aspect-ratio:${1 / m.flat}` : ''];
 // several numbers on one knob share a badge
 const joined = marks => [...(marks ?? []).reduce((all, [no, id]) => all.set(id, all.has(id) ? `${all.get(id)} · ${no}` : no), new Map())].map(([id, no]) => [no, id]);
 const ringed = (L, w, h, marks) => joined(marks).map(([no, id]) => [no, spotOf(L, { knob: id })]).filter(m => m[1])

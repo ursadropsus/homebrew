@@ -14,9 +14,9 @@ for i, c in enumerate(L['rows']):
 def assemble():
     stand(); place('board', g); put('tray_', 'tray_', t['x'] + t['w'] / 2, t['y'] + t['h'] / 2); put('slot', 'slot', g['x'] + g['w'] / 2, 38)
     for q in L['buttons']: place('b_' + q['id'], q)
-    for name in ('peg', 'bar', 'ball') if 'thumb' not in ONLY else ():
+    for name in ('peg', 'bar', 'ball') if not ONLY & {'thumb', 'sketch'} else ():
         for i, (x, y) in enumerate(s[name]): put(f'{name}{i}', f'{name}{i}', x, y, .6)
-    if 'thumb' in ONLY:                    # in the list's picture they stand as on a board, not in rows
+    if ONLY & {'thumb', 'sketch'}:        # in the list's picture and the drawing they stand as on a board, not in rows
         for name, spots in (('peg', ((.12, .62), (.26, .2), (.36, .72), (.63, .24), (.7, .42), (.9, .8))), ('bar', ((.14, .4, 20), (.22, .88, -20), (.44, .34, 25), (.6, .62, 20), (.78, .62, -20), (.88, .26, 20))), ('ball', ((.08, .1), (.3, .55), (.46, .2), (.52, .85), (.78, .85), (.9, .5)))):
             for i, (x, y, *turn) in enumerate(spots):
                 put(f'{name}{i}', f'{name}{i}', g['x'] + x * g['w'], g['y'] + y * g['h'], .6)

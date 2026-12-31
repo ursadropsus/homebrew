@@ -50,6 +50,12 @@ const DROP = 'HB1.dZNBjqswEETvUuueCANOJr7EPwBiQcATohBgbEiEIu7-1QYDkZhdl92uV3SLNw
 // rack that is exactly one of its TEMPLATES (`like` of the page). `opera()` stacks the modules in the order a page wants them
 const OPERA = 'HB1.hZTBjtsgEIZfZTRnNgq2k-xyrHppL5XaQw-RD8SeDag2ZAFvuoqcZ68wjmNHK_XGMPDD_83ABWsU-wvqGgVaVynywUmODMN8AhkaFJyhRXHpGZ5QXLCypu6qgGK9KjYMfSUbQsEzhs52pkZRMFT6qH6SbOKiZ4aNPc-iE7nqu9VJOQaznJLuNOViMMsdnPR-Sg7RLHu2tp6SMZhyfc9Gp5WyrvY3mylaeMQg3ZHCEsrN-Mypz1HkDH2Bgt_lPb3dtD29_VdYRH-T-lEGitfdZgxfdRh2-gzFeFqRTtsx9BsULwz9NkW7lHtOK19QrBl6vk4hz9Iinqc9fJTgm7SLb1FkCz7azfBo92kHKOlaaz4GiYbeKWHeLEBkjyCyRxDjYTdRN_jPo6I5BoXimY1MIgieeGcotgseReKRJR5F4sFHHrMLaXOkyVmKlvU5D70g8Jc2R7iCNRVBax3BFYIiaGR78nC0YLsAVzD2DFf4rSxcQXsISsZZbeBg_4Lp2gM5uMKrfie4Tg5bWSlthiLz-HACyfpjKPniFU1El0DzR6D5I9CbySXR9QPGImEsEsYnnjhuEsfdoq-eRpCb1Fi7sbHidTlP03yU4uODiA2WzxpKnoJ-p6mlUvg5-S_2byKmPbTa0Aq-WjA2QOicgeFvWcFQnsZ2NbkVfIOz9KDIERzoNRYrlqrqXJDarJChIuk8iv29_nk50VEfQbWJT0c-DKOJ_fAKnW0Xbgwdumb6JVP04IXCD9N8oAiuo_Gkvi8ZVij2e6wUR3ZBT_GbjF3QlyzOZsgu4zC_D4v52mzTlyXD86Cz-LGjaNowPt6oFyfuTR9lhyX3ckT5KDjguRkrGbYo9uX03P-g2O_yVcG3_IVtt2xd9v8A.7dx7';
 const opera = (...ids) => { const tall = { orchestra1: 27, choir1: 14, singer1: 13, captive1: 16, seq1: 13, seq2: 13, seq3: 13, chords1: 13, nebula1: 8 }; let y = 0; return Object.fromEntries(ids.map(id => { const at = [0, y]; y += tall[id]; return [id, at]; })); };
+// THE ARCADE: the fourth rack of my own (2027-01-01), for MARBLES, PINBALL and STRIKE: F, Dm, Bb, C on an electric piano, and over them a tune that nobody wrote: some 3000 random boards were let fall and this
+// one kept, whose marble climbs, tops out and comes home. So its pieces, gravity and TEMPO belong together. DRUMS is plugged into STRIKE's IN for the last try there; the other pages let go of that (`strike1.from` 0)
+const ARCADE = 'HB1.fVPbrqMwDPyXefapCARI8wH7uh9Q8UBptlRQqCA9p6ji31c2t1bq7hPjOB5PxuaJE-zhicsJFte8O9auVyD4LQShgVWEFvYJn3dnx9ned5fKKYyEGyd6n3ceNthFhuC-XTfARoRzx9SKULvm7Eu-EBMqBRsSHorjNCQME9IEr2C_ooBQhVL3CDmTKMIgSPEdRoQqmlgiPtcJYYiWuz5ilpjw0HJkCIOgOCR4DfulWEY8EcRCzDIEaSaIlzvJJCMRgXvCIEgZwiOV96aEIV3OfArLfSszlRlOMLOAJCF4I-Ifez5gPgGxYVeC2ZZAjvjNEzTcTYlHEb9zgppLwrkkXN8wwz17Gc6veCixxsScn_xS40jz4JdZTnOfovexly7vetgDTt39yhuis2Xwvrw0Z7lZXrx8f0rXOWlH6CQZ7OKYcOwu51J2JCH0RV470d4Wft6Qb1cL-tO1V1i9CSzKtjutizlF_9jLW1sPfDGv-5YFH_O-V1jVzm1jQh_Jgvb6rdNSvlC9dVlJ2ntzgtWrZl7ijWNqOXEw_h8Hr1rbuPm_2OjMRrdYLnwSfCSs2P1XSbxSt3tTyE8nO3kpKlgdJXtC3-QyI0KZe9g4CLUW_Mtxdah0qk2UaENob66BDV48ujTHvK5Xm6bwo6gub84O1rw-bSNq3PFe5wvPFL2P9cf53009wPru7mbSccwIBezhgKJUoOfL5vSOTQ120ZgRp8PP6XBORx_Tc1J_rg3MnI8_51U4ZhnhRwRufxZL5bplwVgbx8uysBiO12mzACnY3OaezC1_4mJeRrjCHrLV-Ar2YNJdFKRBQkqFFGTjXw.3a3k';
+const arcade = (...ids) => { const tall = { marbles1: 20, pinball1: 24, strike1: 13, drums1: 16, chords1: 13, poly1: 13, bass1: 10, nebula1: 8 }; let y = 0; return Object.fromEntries(ids.map(id => { const at = [0, y]; y += tall[id]; return [id, at]; })); };
+// all that a try on STRIKE sets, so that one can be pressed right after another
+const ringing = (thing, hit, where, ring, level, length = 0.5) => ({ 'strike1.thing': thing, 'strike1.hit': hit, 'strike1.where': where, 'strike1.ring': ring, 'strike1.level': level, 'marbles1.length': length });
 export const PAGES = {
   nebula: {
     words: [
@@ -2353,6 +2359,131 @@ export const PAGES = {
       ['Its friends next door', `<p>With an <b>INDUSTRIAL BAND</b> in the rack it listens to the pressure through the wall. When the band gets loud, it gets restless, and when the band is cut off, it uses the silence. <b>WITH THE BAND</b> says how much it cares. It cares a lot.</p>`],
     ],
     next: [['industrial', 'is the band next door'], ['singer', 'still has her voice, for now'], ['dub', 'says things too, and in a much better mood']],
+  },
+  marbles: {
+    words: [
+      'A marble falls down a board full of pegs. Each time it hits one, a note plays. That\'s all this module does, and you can watch it for an hour.',
+      'It makes no sound itself: plug it into something that does, and it plays that. <b>Where</b> the marble hits decides the note, low on the left and high on the right, like a piano. <b>When</b> it hits decides the rhythm. So if you move a peg, you\'ve changed the tune.',
+      'Marbles have no dice in them. The same marble from the same place takes the same way down every time, so you get a tune that comes back, and not just a clatter. Click anywhere on the board to let go of one yourself.',
+    ],
+    parts: [
+      ['start', 'where it starts'],
+      ['every', 'how often one falls'],
+      ['gravity', 'the Moon, or Jupiter'],
+      ['bounce', 'clay, or a rubber ball'],
+      ['beat', 'hits wait for it, or not'],
+      ['chance', 'no two falls the same'],
+    ],
+    show: 'marbles1',
+    code: ARCADE, lay: arcade('marbles1', 'strike1', 'chords1', 'poly1', 'bass1', 'pinball1', 'drums1', 'nebula1'),
+    from: { 'pinball1.on': 0, 'drums1.on': 0, 'strike1.from': 0 },
+    intro: 'One marble every two bars, on a wooden bar that rings, over four chords. Nobody wrote this tune. I let marbles fall down about three thousand boards and kept the one that could sing.',
+    tries: [
+      { title: 'Let go of it somewhere else', text: 'DROP AT, over to the right. The board is the same and so are the chords, but the marble takes another way down, and that\'s another tune. This slider is a whole songbook.', set: { 'marbles1.start': 0.8 }, slow: 700 },
+      { title: 'Take the board to the Moon', text: 'GRAVITY nearly all the way down. The marble drifts from peg to peg and takes its time, and before it\'s at the bottom the next one is already on its way. So now the tune plays along with itself.', set: { 'marbles1.gravity': 120 } },
+      { title: 'A rubber ball', text: 'BOUNCE nearly all the way up. It can\'t leave anything alone: it hits a peg, comes back and hits it again, so the tune gets little stutters and trills.', set: { 'marbles1.bounce': 0.92 } },
+      { title: 'Let it fall like a real marble', text: 'ON THE BEAT all the way down. Until now each hit has waited politely for the next step. Now you hear them exactly when they happen, as you would in a room. Real marbles have no manners.', set: { 'marbles1.beat': 0 } },
+      { title: 'Rain', text: 'EVERY to one beat, and some CHANCE, so that none of them follows the one before. The tune comes apart into drops. It\'s still in key, because the STRIKE only has notes that go together.', set: { 'marbles1.every': 0, 'marbles1.chance': 0.5 } },
+      { title: 'Open the arcade', text: 'Somebody has switched on the lights. A PINBALL table starts to play itself, with DRUMS behind it, and your marble goes on over the top as if nothing had happened. Have a look further down the rack.', set: { 'pinball1.on': 1, 'drums1.on': 1 }, aim: 'marbles1.on' },
+    ],
+    more: [
+      ['Write a tune with your hands', `<p>Take a peg from the tray and put it on the board, or drag one that's there. A <b>peg</b> kicks the marble away, a <b>bar</b> lets it roll off to one side. You turn a bar with the mouse wheel.</p>
+        <p>You change everything after the peg you move, and nothing before it. So work from the top down: get the first two notes right, then the third. If it goes wrong, ctrl+Z brings the old board back.</p>
+        <p>Or be lazy, which I was, and press <b>NEW BOARD</b> until one of them surprises you.</p>`],
+      ['A wall of pins that lost a lot of people their wages', `<p>This board has a big brother in Japan, called <b>pachinko</b>. By most accounts it began in the 1920s as a toy for children, the "Corinth game", after a game with balls and nails that came from abroad. The children are said to have named it after the noise it makes: <i>pachi pachi</i>.</p>
+        <p>After the war the parlours spread from the city of <b>Nagoya</b>. Gambling for money isn't allowed, so you win a prize instead. You carry it outside, to a little window that has nothing whatsoever to do with the parlour, and there they happen to buy exactly such prizes. Everybody is very surprised every time.</p>
+        <p>What you should really look up is the sound: a full parlour is thousands of steel balls at once. It's the loudest rain in the world.</p>`],
+      ['The man who proved something with it', `<p>In the 1870s an Englishman called <b>Francis Galton</b> had a board like this made for a talk in London. Every ball that falls through the pins goes left or right by pure luck. You can't say where any one of them will end up.</p>
+        <p>But let hundreds fall, and at the bottom they always pile up into the same smooth hill: many in the middle, few at the edges. Luck, if you have enough of it, has a shape. You can try it here: turn CHANCE up and see which notes come most often.</p>`],
+      ['Two thousand marbles and a crank', `<p>In 2016 a Swedish musician, <b>Martin Molin</b> of the band <b>Wintergatan</b>, showed a machine of plywood that plays a vibraphone, a bass and drums with about 2000 steel marbles, all of it by turning a crank. He had set aside two months to build it. It took him more than a year.</p>
+        <p>Look for the video called <i>Marble Machine</i>. Watch his face when the bass comes in. Then remember that somebody had to pick up all the ones that missed.</p>`],
+      ['Things to hang under it', `<p>Lower notes and a slow <b>EVERY</b> on a BASS, and the marble is a bass player with odd ideas. With <b>LOUD + SOFT</b> up, hard hits are louder, which helps a lot on a PIANO.</p>
+        <p>If you plug what it plays into <b>RIPPLES</b>, each hit drops into the water at the place where it happened on the board. It's as pretty as it sounds.</p>`],
+    ],
+    next: [['strike', 'gives it something to hit'], ['ripples', 'lets every hit fall into water'], ['pinball', 'is the same idea after three coffees']],
+  },
+  pinball: {
+    words: [
+      'This is a pinball table, a real one, with flippers and a ball. You can play it, and it doesn\'t matter to the music whether you\'re any good. Every bumper is a drum or a bell, so whatever the ball does, that\'s the beat.',
+      'If you have your hands full, it <b>plays itself</b>. It shoots the ball, keeps it up with the flippers, misses now and then and shoots another. No two balls are the same, so it\'s a drummer who never quite repeats himself, and who\'s always in time.',
+      'You can take the bumpers off, put others on and move them about, so you build the drum kit by building the table.',
+    ],
+    parts: [
+      ['launch', 'a ball, now', 'shoot'],
+      ['skill', 'how good it is at this'],
+      ['balls', 'how many it keeps in play'],
+      ['slope', 'lazy, or steep and fast'],
+      ['kick', 'how hard they hit back'],
+      ['kit', 'which drums the bumpers are'],
+      ['on', 'off: your turn', 'plays itself'],
+    ],
+    show: 'pinball1',
+    code: ARCADE, lay: arcade('pinball1', 'marbles1', 'strike1', 'drums1', 'chords1', 'poly1', 'bass1', 'nebula1'),
+    from: { 'marbles1.on': 0, 'drums1.on': 0, 'strike1.from': 0 },
+    intro: 'The same four chords as in the rack of MARBLES, but late in the evening, and the only drummer is a table. It plays itself for now. Give it a bar or two after each press, since the ball has to get there first.',
+    tries: [
+      { title: 'Four balls at once', text: 'BALLS to 4. On a real table that\'s called multiball, and it\'s when people start to shout. Here it\'s a drummer who has grown three more pairs of arms.', set: { 'pinball1.balls': 4 } },
+      { title: 'Play in a church', text: 'KIT to CATHEDRAL, and a longer BELL LENGTH. Please keep your voices down, somebody is trying to get a high score.', set: { 'pinball1.kit': 6, 'pinball1.length': 2.5 }, aim: 'pinball1.kit' },
+      { title: 'Lift the back legs', text: 'SLOPE and BUMPER KICK up. The ball comes down faster and gets thrown back harder, so there are more hits, and they come in bunches.', set: { 'pinball1.slope': 1300, 'pinball1.kick': 900 } },
+      { title: 'Let a beginner play', text: 'HOW WELL all the way down. The flippers now come too late, and soon you\'ll hear a gap, then a new ball. A gap isn\'t a mistake in music. A drummer who sometimes stops is worth more than one who never does.', set: { 'pinball1.skill': 0 } },
+      { title: 'Your turn', text: 'PLAYS ITSELF is off, so it\'s all yours. Press SHOOT, or pull the plunger on the right down and let go. The left half of the table is the left flipper and the right half the right one. After a click on the table the arrow keys do it too.', set: { 'pinball1.on': 0 } },
+      { title: 'Everybody in', text: 'DRUMS come in with a straight beat, and a marble starts to fall down its board with a tune of its own. Now the table no longer has to keep the time, so it can show off.', set: { 'drums1.on': 1, 'marbles1.on': 1 }, aim: 'pinball1.level' },
+    ],
+    more: [
+      ['When this was a crime', `<p>In January 1942 the mayor of New York, <b>Fiorello La Guardia</b>, banned pinball. It was gambling, he said, it took the lunch money out of children's pockets, and the mob was behind it. The police carried off thousands of machines. For the newspapers he smashed some himself, with a sledgehammer, and what was left was thrown into the water.</p>
+        <p>The ban lasted for over <b>thirty years</b>. In all that time New York had pinball the way it had once had whiskey: in the back room, if they knew you.</p>`],
+      ['The shot that made it legal', `<p>It all hung on one question: is it luck or skill? In 1976 the city council had a young magazine editor come in, <b>Roger Sharpe</b>, who knew more about pinball than anybody.</p>
+        <p>So he did something mad. He said that if he pulled the plunger back just right, the ball would go through one certain lane, and he pointed at it. Then he let go, in front of all of them. It went through that lane.</p>
+        <p>They voted to lift the ban. He has compared it to <b>Babe Ruth</b> pointing at the stand before he hit the ball there. There's a film about him now, and I'd like you to think of that council whenever you press SHOOT.</p>`],
+      ['The table without flippers', `<p>To be fair to the mayor: when he banned it, pinball had <b>no flippers</b>. You shot the ball, you leaned on the table, and you hoped. The first table with flippers was <b>Humpty Dumpty</b> in 1947, by Harry Mabs for the firm of Gottlieb. It had six of them, up both sides of the table.</p>
+        <p>Turn off PLAYS ITSELF, shoot a ball and keep your hands in your lap, and you have the game he saw. He had a point.</p>`],
+      ['A rock opera, saved by a pinball table', `<p>In 1969 <b>Pete Townshend</b> of The Who played an early version of <i>Tommy</i> to his friend <b>Nik Cohn</b>, a critic, who wasn't very taken with it. But Cohn was mad about pinball. And what if the boy in the story were a pinball champion? In that case, said Cohn, it would be a masterpiece.</p>
+        <p>That gave us <b>Pinball Wizard</b>. Townshend has called it a clumsy song, and has also said that he tells this story taller than it was. Listen to the first half minute, to that acoustic guitar going like a table with four balls on it, and make up your own mind.</p>`],
+      ['Build your own kit', `<p>Drag bumpers from the tray. There's a kick, a snare, a hi-hat, a clap, a tom and a <b>bell</b>, and the bell plays a note, higher the further right it stands. Put the kick just above the flippers, where the ball always comes by, and the hi-hats up at the top, where it rattles about.</p>
+        <p>With a cable from its <b>notes</b> to another instrument, the bells play that instead.</p>`],
+    ],
+    next: [['drums', 'keep the time, so that it doesn\'t have to'], ['marbles', 'has the tune'], ['delay', 'makes one ball sound like five']],
+  },
+  strike: {
+    words: [
+      'Take something and hit it. A string, a wooden bar, a sheet of metal, a bell, a drum skin, a tube. This module works out how the thing would really ring, and you pick what it is and what you hit it with.',
+      'Everything that rings has a few favourite ways to swing, all of them at the same time, and each one is a tone of its own. In a string they fit together neatly, so you hear one clear note. In a bell or a gong they hardly fit at all, and that\'s what makes them sound like metal.',
+      'You can play it with the keyboard, or click the thing itself: it rings from the very place you hit, and you see it bend.',
+    ],
+    parts: [
+      ['thing', 'what you hit', 'the thing'],
+      ['hit', 'what you hit it with', 'the hitter'],
+      ['where', 'at the edge, or in the middle'],
+      ['force', 'a touch, or a good whack'],
+      ['ring', 'gone at once, or it goes on and on'],
+      ['size', 'the same note, on something small or huge'],
+    ],
+    show: 'strike1',
+    code: ARCADE, lay: arcade('strike1', 'marbles1', 'chords1', 'poly1', 'bass1', 'drums1', 'pinball1', 'nebula1'),
+    from: { 'pinball1.on': 0, 'drums1.on': 0 },
+    intro: 'You may know this tune: a marble plays it on the board below. It stays the same all the time. What changes is the thing it falls on.',
+    tries: [
+      { title: 'Hang up a bell', text: 'The big dial at the top right, to BELL. The notes no longer make way for each other: they hang in the air and mix. It suddenly sounds like Sunday.', set: ringing(3, 1, 0.12, 0.8, 0.75) },
+      { title: 'Hammer on a string', text: 'The same stick, on a STRING. That\'s a dulcimer, which people have hit with little hammers for centuries. Add keys, so that you don\'t have to hold the hammers yourself, and it\'s nearly a piano.', set: ringing(0, 1, 0.2, 0.7, 0.55) },
+      { title: 'Hit a sheet of metal', text: 'PLATE, in the middle. It has far too many tones, and it splashes. A gong is this with better manners.', set: ringing(2, 1, 0.5, 0.7, 0.7) },
+      { title: 'Stroke it instead', text: 'Back to the wooden bar, but the lower dial goes to BOW. Nobody hits anything now: a violin bow is drawn along the edge, and the bar sings for as long as the note is held. People really do this with vibraphones.', set: ringing(1, 3, 0.8, 0.55, 0.7, 1.2), aim: 'strike1.hit' },
+      { title: 'Find the dead spot', text: 'WHERE goes to 0.45, and the note almost disappears: only a thin click is left. You\'re hitting the bar at the one place that stands still while the rest swings. That\'s also where the bars of a real marimba lie on their cords, so that nothing gets in their way.', set: ringing(1, 1, 0.45, 0.55, 1), aim: 'strike1.where' },
+      { title: 'Let the drums hit it', text: 'DRUMS are plugged into IN, and their own channel is shut, so you don\'t hear them. But every kick lands on the bar, HOW HARD is all the way up, and it rings with the last notes that the marble has left there. The marble only comes every four bars now.', set: { 'strike1.force': 1, 'drums1.on': 1, 'drums1.level': 1, 'ch4.level': 0, 'marbles1.every': 4 }, slow: 600 },
+    ],
+    more: [
+      ['It matters where you hit it', `<p>In 1978 a grave was opened in China, that of <b>Marquis Yi of Zeng</b>, who died around 433 BC. He had taken his orchestra with him. Among other things there was a rack with some <b>sixty-five bronze bells</b>, the smallest about as long as a hand, the largest taller than a child, and still in tune.</p>
+        <p>And each of them has <b>two notes</b>. They aren't round like ours but shaped like an almond. Hit one in the middle and you get one note, hit it further to the side and you get another, a third away. The names of both are written on the bell. Somebody worked that out in bronze about two thousand four hundred years ago.</p>
+        <p>Click along the thing on the stage, from the edge to the middle, and you'll hear what they were after.</p>`],
+      ['You can see it, with sand', `<p>A German called <b>Ernst Chladni</b> scattered sand on a metal plate and drew a violin bow along its edge. The sand jumped away from wherever the plate swung and stayed where it stood still, and that drew stars, grids and rings. He travelled round Europe with it, and showed it to <b>Napoleon</b> too.</p>
+        <p>Napoleon was so taken with it that he offered a prize of 3000 francs to whoever could explain it. Only one person sent something in: <b>Sophie Germain</b>, a woman who had never been allowed to study. They sent her back twice. The third time, in 1816, she won.</p>
+        <p>Look for "Chladni plate" in any place with videos. It's still the best magic trick in physics.</p>`],
+      ['Do not hit it too hard', `<p><b>Big Ben</b> in London had been ringing for only a couple of months in 1859 when it cracked, because the hammer was too heavy. It was silent for four years. Then they turned the bell a little, so that the hammer would land on a good part, and took a lighter one. It still has the crack. You've heard it: that's part of the sound.</p>
+        <p>In 1973 <b>Mike Oldfield</b> was recording an album, all of it more or less by himself, and at its climax wanted a set of tubular bells. They weren't loud enough with the hammer that belongs to them. So he took a claw hammer from the toolbox. By most accounts the bells didn't survive it, but the album is named after them: <i>Tubular Bells</i>. THE THING to TUBE, HOW HARD all the way up.</p>`],
+      ['Can you hear what shape it is?', `<p>If somebody hits a drum in the next room, can you tell its shape from the sound alone? The mathematician <b>Mark Kac</b> asked that in 1966. It's a wonderful question, since it sounds like one for children and nobody could answer it.</p>
+        <p>In 1992 three others found two drums, both with odd corners, that look quite different and would sound exactly the same. So the answer is no, not always. But you can hear how <b>large</b> it is, and that's what the SIZE knob is for.</p>`],
+      ['It listens too', `<p>With a cable in <b>IN</b> any sound strikes it, not just drums. A voice makes the string hum along, as a piano does when you sing into it with the pedal down. Hold a chord on the keyboard first, so that it knows which notes to ring with.</p>`],
+    ],
+    next: [['marbles', 'hits it for you, all evening'], ['drums', 'can play it through its <b>IN</b>'], ['nebula', 'gives the bells a tower']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

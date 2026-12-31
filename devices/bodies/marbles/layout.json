@@ -5,6 +5,7 @@
   "corner": 32,
   "view": {"side": 0.26, "top": 0.17},
   "margin": {"left": 30, "top": 36, "right": 70, "bottom": 70},
+  "beside": 1,
   "sweep": [-135, 270],
   "board": {"x": 26, "y": 62, "w": 380, "h": 372},
   "rows": ["#ff5f93", "#ffa24d", "#ffd23f", "#7be59f", "#5fd0ff", "#b99bff"],

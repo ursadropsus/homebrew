@@ -34,7 +34,7 @@ def assemble():
     put('table', 'table', mx, my); put('rays', 'rays'); put('groove', 'groove'); put('walls', 'walls')
     put('tray', 'tray', t['x'] + t['w'] / 2, t['y'] + t['h'] / 2); put('score', 'score', q['x'] + q['w'] / 2, q['y'] + q['h'] / 2)
     for b in L['buttons']: put('b_' + b['id'], 'b_' + b['id'], b['x'] + b['w'] / 2, b['y'] + b['h'] / 2)
-    show = 'thumb' in ONLY             # in the list's picture everything stands where it plays
+    show = bool(ONLY & {'thumb', 'sketch'})      # in the list's picture and the drawing everything stands where it plays
     at = lambda x, y: (g['x'] + x, g['y'] + y)
     for i, p in enumerate(s['cap']): put(f'cap{i}', f'cap{i}', *(at(*((95, 225), (230, 300), (60, 130), (250, 170), (150, 110), (165, 200))[i]) if show else p))
     for name, p, spot, turn in (('left0', s['left'][0], (104, 462), -28), ('right0', s['right'][0], (238, 462), 28), ('ball0', s['ball'][0], (190, 375), 0), ('plunger0', s['plunger'][0], (357, 500), 0)):

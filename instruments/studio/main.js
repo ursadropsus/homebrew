@@ -680,7 +680,7 @@ function holdKeys(keys = heldKeys ?? PAGES[shown()]?.keys) {
 const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
-// (a knob that turns smoothly counts for the try it is nearest to, if several use it)
+// (a knob that turns smoothly counts for the try it is nearest to, if several use it; one that a try leaves where the rack begins says nothing about it)
 // a key on a module's panel by its name, however its maker marked it. One that is held (`holds` in a try: WAIT, WRECK IT) goes down and up as under Enter
 const panelKey = (id, k) => els.get(id)?.querySelector(`[data-${k}], [data-do="${k}"], [data-sec="${k}"], .k-${k}, .sw${k}`);
 const leanOn = (id, k, on) => panelKey(id, k)?.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'Enter', cancelable: true }));
@@ -693,7 +693,7 @@ function dropWith(drums, bass) {
 }
 // SOUNDS LIKE on an ORCHESTRA (`like` in a try): a whole orchestra picked from its list, as by hand. P.like = the one the rack begins with
 const dressed = P => panelKey(P.show, 'like');
-const isOn = (P, t) => (t.like ? dressed(P)?.value === t.like : t.holds ? leaning(P.show, t.holds) : t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
+const isOn = (P, t) => (t.like ? dressed(P)?.value === t.like : t.holds ? leaning(P.show, t.holds) : t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); if (Math.abs(p.toNorm(v) - p.toNorm(begun(P, id))) < 0.004) return true; return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
   const onward = questBody.querySelector('[data-leaf="games"]'); if (onward && onward.hidden === !!theGame()) { onward.hidden = !theGame(); onward.parentNode.firstElementChild.hidden = !onward.hidden; }
