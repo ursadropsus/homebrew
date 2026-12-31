@@ -528,9 +528,10 @@ function renderQuest() {
   } else if (les) {
     // the basics wait for somebody to turn the page, and their book is a little larger; an exploration goes on by itself
     const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS;
-    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [760, 480] : undefined, aside: basic && s.aim?.[1] !== '.console' });
+    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [780, 580] : undefined, aside: basic && s.aim?.[1] !== '.console' });
     questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
       <p class="astray" id="astray" hidden>Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.</p>
+      ${s.more ? sections(s.more, les.id + k, false) : ''}
       <div class="foot${basic ? ' stay' : ''}"><button class="tear" id="lessonquit">contents</button><button class="tear" id="lessonskip">skip this step</button></div>`;
     $('lessonquit').addEventListener('click', () => { doneNote = ''; leaveLesson(); });
     $('lessonskip').addEventListener('click', () => { doneNote = ''; nextStep(); });
@@ -558,6 +559,7 @@ const shown = () => (demo?.which.manual ?? null);
 // two spreads: 'about' (what it is, its parts lettered, sections that open) and 'try' (things to try, numbered, with what they turn drawn beside them)
 let leaf = 'about';
 const unfolded = new Map();      // which sections somebody has opened or shut: they stay so when the page is written anew
+const sections = (more, name, first = true) => more.map(([title, html], i) => { const id = `${name}:${i}`; return `<details class="more" data-more="${id}"${unfolded.get(id) ?? (first && !i) ? ' open' : ''}><summary>${title}</summary><div>${html}</div></details>`; }).join('');
 const aimOf = t => t.aim ?? Object.keys(t.set)[0] ?? '.';      // what a try is about
 const marksOf = P => {      // the first knob of each try: on the module itself, on a channel of the mixer, or the bus it adds something to
   const all = P.tries.map((t, i) => [i + 1, ...aimOf(t).split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, , id]) => [n, id]);
@@ -570,7 +572,7 @@ function topicPage() {
   book.page({ key: 'topic:' + T.id, head: 'Good to know', chapter: 'Contents', n: 30 + n, tome: {}, aim: T.draw ? ['dev', T.draw] : null,
     art: T.art ?? (T.key ? `<div class="thekey"><span>${label}</span><p>${where}</p></div>` : undefined) });
   questBody.innerHTML = `<b>${T.title}</b>${T.words.map(w => `<p>${w}</p>`).join('')}
-    ${T.more.map(([title, html], i) => { const id = `${T.id}:${i}`; return `<details class="more" data-more="${id}"${unfolded.get(id) ?? !i ? ' open' : ''}><summary>${title}</summary><div>${html}</div></details>`; }).join('')}
+    ${sections(T.more, T.id)}
     <div class="foot stay"><button class="tear" data-contents>contents</button>${next ? `<button class="tear" data-topic="${next.id}">${next.title} ›</button>` : ''}</div>`;
   if (book.turned) questBody.scrollTop = 0;
 }
@@ -582,7 +584,7 @@ function modulePage(note) {
   const mine = on ? `<button class="tear" data-leave>back to my rack</button>${$('codekey').hidden ? '' : '<button class="tear" data-take>keep this rack</button>'}` : '<button class="tear" data-contents>contents</button>';
   questBody.innerHTML = about ? `${note}<b>${name}</b>${P.words.map(w => `<p>${w}</p>`).join('')}
     ${on ? '' : '<button class="hear" data-show>▶ hear it, and try things</button>'}
-    ${P.more.map(([title, html], i) => `<details class="more" data-more="${page}:${i}"${unfolded.get(`${page}:${i}`) ?? !i ? ' open' : ''}><summary>${title}</summary><div>${html}</div></details>`).join('')}
+    ${sections(P.more, page)}
     <p class="with">Goes well with ${P.next.map(([t, why]) => `<b>${FACES[t].model}</b>, which ${why}`).join(', and ')}.</p>
     <div class="foot stay">${mine}<button class="tear" data-leaf="try">things to try ›</button></div>`
     : `${note}<b>Things to try</b><p>Press one and the machine does it for you while you listen. Press it again and it goes back. Or turn the knobs yourself.</p>
@@ -672,6 +674,7 @@ function beginStep() {
   const there = s => s && !s.start && s.checks(lessonCtx()).every(c => c.ok);      // nothing left to do in this step
   if (les === BASICS) progress.basics = progress.lesson.step; else while (there(lessonStep())) progress.lesson.step++;      // the basics are for reading too: no page is passed over
   if (!lessonStep()) { finishLesson(); return; }
+  lessonStep().enter?.(lessonCtx());
   memo = lessonStep().start?.(lessonCtx()) ?? null;
   saveProgress();
   renderQuest();

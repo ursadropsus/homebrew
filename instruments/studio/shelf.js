@@ -90,7 +90,7 @@ export function createShelf({ tell, picture }) {
         const r = tile.getBoundingClientRect(), l = list.getBoundingClientRect();
         if (r.height && (r.top < l.top + 10 || r.bottom > l.bottom - 10)) list.scrollTop += r.top - l.top - l.height / 3;
       }
-      if (!on || !on.isConnected) rest();
+      if (!on || !on.isConnected || card?.classList.contains('small')) rest();      // small = it opened by itself, for the step before
     },
     // prices and minutes changed while the card is open
     again() { if (on?.isConnected && !card.hidden) show(on, on === aimed && card.classList.contains('small')); },

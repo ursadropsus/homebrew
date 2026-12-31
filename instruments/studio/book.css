@@ -150,9 +150,11 @@
 .quest .asking { flex: 1; position: relative; } .quest .cutout.big { position: absolute; left: 34px; top: 40px; width: 200px; height: 200px; }
 .quest .asking svg { position: absolute; left: 142px; top: 150px; width: 22px; fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
 .quest .tipnote { position: absolute; left: 150px; top: 188px; padding: 5px 9px; background: #fffdf4; border: 1px solid var(--ink); font: 13.5px/1.3 var(--book); box-shadow: 2px 3px 0 rgba(36, 34, 42, .18); }
-.quest .fivekinds { flex: 1; min-height: 0; display: grid; align-content: space-evenly; } .quest .fivekinds > div { display: grid; gap: 3px; }
-.quest .fivekinds span { display: flex; gap: 6px; } .quest .fivekinds img { width: 46px; height: 46px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
-.quest .fivekinds p { margin: 0; font-size: 13.5px; line-height: 1.25; }
+.quest .chain { flex: 1; min-height: 0; width: 100%; overflow: visible; font: 13.5px var(--book); fill: var(--ink); } .quest .chain svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.quest .chain .b { font-weight: 700; font-size: 15px; } .quest .chain circle { fill: var(--red); } .quest .chain .here { fill: none; stroke: var(--red); stroke-width: 2.2; } .quest .chain .n { fill: #fff; font: 700 11.5px var(--book); text-anchor: middle; } .quest .chain .i { font-style: italic; fill: #5d594e; }
+.quest .chain path { fill: none; stroke-linecap: round; stroke-width: 5; } .quest .chain .shade { stroke: rgba(36, 34, 42, .22); stroke-width: 6; transform: translate(2px, 4px); }
+.quest .chain .notes { stroke: #2f7fc4; } .quest .chain .notes.shine { stroke: #a9dcff; stroke-width: 2; stroke-dasharray: .1 5; } .quest .chain .sound { stroke: #7d4fc0; stroke-width: 6; } .quest .chain .sound.shine { stroke: #c9a8f4; stroke-width: 1.6; }
+.quest .astray + .more { margin-top: 12px; }
 .quest .foot .tear.ready { padding: 7px 12px 6px; border: 0; border-radius: 4px; background: var(--red); color: #fff; font: 700 14px/1 var(--book); }
 .quest .astray { font-style: italic; } .quest .astray[hidden] { display: none; } .quest .astray button { padding: 0; border: 0; border-bottom: 1px dashed currentColor; background: none; font: inherit; color: var(--red); }
 /* and of the pages good to know */
