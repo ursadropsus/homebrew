@@ -10,6 +10,7 @@
   "maker": "veloura",
   "floor": {"x": 30, "y": 70, "tile": 46, "gap": 6, "cols": 4, "rows": 3, "h": 3},
   "lamps": {"y": 244, "r": 6},
+  "keys_mid": 1,
   "keys": [
     {"id": "intro", "x": 334, "y": 54, "w": 56, "h": 26},
     {"id": "groove", "x": 398, "y": 54, "w": 56, "h": 26},

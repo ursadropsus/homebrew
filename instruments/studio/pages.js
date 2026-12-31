@@ -42,6 +42,9 @@ const lull = { tempo: 80, 'crowd1.beat': 0, 'loom1.on': 0 }, KICK = { title: 'Ki
 // THE CARAVAN: a rack of my own (2027-01-01, the user: "start the codes and I can tweak them") for ACOUSTIC GUITAR, HORSEHEAD FIDDLE and BANSURI: CHORDS picked by the guitar, a slow tune on the
 // fiddle, and a flute that answers in every other bar. Everybody keeps to the notes of A minor pentatonic but the guitar, which has the chords (dorian). Another code has to keep the ids of the modules
 const CARAVAN = 'HB1.dZNRboMwEETvMt_bCBsckr1ED4D4oMECFEpaG1pViLtXxmCSlnzBrryzM88wogRnI5oSjGpo-sIIEPpQgdCBBeEGHifCB3hEXXQlOCaYpqvA0SEl2EvR6rnZ6i_duu5JTRMt2pf6Zkq7avvqQRt9YSrd39lYt7W6q_oafLpfYiVYEmwMPhJs4ptHX53A0bb6Wg9DSDUXu6GujQslCKW5ddr5j1XYKO5iHTdpqz9XYas_n-T5qE1h9ZbHFL2TJ1TziyBY4e3H4Bfh0yQEq8DOQeqrkz9z9rnFMiLiWcqKxM1uztal3pyvnvhb-Cz2Nom3orODaVaNpdxlt0MplQ-Y5F9Mch-TDJg8nehwjpQnNKNZEanlmS5Px8NdvZAemuOSBC7uRYHjv3zkDp9_xgKHf4Q6_Ta0xQrIV4-Qv3X_2rU_4N4MOsznhAs4y3CpBWjcoJ0JVrvPMDpINeXkTsjHE0s3fjaXqCnPCd-z_vZHu01uMvwMTtg17m7ZqbpZC85CtpzwDs7ycOFXcKYUpUeK8ukX.lc8w';
+// THE DROP: the second rack of my own (2027-01-01), for GROOVE MAKER, ROBOT VOICE, SWARM and WRECKER: drums, a robot that plays the bass of four chords, and the wrecker on the master, switched
+// off in the code. `holds` = a try that keeps a key down until it's pressed again (WAIT, WRECK IT); `with` = BUILD takes the robot along, so both drop on the same beat
+const DROP = 'HB1.dZNBjqswEETvUuueCANOJr7EPwBiQcATohBgbEiEIu7-1QYDkZhdl92uV3SLNwqo5I1bAYWy6a0WIHRegFBDCUID9R4JLdQbthsqDRUSdK3NdYAKDseQ0PaPlmspCYW5PTWLmFDpp67cxfc40swyzaXpPMuJXdajMW3p3hJeWQkVEWxb3TrnLQm2vzg-l3nGubbEs1yJVv96ntW_HzR0mbnqbo3l8desc19xDiThh6kh4UezuSNGUF-CYGOogGDlLE-TPM9SBJMWwh-EvoicoxWxP5BQ8Zo5LxtTWB97Un8kb5tqWIPfb3XhmqpscIjWFZKgn9oMUNEKmV5OCK73l9707BgTuqbWfs3LoE_bQb8y81hGzWLX8ZIZ66IVZnYMt47H1fBldH73hk7sGjY1VLC-qvWlrzL_bFKfs3vp7l9dDVCd6fXsMo4pIYdKEuSlAL3XRN8nXrnmMQSHIB5T4p5w0yMOwTHca4q2Teu9v44_OFuMkGOaEl4u0PJ_cjJ-ufxEHIMP_CqZyHpZBTPYyEIly2RSwoP1PN90GecdKpGSRHikIB3_Aw.lr6v';
 export const PAGES = {
   nebula: {
     words: [
@@ -2027,6 +2030,158 @@ export const PAGES = {
         <p>It likes a big room, so be generous with the purple REVERB knob on its channel.</p>`],
     ],
     next: [['phrase', 'is the breath'], ['tanpura', 'lays the ground it usually floats on'], ['tabla', 'joins in when it gets lively']],
+  },
+  // THE DROP: one rack for GROOVE MAKER, ROBOT VOICE, SWARM and WRECKER (2027-01-01, see DROP)
+  house: {
+    words: [
+      'You know the moment. The music in a club has been climbing for a while, the bass has gone, a drum rolls faster and faster, and everybody on the floor breathes in. Then it all lands at once. That\'s <b>the drop</b>, and this rack is made of it.',
+      'The <b>GROOVE MAKER</b> is the drummer. You don\'t write a beat for it, step by step, as you would on DRUMS. You tell it what kind of night it is, and it plays: a groove that changes a little all the time, with small fills where a drummer would put them.',
+      'What you do is <b>steer</b>. More drums or fewer, tight or loose, a pause, a climb, the drop. That\'s what a DJ does all night, and this is the wheel.',
+    ],
+    parts: [
+      ['energy', 'the big fader: how many of the drums play'],
+      ['style', 'which kind of night it is'],
+      ['build', 'the key that climbs, and then drops', 'build'],
+      ['break', 'the kick goes, everybody waits', 'break'],
+      ['pump', 'each kick pushes the others down'],
+      ['feel', 'from a machine to a person'],
+    ],
+    show: 'house1',
+    code: DROP, lay: { house1: [0, 0], robot1: [0, 10], wreck1: [0, 24], poly1: [0, 38], chords1: [0, 51], seq1: [0, 64], swarm1: [0, 77], nebula1: [0, 91] },
+    // the drums a step forward, and an easy start: there has to be something left to climb to
+    from: { 'house1.level': 0.68, 'house1.energy': 0.45, 'house1.pump': 0.15, 'robot1.level': 0.8, 'swarm1.on': 0 },
+    tries: [
+      { title: 'The drop', text: 'The BUILD key. A snare rolls, slowly and then faster, and the bottom falls out of the music. The ROBOT VOICE is held back at the same time and starts to climb. Then the drums hold their breath for one beat. And then you\'ll see.', press: 'build', with: 'robot1', aim: 'house1.build', set: {} },
+      { title: 'Fill the floor', text: 'ENERGY all the way up. Claps, shaker, snaps and a tambourine come in one after another, and nobody has to learn a new beat. Pull the fader down yourself afterwards and count who leaves first.', set: { 'house1.energy': 1 }, slow: 7000 },
+      { title: 'Take the kick away', text: 'BREAK, from the next bar on. The kick is gone, and the light seems to go with it. You\'ll notice how much you were leaning on it. Press again and it comes back, and your foot will be pleased.', set: { 'house1.section': 2 }, aim: 'house1.break' },
+      { title: 'Let the room breathe', text: 'PUMP all the way up. Every kick pushes the bass and the chords down for a moment, and they swell back up behind it. The whole track begins to breathe, four times a bar.', set: { 'house1.pump': 1 } },
+      { title: 'Take the train to London', text: 'STYLE to GARAGE. The kick no longer falls on every beat, and what\'s in between starts to hop and shuffle. The same bass and the same chords, but now they\'re dancing with other shoes on.', set: { 'house1.style': 3 } },
+    ],
+    more: [
+      ['Why a drop works', `<p>Your body is very good at guessing what comes next in music, and it enjoys being right. A drop plays with that. First it takes away the one thing you were sure of, the kick and the bass. Then it promises, louder and louder, to bring them back. And it makes you wait.</p>
+        <p>So the important part of a drop is what's <i>missing</i> just before it. Here the drums leave out the last beat before it lands. If you make your own, try taking away more instead of adding more.</p>`],
+      ['A house in Chicago', `<p>In 1977 a club called the <b>Warehouse</b> opened its doors in Chicago, and a DJ named <b>Frankie Knuckles</b> played there. The crowd was mostly Black and Latino, and mostly gay, and they came to dance until well into the next day. People called the place "the house" for short. There are other stories about the name, but most people think <b>house music</b> is simply the music they played at the house.</p>
+        <p>Look for <i>Your Love</i> by Frankie Knuckles and Jamie Principle. It takes its time, and it's worth it.</p>`],
+      ['The drum machine nobody wanted', `<p>In 1983 the Japanese company Roland brought out a drum machine called the <b>TR-909</b>. Its drums didn't sound like real drums, and that was what everybody wanted just then. About ten thousand were built, and after a year or two it was over.</p>
+        <p>So they turned up second-hand, for very little money. And who buys drum machines for very little money? Young people in Chicago and Detroit who have none. They didn't mind that it didn't sound like a drummer. That kick, one on every beat, is still going on somewhere right now, while you read this.</p>`],
+      ['Where the pumping comes from', `<p>From the radio. When the announcer spoke, a machine turned the music down by itself, and up again when they stopped. Much later, producers of dance music found out that a kick drum can be the announcer. It has only one word to say, but it says it with conviction.</p>
+        <p>You can hear it as clearly as can be in <i>Call on Me</i> by Eric Prydz, and in <i>One More Time</i> by Daft Punk.</p>`],
+      ['From a machine to a person', `<p><b>FEEL</b> at the left puts every drum exactly on its place. Towards the right the clap comes a hair late, the hats a hair early, and no two hits are equally loud. It's a matter of a few thousandths of a second. You may not hear it, but your shoulders will.</p>
+        <p><b>VARIETY</b> is how much it plays around: ghost notes, small fills, a bit of percussion that moves house every eight bars. And the squares on the left are its drums. Click them, and you play along.</p>`],
+    ],
+    next: [['robot', 'is the bass that waits for the drop'], ['drums', 'is for beats you write yourself'], ['broken', 'goes round with one hook, and guests come by']],
+  },
+  robot: {
+    words: [
+      'Say "wow", very slowly. Your voice stays on one note, and yet something moves: your mouth opens, and closes again. That movement is a filter. It lets other parts of your voice through at every moment, and that\'s all a vowel is.',
+      'The <b>ROBOT VOICE</b> is a bass with a mouth like that. Down below lies a deep, clean tone that never lets go, the <b>SUB</b>. Above it a rough voice growls, and its jaw goes up and down. In some music that\'s the only singer there is.',
+      'You hear it holding its notes first, slow and wide. The drums come from a GROOVE MAKER. And the chain with the big red key is there for a reason: this robot can be <b>made to wait</b>.',
+    ],
+    parts: [
+      ['morph', 'from one long voice to pure rhythm'],
+      ['mouth', 'it growls, it speaks, or it drips'],
+      ['wah', 'how fast the big mouth movement goes round'],
+      ['wait', 'hold it back, then let it drop'],
+      ['wet', 'how much the mouth wobbles and slobbers'],
+      ['sub', 'the floor under the voice'],
+    ],
+    show: 'robot1',
+    code: DROP, lay: { robot1: [0, 0], house1: [0, 14], wreck1: [0, 24], poly1: [0, 38], chords1: [0, 51], seq1: [0, 64], swarm1: [0, 77], nebula1: [0, 91] },
+    from: { 'robot1.morph': 0, 'swarm1.on': 0, 'ch3.level': 0.7 },
+    tries: [
+      { title: 'Teach it to dance', text: 'From VOICE to RHYTHM, slowly. The long voice gets shorter breaths, then the mouth begins to snap, and in the end it\'s a drummer with teeth. It\'s the same sound all the way. Where would you stop?', set: { 'robot1.morph': 1 }, slow: 8000 },
+      { title: 'Make it wait', text: 'WAIT is held down for you. The deep end goes, and the voice climbs and strains at its chain. It will do that for as long as you like. Press again to let go, and on the next bar line everything comes down.', holds: 'hold', aim: 'robot1.wait', set: {} },
+      { title: 'Give it words', text: 'MOUTH to WORDS. It says what\'s written on its card, a piece for each note, more or less. It isn\'t good at it and it doesn\'t care. Click the card and write something else. Short words work best, and so does your name.', set: { 'robot1.mouth': 1 } },
+      { title: 'Now it slobbers', text: 'MOUTH to DRIP, and WET all the way up. The growl is gone, and what\'s left is one filter, very wet, that swings too far each time and falls back. Nobody will offer to clean this up.', set: { 'robot1.mouth': 2, 'robot1.wet': 1 }, aim: 'robot1.wet' },
+      { title: 'Pull the floor away', text: 'SUB all the way down. The voice is still there, all of it, and yet the ground is gone. On small speakers you may hardly notice. On large ones, or with headphones on, you will. Press again to land.', set: { 'robot1.sub': 0 } },
+    ],
+    more: [
+      ['The robot that says wow-wow', `<p><b>WAH</b> is how long the big mouth movement takes. With VOICE turned towards RHYTHM, try 1/2, then 1/4, then 1/8. It speeds up in steps, until it isn't a movement any more but a rhythm of its own.</p>
+        <p>In <b>dubstep</b> that's called a wobble. That music comes from Croydon, in the south of London, around the year 2000, and one of its homes was a record shop called <b>Big Apple</b>. Two teenagers who hung around there called themselves <b>Skream</b> and <b>Benga</b>. Look for <i>Midnight Request Line</i> by Skream: it's much quieter than you'd think.</p>`],
+      ['The man with a tube in his mouth', `<p>In Nashville, in the sixties, there was a steel guitar player called <b>Pete Drake</b>. He had neighbours who couldn't hear or speak, and he kept thinking how nice it would be if they could talk. So he worked for years on a way to let his guitar do it: a tube carried its sound into his mouth, and he shaped the words without using his voice.</p>
+        <p>In 1964 his record <i>Forever</i> did nothing at all for two months. Then it sold a million. There's a film of him playing it, very calm, with a tube between his lips, while a guitar sings. You won't forget it.</p>
+        <p>Later came <b>Roger Troutman</b> of the band Zapp, who did the same with a synthesizer. That's him on <i>Computer Love</i>, and in 1995 on <i>California Love</i>, with 2Pac and Dr. Dre. So the most famous robot voices were people, with a tube.</p>`],
+      ['One octave under itself', `<p><b>SPLIT</b> takes away every second pulse of the voice. Half as many pulses is an octave lower, so it sinks under itself. Some throat singers do that with their own throats, and it's just as deep as it sounds. <b>GRIT</b> is how hard the voice is driven, but the SUB always stays clean.</p>`],
+      ['Who should play it', `<p>Here it's a <b>SEQUENCER</b>, set to play as the bass, so it goes along with the CHORDS. Two notes that touch make it slide, and <b>SLIDE</b> is how long that takes. Your own keys work too: select it and hold one down, and it will hold on for as long as you do.</p>
+        <p>It has one voice. Of a chord it takes the lowest note, like any sensible bass.</p>`],
+      ['Hold it with your own hand', `<p>You can press and hold <b>WAIT</b> yourself, or grab the robot by the mouth. It always drops on a bar line, so you can't miss. Let go a little before the bar ends and count along: that's when it feels like yours.</p>`],
+    ],
+    next: [['house', 'climbs along with it: try its BUILD'], ['singer', 'has better manners, and a melody'], ['bass', 'is for when you want no conversation']],
+  },
+  swarm: {
+    words: [
+      'Think of a frozen lake in spring, with you in the middle of it. You hear one small tick. Then nothing. Then another, a bit further off. Nothing has happened yet, and still you know a great deal about the next few minutes.',
+      'That\'s the <b>SWARM</b>. It\'s a pane of glass, and it cracks. You can count the cracks at first, and then you can\'t any more, and somewhere in between your ear gives up counting and hears <i>one</i> thing instead of many. Rain does that too, and applause.',
+      'Under it lie two clean tones that don\'t quite agree with each other. Nothing here is a melody, and nothing keeps time. It\'s there for <b>tension</b>. Film composers live on this, and so does everything that comes before a drop.',
+    ],
+    parts: [
+      ['much', 'one crack now and then, or countless'],
+      ['bars', 'how long it takes to get there by itself'],
+      ['end', 'and what happens then'],
+      ['smash', 'the big key: all of it goes, now', 'break'],
+      ['ring', 'dead like a car window, or crystal'],
+      ['unease', 'how badly the two tones get along'],
+    ],
+    show: 'swarm1',
+    code: DROP, lay: { swarm1: [0, 0], house1: [0, 14], robot1: [0, 24], wreck1: [0, 38], poly1: [0, 52], chords1: [0, 65], seq1: [0, 78], nebula1: [0, 91] },
+    // the glass alone at first, by hand; far behind it a kick and hats from next door. The last try calls the others in
+    from: { 'swarm1.bars': 0, 'swarm1.much': 0.12, 'swarm1.level': 0.85, 'swarm1.drone': 0.4, 'swarm1.end': 1, 'house1.on': 0, 'seq1.on': 0, 'chords1.on': 0 },
+    intro: 'One pane of glass, two quiet tones, and a crack now and then. Try to count them. The number in the corner of the window will tell you if you missed one.',
+    tries: [
+      { title: 'Lose count', text: 'HOW MANY, slowly, all the way up. Keep counting for as long as you can, and notice the moment you stop. The single cracks are all still there. It\'s you who has changed.', set: { 'swarm1.much': 1 }, slow: 14000 },
+      { title: 'Break it', text: 'The BREAK key. The whole pane goes at once and falls in pieces, and only a tone is left. After two bars there\'s a new pane, as clean as if nothing had happened. It\'s best after a lot of cracks, and very satisfying.', press: 'smash', aim: 'swarm1.smash', set: {} },
+      { title: 'The good glasses', text: 'RING all the way up. Now it isn\'t a window any more, it\'s crystal, and every crack goes on singing for a moment. Somebody\'s grandmother is not going to like this.', needs: { 'swarm1.much': 0.4 }, set: { 'swarm1.ring': 1 } },
+      { title: 'Let the two tones quarrel', text: 'UNEASE all the way up, and the DRONE a bit louder. The tones start far apart and sink towards each other, and the closer they get, the harder they rub. You can feel it in your teeth. Turn up HOW MANY as well and you have a horror film.', set: { 'swarm1.unease': 1, 'swarm1.drone': 0.6 }, aim: 'swarm1.unease' },
+      { title: 'And now the party', text: 'BUILDS OVER to 16 bars, and the drums, the robot and the chords walk in. The glass does its work underneath: for half a minute it gets worse, and then the pane breaks and there\'s suddenly room. Nobody on the floor could tell you why it felt so good.', set: { 'swarm1.bars': 3, 'swarm1.much': 1, 'house1.on': 1, 'seq1.on': 1, 'chords1.on': 1 }, aim: 'swarm1.bars' },
+    ],
+    more: [
+      ['Whose idea this is', `<p>It goes back to a piece by the artist <b>Han Young</b>, <i>Buffons Needle Pentagon</i>, where things fall, and you hear them pile up until counting makes no sense. We asked, and we were allowed. No sound or picture of that piece is in here, only what it taught us.</p>`],
+      ['A count, some needles and a number', `<p>The title of that piece comes from the <b>Count of Buffon</b>, a French naturalist. In the eighteenth century he asked: if I drop a needle on a floor of boards, how often will it lie across a gap? The answer has the number <b>pi</b> in it, 3.14 and so on, the one that belongs to circles. So you can find pi by dropping needles on the floor and counting. You need patience, and shoes.</p>
+        <p>In 1901 an Italian named Lazzarini wrote that he had dropped 3408 of them and got pi right to six places. That's far too good to be true, and people have been arguing ever since whether he cheated or was joking.</p>`],
+      ['The artist who liked it better broken', `<p><b>Marcel Duchamp</b> worked for years on a picture on two huge panes of glass, called <i>The Large Glass</i>. It was shown in Brooklyn in 1926, and on the way back it broke. For years nobody knew, because it was still in its crate.</p>
+        <p>In 1936 he came and glued it together again, piece by piece. He could have made a new one. But he liked the cracks, and he kept them. You can go and look at them in Philadelphia.</p>`],
+      ['How fast a crack is', `<p>About one and a half <b>kilometres per second</b>, in the kind of glass that crumbles into little cubes. People have filmed it with cameras that take nearly eighty thousand pictures a second. Click on the pane, and before your finger is up it would have run across a football field and out of the stadium.</p>`],
+      ['Go inside', `<p>In the corner of the window there's a small key that says <b>FULL VIEW</b>. Press it while it's playing. You're on a ship that has no fuel left, there's something out there, and that is the only pane between you and it. Esc brings you home.</p>`],
+      ['What to use it for', `<p>Put it under anything that should get worse: before a drop, before a chorus, before the monster. <b>THEN IT</b> says how it ends. <b>STOPS DEAD</b> is the meanest of them, because silence after that much noise is louder than the noise. And notes make cracks too: plug a SEQUENCER in, and the glass breaks in time.</p>`],
+    ],
+    next: [['tsalal', 'does it the other way round, with silence'], ['industrial', 'has a whole factory to go with it'], ['blip', 'is a calmer way to hold a tone']],
+  },
+  wreck: {
+    words: [
+      'An old boombox stands in the window of this machine, and above it hangs a ram that weighs a few tons. You can see where this is going.',
+      'The <b>WRECKER</b> is an effect: a sound goes in, and it comes out destroyed. But it does it with great care. It breaks things <b>on the beat</b>, it gets worse from bar to bar, and then for a moment everything is whole again. So it isn\'t noise. It\'s a drum solo played on your music.',
+      'Here it sits on the MASTER, at the very end, where everything has to go through it: drums, robot, chords and glass. It\'s <b>switched off</b> when you come in, so you know what there is to lose.',
+    ],
+    parts: [
+      ['on', 'the footswitch: in or out', 'on'],
+      ['damage', 'how much gets destroyed'],
+      ['way', 'flattened, shredded or melted'],
+      ['grow', 'how long it takes to get that bad'],
+      ['wreck', 'hold it: everything, now', 'wreck it'],
+      ['bass', 'leaves the low notes alone'],
+    ],
+    show: 'wreck1',
+    code: DROP, lay: { wreck1: [0, 0], house1: [0, 14], robot1: [0, 24], poly1: [0, 38], chords1: [0, 51], seq1: [0, 64], swarm1: [0, 77], nebula1: [0, 91] },
+    from: { 'swarm1.on': 0 },
+    tries: [
+      { title: 'Let it in', text: 'The footswitch. For four bars it gets worse and worse: the PRESS drags the music almost to a stop, squeezes it flat, and then comes the blow. After that everything is whole again, and it starts over. Watch the boombox. It has feelings.', set: { 'wreck1.on': 1 } },
+      { title: 'Feed it to the shredder', text: 'MACHINE to SHREDDER. Now the music is cut into strips, and they come back in the wrong order: backwards, too fast, on the left, or not at all. And your foot still knows where the beat is.', needs: { 'wreck1.on': 1 }, set: { 'wreck1.way': 1 } },
+      { title: 'Let the computer melt', text: 'MACHINE to MELTDOWN. Wrong numbers, stuck memory, a high whine. It\'s what you\'d hear if the music were a computer and somebody had poured tea into it.', needs: { 'wreck1.on': 1 }, set: { 'wreck1.way': 2 } },
+      { title: 'All of it, now', text: 'WRECK IT is held down for you. Full damage at once, whatever the other knobs say, until you press again. If you hold it yourself, try it for the last beat of a bar only. It\'s hard to stop at one.', needs: { 'wreck1.on': 1 }, holds: 'wreck', aim: 'wreck1.wreck', set: {} },
+      { title: 'Leave the floor in', text: 'SPARE BASS all the way up. Everything above is still in ruins, but the kick and the low notes walk through it untouched. It\'s the difference between a wreck and a wreck you can dance to.', needs: { 'wreck1.on': 1 }, set: { 'wreck1.bass': 1 } },
+    ],
+    more: [
+      ['Why we like it when things break', `<p>In 1959 an artist called <b>Gustav Metzger</b> wrote that art could destroy itself, and that this could be the whole point. He had fled from Nazi Germany as a boy, and he knew what machines can do to the world. He gave lectures about it at an art school in London.</p>
+        <p>One of the students listened very closely. His name was <b>Pete Townshend</b>, and he had a band called The Who. In 1964, in a pub in the north-west of London, he smashed his guitar on stage. He has told that story in more than one way: that it was an accident with a low ceiling, and that he'd been planning it since those lectures.</p>`],
+      ['Hurt CDs', `<p>A CD is made so that small scratches don't matter. The player guesses what was there. The composer <b>Yasunao Tone</b> wanted to know what happens when it can't guess any more. So he took sticky tape, pricked small holes in it and stuck it on the shiny side of a CD of piano pieces by Debussy. The player did its best. He called the result <i>wounded</i>.</p>
+        <p>Out of that came a whole kind of music that lives on errors, <b>glitch</b>. The GLITCHER next door is its polite grandchild.</p>`],
+      ['The tapes that died while they played', `<p>In the summer of 2001 <b>William Basinski</b> wanted to rescue some old tape loops by copying them to a computer. As they went round, the brown layer that holds the sound began to flake off. He let the recorder run. With every round a bit more of the music was missing, until almost nothing was left.</p>
+        <p>It's called <i>The Disintegration Loops</i>, and it's the opposite of this machine: the quietest, saddest wreck there is. Keep it for an evening when you have time.</p>`],
+      ['The same places, or always new ones', `<p>With <b>REPEATS AFTER</b> it breaks in the same places again, every one, two or four bars. That's why it sounds like a rhythm and not like an accident: do a mistake twice and it's a part. <b>NEW PATTERN</b> picks other places. On NEVER, nobody knows what comes, the machine included.</p>`],
+      ['Where to put it', `<p>On the MASTER it takes everything. On one channel it takes only that sound: drums love it, and so does a voice. On a slow piano it's a crime, and you should try it.</p>
+        <p><b>MIX</b> lets some of the whole sound through, <b>NOISE</b> is how much you hear of the machine itself, and <b>OFTEN</b> is how often it can't help itself.</p>`],
+    ],
+    next: [['glitch', 'breaks things too, but in tune'], ['tsalal', 'takes away instead of breaking'], ['repeat', 'stumbles on purpose, and very neatly']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

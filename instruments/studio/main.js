@@ -681,7 +681,17 @@ const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
 // (a knob that turns smoothly counts for the try it is nearest to, if several use it)
-const isOn = (P, t) => (t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
+// a key on a module's panel by its name, however its maker marked it. One that is held (`holds` in a try: WAIT, WRECK IT) goes down and up as under Enter
+const panelKey = (id, k) => els.get(id)?.querySelector(`[data-${k}], [data-do="${k}"], [data-sec="${k}"], .k-${k}, .sw${k}`);
+const leanOn = (id, k, on) => panelKey(id, k)?.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'Enter', cancelable: true }));
+const leaning = (id, k) => !!panelKey(id, k)?.classList.contains('busy');
+// GROOVE MAKER's BUILD with a ROBOT VOICE held back meanwhile: let go in the last bar of the roll, so that both drop on the same beat
+function dropWith(drums, bass) {
+  const dev = studio.inst.get(drums)?.dev, b = dev?.building, rack = demo; if (!b) { leanOn(bass, 'hold', false); return; }
+  leanOn(bass, 'hold', true);
+  const look = setInterval(() => { if (demo === rack && studio.running && dev.building === b && dev.lastS < b.to * 16 - 12) return; clearInterval(look); if (demo === rack) leanOn(bass, 'hold', false); }, 40);
+}
+const isOn = (P, t) => (t.holds ? leaning(P.show, t.holds) : t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
   const onward = questBody.querySelector('[data-leaf="games"]'); if (onward && onward.hidden === !!theGame()) { onward.hidden = !theGame(); onward.parentNode.firstElementChild.hidden = !onward.hidden; }
@@ -758,8 +768,10 @@ async function tryOut(i) {
     return;
   }
   if (t.keys) { holdKeys(back ? P.keys : t.keys); trying = aimOf(t); beacon(); inSight(); sensePage(); return; }
+  if (t.holds) { leanOn(P.show, t.holds, !back); trying = aimOf(t); beacon(); inSight(); sensePage(); return; }      // pressed once it stays down, pressed again it's let go
   if (t.press) {      // a key on the module: pressed as a hand would, and what it changed is put back
-    if (back) t.keeps?.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else els.get(P.show)?.querySelector(`[data-${t.press}], [data-do="${t.press}"]`)?.click();
+    if (back) t.keeps?.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else panelKey(P.show, t.press)?.click();
+    if (t.with) dropWith(P.show, t.with);
     trying = aimOf(t); beacon(); inSight(); return;
   }
   if (t.kick) { kickOff(Object.entries(t.set).map(([id, v]) => [id, back ? begun(P, id) : v]), !back && t.kick); trying = aimOf(t); beacon(); return; }
