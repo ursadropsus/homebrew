@@ -33,6 +33,7 @@ function spotOf(L, s) {
   // a footswitch, a block of ice, a key with a name of its own: x and y are the middle of a switch, the corner of a key
   const w = s.knob && (L.switch && (L.switch.id ?? 'on') === s.knob ? L.switch : s.knob === 'hold' && L.ice ? L.ice : [...(L.buttons ?? []), ...(L.toggles ?? []), ...(L.pushes ?? [])].find(b => b.id === s.knob));
   if (w) return w === L.ice || L.buttons?.includes(w) ? { x: w.x + w.w / 2, y: w.y + w.h / 2, r: Math.max(w.w, w.h) / 2 + 4, ...(w.w > w.h * 1.6 && { flat: (w.h + 8) / (w.w + 8), edge: w.x + w.w > L.size[0] - 34 }), label: w.label ?? s.knob } : { x: w.x, y: w.y, r: (w.r ?? 14) + 7, label: w.label ?? s.knob };
+  if (s.knob === 'screen' && L.screen) return { x: L.screen.x + L.screen.w / 2, y: L.screen.y + L.screen.h / 2, r: L.screen.w / 2 + 4, flat: (L.screen.h + 8) / (L.screen.w + 8), label: 'screen' };
   const g = s.knob && L.keys?.find?.(b => b.id === s.knob && b.w);      // a gadget's lamp key: x and y are its corner
   if (g) return { x: g.x + g.w / 2, y: g.y + g.h / 2, r: Math.max(g.w, g.h) / 2 + 7, label: g.label ?? s.knob };
   if (s.knob === 'hall' && L.charm) return { x: L.charm.x, y: L.charm.y, r: 32, label: 'the lamb' };      // PIANO ROLL's lamb
@@ -62,9 +63,9 @@ async function stripOf(marks) {
 
 // the whole rack as it stands, each module its own drawing: { html, w, h } at its real size, `k` = how small it is drawn (rings stay large enough to see)
 async function rackOf(stands, marks, room) {
-  const all = await Promise.all(stands.map(async d => { const L = await layoutOf(d.type); return L && { ...d, L, w: L.size[0] + L.depth * L.view.side + 6, h: L.size[1] + 6 }; })).then(l => l.filter(Boolean));
+  const all = await Promise.all(stands.map(async d => { if (d.gap) return { ...d, w: d.gap[0], h: d.gap[1] }; const L = await layoutOf(d.type); return L && { ...d, L, w: L.size[0] + L.depth * L.view.side + 6, h: L.size[1] + 6 }; })).then(l => l.filter(Boolean));
   const x0 = Math.min(...all.map(d => d.x)), y0 = Math.min(...all.map(d => d.y)), W = Math.max(...all.map(d => d.x + d.w)) - x0, H = Math.max(...all.map(d => d.y + d.h)) - y0, k = Math.min(room[0] / W, room[1] / H);
-  const pictures = all.map(d => `<img src="${new URL(`${d.type}/sketch.webp`, BODIES)}" alt="" style="left:${(d.x - x0) / W * 100}%;top:${(d.y - y0) / H * 100}%;width:${d.w / W * 100}%">`).join('');
+  const pictures = all.map(d => d.gap ? `<span class="gap" style="left:${(d.x - x0) / W * 100}%;top:${(d.y - y0) / H * 100}%;width:${d.w / W * 100}%;height:${d.h / H * 100}%">?</span>` : `<img src="${new URL(`${d.type}/sketch.webp`, BODIES)}" alt="" style="left:${(d.x - x0) / W * 100}%;top:${(d.y - y0) / H * 100}%;width:${d.w / W * 100}%">`).join('');
   const rings = joined(marks).map(([no, at]) => { const [who, id] = at.split('.'), d = all.find(d => d.id === who), m = d && spotOf(d.L, { knob: id }); return m ? `<span class="ring many${shaped(m)[0]}" style="left:${(d.x - x0 + m.x + 2) / W * 100}%;top:${(d.y - y0 + m.y + 2) / H * 100}%;width:${Math.max(15, 2 * m.r * k)}px${shaped(m)[1]}"><b>${no}</b></span>` : ''; }).join('');
   return `<div class="plate rackplan" style="width:${Math.round(W * k)}px;height:${Math.round(H * k)}px">${pictures}${rings}</div>`;
 }
@@ -189,7 +190,7 @@ export class Book {
     if (!L) { this.left.innerHTML = none; return; }
     if (s.rack) {
       const plan = await rackOf(await s.rack, s.marks, [this.size[0] / 2 - 84, this.size[1] - 124 - (strip ? STRIP + 14 : 0)]);
-      if (t === this.token) this.left.innerHTML = `<figure>${strip}${plan}<figcaption>${s.cut ? 'the top half of the rack you hear' : 'the rack you hear, as it stands'}</figcaption></figure>`;
+      if (t === this.token) this.left.innerHTML = `<figure>${strip}${plan}<figcaption>${typeof s.cut === 'string' ? s.cut : s.cut ? 'the top half of the rack you hear' : 'the rack you hear, as it stands'}</figcaption></figure>`;
       return;
     }
     const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6, at = spotOf(L, s);

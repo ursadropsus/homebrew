@@ -40,6 +40,7 @@ let till = null;      // the points (till.js), set once the page is built
 const OWNED_FIRST = FIRST;      // what a career starts with (career.js)
 import { createRibbons } from './ribbons.js';
 import { fullRow, touches } from '../../devices/tinygame.js';
+import { rowOf } from '../../devices/tiny.js';
 import { createVisuals } from './visuals.js';
 import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
@@ -117,22 +118,24 @@ const ribbons = createRibbons({ studio, sizeOf, caseEl, G, say, nameOf, fits, se
 const GAME = modeKey('homebrew.studio.game'), theGame = () => [...studio.inst.values()].find(i => i.type === 'tinygame');
 const build = createBuild({ studio, caseEl, els, G, clicks: () => clicks });
 function gameComes() {
-  const row = fullRow(studio); if (!row && ribbons.pairs().length > 1) build.ready(); if (!row || theGame()) return false;
+  const row = fullRow(studio); if (!row && ribbons.pairs().length > 1) build.ready(); if (!row) return false;
+  if (asleep && studio.inst.has(asleep)) { studio.inst.get(asleep).p.on.set(1, 'ui'); asleep = trying = null; beacon(); }      // the box that was dragged in on the manual's page slept until now
+  if (theGame()) return false;
   const [w, h] = FACES.tinygame.size, xs = row.map(i => i.x), ys = row.map(i => i.y), L = Math.min(...xs), T = Math.min(...ys), R = Math.max(...row.map(i => i.x + sizeOf(i)[0])), B = Math.max(...row.map(i => i.y + sizeOf(i)[1])), low = Math.max(...[...studio.inst.values()].map(i => i.y + sizeOf(i)[1])); let best = null;
   // the gap the row leaves, else the nearest free place; nothing moves for it
   for (let y = Math.max(0, T - h); y <= low; y++) for (let x = 0; x + w <= COLS; x++) if (fits({ x, y, w, h })) { const out = Math.max(0, L - x) + Math.max(0, x + w - R) + Math.max(0, T - y) + Math.max(0, y + h - B), cost = out * 3 + Math.min(...row.map(i => Math.abs(i.x + sizeOf(i)[0] - x) + Math.abs(i.y - y))) - ([...studio.inst.values()].some(i => i.type === 'gamepad' && touches(i, { x, y })) ? 20 : 0); if (!best || cost < best.cost) best = { x, y, cost }; }
-  let opts = {}; try { opts = JSON.parse(localStorage.getItem(GAME)) ?? {}; } catch {}
+  const opts = kept4game(); if (demo) delete opts.mine;      // on a page's rack the player's own patterns are other ones
   const inst = studio.add('tinygame', { id: 'tinygame1', n: 1, opts, x: best.x, y: best.y }), el = els.get(inst.id);
   const hint = ribbons.plugs().length ? 'your GAMEPAD plays it: each colour you finish gives its box a new part' : [...studio.inst.values()].some(i => i.type === 'gamepad') ? 'sort the sand · drag your GAMEPAD right below it and it plays too' : 'sort the sand: each colour you finish gives its box a new part';
   build.come(inst, () => say('TINY GAME', hint, 4200)); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   say('all five together', 'something is putting itself together', 4000); return true;
 }
 // after any change: without the whole row there is no game
-function gameGoes() { const g = theGame(); if (g) build.ready(); if (!g || loading || demo || fullRow(studio)) return; const { x, y } = g; studio.remove(g.id); build.go(x * G, y * G); say('TINY GAME came apart', 'join all five again: it goes on where you were', 3200); }
+function gameGoes() { const g = theGame(); if (g) build.ready(); if (!g || loading || (demo && !shown()) || fullRow(studio)) return; const { x, y } = g; studio.remove(g.id); build.go(x * G, y * G); say('TINY GAME came apart', 'join all five again: it goes on where you were', 3200); }
 // RIDE, its second cartridge: over the whole window, loaded when its start is first held. While it runs the page behind rests
 // borrowed: a ride is changing the TINY boxes for a while: nothing is saved or undone until they have their own parts back
-let ride = null, riding = false, borrowed = false; const rideLoads = () => (ride ??= import('../../devices/bodies/tinygame.ride.js').then(({ createRide }) => createRide({ studio, say, power: setPower, borrow: on => { if (on === borrowed) return; if (on) { history.hold(true); borrowed = true; } else { borrowed = false; history.hold(false); } }, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
-caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } = e.detail, r = await rideLoads().catch(() => { ride = null; say('RIDE did not load', 'try again in a moment', 2500); }); if (!r) return; if (off) r.forget(); else if (go) { if (song?.on) setPower(false); if (!demo && !viewing) { r.open(inst, screen); if (window.studio) window.studio.ride = r; } } else r.ready(); });
+let ride = null, riding = false, borrowed = false; const rideLoads = () => (ride ??= import('../../devices/bodies/tinygame.ride.js').then(({ createRide }) => createRide({ studio, say, power: setPower, borrow: on => { if (on === borrowed) return; borrowed = on; if (!demo) history.hold(on); }, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
+caseEl.addEventListener('hb-ride', async e => { const { inst, screen, go, off } = e.detail, r = await rideLoads().catch(() => { ride = null; say('RIDE did not load', 'try again in a moment', 2500); }); if (!r) return; if (off) r.forget(); else if (go) { if (song?.on) setPower(false); if ((!demo || shown()) && !viewing) { r.open(inst, screen); if (window.studio) window.studio.ride = r; } } else r.ready(); });
 // TRACK WORLD: the rack's track as a place to walk about in, over the whole window like RIDE; loaded when its key is first pressed
 let land = null; const landLoads = () => (land ??= import('../../devices/bodies/world.view.js').then(({ createWorld }) => createWorld({ studio, isSource, sizeOf, nameOf, say, power: setPower, color: inst => chipColor(inst), rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); } })));
 caseEl.addEventListener('hb-world-near', () => { if (!demo && !viewing) landLoads().then(w => w.ahead()).catch(() => { land = null; }); });      // so the key has less to wait for
@@ -150,7 +153,9 @@ async function toBattle(mine) {
   mine.war = w; w.open(() => { if (demo !== mine) return; mine.door = Object.assign(document.createElement('button'), { className: 'battlekey', textContent: 'back to the battle' }); mine.door.addEventListener('click', () => toBattle(mine)); document.body.append(mine.door); });
 }
 function leaveBattle(d) { const w = d?.war; if (d) d.war = null; w?.close(); d?.door?.remove(); }
-function keepGame() { const g = theGame(); if (!g || loading || demo) return; const { level, sand, veil, got, best, mine, game, at, tracks, tops, tunes } = g.opts; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine, game, at, tracks, tops, tunes })); } catch {} }
+// on the manual's page too: how far one is belongs to the game, only the patterns to a rack
+const kept4game = () => { try { return JSON.parse(localStorage.getItem(GAME)) ?? {}; } catch { return {}; } };
+function keepGame() { const g = theGame(); if (!g || loading || (demo && !shown())) return; const { level, sand, veil, got, best, game, at, tracks, tops, tunes } = g.opts, mine = demo ? kept4game().mine : g.opts.mine; try { localStorage.setItem(GAME, JSON.stringify({ level, sand, veil, got, best, mine, game, at, tracks, tops, tunes })); } catch {} }
 // a whole rack without places: first spot scanning top-down, left-right; some devices keep a cell of air beside them
 function autoPlace(inst) {
   const [w, h] = sizeOf(inst), shy = seed(inst.id, 7) < 0.4 ? 1 : 0;
@@ -499,7 +504,7 @@ const firstLine = s => s.split(/(?<=\.)\s/)[0];
 const book = new Book(questEl);
 // BACK and FORWARD: the pages somebody was on, in the order they were on them (not the order of the steps), as in a browser. Kept until the page is loaded again
 const trail = []; let at = -1, turning = 1;      // turning: which way the next page turns
-const placeOf = () => (page ? { key: `page:${page}:${leaf}`, page, leaf, name: leaf === 'try' ? `${FACES[page].model}, things to try` : FACES[page].model } : topic ? { key: `topic:${topic.id}`, topic, name: topic.title }
+const placeOf = () => (page ? { key: `page:${page}:${leaf}`, page, leaf, name: leaf === 'about' ? calledPage() : `${calledPage()}, ${leaf === 'try' ? 'things to try' : 'the games'}` } : topic ? { key: `topic:${topic.id}`, topic, name: topic.title }
   : lesson() ? { key: `${progress.lesson.id}:${progress.lesson.step}`, lesson: { ...progress.lesson }, name: `${lesson().title}, step ${progress.lesson.step + 1}` } : part ? { key: `part:${part}`, part, name: SECTIONS[part].name } : { key: 'home', name: 'the first page' });
 function visit() {
   const p = placeOf(), here = trail[at];
@@ -576,19 +581,19 @@ function renderQuest() {
 }
 // ---------- a module's page: looked up in the manual, with a rack of its own to hear it in (pages.js) ----------
 // That rack is a demo like any other (the player's own waits, nothing is saved or earned), but the book stays open beside it and START and STOP don't end it.
-let page = null, topic = null, part = null, trying = null;      // the module whose page is open · a tip · a section (home.js) · the knob its last try turned
-const shown = () => (demo?.which.manual ?? null);
-// two spreads: 'about' (what it is, its parts lettered, sections that open) and 'try' (things to try, numbered, with what they turn drawn beside them)
+let page = null, topic = null, part = null, trying = null, asleep = null;      // the module whose page is open · a tip · a section (home.js) · the knob its last try turned
+const shown = () => (demo?.which.manual ?? null), calledPage = (type = page) => PAGES[type].name ?? FACES[type].model;
+// two spreads: 'about' (what it is, its parts lettered, sections that open) and 'try' (things to try, numbered, with what they turn drawn beside them); the TINY boxes have a third, 'games'
 let leaf = 'about';
 const unfolded = new Map();      // which sections somebody has opened or shut: they stay so when the page is written anew
 const sections = (more, name, first = true) => more.map(([title, html], i) => { const id = `${name}:${i}`; return `<details class="more" data-more="${id}"${unfolded.get(id) ?? (first && !i) ? ' open' : ''}><summary>${title}</summary><div>${html}</div></details>`; }).join('');
 const aimOf = t => t.aim ?? Object.keys(t.set)[0] ?? '.';      // what a try is about
 const marksOf = P => {      // the first knob of each try: on the module itself, on a channel of the mixer, or the bus it adds something to
   const all = P.tries.map((t, i) => [i + 1, ...aimOf(t).split('.')]), on = test => all.filter(([, who]) => test(who)).map(([n, who, id]) => [n, P.rack ? `${who}.${id}` : id]), strip = who => /^ch\d+$/.test(who);
-  return [on(who => (P.rack ? who && !strip(who) : who === P.show)), all.filter(([, who]) => strip(who)).map(([n, , id]) => [n, id]), P.tries.findIndex(t => t.adds) + 1, null, P.rack && standing(P), !!P.top];
+  return [on(who => (P.rack ? who && !strip(who) : who === P.show)), all.filter(([, who]) => strip(who)).map(([n, , id]) => [n, id]), P.tries.findIndex(t => t.adds) + 1, null, P.rack && standing(P), P.drawn ?? !!P.top];
 };
 // where the modules of a page's rack stand, for a drawing of all of it
-const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => doc.devices.filter(d => d.y < (P.top ?? Infinity)).map(({ id, type, x, y }) => ({ id, type, x: x * G, y: y * G }))));
+const standing = P => (P.stands ??= fromCode(P.code, studio).then(doc => [...doc.devices.filter(d => d.y < (P.top ?? Infinity)).map(d => ({ ...d, ...P.tries.find(t => t.brings === d.id)?.to })), ...(P.gaps ?? [])].map(({ id, type, x, y, gap }) => ({ id, type, x: x * G, y: y * G, ...(gap && { gap: gap.map(v => v * G) }) }))));
 const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([id, text, name], i) => ['abcdefgh'[i], id, text, name ?? all.find(q => q.id === id)?.label ?? id]); };
 // TIPS AND TRICKS and WHAT THE BUTTONS DO (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
 const sectionOf = T => (BUTTONS.includes(T) ? 'buttons' : 'tips');
@@ -602,30 +607,43 @@ function topicPage() {
   if (book.turned) questBody.scrollTop = 0;
 }
 function modulePage(note) {
-  const P = PAGES[page], on = shown() === page, name = FACES[page].model, about = leaf === 'about', key = `module:${page}:${leaf}`, turned = book.key !== key;
-  book.page({ key, head: about ? name : 'Things to try', chapter: about ? GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules' : name, n: 60 + 2 * Object.keys(PAGES).indexOf(page) + !about,
+  const P = PAGES[page], on = shown() === page, name = calledPage(), about = leaf === 'about', key = `module:${page}:${leaf}`, turned = book.key !== key;
+  if (leaf === 'games') { gamesPage(P, key, turned); return; }
+  book.page({ key, head: about ? name : P.build?.[0] ?? 'Things to try', aside: !!P.build && !about, art: about ? P.art : undefined, chapter: about ? GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules' : name, n: 60 + 2 * Object.keys(PAGES).indexOf(page) + !about,
     stay: true, dir: about && book.key === `module:${page}:try` ? -1 : turning,
-    aim: about ? ['page', page, letters(P).map(([no, id]) => [no, id]), [], 0, letters(P)] : ['page', page, ...marksOf(P)] });
+    aim: about && P.art ? null : about ? ['page', page, letters(P).map(([no, id]) => [no, id]), [], 0, letters(P)] : ['page', page, ...marksOf(P)] });
   const mine = on ? `<button class="tear" data-leave>back to my rack</button>${$('codekey').hidden ? '' : '<button class="tear" data-take>keep this rack</button>'}` : '<button class="tear" data-part="modules">‹ all modules</button>';
   questBody.innerHTML = about ? `${note}<b>${name}</b>${P.words.map(w => `<p>${w}</p>`).join('')}
-    ${on ? '' : '<button class="hear" data-show>▶ hear it, and try things</button>'}
+    ${on ? '' : `<button class="hear" data-show>▶ ${P.build ? 'build a track' : 'hear it, and try things'}</button>`}
     ${sections(P.more, page)}
     <p class="with">Goes well with ${P.next.map(([t, why]) => `<b>${FACES[t].model}</b>, which ${why}`).join(', and ')}.</p>
-    <div class="foot stay">${mine}<button class="tear" data-leaf="try">things to try ›</button></div>`
-    : `${note}<b>Things to try</b><p>Press one and the machine does it for you while you listen. Press it again and it goes back. Or turn the knobs yourself.</p>
+    <div class="foot stay">${mine}<button class="tear" data-leaf="try">${P.build ? 'build a track' : 'things to try'} ›</button></div>`
+    : `${note}<b>${P.build?.[0] ?? 'Things to try'}</b><p>${P.build?.[1] ?? 'Press one and the machine does it for you while you listen. Press it again and it goes back. Or turn the knobs yourself.'}</p>
     ${on ? '' : '<button class="hear" data-show>▶ hear it</button>'}
     <ol class="tries">${P.tries.map((t, i) => `<li><button data-try="${i}" aria-pressed="false"><b>${t.title}</b><small>${t.text}</small></button></li>`).join('')}</ol>
-    <div class="foot stay"><button class="tear" data-leaf="about">‹ what it is</button>${mine}</div>`;
+    <div class="foot stay"><button class="tear" data-leaf="about">‹ what ${P.name ? 'they are' : 'it is'}</button>${mine}${P.games ? '<button class="tear ready" data-leaf="games" hidden>what is that? ›</button>' : ''}</div>`;
   if (turned) questBody.scrollTop = 0;
   sensePage();
+}
+// what comes at the end of the TINY boxes' page, once it is there
+function gamesPage(P, key, turned) {
+  const [title, words, more, art] = P.games;
+  book.page({ key, head: title, chapter: calledPage(), n: 61 + 2 * Object.keys(PAGES).indexOf(page), stay: true, aside: true, dir: turning, art });
+  questBody.innerHTML = `<b>${title}</b>${words.map(w => `<p>${w}</p>`).join('')}${sections(more, page + ':games', false)}
+    <div class="foot stay"><button class="tear" data-leaf="try">‹ back to the boxes</button>${theGame() ? '<button class="tear ready" data-away>shut the book and play</button>' : ''}</div>`;
+  if (turned) questBody.scrollTop = 0;
 }
 questBody.addEventListener('toggle', e => { const id = e.target.dataset?.more; if (id && e.target.isConnected) unfolded.set(id, e.target.open); }, true);
 const showPage = async type => {
   const P = PAGES[type], rack = await fromCode(P.code, studio);
-  for (const [id, v] of Object.entries(P.from ?? {})) { const [who, k] = id.split('.'); rack.devices.find(d => d.id === who).params[k] = v; }
+  for (const [id, v] of Object.entries(P.from ?? {})) { const [who, k] = id.split('.'); (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who)).params[k] = v; }
   P.start = Object.fromEntries(P.tries.flatMap(t => t.keeps ?? Object.keys(t.set ?? {})).map(id => { const [who, k] = id.split('.'); return [id, (rack.devices.find(d => d.id === who) ?? rack.channels.find(c => c.id === who))?.params[k]]; }));
-  trying = heldKeys = null; leaf = 'try';
-  await startDemo({ title: FACES[type].model, manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.show, set: {}, turn: {} }] });
+  if (P.build) {      // it begins with the first one only; the others come one by one (bringIn)
+    P.whole = Object.fromEntries(rack.devices.map(d => [d.id, d])); const id = P.tries[0].brings, ch = rack.wires.find(w => /^ch\d+$/.test(w[1]))[1];
+    rack.devices = [P.whole[id]]; rack.channels = rack.channels.filter(c => c.id === ch); rack.wires = [[id, ch]];
+  }
+  trying = heldKeys = asleep = null; leaf = 'try';
+  await startDemo({ title: calledPage(type), manual: type, jam: true, rack, bars: 1, page: () => ({ set: {} }), score: [{ at: 0, name: 'your own rack waits for you', show: P.show, set: {}, turn: {} }] });
 };
 // an ARPEGGIATOR needs a key held down, and no save code holds keys: the page presses one (steps of the scale above the rack's KEY), HOLD keeps it
 let heldKeys = null;
@@ -638,9 +656,10 @@ const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 // a try that adds a module is on while there is one on the reverb bus
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
 // (a knob that turns smoothly counts for the try it is nearest to, if several use it)
-const isOn = (P, t) => (t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
+const isOn = (P, t) => (t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
+  const onward = questBody.querySelector('[data-leaf="games"]'); if (onward && onward.hidden === !!theGame()) { onward.hidden = !theGame(); onward.parentNode.firstElementChild.hidden = !onward.hidden; }
   questBody.querySelectorAll('[data-try]').forEach((b, i) => { const on = String(isOn(PAGES[page], PAGES[page].tries[i])); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
 }
 // knobs are turned while one watches; switches and knobs with steps go there at once
@@ -648,13 +667,44 @@ const turnTo = (moves, ms) => { const at = moves.filter(([p]) => p); at.filter((
 // the book keeps its size and its place, and covers part of a tall module: what is being tried moves up to where it can be seen
 function inSight() {
   const wrap = document.querySelector('.rackwrap'), el = wrap.querySelector('.dev .beacon'); if (!el) return;
-  const r = el.getBoundingClientRect(), top = wrap.getBoundingClientRect().top + 24, low = questEl.getBoundingClientRect().top - 40, by = r.bottom > low ? r.bottom - low : r.top < top ? r.top - top : 0;
+  const r = el.getBoundingClientRect(), top = wrap.getBoundingClientRect().top + 24, low = book.aside ? wrap.getBoundingClientRect().bottom - 40 : questEl.getBoundingClientRect().top - 40, by = r.bottom > low ? r.bottom - low : r.top < top ? r.top - top : 0;
   if (by) wrap.scrollBy({ behavior: reduced ? 'auto' : 'smooth', top: by / fit.k });
+}
+// a page that is built up box by box (the TINY boxes): each one comes with its settings from the page's code and is clicked onto the row. The last one (`to`) the player drags there by hand
+async function bringIn(P, i) {
+  const mine = demo, rest = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms)), row = P.tries.filter(t => !t.to).map(t => t.brings), last = P.tries[i], has = id => studio.inst.has(id);
+  if (isOn(P, last) && studio.inst.size === 1) { trying = last.brings; beacon(); return; }      // the first one is there from the start: pressing it must not leave an empty rack
+  if (isOn(P, last)) { trying = null; removeDevice(last.brings); beacon(); return; }
+  for (const t of P.tries.slice(0, i + 1)) {
+    if (has(t.brings)) continue;
+    const { type, n, opts, params, x, y } = P.whole[t.brings], [w, h] = FACES[type].size, k = row.indexOf(t.brings), before = row.slice(0, Math.max(0, k)).findLast(has), after = k >= 0 && row.slice(k + 1).find(has);
+    const ahead = before ?? (k >= 0 && P.tries.find(q => q.to && has(q.brings) && rowOf(studio, q.brings).length > 1)?.brings), spot = t.from ?? { x, y };
+    const inst = studio.add(type, { id: t.brings, n, opts, params: { ...params, ...(t.to && { on: 0 }) }, ...(fits({ ...spot, w, h }) ? spot : {}), ...(ahead && { where: { after: ahead } }) }), el = els.get(inst.id);
+    if (!ahead && after) studio.plug(inst.id, after);
+    el?.classList.add('arriving'); setTimeout(() => el?.classList.remove('arriving'), 900);
+    if (ahead || after) { document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: true, x: el.getBoundingClientRect().left } })); say(`${nameOf(inst)} clicked on`, 'one row, one machine', 2200); }
+    trying = t.brings; beacon();
+    if (t !== last) { await rest(420); if (demo !== mine) return; }
+  }
+  trying = last.brings; beacon(); inSight(); sensePage(); slotHere();
+  if (last.to) asleep = last.brings;
+  if (last.to) say(`your turn: ${nameOf(studio.inst.get(last.brings))}`, 'drag it by its case to the dashed outline', 6000); else gameComes();
+}
+// where the box one drags belongs: an outline on the rack until it is there
+let slotEl = null;
+function slotHere() {
+  const t = shown() && PAGES[shown()].tries.find(t => t.to), want = !!t && studio.inst.has(t.brings) && !isOn(PAGES[shown()], t);
+  if (want === !!slotEl) return;
+  if (!want) { slotEl.remove(); slotEl = null; return; }
+  const [w, h] = FACES[PAGES[shown()].whole[t.brings].type].size;
+  slotEl = Object.assign(document.createElement('div'), { className: 'ghost slothere', innerHTML: '<b>here</b>' }); slotEl.setAttribute('aria-hidden', 'true');
+  Object.assign(slotEl.style, { left: t.to.x * G + 'px', top: t.to.y * G + 'px', width: w * G - 6 + 'px', height: h * G - 6 + 'px' }); caseEl.append(slotEl);
 }
 async function tryOut(i) {
   const type = page, P = PAGES[type], t = P.tries[i];
   if (shown() !== type) { await showPage(type); if (shown() !== type) return; }
   else if (!studio.running) await setPower(true);
+  if (t.brings) { const b = questBody.querySelectorAll('[data-try]')[i]; if (b && b.offsetTop + b.offsetHeight > questBody.scrollTop + questBody.clientHeight - 60) questBody.scrollTo({ top: b.offsetTop - 60, behavior: reduced ? 'auto' : 'smooth' }); await bringIn(P, i); return; }
   const back = isOn(P, t);
   if (!back) turnTo(Object.entries(t.needs ?? {}).filter(([id, v]) => getParam(id)?.base < v).map(([id, v]) => [getParam(id), v]), 1200);
   if (t.adds) {      // as a hand would: click the plate, then pick the effect
@@ -687,6 +737,7 @@ questEl.addEventListener('click', e => {
   if (b.id === 'questhome') { if (b.getAttribute('aria-disabled') !== 'true') goHome(); }
   else if (d.trail) { if (b.getAttribute('aria-disabled') !== 'true') retrace(+d.trail); }
   else if (b.id === 'questearlier') { progress.lesson.step--; doneNote = ''; turning = -1; beginStep(true); turning = 1; }
+  else if ('away' in d) putAway();
   else if (d.page) { page = d.page; topic = null; leaf = 'about'; doneNote = ''; renderQuest(); }
   else if (d.leaf) { leaf = d.leaf; renderQuest(); }
   else if (d.try) tryOut(+d.try);
@@ -780,6 +831,7 @@ function senseLesson(list) {
 }
 // live part of the card: the checklist with current values
 function sense() {
+  slotHere();
   if (shown()) sensePage();
   if (demo) return;
   const list = $('questchecks'); if (!news.length && lesson() && list) senseLesson(list);
@@ -787,7 +839,7 @@ function sense() {
 setInterval(sense, 150);
 function foldLabel() {
   const folded = questEl.classList.contains('folded'), les = lesson();
-  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? FACES[page].model : topic ? SECTIONS[sectionOf(topic)].name : les ? `${les === BASICS ? 'the basics' : 'exploring'} · step ${progress.lesson.step + 1} of ${les.steps.length}` : part ? SECTIONS[part].name : 'the first page'}</small>`;
+  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? calledPage() : topic ? SECTIONS[sectionOf(topic)].name : les ? `${les === BASICS ? 'the basics' : 'exploring'} · step ${progress.lesson.step + 1} of ${les.steps.length}` : part ? SECTIONS[part].name : 'the first page'}</small>`;
 }
 const putAway = () => {
   const folded = questEl.classList.toggle('folded');
@@ -802,7 +854,7 @@ addEventListener('keydown', e => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
-  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}], [data-do="${trying.split('.')[1]}"]`);
+  if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : !trying.includes('.') ? els.get(trying) : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}], [data-do="${trying.split('.')[1]}"]`);
   if (!g?.aim || demo) return null;
   const placed = g.then && [...studio.inst.values()].some(i => i.type === g.aim[1]);      // its module is there: on to what comes next
   const [kind, type, local, which] = placed ? g.then : g.aim;

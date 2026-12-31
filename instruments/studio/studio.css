@@ -72,6 +72,7 @@ body:not(.staged, .moving, .pulling) .case > .dev.away { content-visibility: aut
 .case > .dev.dragging { cursor: grabbing; z-index: 50; opacity: .92; transform: rotate(var(--rot, 0deg)) scale(1.015); transition: none; }
 .case > .dev.selected { outline: 2px dashed rgba(255, 255, 255, .85); outline-offset: 4px; }
 .case .ghost { position: absolute; border: 2px dashed rgba(255, 255, 255, .4); border-radius: 12px; pointer-events: none; z-index: 40; }
+.case .slothere { z-index: 0; display: grid; place-items: center; border-color: #ffd46b; color: #ffd46b; background: rgba(255, 212, 107, .07); } .case .slothere b { font: 700 22px/1 var(--sans); }
 .dev .x {
   position: absolute; top: 7px; left: 50%; transform: translateX(-50%); z-index: 3; width: 18px; height: 18px; border-radius: 50%;
   border: 0; padding: 0; background: rgba(0, 0, 0, .18); color: #fff; font: 700 11px/18px var(--sans); cursor: pointer; opacity: 0;

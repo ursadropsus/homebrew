@@ -15,6 +15,10 @@
 //           press = instead of knobs: a key on the module (data-…), and keeps = the settings it changes, which are put back when the try is pressed again
 //           adds = instead of knobs: { type, set }: a module that is put on the reverb bus, the way a hand would do it (the plate is clicked first)
 //   next    what it goes well with: [type, why]
+// One page for several modules (the TINY boxes): `all` = their types, `name` = what they are called together, `art` = the first left page. It is built up instead of tried out:
+//   build   [title, text] of the second spread · drawn = the words under its drawing · gaps = empty places in that drawing: { x, y, gap: [w, h] }, in cells
+//   tries   { brings: the id of a module in `code` }: clicked onto the row, beside the one before. `to` { x, y } = this one the player drags there by hand, from `from`; until then it is switched off, with an outline where it goes (bringIn in main.js)
+//   games   [title, words, more, art]: a third spread, offered once TINY GAME has arrived
 // Every knob has its tooltip already (devices/help.js): only the ones that are the module's character belong here.
 // where the sound goes, drawn: straight on, and a copy by way of the room
 const path = `<svg class="path" viewBox="0 0 360 132" role="img" aria-label="The sound goes through its mixer channel straight to the speakers. The purple knob sends a copy to the reverb bus, and the room is added at the speakers.">
@@ -25,6 +29,7 @@ const path = `<svg class="path" viewBox="0 0 360 132" role="img" aria-label="The
   <circle class="knob" cx="170" cy="66" r="8"/><path class="line" d="M170 66l4-6"/>
   <g class="t"><text x="40" y="33">guitar</text><text x="170" y="33">channel</text><text x="315" y="33">speakers</text><text x="170" y="113">reverb bus</text></g>
   <g class="s"><text x="184" y="70">a copy</text><text x="228" y="104">only the room</text></g></svg>`;
+const drawing = type => new URL(`../../devices/bodies/${type}/sketch.webp`, import.meta.url).href;
 export const PAGES = {
   nebula: {
     words: [
@@ -1375,4 +1380,57 @@ export const PAGES = {
     ],
     next: [['lfo', 'turns knobs without listening'], ['env', 'starts a movement on every note'], ['sprout', 'has the choir, and more']],
   },
+  tinytune: {
+    all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
+    art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,
+    words: [
+      'These five are toys, in the best sense. Each one is a little circuit board with a screen, sixteen keys and a few dials, and each can do just one thing: a beat, a bass line, a melody, silly noises, or effects.',
+      'The trick is what happens when you put two of them side by side. They <b>click together</b> with a ribbon, and from then on they are one machine. The bass goes along with the melody, the melody makes room for the kick, and you don\'t need a single cable.',
+      'So you can build a whole track the way you would build something out of blocks. Let\'s do that on the next page.',
+    ],
+    more: [
+      ['How to write something', `<p>The sixteen big keys are sixteen short steps, read like a book: left to right, and then the next row. Together they last one bar, and then it starts again.</p>
+        <p>On the <b>TINY TUNE</b> and the <b>TINY BASS</b>, click a key and there's a note. Click it again and it's gone. Hold it and move the mouse up or down, and the note gets higher or lower.</p>
+        <p>On the <b>TINY DRUMS</b>, pick a drum with the four flat keys first (kick, snare, hat or click), then the steps on which it plays.</p>
+        <p>And if you have no idea at all, press <b>NEW</b>. It writes something for you. Press it until you smile.</p>`],
+      ['1, 2, 3, 4 and SONG', `<p>Each box remembers four patterns. With <b>SONG</b> lit they play one after another, a bar each, so your loop is four bars long. Press <b>1</b> to <b>4</b> and only that one goes round.</p>
+        <p>Boxes that are clicked together change patterns together. It doesn't matter on which of them you press.</p>`],
+      ['Noises and effects are for playing', `<p>On the <b>TINY NOISES</b> and the <b>TINY EFFECTS</b> the sixteen keys are something to hit while the music runs. Every key is another noise, or another way to break the sound for as long as you hold it.</p>
+        <p>Press <b>REC</b> first and the box remembers what you do, and does it again each time round. <b>CLEAR</b> takes it all out again.</p>`],
+      ['Who can stand where', `<p>The sound goes from left to right, through one box after another, and comes out of the last one. That's why a whole row needs only one channel in the mixer.</p>
+        <p>It also means that <b>TINY EFFECTS</b> only changes the boxes to its left. Put it at the end and it breaks everything.</p>
+        <p>Four boxes fill the width of the rack. The next one can go right below or above, but only at one of the two ends of the row. To take one out, just drag it away.</p>`],
+      ['With other modules', `<p>A TINY box is still a module like any other. Run a cable from its OUT into a DELAY, or turn up the purple REVERB knob on its channel. TINY EFFECTS works on anything you plug into it, a PIANO for instance.</p>
+        <p>With <b>FOLLOW</b> lit, a TINY BASS without a TINY TUNE beside it listens for chords elsewhere in the rack, and goes along with those.</p>`],
+    ],
+    show: 'tinytune1', rack: true,
+    build: ['Build a track', 'One box after another, from the top. Each lands beside the last one and clicks on. Press one again to take that box out and hear what it was doing.'],
+    drawn: 'what you are building. And that empty space?', gaps: [{ x: 8, y: 14, gap: [23.8, 13.8] }],
+    // the user's own track (2027-01-01), all five boxes in it; it is their idea too that the player puts in the last one, so that TINY GAME comes
+    code: 'HB1.fVTRjqMwDPyXeY5OcewQml-peOhRVlu1S08L3esK8e8nhxSCtLoXkhkPjic2TDgjHidczogYL_33-Og7gsFYYBj0iGTwRLQG3-l5R5xmgz-IE4b7oz8jssGt--puiPaXUKBAtUFPlN7tySGGKjGcGUFU7Aix0tUhOiuJ4kzJsjKl9D07RHK11S1nShBJCSHEoKumYSu65UwJ4mGeTWH092kYSqOKS6P1f4xKtuV8yMbI1fRylreC6CrK9hal25RuU7pVyauSNyVvSl6VsiplU8qmVMPOet57fnuWjt-epV-qfjLcaiLywdt9pv5-GXZzkogyn5MfL7Abk6BNva-CQauXkneS9C2vMVlj6k1jssT21Zw_Hx-7ZiZiV00qRj2W1VwvY5qh8d53OrRkyZOnYox9xRVXYnC9tFcdZPK8AL324DksiMuQvMDQnz671KkqA1cCLoEg-lBZa_B-GvUdOgROwCF6CUIJ8Bppb0tJtdOrTsjtEO-QLGieG4MW8XhE-04wU-HV06EWnhujMQczzU1j8DeJd_-G9fNR6e5jykP24tcx0bNeZJ7CLfwKrG3U0_XoAfHYGHwsS-7cFfHovaHKG9vM_wA.6zi6',
+    // clicked into the row the drums go through the others' channel, and their kick pushes the melody and the bass down: a little louder, so that it stays about as loud as it was sent
+    from: { 'ch1.level': 0.68, 'tinydrums1.level': 0.65 },
+    tries: [
+      { title: 'Start with a melody', text: 'A TINY TUNE all by itself, with a sound like a little bell. The lit keys are its notes. Drag one of them up or down and listen to what becomes of the tune.', brings: 'tinytune1', aim: 'tinytune1.screen' },
+      { title: 'Put a bass under it', text: 'TINY BASS lands beside it and they click together. Nobody has to tell it which notes fit. Its FOLLOW key is lit, so it goes along with the melody.', brings: 'tinybass1', aim: 'tinybass1.screen' },
+      { title: 'Break it a little', text: 'TINY EFFECTS. Hold LOOP 8, STOP or RADIO while it plays, and let go. By itself it only does something at the end of every fourth bar.', brings: 'tinyfx1', aim: 'tinyfx1.screen' },
+      { title: 'Let the robots in', text: 'TINY NOISES, set to ROBOT. They chatter in the gaps. Press any of the sixteen keys to join them.', brings: 'tinynoise1', aim: 'tinynoise1.screen' },
+      { title: 'Now you: bring the drums', text: 'The TINY DRUMS are waiting further down, and they\'re still asleep. Take hold of them where there\'s no key or dial, drag them onto the dashed outline below the melody, and let go. Then keep watching.', brings: 'tinydrums1', from: { x: 12, y: 16 }, to: { x: 0, y: 14 }, aim: 'tinydrums1.screen' },
+    ],
+    games: ['The TINY GAME', [
+      'You put all five boxes in one row, and something built itself. It isn\'t in the list of modules, and nobody can order it. It comes when the five are together, and leaves when you pull them apart.',
+      'It\'s a little game console, and it plays with <b>your music</b>. There are two games for it.',
+      '<b>SAND.</b> Coloured sand has got mixed up in some bottles. Click a bottle, then the one you want to pour it into. Sand only goes onto its own colour, or into an empty bottle. Each colour belongs to one of your boxes: fill a bottle with a single colour, and that box gets something new to play. Sort all five and you have a whole new track.',
+      '<b>RIDE.</b> Click the cartridge at the top of the console to change it, then hold the mouse button down on its screen. Now you\'re racing down a road made out of the track. The melody is lights to collect, the snare puts walls in your way, and how you ride changes how it sounds.',
+    ], [
+      ['If you get stuck in SAND', '<p><b>BACK</b> takes a pour back, as often as you like. <b>HINT</b> shows you one that leads on. <b>AGAIN</b> starts the bottles over. There\'s no clock and nothing to lose.</p>'],
+      ['Keys for the RIDE', '<p>Steer with the mouse, or with <b>A</b> and <b>D</b>. <b>Space</b> jumps, <b>S</b> dives under things, and <b>W</b> goes faster as long as you have the energy for it. <b>Esc</b> brings you back here, and your boxes play what they played before.</p>'],
+      ['Getting your own track back', '<p>Press <b>TUNES</b> on the console\'s screen. Every track you have won is in there, and so is your own, under YOUR OWN. Nothing gets lost.</p>'],
+      ['With a controller', '<p>Add a <b>GAMEPAD</b> and put it right below or above the console, with their left edges in line. They click together, and now you can play both games on the sofa.</p>'],
+      ['Only two games?', '<p>A console with a slot for cartridges, and just two cartridges? Yes, we noticed that too. Keep an eye on that slot. :3</p>'],
+    ], `<div class="tinyconsole"><img src="${drawing('tinygame')}" alt="the TINY GAME, a small console with a wide screen"><p>whose sand is it?</p><dl>${[['#a06bff', 'TINY DRUMS'], ['#2fc4ee', 'TINY TUNE'], ['#7fd63a', 'TINY BASS'], ['#ff3d62', 'TINY EFFECTS'], ['#ffb224', 'TINY NOISES']].map(([c, n]) => `<div><dt style="background:${c}"></dt><dd>${n}</dd></div>`).join('')}</dl></div>`],
+    next: [['nebula', 'puts these small sounds in a big room'], ['gamepad', 'you may want later']],
+  },
 };
+// the page a module is on: its own, or one it shares
+export const pageOf = type => (PAGES[type] ? type : Object.keys(PAGES).find(k => PAGES[k].all?.includes(type)));
