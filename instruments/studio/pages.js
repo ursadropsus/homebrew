@@ -1663,6 +1663,49 @@ export const PAGES = {
     ],
     next: [['repeat', 'makes the drummer stumble'], ['dub', 'gives them a voice to make room for']],
   },
+  chicha: {
+    words: [
+      'At first this one can sound like five people talking at once. They are, and that\'s the trick: everybody speaks in the gaps the others leave. Once you\'ve heard them one at a time, you can\'t hear the chaos any more, only the machine.',
+      'This is <b>chicha</b>, also called Peruvian cumbia. Around 1970 bands in Peru took <b>cumbia</b>, a dance from the Caribbean coast of Colombia, added melodies from the Andes, and played it all on electric guitars with the pedals of a psychedelic rock band. Surf music, if the nearest beach were in the jungle.',
+      'The module is such a band: <b>hand drums, a scraped gourd, bass, organ and guitar</b>. It brings its own tunes, so you can\'t send it notes. Click a player to send them out or call them back. And the guitar is yours if you want it: its neck lies across the middle, ready to be played.',
+    ],
+    parts: [
+      ['guiro', 'the scraped gourd: a click takes a player out, another brings them back', 'the players'],
+      ['tune', 'melody, chords and bass line, all in one', 'tune'],
+      ['groove', 'which drums, and how they drive', 'groove'],
+      ['fuzz', 'one of four pedals under the guitar', 'pedals'],
+      ['solo', 'how much of the time somebody improvises'],
+    ],
+    show: 'chicha1', rack: true,
+    // a rack of my own (2027-01-01; the user: "chicha is least known to me and somewhat chaotic sounding, could you take the reins"): the band comes in one by one, then goes up into the mountains, where a flute joins. Their changes come as a code
+    code: 'HB1.bZLNboMwEITfZc6rCEKcpvsEvfXWC-JgwAVUAoltihLkd69sfpJIve0snm8WryeU4HRCU4JR1E1RyxgEuykQOnBM6MGTI1zAE3pdye6rb8OHamis1EFFO3EimL7twREhH8zNNxPC93C_f_SjV3tBaNWvCuePJ-doibdanddwX_8bXaqLrYOTMDalr-MHIpedGXSzUhb5LyjXSs4kQTgr1ZVhOIIpZKteqEZdV6JR1xcarNSVss_Ra4CWVoVraFVX-aQToZp7u3eCiUPHJOAjwRzAB4IR4IRgjrN6A4vHGJ3Kh3Zbz6xehxmV_ezaG9jqQS1zOJcRCnCaoqhj0OQy8uX-USagaV1JvIv2wmUZYVw865vwbn9-XZNHeP105x41I4OJwzvx8waLhxpwuv1IRjiD02xbzA84FYLiKKIoc38.g22q', lay: { chicha1: [0, 0], seq1: [0, 20], trem1: [21, 20], bansuri1: [0, 34] },
+    from: { 'chicha1.drums': 0, 'chicha1.bass': 0, 'chicha1.organ': 0, 'chicha1.guitar': 0, 'seq1.on': 0 },
+    intro: 'What you hear now is one dried gourd with grooves in it, and a stick. <b>Chhh</b>-chk-chk, <b>chhh</b>-chk-chk. Everything else hangs on that. Let the others in from the top.',
+    tries: [
+      { title: 'Let the bass in', text: 'One long note, then two short ones: doom, dum-dum. It\'s the same shape the gourd is scraping, only with your stomach. If you want to dance, this is the one to listen to.', set: { 'chicha1.bass': 1 } },
+      { title: 'Now the drums', text: 'Congas, timbales and a cowbell. The bell sits on the beat, and the hands play around it.', set: { 'chicha1.drums': 1 } },
+      { title: 'Now the organ', text: 'Short stabs, always between the beats, never on them. That\'s the lift. It has a cable of its own to the TREMOLO, which swings it from left to right, so you can always tell where it is.', set: { 'chicha1.organ': 1 } },
+      { title: 'And here comes the singer', text: 'There isn\'t one. In this music the guitar sings: it slides into its notes and gets a second voice further on. Now all five are in, and you know every one of them.', set: { 'chicha1.guitar': 1 } },
+      { title: 'Step on the pedals', text: 'FUZZ makes the guitar buzz, WAH makes it talk. The song is the same, but the river has turned purple.', set: { 'chicha1.fuzz': 1, 'chicha1.wah': 1 }, needs: { 'chicha1.guitar': 1 } },
+      { title: 'Go up into the mountains', text: 'TUNE to HIGH ROAD and GROOVE to GALLOP. The rolling turns into a trot, and a SEQUENCER wakes up a bamboo flute. The flute is a BANSURI and comes from India. Up here nobody has asked for its papers.', set: { 'chicha1.tune': 4, 'chicha1.groove': 2, 'seq1.on': 1 }, needs: { 'chicha1.guitar': 1 } },
+    ],
+    more: [
+      ['Why it isn\'t chaos', `<p>Say this out loud, evenly: <b>ONE</b> and two and <b>THREE</b> and four and. The bell and the big drum take the numbers. The organ takes every "and". The bass takes a number and leaves you two quick steps to get to the next one. The gourd runs underneath and holds it all together.</p>
+        <p>So hardly anybody plays on top of anybody else. If you get lost, click players away until only the gourd is there, and start again. There's no shame in it. That's what it's there for.</p>`],
+      ['Where cumbia comes from', `<p>Cumbia grew up on the <b>Caribbean coast of Colombia</b>, where African and Indigenous people lived side by side. It was a dance first: drums, shakers, and long flutes made of cactus. How exactly it began, nobody can say for sure.</p>
+        <p>From there it went travelling, and every country it came to made its own. This one is Peru's.</p>`],
+      ['The guitars of the jungle', `<p>In the 1960s <b>Enrique Delgado</b> and his band <b>Los Destellos</b> in Peru put electric guitars and fuzz pedals into cumbia. Bands in the Amazon had their own way with it.</p>
+        <p><b>Juaneco y su Combo</b> came from the river town of Pucallpa, and played in cotton tunics and feathers, dressed like their Shipibo neighbours. <b>Los Mirlos</b> come from the jungle too, where bands liked to imitate its birds. They're a fine place to start listening.</p>`],
+      ['Why it is called chicha', `<p><b>Chicha</b> is a drink made from fermented corn, and it was sacred long before it was a kind of music.</p>
+        <p>In the twentieth century very many people moved from the Andes down to the capital, Lima. They brought their own music, the <i>huayno</i>, and mixed it with cumbia. Some people in the city used "chicha" as a sneer, for anything those newcomers made. The newcomers kept dancing. In the 1980s bands like <b>Los Shapis</b> could fill a stadium with it.</p>
+        <p>Their concerts were announced on hand-made posters in fluorescent pink, green and yellow. That's where this module got its colours.</p>`],
+      ['Take the guitar yourself', `<p>Press the <b>PLAYS</b> key on the module and the guitarist sits down. Now press on the neck. Move along it to slide, up or down to bend. Every fret is a note of the tune, so you can't hit a wrong one.</p>
+        <p>The pedals are under your fingers too. ECHO and FUZZ together forgive nearly everything.</p>`],
+      ['Take the band apart', `<p>The band takes no notes, but every player has an OUT. Put a cable in, and that player leaves the band's mix. Here only the organ does, for its TREMOLO. The guitar likes a CHORUS or a DELAY, and the gourd in a BEAT REPEAT becomes a small insect.</p>
+        <p>Turn <b>SOLOS</b> up and guitar, organ and drums take turns to improvise. <b>BREAK</b> stops them all for a moment, except the gourd, which gets one word in.</p>`],
+    ],
+    next: [['ethio', 'another band with a world of its own'], ['trem', 'swings the organ from side to side']],
+  },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
     art: `<div class="fivetiny">${[['tinydrums', 'TINY DRUMS', 'the beat'], ['tinybass', 'TINY BASS', 'the low notes'], ['tinytune', 'TINY TUNE', 'the melody'], ['tinynoise', 'TINY NOISES', 'bleeps and squeaks'], ['tinyfx', 'TINY EFFECTS', 'breaks the others, for fun']].map(([t, name, what]) => `<figure><img src="${drawing(t)}" alt=""><figcaption><b>${name}</b>${what}</figcaption></figure>`).join('')}</div>`,
