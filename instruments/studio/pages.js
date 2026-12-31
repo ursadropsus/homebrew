@@ -39,6 +39,9 @@ const drawing = type => new URL(`../../devices/bodies/${type}/sketch.webp`, impo
 // It was sent at 120 with everybody in it; here it begins slowly, the crowd is quiet and the LOOM rests, until the player wants them
 const HOOT = 'HB1.ddLBboMwDAbgd_nPVkWAdCWvgjhQyAprShCEdhPKu09JQ6Fi4wA2Rp8thxk1RD6jrSHw2da1kgwE88pA6CAY4RsiIvz4u4aYLaGHmGGmTkKkhGvb1RDMWgrc1A_tpTGLF9ItyNL_RUao9NQZH42q7CGiA_fXx9rjXHZfeungk_3AcfyXz7d-X1bybfZq0I96cX2yd5Pju3uWpfFuo5WSw-gGjjOe8ey0wkrr2-K6eM_ysA6YcrhIszmX0MjaglBB5DmqhoFmKHmX6rkflp3SxBbkavGmxg7RMeU8VBLQHMLUhwXh4cX1H3C2-2RzjI50r15bd5JnlnU5z2EjRF4Qbs9H2NIVIuecWBxRVNhf.8ey3';
 const lull = { tempo: 80, 'crowd1.beat': 0, 'loom1.on': 0 }, KICK = { title: 'Kick it off', set: { tempo: 120, 'crowd1.beat': 5 }, aim: 'tempo', kick: 'crowd1' };
+// THE CARAVAN: a rack of my own (2027-01-01, the user: "start the codes and I can tweak them") for ACOUSTIC GUITAR, HORSEHEAD FIDDLE and BANSURI: CHORDS picked by the guitar, a slow tune on the
+// fiddle, and a flute that answers in every other bar. Everybody keeps to the notes of A minor pentatonic but the guitar, which has the chords (dorian). Another code has to keep the ids of the modules
+const CARAVAN = 'HB1.dZNRboMwEETvMt_bCBsckr1ED4D4oMECFEpaG1pViLtXxmCSlnzBrryzM88wogRnI5oSjGpo-sIIEPpQgdCBBeEGHifCB3hEXXQlOCaYpqvA0SEl2EvR6rnZ6i_duu5JTRMt2pf6Zkq7avvqQRt9YSrd39lYt7W6q_oafLpfYiVYEmwMPhJs4ptHX53A0bb6Wg9DSDUXu6GujQslCKW5ddr5j1XYKO5iHTdpqz9XYas_n-T5qE1h9ZbHFL2TJ1TziyBY4e3H4Bfh0yQEq8DOQeqrkz9z9rnFMiLiWcqKxM1uztal3pyvnvhb-Cz2Nom3orODaVaNpdxlt0MplQ-Y5F9Mch-TDJg8nehwjpQnNKNZEanlmS5Px8NdvZAemuOSBC7uRYHjv3zkDp9_xgKHf4Q6_Ta0xQrIV4-Qv3X_2rU_4N4MOsznhAs4y3CpBWjcoJ0JVrvPMDpINeXkTsjHE0s3fjaXqCnPCd-z_vZHu01uMvwMTtg17m7ZqbpZC85CtpzwDs7ycOFXcKYUpUeK8ukX.lc8w';
 export const PAGES = {
   nebula: {
     words: [
@@ -1902,6 +1905,128 @@ export const PAGES = {
         <p>Missionaries once banned it. Since the 1980s it has come back, and now it's heard on big stages. So if you can't do this without giggling, you're in a good tradition.</p>`],
     ],
     next: [['harmonizer', 'turns the same voice into a choir'], ['tape', 'keeps what you sang, in layers'], ['khuur', 'is the fiddle, for your own hands']],
+  },
+  // THE CARAVAN: one rack for ACOUSTIC GUITAR, HORSEHEAD FIDDLE and BANSURI (2027-01-01, see CARAVAN)
+  guitar: {
+    words: [
+      'You know this one. Six strings over a wooden box with a hole in it, and somebody\'s cousin playing it by the fire. It\'s everywhere because it can do nearly everything: carry the tune, play the chords, and keep the beat while it\'s at it.',
+      'What makes it a guitar is that there are <b>two hands</b>. The left one holds a chord down on the neck. The right one decides what becomes of it: one slow stroke, a whole evening of strumming, or the fingers taking it apart string by string.',
+      'This module has both. Every string was recorded from a real guitar, and when you send it a chord, it looks for a grip that a hand could really hold. Here it\'s travelling with a HORSEHEAD FIDDLE and a BANSURI, a bamboo flute. They have the tune. The guitar is the camel: it carries everything, and never stops walking.',
+    ],
+    parts: [
+      ['kind', 'nylon is round and warm, steel is bright and clear', 'strings'],
+      ['hand', 'what the fingers do with a chord'],
+      ['strum', 'how slowly a stroke goes across the strings'],
+      ['pick', 'where the strings are plucked, from the neck to the bridge'],
+      ['mute', 'the heel of the hand, resting on the strings'],
+      ['ring', 'how long a note goes on after it is let go'],
+    ],
+    show: 'guitar1',
+    code: CARAVAN, lay: { guitar1: [0, 0], chords1: [0, 14], khuur1: [24, 14], bansuri1: [0, 27], nebula1: [0, 35], phrase1: [17, 35], seq1: [0, 46], phrase2: [20, 46], seq2: [0, 59] },
+    from: { 'ch1.level': 0.82, 'ch2.level': 0.62 },
+    tries: [
+      { title: 'Strum it', text: 'RIGHT HAND from THUMB & FINGERS to STRUMMING. The same chords, but now a whole hand goes down and up across the strings. A moment ago it was travelling alone. Now there\'s a fire, and people who know the words. LEVEL comes down a little, because strumming is loud.', set: { 'guitar1.hand': 1, 'guitar1.level': 0.68 } },
+      { title: 'Shiver', text: 'RIGHT HAND to TREMOLO, and STEP to 1/16. The thumb walks on slowly, while three fingers take turns on one high string, so fast that single plucks melt into one long, shivering note. It\'s the closest a guitar gets to singing.', set: { 'guitar1.hand': 4, 'guitar1.rate': 1 } },
+      { title: 'Put steel on it', text: 'The STRINGS switch goes up, and it\'s another guitar. Nylon is a warm room. Steel is a clear morning: brighter, longer, with a little sparkle on every note.', set: { 'guitar1.kind': 1 } },
+      { title: 'Go over to the bridge', text: 'PICK AT all the way right. Near the bridge the string hardly gives way, so the sound turns thin, sharp and a bit cheeky. Turn it all the way left yourself afterwards: over the neck it\'s dark and hollow, like the inside of a jug.', set: { 'guitar1.pick': 1 } },
+      { title: 'Lay a hand on it', text: 'PALM MUTE up. The heel of the hand rests on the strings, and every note becomes a short, dull <i>tup</i>. Suddenly it\'s a small drum that happens to know the chords.', set: { 'guitar1.mute': 0.8 } },
+    ],
+    more: [
+      ['Feed it chords', `<p>The quickest way to a guitar part of your own: plug a <b>CHORDS</b> module into its NOTES socket, as it is here, and choose a RIGHT HAND. The guitar works out the grips and keeps playing for as long as each chord lasts.</p>
+        <p>There are six. <b>EACH CHORD</b> is one stroke when the chord comes. <b>STRUMMING</b> keeps going. <b>ROLLING</b>, <b>THUMB & FINGERS</b> and <b>TREMOLO</b> are for fingers, and <b>WALTZ</b> is for anybody with a partner.</p>
+        <p>They all need at least three different notes. Send it single notes from a SEQUENCER or a LOOM, and it simply plays the tune.</p>`],
+      ['Play it with your hands', `<p>Hold the mouse button down over the round part and drag across the strings. That's a strum, and you get whatever chord the rack is on, so you can't hit a wrong one. Slowly is beautiful. Quickly is a cowboy.</p>
+        <p>Or press on a string along the neck, and you hear that one note, moved to the nearest one that fits.</p>`],
+      ['The guitar that needed a hospital\'s strings', `<p>For centuries, guitar strings were made of gut. Then came the Second World War, and surgeons needed the gut to sew people up. Guitarists simply ran out of strings.</p>
+        <p>In New York an instrument maker called <b>Albert Augustine</b> tried a brand-new plastic instead: nylon, the stuff of stockings and fishing lines. The story of where he found his first piece is told in several ways, and in one of them it was an army surplus shop. The company that made nylon wasn't convinced at all that it could be music.</p>
+        <p>But <b>Andrés Segovia</b>, the most famous guitarist in the world, was. He became the strings' greatest fan, and the Augustines' lodger too, for many years. Nearly every classical guitar has worn nylon since.</p>`],
+      ['A palace, remembered', `<p>The most famous shiver in guitar music is <i>Recuerdos de la Alhambra</i>, "memories of the Alhambra", by <b>Francisco Tárrega</b>. The Alhambra is a palace above Granada in Spain, full of courtyards and fountains, and people like to hear the water in it.</p>
+        <p>It sounds like two guitarists. It's one, with a thumb that tells a story and three fingers that never sit down. Listen to it once, and then press <b>Shiver</b> again.</p>`],
+      ['Old relatives', `<p>Instruments travelled the Silk Road too, along with the silk. A small lute that was already being played in Central Asia two thousand years ago wandered east and became the <i>pipa</i> of China and the <i>biwa</i> of Japan. In the west its family is the Arab <i>oud</i> and the European lute.</p>
+        <p>The guitar grew up among those western cousins. So if this trio sounds as if it had met on the road somewhere, that's not so far off.</p>`],
+      ['Habits that help', `<p><b>RING ON</b> is how patient it is. Low, it stops with the chord. High, everything runs together, which is lovely when it's slow and soup when it's fast.</p>
+        <p>In a full rack, less <b>BODY</b> makes room for a bass. With a guitar all alone, turn it up.</p>`],
+    ],
+    next: [['chords', 'tells it what to hold'], ['ants', 'play it better than you\'d expect of ants'], ['delta', 'has a guitar with a glass on it, and a past']],
+  },
+  khuur: {
+    words: [
+      'This fiddle comes from Mongolia, from people who live with their horses, and it shows. There\'s a horse\'s head carved at the top. The two strings are horsehair. The bow is horsehair. In Mongolian it\'s called <b>morin khuur</b>, and you can guess what <i>morin</i> has to do with.',
+      'A plucked string has one moment and then fades. A <b>bowed</b> string goes on for as long as the arm does, and it can swell, tremble and sigh on the way. That makes it sound a lot like a person. This one sounds like a person who has been outdoors for a long time.',
+      'There are two of them in here. You hear the <b>CONCERT</b> fiddle first, with a front of wood, round and singing. The <b>HERDER</b> has a skin stretched over its box. An ACOUSTIC GUITAR walks along underneath, and in the gaps a BANSURI answers from the next hill.',
+    ],
+    parts: [
+      ['herder', 'the raw one, with a skin front. The key below it is the CONCERT fiddle', 'herder'],
+      ['press', 'how hard the bow leans on the string'],
+      ['bowing', 'long strokes, or a rhythm. One of them is a horse'],
+      ['orn', 'how often the finger flicks at a note'],
+      ['drone', 'the second string, humming along underneath'],
+    ],
+    show: 'khuur1',
+    code: CARAVAN, lay: { khuur1: [0, 0], bansuri1: [12, 0], nebula1: [12, 8], guitar1: [0, 16], chords1: [0, 30], phrase1: [22, 30], seq1: [0, 43], phrase2: [20, 43], seq2: [0, 56] },
+    // the fiddle a step forward, the guitar and the flute a step back
+    from: { 'ch1.level': 0.62, 'ch2.level': 0.85, 'ch3.level': 0.62 },
+    tries: [
+      { title: 'Leave the concert hall', text: 'From CONCERT to HERDER. The wooden front becomes a skin, the bow gets heavier, and all the varnish comes off the sound. It\'s rougher and closer, and it smells faintly of smoke.', set: { 'khuur1.kind': 0 }, aim: 'khuur1.herder' },
+      { title: 'Lean into it', text: 'BOW PRESSURE all the way up, on the HERDER. Hair grinds on hair and the notes get gravel in them. This is a voice at the end of a long day that still has something to say.', set: { 'khuur1.press': 1, 'khuur1.kind': 0 } },
+      { title: 'Now it\'s a horse', text: 'BOWING to GALLOP: one long stroke and two short ones, on every beat. The tune is the same, but somebody has jumped into the saddle with it.', set: { 'khuur1.bowing': 1 } },
+      { title: 'Let the other string hum', text: 'DRONE all the way up. The bow touches the second string as well, and a low note lies under the tune like the ground under your feet. It moves when the guitar\'s chord wants it to.', set: { 'khuur1.drone': 1 } },
+      { title: 'Down into the valley', text: 'OCTAVE down by one. Now it plays below the guitar, deep and dark, more like a cello. Good for the hour when the fire has burned down.', set: { 'khuur1.oct': -1 } },
+    ],
+    more: [
+      ['Play it with your hands', `<p>Press on the neck, and that's a finger on the string. Move up and down while you hold it and the note slides along.</p>
+        <p>Then take the <b>bow</b> and draw it to and fro. How fast you go is how loud it is, and each time you turn round it's a new stroke. Go slowly. Then go more slowly than that.</p>`],
+      ['The camel that wept', `<p>In the Gobi desert it can happen that a camel gives birth and wants nothing to do with her calf. She won't let it drink, and it would die. So the herders send for a musician.</p>
+        <p>One person plays this fiddle. Another strokes the camel and sings a single word to her, <i>khuus, khuus</i>, over and over. It can take hours. And if it works, the mother's eyes fill with tears, and she lets the calf come to her.</p>
+        <p>That's a real custom, and an endangered one: UNESCO put it on its list of things in urgent need of saving in 2015. You can watch it in a film from 2003, <i>The Story of the Weeping Camel</i>. Have something to wipe your eyes with, whether or not you're a camel.</p>`],
+      ['The horse with wings', `<p>Mongolians tell more than one story about where the fiddle comes from. In one of them a herder called <b>Namjil</b> had a horse that could fly, and every night he rode it to the one he loved, far away. Somebody jealous found out and cut off its wings, and the horse fell.</p>
+        <p>Namjil was so sad that he made an instrument out of what was left of it: bones for the neck, skin over the box, the tail for strings, and a horse's head carved at the top. So he could still ride at night, in a way.</p>
+        <p>There's a famous tune about it. Look for <i>The Gallop of Jonon Khar</i>, and you'll know at once what the GALLOP on this module is after.</p>`],
+      ['Who should play it', `<p>A <b>LOOM</b> is its best friend: every thread that stays up is a long stroke of the bow. With a SEQUENCER, put a <b>PHRASING</b> in between, as here. Then the notes reach for each other, and the tune has to breathe.</p>
+        <p>It has only one voice. Send it a chord and it won't know where to put its fingers.</p>`],
+      ['Two fiddles, two kinds of silence', `<p>The one with skin is the older idea. It's how you build a fiddle when what you have is animals. It suits tents, wind and one person listening. The wooden front came much later, when the fiddle moved into concert halls and had to reach the back row.</p>
+        <p>Turn <b>ROOM</b> down and the HERDER sits right beside you.</p>`],
+    ],
+    next: [['loom', 'gives it the longest strokes'], ['band', 'has one in it, and it listens to you sing'], ['fiddle', 'is its cousin who went dancing']],
+  },
+  bansuri: {
+    words: [
+      'A piece of bamboo with some holes in it. There is nothing else: no keys, no reed, no metal. You blow across one hole and cover the others with your fingers, and out comes one of the gentlest sounds people have ever made. It\'s called a <b>bansuri</b>, and it\'s the flute of India.',
+      'Because there are no keys, there\'s nothing between finger and air. A finger can come off its hole <i>slowly</i>, and then the note doesn\'t jump to the next one. It <b>slides</b>. In Indian music that slide is half the song, and it has a name of its own: <b>meend</b>.',
+      'Here the flute keeps quiet for a bar and then answers the HORSEHEAD FIDDLE, over and over, while an ACOUSTIC GUITAR walks on below. Between the SEQUENCER and the flute sits a PHRASING. That\'s the one who breathes, and you\'ll soon hear what happens without it.',
+    ],
+    parts: [
+      ['breath', 'how much air you hear around the note'],
+      ['meend', 'how slowly it slides from note to note'],
+      ['kan', 'how often it brushes the note above first'],
+      ['andolan', 'a slow sway on long notes'],
+      ['tone', 'from dark to bright'],
+      ['oct', 'a small flute, or a long, deep one'],
+    ],
+    show: 'bansuri1', rack: true, top: 19, drawn: 'the top of the rack you hear. The PHRASING is the flute\'s',
+    code: CARAVAN, lay: { bansuri1: [0, 0], khuur1: [24, 0], phrase2: [0, 8], guitar1: [0, 19], chords1: [0, 33], phrase1: [22, 33], seq2: [0, 46], seq1: [0, 59], nebula1: [0, 72] },
+    from: { 'ch2.level': 0.6, 'ch3.level': 0.85 },
+    tries: [
+      { title: 'Take the breath away', text: 'The PHRASING is switched off, and the flute gets the bare notes. They\'re exactly the same ones. But every note now stands by itself, and nobody seems to be blowing. Press again and the person comes back.', set: { 'phrase2.on': 0 } },
+      { title: 'Slide like honey', text: 'MEEND all the way up. It takes a third of a second to get from one note to the next, and goes through everything in between. It stops playing notes and starts drawing a line.', set: { 'bansuri1.meend': 1 }, needs: { 'phrase2.on': 1 } },
+      { title: 'Come closer', text: 'BREATH all the way up. Now you hear the air rushing across the hole before it turns into a note. It\'s as if you had sat down right beside the player, and it got a little windy.', set: { 'bansuri1.breath': 1 } },
+      { title: 'All the trimmings', text: 'KAN and ANDOLAN both up. Notes begin with a quick touch of the one above, and the long ones sway, very slowly, like a boat that is tied up.', set: { 'bansuri1.kan': 1, 'bansuri1.andolan': 1 } },
+      { title: 'Take the long flute', text: 'OCTAVE down by one. A flute twice as long, as thick as your thumb and hard to hold. It answers the fiddle in the fiddle\'s own voice now, dark and close. This is the one for late at night.', set: { 'bansuri1.oct': 0 } },
+    ],
+    more: [
+      ['Play it yourself', `<p>Click the module, so that it's selected, and play it on your keyboard. The secret is not to let go too early: <b>hold one key while you press the next</b>, and the flute slides across. Let go first, and you hear a new breath.</p>
+        <p>One long note, one slide, and then nothing for a while. It's surprisingly hard to do so little.</p>`],
+      ['The boy who wanted a deeper flute', `<p>For a long time the bansuri was for shepherds, songs and gods. <b>Krishna</b> is nearly always shown with one. For the great, slow concert music it was thought too small and too light.</p>
+        <p><b>Pannalal Ghosh</b>, born in 1911, didn't agree. He built longer and longer flutes until they could go down where a singer goes, and gave them an extra hole for the little finger. He also had one of about a metre, only for the very lowest notes. After him, the bamboo flute sat on the big stages.</p>
+        <p>Bamboo doesn't make that easy. It has a knot every so often, and the flute has to fit between two of them, so makers look for a kind that grows very long between its knots.</p>`],
+      ['A day in the valley', `<p>If you like this rack, there's a record for you. In the 1960s three young musicians made an album that follows a herder in Kashmir through a single day: <b>Hariprasad Chaurasia</b> on the bansuri, <b>Shivkumar Sharma</b> on the santoor, which is a zither played with little hammers, and <b>Brij Bhushan Kabra</b> on a guitar.</p>
+        <p>Yes, a guitar. He played it with a slide, so that it could do what the flute does. It's called <i>Call of the Valley</i>, and for many people it was the first Indian music they ever loved. Early morning is the right time for it.</p>`],
+      ['Notes that belong together', `<p>The flute's SCALE has five notes here, and the fiddle has the same five. That's a <b>pentatonic</b> scale. There are no two notes in it that rub against each other, so anything you play fits, and it fits what the others play as well. People found it all over the world, from China to the blues.</p>
+        <p>SCALE also has raags from India. <b>BHUPALI</b> is one with five notes too, and it's a sunnier one. Turn the flute alone to it and it no longer quite agrees with the others, which can be nice for about a minute.</p>`],
+      ['Habits that help', `<p>Leave gaps. This flute is lovely mostly because it stops. Take notes out of the SEQUENCER until you're worried, and then take out one more.</p>
+        <p>It likes a big room, so be generous with the purple REVERB knob on its channel.</p>`],
+    ],
+    next: [['phrase', 'is the breath'], ['tanpura', 'lays the ground it usually floats on'], ['tabla', 'joins in when it gets lively']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
