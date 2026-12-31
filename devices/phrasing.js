@@ -8,6 +8,7 @@ import { neighbourOf, throwOf } from './chance.js';
 import { Player } from './sequencer.js';
 
 export const GROUPS = { 'by ear': 0, 'half a bar': 8, '1 bar': 16, '2 bars': 32 };      // in 16th notes; new ones at the END
+export const KEEPS = { 'always new': 0, '1 bar': 16, '2 bars': 32, '4 bars': 64, '8 bars': 128 };      // KEEP: how much goes round; new ones at the END
 const LOOK = 48, LOOPS = [8, 12, 16, 24, 32, 48, 64], MANY = 8, LONGEST = 10, EARLY = 0.012, OVER = 0.03;      // LOOK: how far it reads back and ahead, in 16ths; LONGEST: how long the end of a phrase is held at most
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), strong = s => { let n = 0; while (n < 4 && s % 2 === 0) { s /= 2; n++; } return n; };      // how strong a step is in the bar
 
@@ -23,6 +24,8 @@ export class Phrasing extends Player {
       { id: 'leave', label: 'leave out', min: 0, max: 1, default: 0.25, fmt: fmt.pct },
       { id: 'orn', label: 'ornament', min: 0, max: 1, default: 0.2, fmt: fmt.pct },
       { id: 'group', label: 'phrases', options: Object.keys(GROUPS), mod: true, default: 0 },
+      { id: 'keep', label: 'keep', options: Object.keys(KEEPS), mod: false, default: 0 },
+      { id: 'kept', label: 'kept until', min: 0, max: 9999999, step: 1, mod: false, default: 0 },      // the step where what is kept ends (set by turning KEEP)
     ];
   }
   constructor(host, p, opts) {
@@ -31,10 +34,19 @@ export class Phrasing extends Player {
     this.alive = new Set();        // all that sound
     this.held = []; this.past = new Map();      // player → { first, at: Map(step → pitch) }
     this.num = 0;
+    this.spot = 0; this.kept = !!p.keep.value;
+    this.unsubs.push(p.keep.on((v, source) => { if (v && !this.kept && source !== 'restore') this.capture(source); this.kept = !!v; }));
     this.from = null; this.heard = null;        // whose notes these are, and the last one: { s, at, loud, left }
   }
   get many() { return !!this.host.behind(this.host.seqTarget(this.id))?.dev?.many; }
-  luck(s, k) { this.seed ??= [...this.id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7); return throwOf(this.seed, s, k); }      // two of them don't do the same
+  // ---------- KEEP: a way of playing the tune that somebody liked goes round ----------
+  // which bar was just heard: this one once half of it is over, else the one before
+  capture(source) {
+    const s = this.host.running ? this.host.position(this.ac.currentTime) : this.spot; this.p.kept.set(16 * Math.max(1, Math.floor(s / 16 + 0.5)), source);
+  }
+  // All that chance decides hangs on the step. So with KEEP the dice of step s are those of the step it stands for: the last bars before `kept`, round and round
+  same(s) { const L = KEEPS[this.p.keep.option]; if (!L) return s; const a = Math.max(0, this.p.kept.value - L); return a + ((s - a) % L + L) % L; }
+  luck(s, k) { s = this.same(s); this.seed ??= [...this.id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7); return throwOf(this.seed, s, k); }      // two of them don't do the same
 
   // ---------- what comes next ----------
   // which player sent this? A note's name begins with it (a key played by hand has no player)
@@ -63,7 +75,7 @@ export class Phrasing extends Player {
   }
   // the same, cut into phrases: every note gets a and b (first and last of its phrase), and `left` if it is left out
   read(src, s) {
-    const { p } = this, key = [src.id, s, p.group.value, p.leave.value, this.past.get(src.id)?.at.size].join(); if (this.page?.key === key && this.ac.currentTime - this.page.t < 0.08) return this.page;
+    const { p } = this, key = [src.id, s, p.group.value, p.leave.value, p.keep.value, p.kept.value, this.past.get(src.id)?.at.size].join(); if (this.page?.key === key && this.ac.currentTime - this.page.t < 0.08) return this.page;
     const { list, known } = this.around(src, s), n = list.length, P = GROUPS[p.group.option], gap = i => (i >= 0 && i < n - 1 ? list[i + 1].s - list[i].s : 0), cut = Array(n).fill(false);
     for (let i = 0; i < n - 1; i++) cut[i] = P ? Math.floor(list[i].s / P) !== Math.floor(list[i + 1].s / P) : gap(i) > gap(i - 1) && gap(i) >= gap(i + 1) && i > 0;      // by ear: after a gap that is longer than the ones round it
     const runs = () => { const all = []; let a = 0; for (let i = 0; i < n; i++) if (cut[i] || i === n - 1) { all.push([a, i]); a = i + 1; } return all; };
@@ -98,7 +110,7 @@ export class Phrasing extends Player {
     if (was && was.to == null) this.finish(was, t);                // the same key again, and nobody knew it would come
     if (!p.on.value || !src) { this.send(note, hz, t, loud); return true; }
     this.from = src; const step = 15 / host.tempo.value, s = Math.max(0, Math.round(host.position(t))), pitch = src.dev.ahead?.(s) ?? 12 * Math.log2(hz / host.home());
-    this.remember(src, s, pitch); const { list, known } = this.read(src, s), i = list.findIndex(x => x.s === s), x = list[i];
+    this.spot = s; this.remember(src, s, pitch); const { list, known } = this.read(src, s), i = list.findIndex(x => x.s === s), x = list[i];
     if (!x) { this.send(note, hz, t, loud); return true; }
     if (x.left) { this.notes.set(id, { ...note, gone: true }); this.heard = { s, left: true }; return false; }
     note.off = known ? this.shift(list, i, step) : 0; note.start = Math.max(t + note.off, this.ac.currentTime + 0.003);

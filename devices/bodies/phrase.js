@@ -1,6 +1,7 @@
 // PHRASING by Casa Lumen: the tune goes by in the window, its phrases under one arc each. Notes to the right are still to come. A note that is left out is only a ring.
 import { makeBody } from './body.js';
 import { number, place, plays } from './names.js';
+import { KEEPS } from '../phrasing.js';
 
 export default await makeBody('phrase', [14, 11], {
   extra: (L, n) => `<hb-screen class="phrases" style="${place(L.screen)}"></hb-screen><div class="plays" style="left:150px;top:273px;width:184px"></div>${number('PHRASING', n, 'left:352px;top:273px')}`,
@@ -11,6 +12,8 @@ export default await makeBody('phrase', [14, 11], {
       const z = w / C.w, W = C.w, H = C.h, d = inst.dev, go = !!d && host.running, src = d?.source(); cx.setTransform(z, 0, 0, z, 0, 0); cx.fillStyle = '#0d1326'; cx.fillRect(0, 0, W, H);
       const at = go ? Math.max(0, host.position(d.ac.currentTime)) : 0, unit = W / WIDE, x = s => (s - at + (go ? HERE : 2)) * unit, on = p.on.value && inst.on();
       cx.strokeStyle = '#1c2747'; cx.lineWidth = 1; for (let s = Math.ceil((at - HERE) / 4) * 4; x(s) < W; s += 4) if (s >= 0) { cx.globalAlpha = s % 16 ? 0.45 : 1; cx.beginPath(); cx.moveTo(x(s), 0); cx.lineTo(x(s), H); cx.stroke(); } cx.globalAlpha = 1;
+      // KEEP: a brass line where what is kept begins again
+      const round = KEEPS[p.keep.option]; if (round && on) { const a = Math.max(0, p.kept.value - round); cx.strokeStyle = '#d9a441'; cx.lineWidth = 2; for (let s = a + Math.ceil((at - HERE - a) / round) * round; x(s) < W; s += round) if (s >= 0) { cx.beginPath(); cx.moveTo(x(s), 0); cx.lineTo(x(s), H); cx.stroke(); } }
       const { list, known } = src ? d.read(src, Math.floor(at)) : { list: [], known: false };
       if (!list.length) { cx.fillStyle = '#7f8bb0'; cx.font = '10px "lumen label"'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(!d ? 'PRESS START' : src ? 'LISTENING' : 'PLUG A SEQUENCER INTO NOTES', W / 2, H / 2); cx.setTransform(1, 0, 0, 1, 0, 0); return; }
       const high = Math.max(...list.map(q => q.pitch)), low = Math.min(...list.map(q => q.pitch)), y = q => H - 16 - (high > low ? (q.pitch - low) / (high - low) : 0.5) * (H - 54), step = 15 / host.tempo.value, off = i => (known && on ? d.shift(list, i, step) / step * unit : 0);

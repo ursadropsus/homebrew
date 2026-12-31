@@ -732,4 +732,52 @@ export const PAGES = {
     ],
     next: [['chords', 'can hold the keys for it'], ['poly', 'sounds lovely when it is taken apart']],
   },
+  phrase: {
+    words: [
+      'Say a sentence out loud. Some words run together, one of them gets the weight, and at the end you stop for a moment to breathe. Nobody says every word equally loud and equally far apart. Only machines do.',
+      'Music works the same way. A <b>phrase</b> is a sentence made of notes, and <b>phrasing</b> is how somebody says it. It is most of what you hear when you think "that\'s a real person playing".',
+      'A SEQUENCER doesn\'t know about sentences: it plays one step after another. This module sits between the SEQUENCER and the PIANO, reads the tune a little ahead, and plays it the way a musician might. The tune stays the same, and the player changes.',
+    ],
+    parts: [
+      ['join', 'how far a note is held towards the next', 'joined'],
+      ['breath', 'the pause before the next phrase'],
+      ['shape', 'how much it swells and fades'],
+      ['push', 'how far notes stray from the beat', 'push + pull'],
+      ['leave', 'how often a weak note is dropped', 'leave out'],
+      ['orn', 'little turns and touches', 'ornament'],
+      ['group', 'how long a phrase is', 'phrases'],
+      ['keep', 'plays the last bars again, exactly like that'],
+    ],
+    show: 'phrase1', rack: true,
+    // the user's own rack (2026-12-31): "the same tune, but with some added human touch". Sent switched off, as it starts here; only the PIANO is a little louder.
+    // On, it is 9 dB louder: a PIANO plays notes that come without a loudness at half strength, PHRASING gives each one its own
+    code: 'HB1.ZZDrboMwDIXf5fz2KhIuzfwqiB8ZRIWVEZbQbhPi3adcqlVakHIS27E_zo4B3O6YBjC8-RQgbOkIwgIWhG9wQfiJuwXv2LS7mFC1jk57I3AQ1pBwejNgSbjEgyB4AX4JWmatYhtfp6xK8pqTooivvRDgJqhM1aIGV0EbcHkclHnXSS_Wy4ycbolaPlGLMmE_IK_TMsSxqxn0HKvm0K44SVWoQhEWO3kTAo2UZ3luCM7aj4TS69kkJ_otzpnN3YQup0qdw_eEl93JePH2bKpMfPKfq_m3HsB2iQPf7ZSevjmjtzECl2GkIqw3P8bcbPQ9OW_dEqnSIlycva1gcRwdoQe3LfpRgPaj6whfMfBnaEiFuAe3HeEjSbbxCm7rmlRFRXf8Ag.bi0e',
+    from: { 'pianos2.level': 0.58 },
+    tries: [
+      { title: 'Let somebody play it', text: 'The footswitch. A moment ago it was a music box. Now it stumbles, hurries, leans into some notes and swallows others, and it gets louder, because the PIANO is really being played. The tune in the SEQUENCER hasn\'t changed at all.', set: { 'phrase1.on': 1 } },
+      { title: 'Keep the one you like', text: 'It plays each bar a little differently. When you hear a way of playing that you love, turn up KEEP. Here it goes to 2 BARS, and the two bars you have just heard go round, exactly as they were.', set: { 'phrase1.keep': 2 }, needs: { 'phrase1.on': 1 } },
+      { title: 'Show off', text: 'ORNAMENT all the way up. Quick turns and little touches of the note beside it, wherever there is room. This is the jazz pianist who has seen somebody they like in the front row.', set: { 'phrase1.orn': 1 }, needs: { 'phrase1.on': 1 } },
+      { title: 'Play every note', text: 'LEAVE OUT to nothing. All the notes are back, and the tune gets denser and more nervous. You can hear how much of the ease came from what wasn\'t played.', set: { 'phrase1.leave': 0 }, needs: { 'phrase1.on': 1 } },
+      { title: 'Take a deep breath', text: 'BREATH all the way up. Every phrase ends early, and there is a small silence before the next one. The tune falls into short remarks, like somebody thinking while they talk.', set: { 'phrase1.breath': 1 }, needs: { 'phrase1.on': 1 } },
+      { title: 'Longer sentences', text: 'PHRASES from HALF A BAR to 2 BARS. Now it takes four times as long to get to the point, and it drifts much further from the beat on the way there.', set: { 'phrase1.group': 3 }, needs: { 'phrase1.on': 1 } },
+    ],
+    more: [
+      ['A trick for the best moment', `<p>Leave it switched off for most of a song. The tune is neat, and everybody gets used to it. Then, when the song is at its fullest, press the footswitch for a bar or three.</p>
+        <p>It sounds as if the pianist had thrown the notes away and begun to improvise. Press it again, and the neat tune is back as if nothing had happened.</p>`],
+      ['How KEEP works', `<p>All the way down it says <b>ALWAYS NEW</b>: every bar is played afresh. Listen until something makes you smile, then turn it up, right then or in the bar after. <b>1 BAR</b> keeps the bar you have just heard, <b>2 BARS</b> the last two, and so on up to eight.</p>
+        <p>In the window a brass line shows where the kept part begins again. If you want a longer or a shorter piece, just turn on: it ends in the same place.</p>
+        <p>What you have kept is saved with your rack and travels in a save code. Turn KEEP back down, and it starts to make things up again.</p>
+        <p>It keeps the way of playing, not the tune. Change the notes in the SEQUENCER, and the new ones are played in the same manner.</p>`],
+      ['Reading the window', `<p>The tune moves by from right to left, and the thin line on the left is now. Every little stripe is a note, long or short, and thick when it is loud. An empty ring is a note that will be left out.</p>
+        <p>The arcs are the phrases. Musicians draw the same arcs over their sheet music, to remind themselves to say all of it in one breath.</p>`],
+      ['PUSH + PULL is not bad timing', `<p>If you simply move notes about at random, it sounds like somebody who can't play. A good player is late on purpose: they take their time in the middle of a phrase and are back on the beat when it ends.</p>
+        <p>That is what this knob does. Here it is turned up all the way, and that is a lot. For something gentler start below the middle.</p>`],
+      ['Where it goes', `<p>Always between somebody who plays and somebody who sounds: NOTES in from a SEQUENCER, NOTES out to the instrument. Add it from the list and it finds its place in the cable by itself.</p>
+        <p>It has to know what comes next, so it is at its best with a SEQUENCER or anything else that goes round. Nobody can know what your fingers will do, so what you play by hand goes through as it is.</p>
+        <p>On instruments you blow or bow, turn up <b>JOINED</b>. A BANSURI then slides from one note into the next, as a real one does. On this PIANO it makes no difference, because the SEQUENCER already holds every note until the next.</p>`],
+      ['Habits that help', `<p>Give it to the one who carries the tune, and leave the drums and the bass on the beat. The freedom only shows if somebody else keeps time.</p>
+        <p>Slow, sparse tunes need little of it. The busier the tune, the more LEAVE OUT will do for you.</p>`],
+    ],
+    next: [['chance', 'throws dice for every note instead'], ['sitar', 'a tune that wants to be bent']],
+  },
 };

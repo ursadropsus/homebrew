@@ -77,6 +77,12 @@
    "y": 217,
    "kind": "small",
    "color": "dark"
+  }, {
+   "id": "keep",
+   "x": 274,
+   "y": 217,
+   "kind": "small",
+   "color": "white"
   }
  ],
  "kinds": {
@@ -143,8 +149,8 @@
    "text": "CASA LUMEN",
    "cut": "label",
    "at": [
-    262,
-    220
+    319,
+    238
    ],
    "cap": 7
   }
