@@ -6,7 +6,7 @@ import { STARTER } from './starter.js';
 
 // main.js and the files that look up the picked mode as they load are only fetched here, never run
 const FETCHED = ['main.js', 'progress.js', 'phenomena.js', 'till.js', 'book.js', 'thrills.js'];
-const RUN = ['host.js', 'studio.js', 'cables.js', 'pullback.js', 'window.js', 'desk.js', 'bar.js', 'clicks.js', 'midi.js', 'latency.js', 'direct.js', 'shelf.js', 'shop.js', 'travel.js', 'tree.js', 'ribbons.js', 'lessons.js', 'pages.js', 'code.js', 'project.js', 'jars.js', 'refill.js', 'song.js', 'labels.js', 'inside.js', 'demo.js', 'projector.js', 'arrive.js', 'fit.js', 'paint.js',
+const RUN = ['host.js', 'studio.js', 'cables.js', 'pullback.js', 'window.js', 'desk.js', 'bar.js', 'clicks.js', 'midi.js', 'latency.js', 'direct.js', 'shelf.js', 'shop.js', 'travel.js', 'tree.js', 'ribbons.js', 'lessons.js', 'basics.js', 'pages.js', 'code.js', 'project.js', 'jars.js', 'refill.js', 'song.js', 'labels.js', 'inside.js', 'demo.js', 'projector.js', 'arrive.js', 'fit.js', 'paint.js',
   '../../devices/faces.js', '../../devices/help.js', '../../devices/dress.js', '../../devices/gifts.js', '../../devices/bodies/tinygame.build.js', '../../scenes/scenes.js'];
 const WORKER = ['stage-worker.js', 'light.js', 'replay.js', 'hold.js', 'brush.js', 'glitch.js', 'dark.js', 'project.js'];
 const here = f => new URL(f, import.meta.url).href, fetchLater = url => fetch(url, { priority: 'low' }).then(r => r.blob()).catch(() => {});
@@ -26,7 +26,7 @@ export async function warmMode(m) {
   await warmCode();
   const [{ getReady }, { SCENES }, { preloadDesk }, { preloadDials }] = await Promise.all(['../../devices/faces.js', '../../scenes/scenes.js', 'desk.js', 'bar.js'].map(f => import(here(f)))).catch(() => [{}, {}, {}, {}]);
   if (!getReady) { done.delete(m); return; }
-  const rack = read(m, 'homebrew.studio.current')?.devices?.map(d => d.type) ?? (m === 'career' ? ['blip', 'slime'] : m === 'sandbox' ? STARTER.devices.map(d => d.type) : ['blip']);
+  const rack = read(m, 'homebrew.studio.current')?.devices?.map(d => d.type) ?? (m === 'career' ? ['blip', 'slime'] : m === 'sandbox' ? STARTER.devices.map(d => d.type) : ['blip', 'sitar', 'seq', 'nebula']);
   const id = read(m, 'homebrew.studio.scene')?.scene, scene = SCENES.find(s => s.id === id) ?? SCENES[1];
   Promise.all([getReady(rack), preloadDesk(), preloadDials()]).catch(() => {});
   if (rack.includes('guitar')) for (const f of ['guitars.json', 'guitar-nylon.ogg']) fetchLater(here(`../../devices/recordings/${f}`));      // large, and silent until it's there (the starter has two)

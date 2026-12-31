@@ -22,8 +22,8 @@ import { createTree } from './tree.js';
 import { helpFor } from '../../devices/help.js';
 import { dress } from '../../devices/dress.js';
 import { celebrate } from '../../devices/painters.js';
-import { PHENOMENA, watchPhenomena, sensing, snapshotRack } from './phenomena.js';
-import { GOALS, unlockedTypes, currentGoal, isGoalDone, readProgress, writeProgress, revealed, storeKey } from './progress.js';
+import { PHENOMENA, watchPhenomena, snapshotRack } from './phenomena.js';
+import { readProgress, writeProgress, storeKey } from './progress.js';
 import { mode, modeKey, racks, shelved, MODES } from './modes.js';
 import { createPantry } from './pantry.js';
 import { COLOURS, colour, cubes, lockedIn, sugarOf } from './colours.js';
@@ -44,6 +44,7 @@ import { createVisuals } from './visuals.js';
 import { restScreens } from '../../kit/screen.js';
 import { createBuild } from '../../devices/bodies/tinygame.build.js';
 import { LESSONS } from './lessons.js';
+import { BASICS, TOPICS, PRACTICE, isPractice } from './basics.js';
 import { PAGES } from './pages.js';
 import { Book } from './book.js';
 import { toCode, fromCode, looksLikeCode, missing } from './code.js';
@@ -425,14 +426,6 @@ function addOne(type) {
   if (opts?.target && opts.target !== 'none') for (const t of [opts.target, ...(opts.also ?? [])]) studio.suits(t, NOTES);
   // a second SEQUENCER comes with a part that goes with the first
   if (type === 'seq' && studio.hookFor(inst.id)) inst.join?.();
-  // in the tutorial, the second voice starts a minor third from the first, so 'tune a fifth' is
-  // something you do rather than something that's already true
-  if (type === 'blip' && currentGoal(ctx())?.id === 'company') {
-    const first = studio.inst.get('blip1');
-    if (first) inst.p.pitch.set(first.p.pitch.base * 2 ** (3 / 12));
-  }
-  // in the tutorial, the first filter covers every drone
-  if (type === 'puff' && currentGoal(ctx())?.id === 'agitated-puff') for (const i of studio.inst.values()) if (i.type === 'blip') studio.plug(i.id, inst.id);
   const ch = studio.channelOf(inst.id);
   say(`${nameOf(inst)} added`, type === 'midikeys' ? 'press MIDI on the plate below, then LEARN on it if a knob does nothing' : type === 'gamepad' ? ribbons.plugs().length ? 'it plays TINY GAME · its sockets play instruments and turn knobs' : 'brass sockets play instruments, steel ones turn knobs' : FACES[type].family === 'mover' ? 'drag OUT 1 to any knob' : type === 'tapper' ? 'tap it four times or more' : type === 'sugar' ? ([...studio.inst.values()].some(f => f.type === 'ants' && under(f, inst)) ? 'it hangs under the ants: set them to CARRY' : 'drag it to the middle, right below an ANT FARM') : type === 'world' ? 'press WALK IN when something plays' : ribbons.isTiny(inst) && !where ? 'drag it beside another TINY box: they click together' : type === 'split' ? 'drag B, C and D wherever the sound should go too' : type === 'combine' ? 'plug more sounds into B, C and D' : hasTwo(type) ? 'plug a second sound into B' : type === 'sampler' ? 'press sample to record' : type === 'video' ? 'drop a video on it' : opts?.target === 'none' ? 'drag its OUT to an instrument' : opts?.target ? `plays ${nameOf(studio.seqTarget(inst.id))}` : where?.after ? `plugged in after ${nameOf(studio.inst.get(where.after))}` : where?.bus === 'space' ? 'on the reverb bus' : ch ? `on mixer channel ${ch.id.slice(2)}` : 'on the master', 1800);
   const el = els.get(inst.id);
@@ -463,14 +456,15 @@ studio.addEventListener('change', () => {
 studio.addEventListener('links', () => { keepGame(); edited(); });
 
 // ---------- browser ----------
-// in a career: what has been bought (and given); elsewhere what the tutorial has opened, or everything
-const unlocked = () => (MODE === 'career' ? new Set([...(progress.owned ?? OWNED_FIRST), ...Object.keys(WITH).filter(t => progress.owned?.includes(WITH[t])), ...ALWAYS, ...unwrapped()]) : new Set([...unlockedTypes(found || {}, progress.sandbox, Object.keys(TYPES)), ...unwrapped()]));
+// in a career: what has been bought (and given), but everything while practising the basics; elsewhere everything
+const practising = () => MODE === 'career' && inside.practising;
+const unlocked = () => new Set([...(MODE === 'career' && !practising() ? [...(progress.owned ?? OWNED_FIRST), ...Object.keys(WITH).filter(t => progress.owned?.includes(WITH[t])), ...ALWAYS] : Object.keys(TYPES)), ...unwrapped()]);
 let freshTypes = new Set();
 // ---------- the card: the one window. Shows, in order of priority:
 //   news   a discovery that just happened (stays until "next")
-//   goal   the current objective on the intro path
-//   lesson one of the short lessons picked after the tutorial (lessons.js)
-//   menu   the list of lessons; can be closed, and opened again from the top bar
+//   page   a module's page (pages.js), or one that is good to know (basics.js)
+//   lesson the basics, or an exploration (lessons.js), a step at a time
+//   menu   the contents; can be closed, and opened again from the top bar
 const questEl = $('quest'), questBody = $('questbody');
 const news = [];
 // ---------- motor: the machine turns knobs itself, visibly; touching one takes it back ----------
@@ -498,31 +492,26 @@ function glide(moves, ms = 2800) {
   }
   return moves.length;
 }
-function settle(g) {
-  const s = g.settle?.(ctx());
-  if (s && glide(s.moves)) doneNote += `<br>▶ the machine takes the controls: ${s.note}. Grab any knob to take them back.`;
-}
 let doneNote = '';                     // one line: what was just completed
 const firstLine = s => s.split(/(?<=\.)\s/)[0];
 // the manual (book.js): the left page shows the module a step is about, the right page is written here
 const book = new Book(questEl);
 book.earlier = () => {
-  const les = lesson(), g = goalNow();
-  if (news.length || page) return [];
-  if (les) return les.steps.slice(0, progress.lesson.step).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${les.steps.length}`, chapter: 'Lessons', n: 20 + i }));
-  const upto = g ? GOALS.indexOf(g) : GOALS.length;
-  return GOALS.slice(0, upto).map((s, i) => ({ ...s, head: `Step ${i + 1} of ${GOALS.length}`, chapter: 'First steps', n: i, done: isGoalDone(s, ctx()) }));
+  const les = lesson();
+  if (news.length || page || topic || !les) return [];
+  return les.steps.slice(0, progress.lesson.step).map((s, i) => ({ ...s, aim: s.draw ?? s.aim, head: `Step ${i + 1} of ${les.steps.length}`, chapter: chapterOf(les), n: 20 + i }));
 };
+const chapterOf = les => (les === BASICS ? 'The basics' : 'Explorations');
 // modules that just opened, in a sentence: a few by name, never a list of them all
 const inWords = types => (types.length > 3 ? `${types.length} new modules` : types.map(t => FACES[t].model).join(', ').replace(/, ([^,]*)$/, ' and $1'));
 function renderQuest() {
-  const g = goalNow(), item = shown() ? null : news[0], les = lesson();
-  questEl.hidden = !item && !page && !g && !les && !menuOpen();
+  const item = shown() ? null : news[0], les = lesson();
+  questEl.hidden = !item && !page && !topic && !les && !menuOpen();
   questEl.classList.toggle('news', !!item);
   questEl.classList.remove('hot');
   const note = doneNote ? `<div class="donenote">${doneNote}</div>` : '';
   if (item) {
-    // outside the tutorial: a find gets the page until read
+    // a find gets the page until read
     const { ph, opened } = item;
     questEl.style.setProperty('--c', ph.color);
     book.page({ key: 'find:' + ph.id, head: `New find · No. ${PHENOMENA.indexOf(ph) + 1}`, chapter: 'Finds', n: 40 + PHENOMENA.indexOf(ph),
@@ -534,33 +523,37 @@ function renderQuest() {
     questEl.classList.remove('folded');
   } else if (page) {
     modulePage(note);
+  } else if (topic) {
+    topicPage();
   } else if (les) {
-    const k = progress.lesson.step, s = les.steps[k];
-    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: 'Lessons', aim: s.aim, n: 20 + k });
+    // the basics wait for somebody to turn the page, and their book is a little larger; an exploration goes on by itself
+    const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS;
+    book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [760, 480] : undefined, aside: basic && s.aim?.[1] !== '.console' });
     questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
-      <div class="foot"><button class="tear" id="lessonquit">all lessons</button><button class="tear" id="lessonskip">skip this step</button></div>`;
+      <p class="astray" id="astray" hidden>Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.</p>
+      <div class="foot${basic ? ' stay' : ''}"><button class="tear" id="lessonquit">contents</button><button class="tear" id="lessonskip">skip this step</button></div>`;
     $('lessonquit').addEventListener('click', () => { doneNote = ''; leaveLesson(); });
     $('lessonskip').addEventListener('click', () => { doneNote = ''; nextStep(); });
-  } else if (g) {
-    const n = GOALS.indexOf(g);
-    book.page({ key: 'goal:' + g.id, head: `Step ${n + 1} of ${GOALS.length}`, chapter: 'First steps', aim: g.aim, n });
-    questBody.innerHTML = `${note}<div class="chapter">First steps</div><b>${g.title}</b><p>${g.text}</p><ul class="checks" id="questchecks"></ul><div class="hold" id="questhold"></div>${g.unlocks?.length ? `<p class="opens">Opens: ${g.unlocks.map(t => FACES[t].model).join(', ')}</p>` : ''}`;
+    if (book.turned) questBody.scrollTop = 0;
   } else {
-    const got = progress.lessons ?? {}, n = Object.keys(got).length;
-    book.page({ key: 'menu', tome: {}, head: `Lessons · ${n} of ${LESSONS.length} done`, chapter: 'Contents', n: 18,
-      art: `<div class="contents"><div class="chapter">Contents</div><b>${n ? 'What next?' : 'Everything is unlocked'}</b><p>${n ? 'Pick another lesson, or just play.' : 'Every module is in the list on the left. Play freely, or pick a short lesson. They work with whatever is on your rack.'}</p>
-        <div class="chapter">Look up a module</div><div class="lookup">${Object.keys(PAGES).map(t => `<button data-page="${t}" title="${FACES[t].blurb}"><img src="${picture(t, 'icon')}" alt=""><span>${FACES[t].model}</span></button>`).join('')}</div></div>` });
-    questBody.innerHTML = `${note}<ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i></i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
-      <button class="tear" id="questclose">put the book away</button>`;
+    const got = progress.lessons ?? {}, at = progress.basics, n = BASICS.steps.length;
+    book.page({ key: 'menu', tome: {}, head: 'Look it up', chapter: 'Contents', n: 18,
+      art: `<div class="contents"><b>Contents</b>
+        <button class="begin${got.basics ? ' got' : ''}" data-basics><b>${BASICS.title}</b><small>${at ? `go on with step ${at + 1} of ${n}` : `${n} short steps, on a small rack of their own`}</small></button>
+        <div class="chapter">Good to know</div><ul class="topics">${TOPICS.map(t => `<li><button data-topic="${t.id}"><b>${t.title}</b><small>${t.blurb}</small></button></li>`).join('')}</ul>
+        <a class="weemargin" href="../../piper/" aria-label="The Wee Piper"></a></div>` });
+    questBody.innerHTML = `${note}<div class="chapter">Look up a module</div><div class="lookup">${Object.keys(PAGES).map(t => `<button data-page="${t}" title="${FACES[t].blurb}"><img src="${picture(t, 'icon')}" alt=""><span>${FACES[t].model}</span></button>`).join('')}</div>
+      <div class="chapter second">Explorations</div><ul class="lessons">${LESSONS.map(l => `<li class="${got[l.id] ? 'got' : ''}"><button data-lesson="${l.id}"><i></i><span>${l.title}</span><small>${l.blurb}</small></button></li>`).join('')}</ul>
+      <div class="foot stay"><span></span><button class="tear" id="questclose">put the book away</button></div>`;
     questBody.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
-    $('questclose').addEventListener('click', () => { progress.menu = 'closed'; saveProgress(); questEl.hidden = true; say('lessons', 'open them again from the top bar', 2200); });
+    $('questclose').addEventListener('click', () => { progress.menu = 'closed'; saveProgress(); questEl.hidden = true; say('manual', 'open it again from the top bar', 2200); });
   }
   foldLabel();
   sense();
 }
 // ---------- a module's page: looked up in the manual, with a rack of its own to hear it in (pages.js) ----------
 // That rack is a demo like any other (the player's own waits, nothing is saved or earned), but the book stays open beside it and START and STOP don't end it.
-let page = null, trying = null;      // the module whose page is open · the knob its last try turned
+let page = null, topic = null, trying = null;      // the module whose page is open · a page that is good to know · the knob its last try turned
 const shown = () => (demo?.which.manual ?? null);
 // two spreads: 'about' (what it is, its parts lettered, sections that open) and 'try' (things to try, numbered, with what they turn drawn beside them)
 let leaf = 'about';
@@ -571,6 +564,16 @@ const marksOf = P => {      // the first knob of each try: on the module itself,
   return [on(who => who === P.show), on(who => /^ch\d+$/.test(who)), P.tries.findIndex(t => t.adds) + 1];
 };
 const letters = P => { const all = TYPES[page].params({}); return P.parts.map(([id, text, name], i) => ['abcdefgh'[i], id, text, name ?? all.find(q => q.id === id)?.label ?? id]); };
+// GOOD TO KNOW (basics.js): words, sections that open, and on the left a drawing or the key it is about, which also gets the ring
+function topicPage() {
+  const T = topic, n = TOPICS.indexOf(T), next = TOPICS[n + 1], [label, where] = T.key ?? [];
+  book.page({ key: 'topic:' + T.id, head: 'Good to know', chapter: 'Contents', n: 30 + n, tome: {}, aim: T.draw ? ['dev', T.draw] : null,
+    art: T.art ?? (T.key ? `<div class="thekey"><span>${label}</span><p>${where}</p></div>` : undefined) });
+  questBody.innerHTML = `<b>${T.title}</b>${T.words.map(w => `<p>${w}</p>`).join('')}
+    ${T.more.map(([title, html], i) => { const id = `${T.id}:${i}`; return `<details class="more" data-more="${id}"${unfolded.get(id) ?? !i ? ' open' : ''}><summary>${title}</summary><div>${html}</div></details>`; }).join('')}
+    <div class="foot stay"><button class="tear" data-contents>contents</button>${next ? `<button class="tear" data-topic="${next.id}">${next.title} ›</button>` : ''}</div>`;
+  if (book.turned) questBody.scrollTop = 0;
+}
 function modulePage(note) {
   const P = PAGES[page], on = shown() === page, name = FACES[page].model, about = leaf === 'about', key = `module:${page}:${leaf}`, turned = book.key !== key;
   book.page({ key, head: about ? name : 'Things to try', chapter: about ? GROUPS.find(g => g[1].includes(page))?.[0] ?? 'Modules' : name, n: 60 + 2 * Object.keys(PAGES).indexOf(page) + !about,
@@ -642,40 +645,51 @@ async function tryOut(i) {
 questEl.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset;
   if (!d) return;
-  if (d.page) { page = d.page; leaf = 'about'; doneNote = ''; renderQuest(); }
+  if (d.page) { page = d.page; topic = null; leaf = 'about'; doneNote = ''; renderQuest(); }
   else if (d.leaf) { leaf = d.leaf; renderQuest(); }
   else if (d.try) tryOut(+d.try);
   else if ('show' in d) showPage(page);
   else if ('leave' in d) endDemo();
-  else if ('contents' in d) { page = null; renderQuest(); }
+  else if (d.topic) { topic = TOPICS.find(t => t.id === d.topic); page = null; doneNote = ''; renderQuest(); }
+  else if ('basics' in d) startBasics();
+  else if ('practice' in d) { if (inside.practising) replaceRack(PRACTICE); else inside.practice(PRACTICE); }
+  else if ('contents' in d) { page = topic = null; renderQuest(); }
   else if ('take' in d) { replaceRack(studio.doc()); setPower(true); say('on your rack', 'ctrl+z brings back what was there', 2800); }
 });
-// ---------- lessons ----------
-const goalNow = () => (progress.sandbox ? null : currentGoal(ctx()));
-const menuOpen = () => progress.menu === 'open' || (!progress.menu && !progress.sandbox && !currentGoal(ctx()));
-const lesson = () => LESSONS.find(l => l.id === progress.lesson?.id) ?? null;
+// ---------- the basics and the explorations, step by step ----------
+const menuOpen = () => progress.menu === 'open' || (!progress.menu && MODE === 'tutorial');
+const lesson = () => [BASICS, ...LESSONS].find(l => l.id === progress.lesson?.id) ?? null;
 const lessonStep = () => lesson()?.steps[progress.lesson.step] ?? null;
-let memo = null, played = [], passed = 0;       // how things were when the step began · notes since · when it was passed
-const lessonCtx = (rack = snapshotRack(studio)) => ({ studio, rack, m: memo, played });
+let memo = null, played = [], passed = 0, ticked = new Set();       // how things were when the step began · notes since · when it was passed
+const lessonCtx = (rack = snapshotRack(studio)) => ({ studio, rack, m: memo, played, tips: wondered.size });
+// what somebody has asked by resting the mouse on it: anything with a tooltip, as long as the browser needs to show it
+const wondered = new Set(); let resting = 0;
+addEventListener('pointerover', e => { clearTimeout(resting); const el = e.target.closest?.('[title]:not([title=""])'); if (el && !questEl.contains(el)) resting = setTimeout(() => wondered.add(el), 700); });
 studio.addEventListener('press', e => { played.push(e.detail); if (played.length > 200) played.shift(); });
 function beginStep() {
   const les = lesson();
-  played = []; passed = 0; memo = null;
+  played = []; passed = 0; memo = null; ticked = new Set(); wondered.clear();
   const there = s => s && !s.start && s.checks(lessonCtx()).every(c => c.ok);      // nothing left to do in this step
-  while (there(lessonStep())) progress.lesson.step++;
+  if (les === BASICS) progress.basics = progress.lesson.step; else while (there(lessonStep())) progress.lesson.step++;      // the basics are for reading too: no page is passed over
   if (!lessonStep()) { finishLesson(); return; }
   memo = lessonStep().start?.(lessonCtx()) ?? null;
   saveProgress();
   renderQuest();
 }
-function startLesson(id) { progress.lesson = { id, step: 0 }; doneNote = ''; questEl.classList.remove('folded'); beginStep(); }
+// on the practice rack: where it still stands the steps go on, else it is put in front of the player's own (inside.js)
+function startBasics() {
+  const there = isPractice(studio) && (inside.practising || (MODE === 'tutorial' && progress.basics));
+  if (!there && !inside.practice(PRACTICE)) return;
+  startLesson('basics', progress.basics ?? 0);
+}
+function startLesson(id, step = 0) { page = topic = null; progress.lesson = { id, step }; doneNote = ''; questEl.classList.remove('folded'); beginStep(); }
 function nextStep() { progress.lesson.step++; beginStep(); }
 function finishLesson() {
   const les = lesson();
-  (progress.lessons ??= {})[les.id] = Date.now();
+  (progress.lessons ??= {})[les.id] = Date.now(); if (les === BASICS) delete progress.basics;
   doneNote = `✓ ${les.title}: done. ${les.end}`;
   celebrate();
-  say('lesson done', les.title, 2600);
+  say('well done', les.title, 2600);
   leaveLesson();
 }
 function leaveLesson() { progress.lesson = null; progress.menu = 'open'; saveProgress(); renderQuest(); }
@@ -683,45 +697,38 @@ function leaveLesson() { progress.lesson = null; progress.menu = 'open'; savePro
 studio.addEventListener('change', () => { const s = !demo && lessonStep(); if (s?.start && memo && typeof memo === 'object' && !Array.isArray(memo)) memo = { ...s.start(lessonCtx()), ...memo }; });
 $('lessons').addEventListener('click', () => {
   const open = !questEl.hidden && !questEl.classList.contains('folded');
-  if (lesson() || page) questEl.classList.toggle('folded', open);
+  if (lesson() || page || topic) questEl.classList.toggle('folded', open);
   else { progress.menu = open ? 'closed' : 'open'; questEl.classList.remove('folded'); saveProgress(); }
   renderQuest();
 });
 function senseLesson(list) {
-  const checks = lessonStep().checks(lessonCtx());
+  const basic = lesson() === BASICS, checks = lessonStep().checks(lessonCtx());
+  if (basic) {      // what was done stays done, whatever is tried afterwards
+    checks.forEach((c, i) => { if (c.ok) ticked.add(i); c.ok ||= ticked.has(i); });
+    const lost = !isPractice(studio) && progress.lesson.step < BASICS.steps.length - 2; if ($('astray').hidden === lost) $('astray').hidden = !lost;
+  }
   const html = checks.map(c => `<li class="${c.ok ? 'ok' : 'todo'}">${c.label}</li>`).join('');
   if (list.innerHTML !== html) list.innerHTML = html;
   const ok = checks.every(c => c.ok);
   questEl.classList.toggle('hot', ok);
   if (!ok) { passed = 0; return; }
+  if (basic) { if (!passed) { passed = 1; celebrate(1200); $('lessonskip').textContent = progress.lesson.step < BASICS.steps.length - 1 ? 'turn the page ›' : 'finish ›'; $('lessonskip').classList.add('ready'); } return; }
   passed ||= performance.now();
   if (performance.now() - passed < 900) return;      // long enough to see the last box tick
   doneNote = `✓ ${lessonStep().title}: done.`;
   celebrate(1200);
   nextStep();
 }
-// live part of the card: the checklist with current values, then a hold countdown
+// live part of the card: the checklist with current values
 function sense() {
   if (shown()) sensePage();
   if (demo) return;
-  const g = news.length ? null : goalNow(), list = $('questchecks'), hold = $('questhold');
-  if (!news.length && lesson() && list) { senseLesson(list); return; }
-  if (!g || !list) return;
-  const rack = snapshotRack(studio), ph = g.phenomenon && PHENOMENA.find(p => p.id === g.phenomenon);
-  const hit = !!ph && ph.test(rack);
-  const checks = g.checks?.({ ...ctx(), hit, sounding: rack.sounding }) ?? [];
-  const html = checks.map(c => `<li class="${c.ok === true ? 'ok' : c.ok === false ? 'todo' : 'info'}">${c.label}</li>`).join('');
-  if (list.innerHTML !== html) list.innerHTML = html;
-  questEl.classList.toggle('hot', hit && studio.running);
-  const held = sensing[g.phenomenon]?.held ?? 0;
-  hold.innerHTML = !ph ? ''
-    : !studio.running ? `<span>PRESS SPACE TO START THE SOUND</span>`
-    : hit ? `<span>ALL SET · HOLD ${'■'.repeat(Math.round(held * 8)).padEnd(8, '□')} ${Math.max(1, Math.ceil(ph.hold * (1 - held)))}s</span>` : '';
+  const list = $('questchecks'); if (!news.length && lesson() && list) senseLesson(list);
 }
 setInterval(sense, 150);
 function foldLabel() {
-  const folded = questEl.classList.contains('folded'), g = goalNow(), les = lesson();
-  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? FACES[page].model : les ? `lesson · step ${progress.lesson.step + 1} of ${les.steps.length}` : g ? `step ${GOALS.indexOf(g) + 1} of ${GOALS.length}` : 'lessons'}</small>`;
+  const folded = questEl.classList.contains('folded'), les = lesson();
+  $('questfold').innerHTML = !folded ? 'put away' : `<span>MANUAL</span><small>${page ? FACES[page].model : topic ? 'good to know' : les ? `${les === BASICS ? 'the basics' : 'exploring'} · step ${progress.lesson.step + 1} of ${les.steps.length}` : 'contents'}</small>`;
 }
 const putAway = () => {
   const folded = questEl.classList.toggle('folded');
@@ -738,8 +745,8 @@ let beaconOn = null;
 function aimAt(g) {
   if (shown() && trying) return trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`);
   if (!g?.aim || demo) return null;
-  const [kind, type, local, which] = g.aim;
-  if (kind === 'power') return $('power');
+  const placed = g.then && [...studio.inst.values()].some(i => i.type === g.aim[1]);      // its module is there: on to what comes next
+  const [kind, type, local, which] = placed ? g.then : g.aim;
   if (kind === 'sel') return document.querySelector(type);
   const order = $('browser').querySelector(`.item[data-type="${type}"]`);
   if (kind === 'order') return order;
@@ -750,7 +757,7 @@ function aimAt(g) {
   return els.get(inst.id)?.querySelector(`hb-knob[param="${inst.id}.${local}"]`) ?? els.get(inst.id);
 }
 function beacon() {
-  const el = aimAt(lessonStep() ?? goalNow());
+  const el = aimAt(shown() || news.length ? {} : topic ?? (page ? {} : lessonStep()));
   book.dodge(el);
   if (el === beaconOn) return;
   beaconOn?.classList.remove('beacon');
@@ -759,18 +766,11 @@ function beacon() {
   if (el?.matches('.item') ? listing.folded : !peeking && !listing.chosen && listing.folded !== tight()) foldShelf(el?.matches('.item') ? false : undefined);
   shelfside.aim(el?.matches('.item') ? el : null);
 }
-// stages of the page: hidden things fade in as the path reaches them
-function stage() {
-  const c = ctx(), s = progress.sandbox || !!demo;
-  for (const what of ['shelf', 'display', 'mixer', 'tools', 'help']) document.body.classList.toggle('veil-' + what, !revealed(what, c, s));
-  document.body.classList.toggle('veil-rhythm', !demo && !unlocked().has('drums'));
-  document.body.classList.toggle('veil-log', !s && !Object.keys(found).length);
-}
 // the module list: pictures without names (icon.webp), grouped by what they do or by who makes them; the card, the field and the strip are shelf.js. It folds away to see the scene
 const SHELF = storeKey('homebrew.studio.shelf'), listing = { by: 'type', folded: false, chosen: false, show: 'all' };      // show: in a career, 'all' or only 'mine' · chosen: the player folded or opened it
 try { Object.assign(listing, JSON.parse(localStorage.getItem(SHELF))); } catch {}
 if (listing.folded) listing.chosen = true;      // from before there was `chosen`: it was only ever folded by hand
-const NARROW = 1700, tight = () => innerWidth < NARROW && !beaconOn?.matches('.item');      // a narrow window: the list starts folded, so the rack stays large. It opens when the manual points into it
+const NARROW = 1700, tight = () => innerWidth < NARROW && !beaconOn?.matches('.item') && lesson() !== BASICS;      // a narrow window: the list starts folded, so the rack stays large. It opens when the manual points into it, and for the basics: then the book lies beside the rack and not on its sockets
 const keepShelf = () => { try { localStorage.setItem(SHELF, JSON.stringify(listing)); } catch {} };
 let MAKERS = null;      // [name, line, accent, types], in the order of makers.json
 const readMakers = () => fetch(new URL('../../devices/makers/makers.json', import.meta.url)).then(r => r.json()).then(madeToo).then(m => {
@@ -799,7 +799,7 @@ function foldShelf(folded = peeking ? false : listing.chosen ? listing.folded : 
 // to the field that finds a module, from anywhere
 const LENS = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6.8 1.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM10.4 10.4 14.4 14.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 function seek() {
-  if (document.body.classList.contains('veil-shelf') || viewing) return;
+  if (viewing) return;
   if (listing.folded && !peeking) { peeking = true; document.body.classList.add('peek'); foldShelf(false); }
   const f = $('browser').querySelector('.find'); f.focus(); f.select();
 }
@@ -807,7 +807,6 @@ function unseek() { if (!peeking) return; peeking = false; document.body.classLi
 addEventListener('pointerdown', e => { if (peeking && !e.target.closest('#browser')) unseek(); }, true);
 function renderBrowser() {
   const b = $('browser'), open = unlocked();
-  let sealed = 0;
   const top = b.querySelector('.shelflist')?.scrollTop ?? 0;
   b.innerHTML = `<div class="shelfhead"><span class="sort" role="group" aria-label="group the modules by">${['type', 'maker'].map(k => `<button class="key" data-by="${k}" aria-pressed="${listing.by === k}">by ${k}</button>`).join('')}</span>`
     + `<button class="key fold" id="shelffold" aria-controls="browser"><span aria-hidden="true">‹</span><i>modules</i></button><button class="key seek" id="seek" title="find a module: type lfo, drum, reverb… ( / )" aria-label="find a module">${LENS}</button>`
@@ -820,8 +819,7 @@ function renderBrowser() {
   $('seek').addEventListener('click', seek);
   b.querySelector('.find').addEventListener('keydown', e => { if (e.code === 'Escape') unseek(); });
   $('shelffold').addEventListener('click', () => { if (peeking) { unseek(); return; } listing.chosen = true; foldShelf(!listing.folded); });
-  sealed = GROUPS.flatMap(g => g[1]).filter(t => !open.has(t)).length;
-  const career = MODE === 'career', selling = career && listing.show !== 'mine';
+  const career = MODE === 'career' && !practising(), selling = career && listing.show !== 'mine';
   for (const { title, line, accent, types } of shelfGroups()) {
     if (!types.some(t => open.has(t) || (selling && FACES[t]))) continue;
     const group = document.createElement('section'), tiles = document.createElement('div');
@@ -844,7 +842,6 @@ function renderBrowser() {
     strip.append(go);
   }
   list.insertAdjacentHTML('beforeend', '<p class="nothing" hidden>nothing by that name</p>');
-  if (sealed && !career) list.insertAdjacentHTML('beforeend', `<div class="crate"><b>${sealed} more to unlock</b><small>the steps in the manual unlock them</small></div>`);
   list.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob or a module here to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
   shelfside.take(b);
   list.scrollTop = top;
@@ -1115,11 +1112,11 @@ addEventListener('drop', e => {
   const f = e.dataTransfer?.files[0];
   if (!f) return;
   e.preventDefault();
-  if (f.name.endsWith(ENDING)) { if ($('codekey').hidden) say('not here', 'files open in SANDBOX', 2500); else loadFile(f).catch(err => say("can't open this", err.message, 3500)); return; }
+  if (f.name.endsWith(ENDING)) { if ($('codekey').hidden) say('not in a career', 'files open in SANDBOX and TUTORIAL', 2500); else loadFile(f).catch(err => say("can't open this", err.message, 3500)); return; }
   const there = studio.inst.get(e.target.closest?.('.dev')?.dataset.id);
   const type = f.type.startsWith('video/') ? (there?.type === 'disc' ? 'disc' : 'video') : f.type.startsWith('audio/') || /\.(wav|mp3|ogg|flac|m4a|aac|opus)$/i.test(f.name) ? 'disc' : null;
   if (!type) { say('not sound or video', 'drop a sound or video file here', 2500); return; }
-  if (!unlocked().has(type)) { say('not yet', `${FACES[type].model} unlocks with the tutorial`, 2500); return; }
+  if (!unlocked().has(type)) { say('not yet', `you don't own a ${FACES[type].model}`, 2500); return; }
   if (there?.type !== type) addDevice(type);
   (there?.type === type ? there : [...studio.inst.values()].findLast(i => i.type === type))?.open(f);
 });
@@ -1151,7 +1148,7 @@ function replaceRack(doc) {
 }
 function clearKey() {
   const empty = !studio.inst.size;
-  $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = $('rec').hidden = !!goalNow();
+  $('clearguard').hidden = $('lessons').hidden = $('codekey').hidden = $('jarkey').hidden = $('rec').hidden = false;
   if (MODE === 'career') {
     $('codekey').hidden = true;                  // codes are for SANDBOX (a career will take them as loans)
     $('jarkey').hidden ||= !progress.owned?.includes('jar');      // INTO A JAR is the JAR's: bought at NEON COAST
@@ -1203,7 +1200,7 @@ function sweepOut() {
 }
 
 // ---------- demos: the studio plays a track by itself (demo.js), then the player's rack comes back ----------
-// Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step of the tutorial.
+// Meanwhile nothing is saved, recorded for undo or counted as a discovery or a step in the manual.
 // all: one after another. From one demo to the next the player's rack stays put away
 async function startDemo(which, all = false) {
   if (song.on) setPower(false);
@@ -1216,7 +1213,7 @@ async function startDemo(which, all = false) {
   select(null);
   load(rack); arrival.again();
   document.body.classList.add('demo'); document.body.classList.toggle('manual', !!which.manual); if (which.manual) { questEl.classList.remove('folded'); renderQuest(); }
-  renderDemos(); stage(); beacon(); visuals.again();
+  renderDemos(); beacon(); visuals.again();
   await setPower(true);                   // also starts counting at step 0
   if (demo !== mine) return;              // stopped while the sound was starting
   if (ready) {
@@ -1259,7 +1256,7 @@ function endDemo(on = demo?.on) {
   document.body.classList.remove('demo', 'manual'); trying = null;
   renderDemos();
   setPower(on);
-  stage(); clearKey(); renderQuest();
+  clearKey(); renderQuest();
   say('your rack is back', page ? 'just as you left it' : 'the demo is over', 2600);
 }
 // the view follows the music until the player takes over
@@ -1355,8 +1352,8 @@ const busyNow = () => (demo ? 'stop the demo first' : filling ? 'a jar is being 
 const inside = createInside({ studio, el: $('injar'), key: modeKey('homebrew.studio.inside'), history, say, nameOf, soon: refill.soon,
   keepShelf: jars.keepRack, free: () => { const why = busyNow(); if (why) say('not now', why, 2400); else if (song.on) setPower(false); return !why; },
   swap: doc => { select(null); history.hold(true); load(doc); history.hold(false); },
-  entered: () => { arrival.again(); $('rackwrap').scrollTop = 0; clearKey(); },
-  done: id => { arrival.again(); if (id) { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ block: 'nearest' }); } queueMicrotask(clearKey); refill.run(); } });
+  entered: () => { arrival.again(); $('rackwrap').scrollTop = 0; clearKey(); if (MODE === 'career') renderBrowser(); }, mayKeep: MODE !== 'career',
+  done: id => { if (lesson() === BASICS && !inside.practising) leaveLesson(); if (MODE === 'career') renderBrowser(); arrival.again(); if (id) { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ block: 'nearest' }); } queueMicrotask(clearKey); refill.run(); } });
 // a click on the label of a jar on the rack
 caseEl.addEventListener('hb-label', e => { const jar = studio.inst.get(e.detail); if (!jar || demo) return; labels.open(jar.labelled(), got => { const i = studio.inst.get(jar.id); if (!i) return; Object.assign(i.opts, { name: got.name, label: got.look }); if (got.paint.length) i.opts.labelPaint = got.paint; else delete i.opts.labelPaint; studio.dispatchEvent(new Event('links')); studio.dispatchEvent(new Event('change')); }); });
 studio.addEventListener('links', () => { for (const i of studio.inst.values()) i.relabel?.(); });
@@ -1468,7 +1465,7 @@ codeBox.addEventListener('keydown', e => {                 // typing here plays 
 // a code pasted anywhere on the page
 addEventListener('paste', e => {
   const text = e.clipboardData?.getData('text') ?? '';
-  if (e.target.closest?.('textarea, input') || !looksLikeCode(text) || goalNow()) return;
+  if (e.target.closest?.('textarea, input') || !looksLikeCode(text) || practising()) return;
   e.preventDefault();
   loadCode(text).catch(err => say("can't load this code", err.message, 3500));
 });
@@ -1482,7 +1479,7 @@ function describe(id) {
 const pull = createPullback({ backdrop, wrap: $('rackwrap'), rack: caseEl, calm: matchMedia('(prefers-reduced-motion: reduce)') });      // HIDE ALL where the rack can stand in the place
 const cinema = createCinema({ studio, backdrop, pull, els, rack: caseEl, wrap: $('rackwrap'), view: on => { if (viewing !== on) view(on); }, calm: matchMedia('(prefers-reduced-motion: reduce)'), key: storeKey('homebrew.studio.camera'), button: $('rcam') });      // demos with a film in the place and a camera
 const cables = createCables({ studio, els, say, describe, nameOf, cam: () => pull.cam, still: () => pull.still, ribboned: ribbons.joined, lamp: () => backdrop.lamp, follow: pull.follow });
-till = createTill({ studio, els, till: $('till'), quiet: () => !!demo || !!studio.singing, boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
+till = createTill({ studio, els, till: $('till'), quiet: () => !!demo || !!studio.singing || practising(), boost: kind => (knackOf(progress.origin)?.double === kind ? 2 : 1) });
 if (MODE === 'career') { loadMakers().then(() => { renderBrowser(); markPrices(); }); setInterval(markPrices, 1000); }
 studio.focusOn = id => { select({ kind: 'dev', id }); els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 const CABLES = storeKey('homebrew.studio.hideCables');
@@ -1627,28 +1624,20 @@ function discover(ph) {
   const now = unlocked(), opened = [...now].filter(t => !shelf.has(t));
   shelf = now;
   opened.forEach(t => freshTypes.add(t));
-  const step = GOALS.find(g => g.phenomenon === ph.id);
-  if (!progress.sandbox && (step || currentGoal(ctx()))) {
-    const added = opened.length ? ` ${inWords(opened)} added to your list.` : '';
-    doneNote = step ? `✓ ${step.title}: done.${added}` : `✓ Bonus find: ${firstLine(ph.lore).replace(/\.$/, '')}.${added}`;
-    if (step) settle(step);
-  } else if (lesson()) doneNote = `★ New find: ${ph.name}. ${firstLine(ph.lore)}`;      // don't interrupt a lesson
+  if (lesson()) doneNote = `★ New find: ${ph.name}. ${firstLine(ph.lore)}`;      // don't interrupt a step
   else news.push({ ph, opened });
   caseEl.classList.remove('eureka'); void caseEl.offsetWidth; caseEl.classList.add('eureka');
   renderBrowser();
   renderLog();
   layoutAll();
-  stage();
   renderQuest();
 }
-found = watchPhenomena(studio, discover, () => !!demo);
+found = watchPhenomena(studio, discover, () => !!demo || practising());
 renderLog();
 
-// ---------- pacing: one goal at a time ----------
+// ---------- what is kept about the player (progress.js) ----------
 const firstRun = !readProgress();
-const progress = readProgress() ?? { steps: {}, sandbox: false };
-// goals are the tutorial's; a career and the sandbox have none, and the whole page is open in them
-progress.sandbox = MODE !== 'tutorial';
+const progress = readProgress() ?? {};
 if (MODE === 'career') progress.owned ??= [...OWNED_FIRST];
 // what the will left (will.js): taken in once, on the career's first run. The heirloom counts as a purchase for the gifts
 const origin = (() => { try { return MODE === 'career' && firstRun ? JSON.parse(localStorage.getItem(modeKey('homebrew.studio.origin'))) : null; } catch { return null; } })();
@@ -1657,35 +1646,17 @@ if (origin && !progress.origin) {
   if (origin.heirloom && !progress.owned.includes(origin.heirloom)) progress.owned.push(origin.heirloom);
   progress.bought = Math.max(progress.bought ?? 0, 1);
 }
-const ctx = () => ({ studio, found, steps: progress.steps });
-let shelf = unlocked(), lastGoal = null;
+let shelf = unlocked();
 const saveProgress = () => writeProgress(progress);
-// steps (not phenomena) are checked here; a finished goal moves the card on
-setInterval(() => {
-  if (demo) return;
-  if (progress.sandbox) { beacon(); return; }
-  const g = currentGoal(ctx());
-  if (g && !g.phenomenon && g.done(ctx())) {
-    progress.steps[g.id] = Date.now();
-    saveProgress();
-    celebrate(1600);
-    doneNote = `✓ ${g.title}: done.`;
-    const next = currentGoal(ctx());
-    say('✓ ' + g.title.toLowerCase(), next ? 'next: ' + next.title.toLowerCase() : 'well done', 2600);
-  }
-  const id = currentGoal(ctx())?.id ?? 'none';
-  if (id !== lastGoal) { lastGoal = id; renderBrowser(); renderQuest(); stage(); clearKey(); }
-  beacon();
-}, 400);
-if (MODE === 'sandbox') renderBrowser();      // no goals there to draw it when they change (a career draws it once its makers are in)
+setInterval(() => { if (!demo) beacon(); }, 400);
+if (MODE !== 'career') renderBrowser();      // (a career draws it once its makers are in)
 function newMachine() {
   const drone = { id: 'blip1', type: 'blip', n: 1, opts: { ownShape: true, on: 1, hz: 55, level: 0.7, wave: 2 } };
   // a career starts with a DRONE plugged into a SLIME: press start, and points come in from the first second
   if (MODE === 'career') load({ devices: [drone, { id: 'slime1', type: 'slime', n: 1, opts: { on: 1, seed: 0 } }], channels: [{ id: 'ch1', sources: ['blip1'], fx: ['slime1'] }] });
   else if (MODE === 'sandbox') load(STARTER);
-  else load({ devices: [drone], channels: [{ id: 'ch1', sources: ['blip1'], fx: [] }] });
+  else { load(PRACTICE); progress.lesson = { id: 'basics', step: 0 }; }      // it begins with the basics, and their rack is the player's from the start
   if (MODE === 'career' && origin?.heirloom && TYPES[origin.heirloom]) for (const type of [origin.heirloom, ...Object.keys(WITH).filter(t => WITH[t] === origin.heirloom)]) { addDevice(type); freshTypes.add(type); }      // the heirloom is on the rack, next to them, with what belongs to it (the ANT FARM's SUGAR JAR)
-  lastGoal = null;
   history.reset();
 }
 // the mode's key on the top bar goes back to the opening screen (start.js), where another mode can be picked or one started over
@@ -1705,7 +1676,7 @@ try {
 saveProgress();      // so the opening screen knows this mode has begun
 history.reset();
 clearKey(); refill.run();
-if (lesson()) beginStep();
+if (lesson()) beginStep(); else if (MODE === 'tutorial') renderQuest();
 Promise.all([preloadDesk(), preloadDials()]);
 arrival.first();
 // HEAR IT PLAY on the opening screen (start.js): this demo, as soon as the studio is there

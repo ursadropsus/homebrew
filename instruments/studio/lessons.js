@@ -1,13 +1,13 @@
 import { ALL_STEPS } from '../../devices/drums.js';
 import { isSource } from './studio.js';
 
-// Short lessons to pick after the tutorial, in any order. They work on whatever is on the rack and
+// Explorations: short ones to pick from the manual, in any order. They work on whatever is on the rack and
 // never lock anything. Each step: { title, text, aim, start?(c) → memo, checks(c) → [{ label, ok }] };
 // it's done when every check is ok. The last step stays on the card until the next one is picked.
 // c: { studio, rack (a snapshot, see phenomena.js), m (what start() returned), played: [{ type, hz }]
 //   (notes the player pressed since the step began) }
 // Steps without start() are skipped when they're already true.
-// `aim` is where the beacon points, as in progress.js; ['sel', css] points at anything else.
+// `aim` is where the beacon points; ['sel', css] points at anything else.
 const all = (c, ...types) => [...c.studio.inst.values()].filter(i => types.includes(i.type));
 const has = (type, name) => c => ({ label: `${name} on the rack`, ok: all(c, type).length > 0 });
 const add = (type, name, title, text) => ({ title, text: `${text} Click ${name} in the list on the left.`, aim: ['order', type], checks: c => [has(type, name)(c)] });

@@ -1,7 +1,7 @@
 // What a new SANDBOX starts with: the author's own rack, exactly as if its save code had been pasted (the player's from the first moment:
 // nothing ends or swaps back). Two ANT FARMS carry crumbs about and play an ACOUSTIC GUITAR each, so the song grows by itself; the second goes
 // through a TREMOLO, both into a REVERB. Only what differs from a new module is written down. It must not make a find by itself (phenomena.js).
-// TUTORIAL and CAREER keep their single DRONE: their story begins there.
+// TUTORIAL starts with the practice rack (basics.js), CAREER with its single DRONE: its story begins there.
 const none = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`k${i + 3}`, 0]));      // two crumbs lie on each farm, the other places are empty
 export const STARTER = {
   format: 'homebrew-rack', version: 2, instrument: 'studio',

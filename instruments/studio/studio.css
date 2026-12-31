@@ -164,12 +164,6 @@ body:not(.staged, .moving, .pulling) .case > .dev.away { content-visibility: aut
 hb-knob.beacon { border-radius: 50% / 40%; }
 @keyframes hb-beacon { from { outline-color: rgba(255, 210, 63, .25); outline-offset: 3px; } to { outline-color: #ffd23f; outline-offset: 8px; } }
 
-/* stages: less is more at the start, things fade in as the path reaches them */
-.browser, .mixer, #display, .tool, .browser .hint, #logkey { transition: opacity .8s ease, filter .8s ease; }
-.veil-shelf .browser, .veil-mixer .mixer, .veil-display #display, .veil-tools .tool, .veil-help .browser .hint, .veil-log #logkey {
-  opacity: 0; pointer-events: none; visibility: hidden;
-}
-
 /* a delivered specimen drops into place */
 .dev.arriving { animation: hb-arrive .7s cubic-bezier(.2, 1.3, .4, 1) both; }
 @keyframes hb-arrive { from { translate: 0 -70px; opacity: 0; } }
@@ -209,7 +203,6 @@ body.demo:not(.manual) .quest { display: none; }      /* the demo plays: no goal
 }
 @keyframes hb-motor { 50% { opacity: .25; } }
 
-.veil-rhythm .rhythm { display: none; }
 
 /* ---------- who a sequencer or arpeggiator plays ---------- */
 .dev .plays { margin: 0 0 2px 4px; font: 600 11px var(--sans); letter-spacing: .06em; }
@@ -225,7 +218,6 @@ svg.cables .plug { fill: #1a1a22; stroke: currentColor; stroke-width: 3; }
 .no-cables:not(.patching) :is(svg.cables, .cords) { display: none; }
 /* the WebGL cables (cords.js) */
 .cords { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; } .cords[hidden] { display: none; }
-.veil-rhythm .rhythm { display: none; }
 .jack {
   width: 26px; height: 26px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; cursor: grab; touch-action: none;
   background: radial-gradient(circle, #08080a 0 32%, #8d8f96 34% 44%, #e6e7ea 46% 62%, #9a9ca3 64%); box-shadow: 0 2px 3px rgba(0, 0, 0, .4);
@@ -318,6 +310,7 @@ svg.cables .spark .core { fill: #fff; }
 .injar .neck b { font: 13px/1.2 "lumen label", var(--sans); text-transform: uppercase; color: #2a160e; margin-right: 6px; }
 .jar-open:not(.demo) .rackwrap { padding-top: calc(66px / var(--fit, 1)); scroll-padding-top: calc(62px / var(--fit, 1)); }      /* (the rack is zoomed, the strip isn't) */
 @media (prefers-reduced-motion: reduce) { .shelfjar i, .jarhand i, .shelfjar.landing .take { animation: none !important; } .shelfjar, .shelfjar .take { transition: none; } }
+.practice .injar .rim { display: none; } .practice :is(#shopkey, #treekey) { display: none; }      /* the basics' own rack: no glass round it, and nothing to buy for it */
 /* save and load */
 .codecard .files { display: flex; gap: 14px; margin: 12px 0 4px; } .codecard #filewhy { color: #b3261e; }
 .codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }

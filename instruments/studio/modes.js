@@ -7,7 +7,7 @@ const bench = new URLSearchParams(location.search).has('bench') ? 'bench.' : '';
 export const storeKey = k => bench + k;
 
 export const MODES = {
-  tutorial: { name: 'tutorial', short: 'Learn the studio, one sound at a time.', line: 'Learn the studio one step at a time. New modules open up as you discover what sounds can do.' },
+  tutorial: { name: 'tutorial', short: 'Everything open, and a manual beside you.', line: 'Start with the basics, a few short steps. Every module is open from the beginning, so wander off whenever you like.' },
   career: { name: 'career', short: 'Creatures turn your music into points. Spend them in the shops.', line: 'Creatures turn your music into points. Spend them in the shops of each place, and build up your studio.' },
   sandbox: { name: 'sandbox', short: 'Everything open. No goals.', line: 'Everything unlocked, no goals. Save codes from others play here.' },
 };

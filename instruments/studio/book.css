@@ -53,6 +53,8 @@
 .quest .draw .where p { margin: 0 0 4px; font: 700 13px/18px var(--book); }
 .quest .draw .strip .ring { background: rgba(138, 99, 216, .5); }      /* these knobs are purple: a wash of it, so the eye knows what to look for */
 .quest .draw .strip .ring b { left: 100%; top: 50%; margin: -10px 0 0 6px; transform: rotate(8deg); }
+/* a whole channel by itself (the basics): letters beside it, the purple knob washed as above */
+.quest .draw .lone .ring.many b { left: auto; right: 100%; top: 50%; margin: -10px 8px 0 0; transform: rotate(8deg); } .quest .draw .lone .ring:first-of-type { background: rgba(138, 99, 216, .5); }
 /* the reverb bus under the module, with its number */
 .quest .draw .busplate { position: relative; width: 78%; }
 .quest .draw .busplate img { display: block; width: 100%; background: linear-gradient(rgba(138, 99, 216, .3), rgba(138, 99, 216, .3)) no-repeat 0 0 / 94% 78%; }
@@ -127,6 +129,39 @@
 .quest.tome .body > b { font-size: 30px; margin-bottom: 12px; }
 .quest.tome .tries button { padding: 8px 4px 8px 32px; } .quest.tome .tries button::before { top: 10px; }
 .quest.tome .tries b { font-size: 16px; } .quest.tome .tries small { font-size: 14px; }
+/* the contents: the basics first, then pages of words; a small visitor in the margin (his game: piper/) */
+.quest :is(.body, .contents) { scrollbar-color: #cbbf9f transparent; }
+.quest .contents > .begin { display: block; width: 100%; margin: 2px 0 14px; padding: 11px 14px 10px; border: 0; border-radius: 4px; background: var(--red); color: #fff; text-align: left; }
+.quest .contents > .begin:is(:hover, :focus-visible) { background: #9c3421; }
+.quest .contents > .begin.got { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.4px var(--red); } .quest .contents > .begin.got:is(:hover, :focus-visible) { background: rgba(233, 196, 106, .25); }
+.quest .begin b { display: block; font: 700 18px/1.2 var(--book); } .quest .begin small { font: 13.5px/1.3 var(--book); }
+.quest .topics { list-style: none; margin: 4px 0 0; padding: 0; }
+.quest .topics button { display: block; width: 100%; padding: 5px 2px; border: 0; border-top: 1px solid #ddd3bd; background: none; text-align: left; color: var(--ink); } .quest .topics li:first-child button { border-top: 0; }
+.quest .topics button:is(:hover, :focus-visible) { background: rgba(233, 196, 106, .25); }
+.quest .topics b { display: block; font: 700 15px/1.25 var(--book); } .quest .topics small { font: 12.5px/1.3 var(--book); color: #6b665b; }
+.quest .chapter.second { margin-top: 20px; }
+.quest .weemargin { position: absolute; right: 34px; bottom: 10px; width: 50px; aspect-ratio: 220 / 276; background: url("wee.webp") 0 0 / 800% 200%; filter: grayscale(1) sepia(.35) contrast(1.15); mix-blend-mode: multiply; opacity: .8; transition: filter .3s, opacity .3s; }
+.quest .weemargin:is(:hover, :focus-visible) { background-position-y: 100%; filter: none; mix-blend-mode: normal; opacity: 1; }
+/* the drawings of the basics (basics.js) */
+.quest .cutout { position: relative; display: block; width: 114px; height: 114px; overflow: hidden; border: 2.2px solid var(--red); border-radius: 50% 47% 52% 48%; transform: rotate(-4deg); box-sizing: border-box; }
+.quest .cutout img { position: absolute; max-width: none; transform: rotate(4deg); }
+.quest .threeways { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; } .quest .draw .threeways figure { flex: none; margin: 0; flex-direction: row; justify-content: start; gap: 18px; } .quest .threeways figure:nth-child(2) { padding-left: 40px; }
+.quest .draw .threeways figcaption { max-width: 120px; text-align: left; font-size: 15px; }
+.quest .asking { flex: 1; position: relative; } .quest .cutout.big { position: absolute; left: 34px; top: 40px; width: 200px; height: 200px; }
+.quest .asking svg { position: absolute; left: 142px; top: 150px; width: 22px; fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
+.quest .tipnote { position: absolute; left: 150px; top: 188px; padding: 5px 9px; background: #fffdf4; border: 1px solid var(--ink); font: 13.5px/1.3 var(--book); box-shadow: 2px 3px 0 rgba(36, 34, 42, .18); }
+.quest .fivekinds { flex: 1; min-height: 0; display: grid; align-content: space-evenly; } .quest .fivekinds > div { display: grid; gap: 3px; }
+.quest .fivekinds span { display: flex; gap: 6px; } .quest .fivekinds img { width: 46px; height: 46px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+.quest .fivekinds p { margin: 0; font-size: 13.5px; line-height: 1.25; }
+.quest .foot .tear.ready { padding: 7px 12px 6px; border: 0; border-radius: 4px; background: var(--red); color: #fff; font: 700 14px/1 var(--book); }
+.quest .astray { font-style: italic; } .quest .astray[hidden] { display: none; } .quest .astray button { padding: 0; border: 0; border-bottom: 1px dashed currentColor; background: none; font: inherit; color: var(--red); }
+/* and of the pages good to know */
+.quest .thekey { flex: 1; display: grid; place-content: center; justify-items: center; gap: 22px; } .quest .thekey span { padding: 20px 28px; border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 7px 0 var(--ink); font: 24px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; }
+.quest .thekey p, .quest .typing p { font-style: italic; color: #5d594e; }
+.quest .typing { flex: 1; display: grid; place-content: center; justify-items: center; gap: 7px; } .quest .typing div { display: flex; gap: 5px; } .quest .typing p { margin-top: 14px; }
+.quest .typing kbd { width: 30px; height: 32px; border: 1.6px solid var(--ink); border-radius: 5px; background: none; box-shadow: 0 3px 0 var(--ink); color: var(--ink); font: 700 14px/30px var(--book); text-align: center; } .quest .typing div:last-of-type kbd { background: rgba(233, 196, 106, .45); }
+.quest .threemodes { flex: 1; min-height: 0; display: grid; align-content: space-evenly; } .quest .threemodes > div { display: flex; align-items: center; gap: 18px; } .quest .threemodes img { flex: 0 0 104px; width: 104px; height: 130px; object-fit: contain; } .quest .threemodes b { display: block; }
+.quest .sixplaces { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: center; } .quest .sixplaces img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border: 5px solid #fffdf4; box-sizing: border-box; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); } .quest .sixplaces img:nth-child(odd) { transform: rotate(-1.6deg); } .quest .sixplaces img:nth-child(even) { transform: rotate(1.2deg); }
 /* sections that open */
 .quest .more { border-top: 1px solid #ddd3bd; }
 .quest .more summary { padding: 9px 4px 8px 22px; position: relative; list-style: none; cursor: pointer; font: 700 15.5px/1.3 var(--book); color: var(--ink); }
@@ -170,8 +205,8 @@
 .quest.west { right: auto; left: var(--west); transform-origin: left bottom; }
 .quest.north { bottom: auto; top: var(--north); transform-origin: right top; }
 .quest.west.north { transform-origin: left top; }
-/* a narrow window, and no mixer yet (the first steps of the tutorial): it lies where the mixer will be, clear of the rack */
-@media (max-width: 1699px) { .veil-mixer .quest:not(.west, .placed, .folded) { right: 24px; } .veil-mixer .quest:not(.west, .north, .placed, .folded) { bottom: 84px; } }
+/* over the mixer, clear of the rack and of the scene plate (the basics) */
+.quest.aside:not(.west, .placed, .folded) { right: 24px; } .quest.aside:not(.north, .placed, .folded) { bottom: 84px; }
 /* put down by hand (dragged by the cover or the paper): it stays where it was left, open or shut */
 .quest .cover, .quest .page { cursor: grab; }
 .quest :is(button, a, .lessons, .leafkey) { cursor: pointer; }
