@@ -24,7 +24,7 @@ export default await makeBody('orchestra', [36, 27], {
     ${L.keys.map(k => `<button class="who" data-who="${k.id}" title="${k.id ? `the knobs and the keyboard are for the ${k.label}` : 'the knobs and the keyboard are for all sections together'}" style="${place(k)};${raised(L, 6)}">${k.label}</button>${k.join ? `<button class="join" data-toggle="${q(PARTS[k.id - 1] + 'Join')}" aria-label="${k.label} with everyone" title="${k.label}: play along when everyone plays. Off: only with their own cable or plate" style="${place({ x: k.join - 5, y: k.y, w: 16, h: k.h })};${raised(L, 5)}"></button>` : ''}`).join('')}
     <span class="whose" style="left:60px;top:482px"></span><span class="whose made" style="left:506px;top:482px"></span>
     ${L.slots.map(s => `<select class="plugin" data-slot-of="${q(s.id)}" aria-label="${s.id.startsWith('all') ? 'whole orchestra' : SECTIONS[s.id.slice(0, -3)].label}: plug-in ${s.id.at(-1)}" style="${place(s)}">${PLUGIN_NAMES.map((name, i) => `<option value="${i}">${i ? name : '· · ·'}</option>`).join('')}</select>`).join('')}
-    <select class="plugin like" aria-label="sounds like" title="a whole orchestra to start from: sets players, shaping and plug-ins of every section. Ctrl+Z brings yours back" style="${place(L.like)}"><option value="" hidden>your own</option>${Object.keys(TEMPLATES).map(t => `<option>${t}</option>`).join('')}</select>
+    <select class="plugin like" data-like aria-label="sounds like" title="a whole orchestra to start from: sets players, shaping and plug-ins of every section. Ctrl+Z brings yours back" style="${place(L.like)}"><option value="" hidden>your own</option>${Object.keys(TEMPLATES).map(t => `<option>${t}</option>`).join('')}</select>
     ${WAYS.map((w, i) => { const q = L.knobs[0], left = i < 2, high = i === 1 || i === 2; return `<span class="option" data-way="${i}" style="left:${q.x + (left ? -26 : 26)}px;top:${q.y + (high ? -17 : 17)}px;transform:translate(${left ? -100 : 0}%,-50%)">${w}</span>`; }).join('')}
     ${number('ORCHESTRA', n, 'right:32px;top:40px')}`,
   mount(el, inst, host, L, pickKnobs) {
@@ -86,7 +86,7 @@ export default await makeBody('orchestra', [36, 27], {
     const which = () => { asking = 0; like.value = all.find(([, want]) => want.every(([id, v]) => Math.abs(p[id].base - v) < 0.004))?.[0] ?? ''; };
     like.addEventListener('change', () => {
       moving = true; try { for (const [id, v] of all.find(([name]) => name === like.value)[1]) p[id].set(v, 'ui'); } finally { moving = false; }
-      way(); host.say?.(like.value, 'ctrl+z brings yours back'); like.blur();
+      way(); host.say?.(like.value, host.conductor ? '' : 'ctrl+z brings yours back'); like.blur();
     });
     for (const [id] of all[0][1]) inst.unsubs.push(p[id].on(() => { if (!asking) asking = setTimeout(which, 120); }));
     inst.unsubs.push(() => clearTimeout(asking)); which();

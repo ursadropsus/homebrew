@@ -45,6 +45,11 @@ const CARAVAN = 'HB1.dZNRboMwEETvMt_bCBsckr1ED4D4oMECFEpaG1pViLtXxmCSlnzBrryzM88
 // THE DROP: the second rack of my own (2027-01-01), for GROOVE MAKER, ROBOT VOICE, SWARM and WRECKER: drums, a robot that plays the bass of four chords, and the wrecker on the master, switched
 // off in the code. `holds` = a try that keeps a key down until it's pressed again (WAIT, WRECK IT); `with` = BUILD takes the robot along, so both drop on the same beat
 const DROP = 'HB1.dZNBjqswEETvUuueCANOJr7EPwBiQcATohBgbEiEIu7-1QYDkZhdl92uV3SLNwqo5I1bAYWy6a0WIHRegFBDCUID9R4JLdQbthsqDRUSdK3NdYAKDseQ0PaPlmspCYW5PTWLmFDpp67cxfc40swyzaXpPMuJXdajMW3p3hJeWQkVEWxb3TrnLQm2vzg-l3nGubbEs1yJVv96ntW_HzR0mbnqbo3l8desc19xDiThh6kh4UezuSNGUF-CYGOogGDlLE-TPM9SBJMWwh-EvoicoxWxP5BQ8Zo5LxtTWB97Un8kb5tqWIPfb3XhmqpscIjWFZKgn9oMUNEKmV5OCK73l9707BgTuqbWfs3LoE_bQb8y81hGzWLX8ZIZ66IVZnYMt47H1fBldH73hk7sGjY1VLC-qvWlrzL_bFKfs3vp7l9dDVCd6fXsMo4pIYdKEuSlAL3XRN8nXrnmMQSHIB5T4p5w0yMOwTHca4q2Teu9v44_OFuMkGOaEl4u0PJ_cjJ-ufxEHIMP_CqZyHpZBTPYyEIly2RSwoP1PN90GecdKpGSRHikIB3_Aw.lr6v';
+// THE GHOST AT THE OPERA: the third rack of my own (2027-01-01), for ORCHESTRA, CHOIR, SINGER and CAPTIVE: four chords in phrygian (Dm, Bb, Gm, Eb: the last one leans back into the first), a harp, a slow
+// line for nine masks, an aria with words, and whispers from box five. CAPTIVE listens to the SINGER (`guest` at 0 in the code). `like` in a try = SOUNDS LIKE on the ORCHESTRA, whose page needs a
+// rack that is exactly one of its TEMPLATES (`like` of the page). `opera()` stacks the modules in the order a page wants them
+const OPERA = 'HB1.hZTBjtsgEIZfZTRnNgq2k-xyrHppL5XaQw-RD8SeDag2ZAFvuoqcZ68wjmNHK_XGMPDD_83ABWsU-wvqGgVaVynywUmODMN8AhkaFJyhRXHpGZ5QXLCypu6qgGK9KjYMfSUbQsEzhs52pkZRMFT6qH6SbOKiZ4aNPc-iE7nqu9VJOQaznJLuNOViMMsdnPR-Sg7RLHu2tp6SMZhyfc9Gp5WyrvY3mylaeMQg3ZHCEsrN-Mypz1HkDH2Bgt_lPb3dtD29_VdYRH-T-lEGitfdZgxfdRh2-gzFeFqRTtsx9BsULwz9NkW7lHtOK19QrBl6vk4hz9Iinqc9fJTgm7SLb1FkCz7azfBo92kHKOlaaz4GiYbeKWHeLEBkjyCyRxDjYTdRN_jPo6I5BoXimY1MIgieeGcotgseReKRJR5F4sFHHrMLaXOkyVmKlvU5D70g8Jc2R7iCNRVBax3BFYIiaGR78nC0YLsAVzD2DFf4rSxcQXsISsZZbeBg_4Lp2gM5uMKrfie4Tg5bWSlthiLz-HACyfpjKPniFU1El0DzR6D5I9CbySXR9QPGImEsEsYnnjhuEsfdoq-eRpCb1Fi7sbHidTlP03yU4uODiA2WzxpKnoJ-p6mlUvg5-S_2byKmPbTa0Aq-WjA2QOicgeFvWcFQnsZ2NbkVfIOz9KDIERzoNRYrlqrqXJDarJChIuk8iv29_nk50VEfQbWJT0c-DKOJ_fAKnW0Xbgwdumb6JVP04IXCD9N8oAiuo_Gkvi8ZVij2e6wUR3ZBT_GbjF3QlyzOZsgu4zC_D4v52mzTlyXD86Cz-LGjaNowPt6oFyfuTR9lhyX3ckT5KDjguRkrGbYo9uX03P-g2O_yVcG3_IVtt2xd9v8A.7dx7';
+const opera = (...ids) => { const tall = { orchestra1: 27, choir1: 14, singer1: 13, captive1: 16, seq1: 13, seq2: 13, seq3: 13, chords1: 13, nebula1: 8 }; let y = 0; return Object.fromEntries(ids.map(id => { const at = [0, y]; y += tall[id]; return [id, at]; })); };
 export const PAGES = {
   nebula: {
     words: [
@@ -2182,6 +2187,172 @@ export const PAGES = {
         <p><b>MIX</b> lets some of the whole sound through, <b>NOISE</b> is how much you hear of the machine itself, and <b>OFTEN</b> is how often it can't help itself.</p>`],
     ],
     next: [['glitch', 'breaks things too, but in tune'], ['tsalal', 'takes away instead of breaking'], ['repeat', 'stumbles on purpose, and very neatly']],
+  },
+  orchestra: {
+    words: [
+      'Fifty people sit in one room, each with a piece of wood or metal they\'ve been fighting with since they were seven. Alone, every one of them is a soloist. Then somebody lifts a small white stick, and fifty people breathe in at the same moment. That\'s an <b>orchestra</b>.',
+      'Here it is on a stage in a box. <b>Strings</b> in front, <b>woodwinds</b> and <b>brass</b> behind them, <b>percussion</b> on the right and a <b>harp</b> on the left. You can play all of them at once, or one section, or one single violinist.',
+      'Once it plays, hold the mouse over the players. Whoever you point at joins in, always with a note that goes with the rest. Click one, and they go on by themselves until you click again. Start with somebody at the back. They never get asked.',
+    ],
+    parts: [
+      ['stage', 'point at a player and they play', 'the stage'],
+      ['like', 'fourteen whole orchestras to pick from', 'sounds like'],
+      ['conduct', 'the conductor: from a whisper to everything', 'conductor'],
+      ['highPlayers', 'how many play, from one to twelve', 'players'],
+      ['highHow', 'long, short, plucked or trembling', 'how'],
+      ['hall', 'how much of the concert hall you hear', 'hall'],
+    ],
+    show: 'orchestra1', like: 'concert hall',
+    code: OPERA, lay: opera('orchestra1', 'choir1', 'singer1', 'captive1', 'chords1', 'seq1', 'seq2', 'seq3', 'nebula1'),
+    // the orchestra alone; the others walk in with the last try
+    from: { 'seq2.on': 0, 'seq3.on': 0, 'captive1.on': 0 },
+    intro: 'The house is dark, the orchestra plays four slow chords, and the harp goes up and down the stairs. Nobody has sung yet. Nobody has seen anything either.',
+    tries: [
+      { title: 'Lift both arms', text: 'CONDUCTOR, slowly, nearly all the way up. It doesn\'t only get louder, it gets brighter, because people who play with all their strength make another sound than people who are careful. You can also take the little conductor on the stage and pull them up and down with the mouse.', set: { 'orchestra1.conduct': 0.9 }, slow: 7000 },
+      { title: 'Send nearly everybody home', text: 'PLAYERS of the strings down to one, and the faders of the woodwinds, the brass and the percussion all the way down. A few people are left in a very large hall. It isn\'t much quieter, but suddenly you can hear that it\'s <i>somebody</i>.', set: { 'orchestra1.highPlayers': 1, 'orchestra1.lowPlayers': 1, 'orchestra1.woodLevel': 0, 'orchestra1.brassLevel': 0, 'orchestra1.percLevel': 0 }, aim: 'orchestra1.highPlayers' },
+      { title: 'Give them a fright', text: 'HOW to TREMBLING, for all the strings. They move their bows back and forth as fast as they can, on the same notes as before. The chords haven\'t changed at all. So why are you looking over your shoulder?', set: { 'orchestra1.highHow': 3, 'orchestra1.lowHow': 3 }, aim: 'orchestra1.highHow' },
+      { title: 'A toy box', text: 'SOUNDS LIKE to TOY BOX. Now they\'re five centimetres tall. The strings get plucked, the horns only dare to say short things, and the hall is a shoe box. The chords come four times a bar, because tiny legs take more steps.', like: 'toy box', set: { 'chords1.play': 2 }, aim: 'orchestra1.like' },
+      { title: 'The night after the party', text: 'SOUNDS LIKE to LOST AND DRUNK. Everybody is here, everybody has the right music in front of them, and everybody has a slightly different opinion about it. We\'ve all been to that concert.', like: 'lost and drunk', set: {}, aim: 'orchestra1.like' },
+      { title: 'Let the ghost in', text: 'HALL up, and the house fills. A choir, a singer who isn\'t quite a person, and somebody in a cage who says that box five is taken. All of them have a page of their own, with this same music.', set: { 'orchestra1.hall': 0.7, 'seq2.on': 1, 'seq3.on': 1, 'captive1.on': 1 }, aim: 'orchestra1.hall' },
+    ],
+    more: [
+      ['Who sits where, and why', `<p>The quiet ones sit in front and the loud ones at the back. A violin is a small box with four strings on it, so it takes a dozen of them to stand up to one trombone. That's the whole seating plan, really. The rest is politics.</p>
+        <p>The plates under the stage say <b>who</b> the knobs and your keyboard are for: one section, or <b>EVERYONE</b>. With EVERYONE the low strings take the lowest note, and the others share out the rest between them.</p>`],
+      ['Before it starts, the oboe', `<p>That long note before every concert is an A, and it comes from the <b>oboe</b>. The usual reason is a practical one: an oboe is hard to retune on the spot, and its sound goes through everything. So everybody else goes to the oboe.</p>
+        <p>It's many people's favourite moment of the evening. Fifty people looking for the same note, and then finding it. For the opposite, see number 5.</p>`],
+      ['The symphony that walked out', `<p>In 1772 Prince Esterházy stayed at his summer palace much longer than planned, and his musicians weren't allowed to have their families there. They asked <b>Joseph Haydn</b>, who was in charge of the music, to say something.</p>
+        <p>He wrote a symphony. At the end of it, so the story goes, one player after the other stops, blows out the candle at their desk and leaves. At last only two violins are left. The Prince understood, and the next day the whole court went home.</p>
+        <p>It's called the <b>Farewell</b>, number 45. Listen to the last movement, and count them as they go. Number 2 on this page is a bow to it.</p>`],
+      ['The most dangerous job in the room', `<p>In January 1687 <b>Jean-Baptiste Lully</b> led a great piece of thanks in Paris, because the King had got over an operation. At that time you kept the beat with a long, heavy staff, and you banged it on the floor. Lully hit his own foot.</p>
+        <p>The wound went bad, and he wouldn't let them take anything off. He died in March. The King was fine. Since then the stick has become a good deal smaller.</p>`],
+      ['How to frighten people with violins', `<p>For <i>Psycho</i>, in 1960, <b>Bernard Herrmann</b> used nothing but strings. The film was black and white, and he wanted a black and white sound to go with it. Until then strings were mostly for people in love.</p>
+        <p>Hitchcock had asked for no music at all in the scene in the shower. Herrmann wrote some anyway, and Hitchcock changed his mind when he heard it. It's a group of violins sawing at one high note, again and again. You can do that here: HOW to SHORT, PLAYERS up, BOW hard, and one key at the top of your keyboard.</p>`],
+      ['Two orchestras in every player', `<p>Turn <b>REAL</b> up and you hear recordings of real players. Turn it down, and the same notes are made here on the spot, by strings and pipes that exist only as sums. In between they sit side by side.</p>
+        <p>With REAL down you can also ask what they're <b>MADE OF</b>. Glass violins, for example, or violins that turn out to be voices.</p>`],
+    ],
+    next: [['chords', 'gives them something to play'], ['choir', 'breathes along with them'], ['strike', 'is one thing you hit, instead of fifty people']],
+  },
+  choir: {
+    words: [
+      'Two people can\'t sing exactly the same note. One is always a hair higher, one breathes a little sooner, one shakes a little more. With two you notice. With nine it stops being a mistake, and turns into a sound that no single person can make.',
+      'Nine masks hang in the dark behind this window, and each one is a singer. You play <b>one</b> note, and they sing it in three groups: one takes your note, and the other two find something under it. If you go on to another note while the first is still held, they all slide there together.',
+      'Press the mouse down on the window and move it about. Across is the note, up is how much they shake. They\'ll follow you anywhere, and they\'ll stare at you all the time.',
+    ],
+    parts: [
+      ['voices', 'more breath than voice, a big round choir, or open throats'],
+      ['harmony', 'what the other two groups sing under your note'],
+      ['waver', 'how far a held note shakes'],
+      ['mouth', 'from a closed oh to a wide eh'],
+      ['glide', 'how long they take to slide to the next note'],
+    ],
+    show: 'choir1',
+    code: OPERA, lay: opera('choir1', 'orchestra1', 'singer1', 'captive1', 'seq2', 'chords1', 'seq1', 'seq3', 'nebula1'),
+    from: { 'seq3.on': 0, 'captive1.on': 0, 'orchestra1.conduct': 0.2, 'choir1.harmony': 1, 'choir1.level': 0.8 },
+    intro: 'All of them on one line, and the orchestra very soft behind them. A tune this slow is mostly breathing.',
+    tries: [
+      { title: 'Let them rub', text: 'HARMONY to CLOSE. One group sings the note right under yours, so close that the two scrape against each other. In school that would be called wrong. Listen to it for a minute, though. It starts to glow.', set: { 'choir1.harmony': 0 } },
+      { title: 'Only breath', text: 'VOICES slowly to the left. The voices go and the air stays. They\'re still singing the same tune, but now it\'s as if you\'d heard it through a wall, or a long time ago.', set: { 'choir1.voices': 0 }, slow: 6000 },
+      { title: 'Open throats', text: 'VOICES all the way to the right, and the MOUTH wide open. No concert hall any more: this is how you sing to somebody on the other side of a valley. The masks go red. Sit back a bit.', set: { 'choir1.voices': 1, 'choir1.mouth': 0.8 }, slow: 6000 },
+      { title: 'Now they wail', text: 'WAVER, slowly, nearly to the top. First it\'s just a voice with some feeling in it. Then it\'s a lot of feeling. And then you\'d like to know what they\'ve seen.', set: { 'choir1.waver': 0.85 }, slow: 8000 },
+      { title: 'Fill the house', text: 'The LEVEL goes down a little to make room, the orchestra comes up from the cellar, a singer steps out in front, and somebody in box five has remarks. The choir isn\'t the star any more. But mute it, and the whole house gets smaller.', set: { 'choir1.level': 0.7, 'orchestra1.conduct': 0.5, 'seq3.on': 1, 'captive1.on': 1 }, aim: 'choir1.level' },
+    ],
+    more: [
+      ['How to play it well', `<p>Hold one key and press the next before you let go. That makes them <b>slide</b>, and it's what a choir like this lives on. Short separate notes make them start again each time, which is what the <b>FLICK</b> is for.</p>
+        <p>Then <b>wait</b>. The most common mistake with a choir is too many notes. Two in a bar is plenty. Give them a long REVERB, and one would do.</p>
+        <p>With a GAMEPAD you can do all this with a finger: across the touchpad for the notes, up and down for the WAVER.</p>`],
+      ['The tape that went round', `<p>In the 1980s <b>Peter Murphy</b>, the singer of Bauhaus, lent a cassette to Ivo Watts-Russell, who ran the record label 4AD. It was a copy of a copy of a copy, and on it were women from Bulgaria. They sang notes right next to each other, at full strength, without a trace of doubt.</p>
+        <p>He went looking for where it came from and found <b>Marcel Cellier</b>, a Swiss who had been collecting such recordings and had put them out himself in 1975, when hardly anybody noticed. In 1986 4AD released them again. The label's customers wore black and had never bought a folk record in their lives. They loved it. The next volume won a Grammy.</p>
+        <p>The record is <i>Le Mystère des Voix Bulgares</i>. Start with <i>Pilentze Pee</i>. Then sit down.</p>`],
+      ['The wedding at the start of the machine', `<p>When <b>Kenji Kawai</b> wrote the music for <i>Ghost in the Shell</i> in 1995, he heard a choir in the Bulgarian manner over old, simple drums. He gave it to Japanese <b>folk singers</b>, because of their voices, and it became something that belonged to neither country.</p>
+        <p>It's said to be an old wedding song, and in the film you hear it while a body is being built. This choir was made with that sound in mind. There's a demo here that goes further down that road: <b>Ghost in the Controller</b>.</p>`],
+      ['The piece you weren\'t allowed to take home', `<p>For a long time the Pope's own choir had a piece that nobody else could have, the <b>Miserere</b> by Gregorio Allegri. Copying it was forbidden, and they say you could be thrown out of the Church for it.</p>
+        <p>In 1770 a boy of fourteen heard it in Rome, went back to his room and wrote it down from memory. His father was so proud that he put it in a letter, which is how we know. The boy was <b>Mozart</b>. Scholars argue about how hard it really was. None of them have tried it at fourteen.</p>`],
+      ['The nine of them', `<p>There are nine, and in the middle of <b>VOICES</b> there are fifteen, because that's where it should be big. The front row takes your note and the ones behind sing under it. Each has a shake and a timing of her own, so no two moments are the same.</p>
+        <p>They've no names. If you give them some, don't tell the others.</p>`],
+    ],
+    next: [['singer', 'can do words'], ['captive', 'has given up on notes'], ['harmonizer', 'makes a choir out of you']],
+  },
+  singer: {
+    words: [
+      'Your voice is a buzz. Two small folds in your throat clap together a few hundred times a second, and on its own that sounds like an angry fly. Everything else, every word you ever said, is made by your mouth, your tongue and your teeth out of that buzz.',
+      'The <b>SINGER</b> does the same, only with numbers. Write something on its strip of paper, and it works out how each word is said. Then every note it gets takes the next <b>syllable</b>. So you write the words, and a SEQUENCER or your keyboard has the tune.',
+      'Click the paper while it sings, and write something of your own. Your name is a good start. It\'ll get some words wrong, and it\'ll do so with great conviction, like all great singers.',
+    ],
+    parts: [
+      ['size', 'how big the head is: a child, a grown up, a giant'],
+      ['snap', 'slides like a person, or jumps onto each note'],
+      ['machine', 'sings through a metal tube, a step at a time'],
+      ['breath', 'from a clear voice to a whisper'],
+      ['glitch', 'syllables stutter and get stuck'],
+      ['loop', 'says its line round and round, on the beat', 'loop'],
+    ],
+    show: 'singer1',
+    code: OPERA, lay: opera('singer1', 'orchestra1', 'choir1', 'captive1', 'seq3', 'chords1', 'seq1', 'seq2', 'nebula1'),
+    from: { 'seq2.on': 0, 'captive1.on': 0, 'orchestra1.conduct': 0.25, 'singer1.level': 0.6 },
+    intro: 'She\'s made of sums, she has never seen a stage, and tonight she has the main part. Somebody wrote her a line about the lamps.',
+    tries: [
+      { title: 'Take the person out', text: 'SNAP and MACHINE all the way up. No more sliding from note to note: she jumps, lands and stays there, and her mouth moves in steps. It\'s the sound of every robot who ever wanted to be loved.', set: { 'singer1.snap': 1, 'singer1.machine': 1 } },
+      { title: 'Give her a bigger head', text: 'SIZE all the way up. The notes are the same, but they come out of a giant now. That\'s how you can tell a child from a grown up who sings the same note: you hear how big the room behind the teeth is.', set: { 'singer1.size': 1 }, slow: 4000 },
+      { title: 'Only the air', text: 'BREATH all the way up. The buzz is gone, and the mouth goes on shaping air, so she whispers the whole aria. You can still make out the words. Keep that in mind for the one in the cage.', set: { 'singer1.breath': 1, 'singer1.level': 0.7 }, slow: 4000, aim: 'singer1.breath' },
+      { title: 'Something is wrong with her', text: 'GLITCH far up. She stutters, repeats herself and gets stuck in the middle of a word, always in time. The audience thinks it\'s modern. The ghost knows better.', set: { 'singer1.glitch': 0.8 } },
+      { title: 'Take the tune away', text: 'LOOP on, and nobody gives her notes any more. Now she just talks, with a melody of her own, and goes round and round. MOOD says how she feels about it. Try CURIOUS, and everything becomes a question.', set: { 'seq3.on': 0, 'singer1.loop': 1, 'singer1.level': 0.8 }, aim: 'singer1.loop' },
+      { title: 'She isn\'t alone', text: 'CHOIR up, and she gets two sisters, one on each side. Then the real choir joins in, and the orchestra lifts its bows, and up in box five somebody whispers that she should sing louder.', set: { 'singer1.choir': 0.6, 'seq2.on': 1, 'orchestra1.conduct': 0.5, 'captive1.on': 1 } },
+    ],
+    more: [
+      ['What you can write on the paper', `<p>One <b>note</b> takes one <b>syllable</b>, so "nobody" needs three. A <b>~</b> holds the last vowel on one more note, which is how long words are sung in every opera. In a loop a <b>-</b> is a rest.</p>
+        <p>If a word comes out wrong, spell it the way it sounds. People have done that with singers for centuries. <b>[HH AH L OW1]</b> in brackets says a word by its sounds, for the stubborn cases.</p>
+        <p>Hold a chord and she sings it in several voices at once, all on the same word.</p>`],
+      ['The head on the table', `<p>In 1846 you could pay to see a talking machine at the Egyptian Hall in London. It was called the <b>Euphonia</b>. It had bellows for lungs, a mouth and a tongue, a keyboard to play them, and the face of a woman hanging in front. <b>Joseph Faber</b> had worked on it for a good part of his life.</p>
+        <p>It spoke several languages, and it could sing <i>God Save the Queen</i>. A visitor who wrote about it later said the voice came "as if from the depths of a tomb". People were impressed, and went home, and didn't tell their friends. It wasn't a success.</p>
+        <p>He was only a hundred and fifty years early.</p>`],
+      ['The first song a computer sang', `<p>In 1961, at Bell Labs in New Jersey, a computer the size of a room sang <i>Daisy Bell</i>, the old song about a bicycle made for two. <b>John Kelly</b> and <b>Carol Lochbaum</b> made its voice, and <b>Max Mathews</b> the accompaniment.</p>
+        <p>The writer <b>Arthur C. Clarke</b> came by on a visit and heard it. A few years later he wrote <i>2001: A Space Odyssey</i>. In it a computer named HAL is switched off piece by piece, and the last thing it does is sing. Now you know which song, and why that one.</p>
+        <p>You can find the recording. It's rather sweet, and it'll stay with you.</p>`],
+      ['Why she sounds a little odd', `<p>She isn't made of recordings. There's no person whose voice this is. All there is are about forty speech sounds, written down as numbers, and a mouth that moves from one to the next.</p>
+        <p>Real mouths are lazier and cleverer than that. But I wouldn't want her perfect. A perfect voice is somebody. This one is nobody in particular, and that's why you can give her any words you like.</p>`],
+    ],
+    next: [['captive', 'has only the breath left'], ['choir', 'has nine of them and no words'], ['robot', 'does it with a growl']],
+  },
+  captive: {
+    words: [
+      'Whisper something. Now try to whisper a tune. It doesn\'t really work, does it? When you whisper, the folds in your throat stand open and don\'t swing, so there\'s no note, only air. That\'s also why you can\'t tell from a whisper who it was.',
+      'There\'s somebody in this cage. It has no voice left, only breath, and it says what is written on the <b>card</b>, a sentence at a time. It will also take a sound that you plug into <b>IN</b>, and take the voice out of that.',
+      'It looks at your mouse. If you click it, it says the next thing. The sign says not to answer it, and I\'d go along with that.',
+    ],
+    parts: [
+      ['say', 'the next phrase, right now', 'say it'],
+      ['stuck', 'hold it: it can\'t get past the last syllable', 'stuck'],
+      ['voice', 'a megaphone, a broken robot, or a monster'],
+      ['restless', 'it hurries, stammers and comes to the bars'],
+      ['far', 'right at your ear, or at the far end of a hall'],
+      ['guest', 'how loud the sound from IN whispers', 'from in'],
+    ],
+    show: 'captive1',
+    code: OPERA, lay: opera('captive1', 'singer1', 'orchestra1', 'choir1', 'chords1', 'seq3', 'seq1', 'seq2', 'nebula1'),
+    from: { 'seq2.on': 0, 'seq3.on': 0, 'orchestra1.conduct': 0.2, 'captive1.level': 0.75 },
+    intro: 'The orchestra plays, very softly, and from the box that\'s always empty somebody has something to say. Put headphones on if you have any.',
+    tries: [
+      { title: 'Go on, ask it', text: 'The SAY IT key. It says the next thing on its card, whether it was its turn or not. There are four, and then it begins again. Click the card and give it something else to be bitter about.', press: 'say', aim: 'captive1.say', set: {} },
+      { title: 'It can\'t get past it', text: 'STUCK is held down for you. The last syllable comes again and again, on the beat, like a record with a scratch. Press again to let it go on. It\'s unpleasant, and it\'s also a very good hi-hat.', holds: 'stuck', aim: 'captive1.stuck', set: {} },
+      { title: 'Something bigger says it too', text: 'VOICE to MONSTER. There was one in the cage. Now a second one says every word along with it, and it\'s a good deal larger. We didn\'t put it there.', set: { 'captive1.voice': 2 } },
+      { title: 'Come to the bars', text: 'RESTLESS all the way up, and more of the OTHERS. It talks faster, it stammers, and when it has finished, others in the dark take up its last word.', set: { 'captive1.restless': 1, 'captive1.others': 0.8 } },
+      { title: 'Give it its voice back', text: 'THROAT, slowly, all the way up. The air begins to buzz, and there\'s somebody. That\'s all it ever asked for. I\'m not sure it\'s better now.', set: { 'captive1.throat': 1 }, slow: 7000 },
+      { title: 'Steal the singer\'s', text: 'FROM IN up and its own WORDS down. A singer is plugged into IN, and her own channel is shut, so you only hear what the cage makes of her. The words are hers and the tune is almost there, but the voice is gone. Press again and she gets it back. Probably.', set: { 'captive1.guest': 0.75, 'captive1.own': 0, 'seq3.on': 1, 'ch3.level': 0 }, aim: 'captive1.guest' },
+    ],
+    more: [
+      ['The house this rack is about', `<p>The opera in Paris, the <b>Palais Garnier</b>, really has water under it, in a great vaulted tank far down in the cellar. In May 1896 a counterweight of the chandelier came down through the ceiling during a performance and killed a woman in the audience. It was her first evening at the opera.</p>
+        <p>People had talked of a ghost there anyway. A journalist called <b>Gaston Leroux</b> put all of it together in 1910, the lake, the chandelier and the talk, and wrote <i>The Phantom of the Opera</i>. In the book the ghost demands that <b>box five</b> is always kept free for him.</p>
+        <p>If you go on a tour there today, they'll show you box five. There's a small brass plate on it that says whose it is.</p>`],
+      ['The voices in the cellar', `<p>This one is true, and better than the book. In 1907 the head of a gramophone company gave the Paris Opera a set of records with the greatest singers of the day: <b>Caruso</b>, <b>Melba</b>, <b>Patti</b>. They were sealed up in metal urns and locked into a room in the cellar, under that same house, with orders that nobody was to open them for a <b>hundred years</b>. In 1912 more were added, and a gramophone, in case people in the future had forgotten how to play them.</p>
+        <p>When somebody went into that room again in the 1980s, it had been broken open. By one account one of the urns was empty, and the gramophone was gone. Nobody knows who wanted it.</p>
+        <p>The rest waited until their time was up, and then they were played again. You can buy them: <i>Les Urnes de l'Opéra</i>. So there really were voices locked up under the opera, for a century, and they really can be heard.</p>`],
+      ['Why a whisper gets under your skin', `<p>You only whisper to somebody who's close. So when you hear one, a very old part of you says: it's right behind me. It doesn't matter that it came out of a loudspeaker.</p>
+        <p>That's why it works best <b>quiet</b>. Leave <b>FAR</b> down, so it's at your ear, and let the music be large around it. If you make it loud, it's only a noise.</p>`],
+      ['A whisper is a drum', `<p>It's nearly all consonants, and consonants are hisses and clicks. So put <b>RHYTHM</b> on 1/8 and SPEAKS on every bar, and it becomes percussion that happens to mean something. "Box five is mine" is a rather good hi-hat pattern.</p>
+        <p>If you plug DRUMS or a guitar into <b>IN</b>, they'll whisper too. It's best with something that already sounds a bit like speech.</p>`],
+      ['Its friends next door', `<p>With an <b>INDUSTRIAL BAND</b> in the rack it listens to the pressure through the wall. When the band gets loud, it gets restless, and when the band is cut off, it uses the silence. <b>WITH THE BAND</b> says how much it cares. It cares a lot.</p>`],
+    ],
+    next: [['industrial', 'is the band next door'], ['singer', 'still has her voice, for now'], ['dub', 'says things too, and in a much better mood']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',

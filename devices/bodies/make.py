@@ -159,7 +159,12 @@ def printed():
             polys = [[(x + r * px, y - r * py) for px, py in p] for p in polys]
         else:
             x, y = item['at']; polys = [[(x + px, y - py) for px, py in p] for p in lettering.text(item['text'], MAKER[item['cut']], item['cap'])[0]]
-        # count how often the outlines go around each dot: every edge adds to all the dots right of it
+        # count how often the outlines go around each dot: every edge adds to all the dots right of it. Only the piece of the front it covers: a large module has hundreds of prints
+        xs, ys = [x for p in polys for x, _ in p], [y for p in polys for _, y in p]
+        if not xs: continue
+        ax, ay = (int(min(max(math.floor(min(v)), 0), top)) for v, top in ((xs, W), (ys, H))); w, h = ((int(min(max(math.ceil(max(v)) + 1, a), top)) - a) * k for v, a, top in ((xs, ax, W), (ys, ay, H)))
+        if w <= 0 or h <= 0: continue
+        polys = [[(x - ax, y - ay) for x, y in p] for p in polys]; part = out[ay * k:ay * k + h, ax * k:ax * k + w]
         s = k * fine; turn = np.zeros((h * fine, w * fine + 1), np.int16)
         for p in polys:
             for (xa, ya), (xb, yb) in zip(p, p[1:] + p[:1]):
@@ -168,8 +173,8 @@ def printed():
                 rows = np.arange(max(0, math.ceil(y0 * s - .5)), min(h * fine, math.ceil(y1 * s - .5)))
                 if len(rows): np.add.at(turn, (rows, np.clip(np.ceil((x0 + ((rows + .5) / s - y0) * (x1 - x0) / (y1 - y0)) * s - .5), 0, w * fine).astype(int)), way)
         full = (np.cumsum(turn, 1)[:, :-1] != 0).reshape(h, fine, w, fine).mean((1, 3))
-        for i, ink in enumerate(('deep', 'ink', 'accent')): out[..., i] = np.where(ink == item['ink'], np.maximum(out[..., i], full), out[..., i] * (1 - full))
-    img = bpy.data.images.new('print', w, h, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
+        for i, ink in enumerate(('deep', 'ink', 'accent')): part[..., i] = np.where(ink == item['ink'], np.maximum(part[..., i], full), part[..., i] * (1 - full))
+    w, h = W * k, H * k; img = bpy.data.images.new('print', w, h, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
     img.pixels.foreach_set(out[::-1].ravel()); img.update(); img.pack(); return img
 
 def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None, under=('#a9adb5', 1)):

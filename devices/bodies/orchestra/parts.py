@@ -209,7 +209,17 @@ def poster():
     for kind, look, x, y in (('violin', 0, -330, -120), ('violin', 1, -170, -135), ('bass', 2, 340, -120), ('cello', 1, 185, -135)):
         ms = move(player(kind, look), Matrix.Scale(3.3, 4)); out += [seen(m, x, y, 120) for m in ms]
     return out
-if 'thumb' in ONLY: part('poster', *poster())
+# for the drawing in the manual: a dozen of them in three rows, larger than on the stage, and the conductor. Without the hall: from straight above it stands in the way of everybody
+def tutti():
+    out = []
+    for who, look, x, y, z, k in (('horn', 1, -250, 25, 10, 1.75), ('trumpet', 0, -115, 32, 10, 1.75), ('flute', 0, 20, 32, 10, 1.75), ('clarinet', 1, 140, 30, 10, 1.75), ('timpani', 0, 300, 15, 10, 1.75),
+                                  ('harp', 0, -400, -60, 60, 1.9), ('violin', 0, -265, -80, 60, 2), ('viola', 1, -130, -70, 60, 2), ('cello', 2, 165, -75, 60, 2), ('bass', 1, 390, -70, 60, 2),
+                                  ('violin', 1, -330, -152, 110, 2.1), ('cello', 0, 290, -152, 110, 2.1), ('conductor', 0, 0, -152, 110, 2.1)):
+        ms = conductor() + move(conductorarm(), place3(8, 0, 31, ('Y', -28))) + move(conductorarm(), place3(-8, 0, 31, ('Y', 208))) if who == 'conductor' else band_(who) if who in b['players'] else wind(who, look) if who in w['players'] else player(who, look)
+        out += [seen(m, x, y, z) for m in move(ms, Matrix.Scale(k, 4))]
+    return out
+if 'sketch' in ONLY: part('poster', *tutti())
+elif 'thumb' in ONLY: part('poster', *poster())
 else: part('poster', box('nothing', 0, 1, 0, 1, 0, 1, M['ivory']))
 
 def assemble():

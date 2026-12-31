@@ -691,7 +691,9 @@ function dropWith(drums, bass) {
   leanOn(bass, 'hold', true);
   const look = setInterval(() => { if (demo === rack && studio.running && dev.building === b && dev.lastS < b.to * 16 - 12) return; clearInterval(look); if (demo === rack) leanOn(bass, 'hold', false); }, 40);
 }
-const isOn = (P, t) => (t.holds ? leaning(P.show, t.holds) : t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
+// SOUNDS LIKE on an ORCHESTRA (`like` in a try): a whole orchestra picked from its list, as by hand. P.like = the one the rack begins with
+const dressed = P => panelKey(P.show, 'like');
+const isOn = (P, t) => (t.like ? dressed(P)?.value === t.like : t.holds ? leaning(P.show, t.holds) : t.act || (t.press && !t.keeps) ? false : t.kick ? Math.abs(studio.tempo.value - t.set.tempo) < Math.abs(studio.tempo.value - begun(P, 'tempo')) : t.brings ? studio.inst.has(t.brings) && (!t.to || rowOf(studio, t.brings).length > 1) : t.keys ? heldKeys === t.keys : t.press ? t.keeps.some(id => getParam(id) && getParam(id).base !== begun(P, id)) : t.maness ? studio.busOf(P.show) === 'master' : t.adds ? !!added(t) : Object.entries(t.set).every(([id, v]) => { const p = getParam(id); if (p?.options || !p) return p?.base === v; const off = x => Math.abs(p.norm - p.toNorm(x)); return off(v) < off(begun(P, id)) && !P.tries.some(o => o.set?.[id] != null && off(o.set[id]) < off(v)); }));
 function sensePage() {
   if (!shown()) return;
   const onward = questBody.querySelector('[data-leaf="games"]'); if (onward && onward.hidden === !!theGame()) { onward.hidden = !theGame(); onward.parentNode.firstElementChild.hidden = !onward.hidden; }
@@ -769,6 +771,7 @@ async function tryOut(i) {
   }
   if (t.keys) { holdKeys(back ? P.keys : t.keys); trying = aimOf(t); beacon(); inSight(); sensePage(); return; }
   if (t.holds) { leanOn(P.show, t.holds, !back); trying = aimOf(t); beacon(); inSight(); sensePage(); return; }      // pressed once it stays down, pressed again it's let go
+  if (t.like) { const box = dressed(P); box.value = back ? P.like : t.like; box.dispatchEvent(new Event('change')); }
   if (t.press) {      // a key on the module: pressed as a hand would, and what it changed is put back
     if (back) t.keeps?.forEach(id => getParam(id)?.set(begun(P, id), 'motor')); else panelKey(P.show, t.press)?.click();
     if (t.with) dropWith(P.show, t.with);
@@ -905,7 +908,7 @@ addEventListener('keydown', e => {
 // the beacon: a soft ring on whatever the objective is about
 let beaconOn = null;
 function aimAt(g) {
-  if (shown() && trying) return trying === 'tempo' ? document.querySelector('[data-knob="tempo"]') : trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : !trying.includes('.') ? els.get(trying) : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? els.get(trying.split('.')[0])?.querySelector(`[data-${trying.split('.')[1]}], [data-do="${trying.split('.')[1]}"]`);
+  if (shown() && trying) return trying === 'tempo' ? document.querySelector('[data-knob="tempo"]') : trying === 'space' ? mixerEl.querySelector('[data-bus="space"]') : !trying.includes('.') ? els.get(trying) : trying.endsWith('.maness') ? els.get(PAGES[page].show)?.querySelector('.tsamaness') : document.querySelector(`hb-knob[param="${trying}"], [data-toggle="${trying}"]`) ?? panelKey(...trying.split('.'));
   if (!g?.aim || demo) return null;
   const placed = g.then && [...studio.inst.values()].some(i => i.type === g.aim[1]);      // its module is there: on to what comes next
   const [kind, type, local, which] = placed ? g.then : g.aim;
