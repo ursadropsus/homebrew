@@ -1,9 +1,10 @@
 // TAPE PLAYER's transport (devices/cassette.js): a tape under a head, pulled by a motor or by a hand on the reel. Everything about it is speed:
 // it winds up and runs down like a motor, sounds as high as it is fast, and is silent when it stands still.
 // In: { tape: Int16Array | null, rate, n, at } · { set: { play, speed (below 0 = backwards), loop, grid, a, b (s), wobble, hush, tone } }
+//   scratch: 1 = a cable turns the direction: a hand on the record, quick, and only on the mark
 //   · { round: t }  from the start of the mark again at this audio time (IN TIME) · { hand: s | null } · { jump: s } · 'stop'
 // Out, about 60 times a second: { pos, speed, level, t, n } and { ended }.
-const S = { play: 0, speed: 1, loop: 0, grid: 0, a: 0, b: 0, wobble: 0, hush: 0, tone: 1 }, FADE = Math.round(sampleRate * 0.008);
+const S = { play: 0, speed: 1, loop: 0, grid: 0, scratch: 0, a: 0, b: 0, wobble: 0, hush: 0, tone: 1 }, FADE = Math.round(sampleRate * 0.008);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 class Reel extends AudioWorkletProcessor {
   constructor() {
@@ -37,21 +38,22 @@ class Reel extends AudioWorkletProcessor {
     const { s, k, x } = this, N = out.length;
     if (!x) { this.at += N; return true; }
     const per = this.rate / sampleRate, end = x.length - 1, a = s.a * this.rate, b = Math.min(s.b * this.rate, end), dir = s.speed < 0 ? -1 : 1, round = s.loop && b - a > 100;
-    const slow = 1 - Math.exp(-1 / (0.03 * sampleRate)), up = 1 - Math.exp(-1 / (0.055 * sampleRate)), down = 1 - Math.exp(-1 / (0.11 * sampleRate)), grip = 1 - Math.exp(-1 / (0.007 * sampleRate)), quick = 1 - Math.exp(-1 / (0.004 * sampleRate)), rest = 1 - Math.exp(-1 / (0.12 * sampleRate));
+    const slow = 1 - Math.exp(-1 / (0.03 * sampleRate)), up = 1 - Math.exp(-1 / (0.055 * sampleRate)), down = 1 - Math.exp(-1 / (0.11 * sampleRate)), flick = 1 - Math.exp(-1 / (0.02 * sampleRate)), grip = 1 - Math.exp(-1 / (0.007 * sampleRate)), quick = 1 - Math.exp(-1 / (0.004 * sampleRate)), rest = 1 - Math.exp(-1 / (0.12 * sampleRate));
     for (let i = 0; i < N; i++) {
       for (const q of ['wobble', 'hush', 'tone']) k[q] += (s[q] - k[q]) * slow;
-      if (this.rounds.length && this.rounds[0] * sampleRate <= this.at + i) { this.rounds.shift(); if (round && s.play) { this.waits = false; this.leap(dir > 0 ? a : b); } }
+      if (this.rounds.length && this.rounds[0] * sampleRate <= this.at + i) { this.rounds.shift(); if (round && s.play) { this.waits = false; this.leap(dir > 0 || s.scratch ? a : b); } }
       const held = this.hand != null; this.w += 1 / sampleRate;
       const w = this.w, sway = 1 + k.wobble * (0.03 * Math.sin(w * 4.1) + 0.022 * Math.sin(w * 1.37 + 1) + 0.011 * Math.sin(w * 47) * (0.6 + 0.4 * Math.sin(w * 0.9)));
-      const want = held ? clamp((this.hand * this.rate - this.pos) / (0.045 * this.rate), -24, 24) : s.play && !this.waits ? s.speed * sway : 0;
-      this.v += (want - this.v) * (held ? grip : want ? up : down);
+      const stuck = s.scratch && round && (dir > 0 ? this.pos >= b : this.pos <= a);      // the hand stays on the marked bit of the record, and waits at its end until it's pulled the other way
+      const want = held ? clamp((this.hand * this.rate - this.pos) / (0.045 * this.rate), -24, 24) : s.play && !this.waits && !stuck ? s.speed * sway : 0;
+      this.v += (want - this.v) * (held ? grip : s.scratch ? flick : want ? up : down);
       if (!held && !want && Math.abs(this.v) < 0.002) this.v = 0;
       const go = this.v * per; this.pos += go;
       if (this.pos < 0 || this.pos > end) {                    // the end of the tape
         this.pos = clamp(this.pos, 0, end); this.v = 0;
         if (!held && s.play && !round && (dir > 0) === (this.pos > 0)) { s.play = 0; this.port.postMessage({ ended: true }); }
       }
-      if (round && !held && s.play && !this.waits && !this.fade && (dir > 0 ? this.pos >= b : this.pos <= a)) { if (s.grid) this.waits = true; else this.leap(dir > 0 ? a : b); }
+      if (round && !s.scratch && !held && s.play && !this.waits && !this.fade && (dir > 0 ? this.pos >= b : this.pos <= a)) { if (s.grid) this.waits = true; else this.leap(dir > 0 ? a : b); }
       const fast = Math.abs(this.v), wide = fast * per;
       let y = fast ? this.read(this.pos, wide) : 0;
       if (this.fade) { this.old += go; const f = this.fade-- / FADE; y = y * (1 - f) + this.read(this.old, wide) * f; }

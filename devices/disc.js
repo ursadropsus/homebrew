@@ -12,8 +12,8 @@ import { fmt } from '../kit/params.js';
 export const TRACKS = [
   { file: 'send-it-up.mp3', title: 'Send It Up', bpm: 140, trim: 0.37, beat: 0.12 },
   { file: 'eternity.mp3', title: 'eternity', bpm: 120, trim: 0.4 },
-  { file: '35-sixtet.mp3', title: '35 Sixtet', bpm: 88, trim: 0.3 },
-  { file: 'newbirth.mp3', title: 'newbirth on the soft range', bpm: 146.5, trim: 0.32 },
+  { file: '35-sixtet.mp3', title: '35 Sixtet', bpm: 88, trim: 0.3, beat: 0.578 },
+  { file: 'newbirth.mp3', title: 'newbirth on the soft range', bpm: 146.2, trim: 0.32, beat: 0.383 },
 ];
 export const ORDERS = ['in order', 'repeat one', 'shuffle'];
 
@@ -66,14 +66,16 @@ export class Disc extends Device {
     this.lp = this.biquad('lowpass', 20000, -3.01);
     this.lp.connect(this.lvl);
     this.outs.out = { kind: 'audio', node: this.lvl };
-    this.src = null; this.buf = null; this.at = 0;      // at: where in the track it is (s), kept while stopped
+    this.src = null; this.buf = null; this.at = this.needle;      // at: where in the track it is (s), kept while stopped
     this.loading = false;
     this.watch([p.level, p.tone]);
     this.unsubs.push(p.on.on(v => { this.done = false; if (!v) this.halt(0.15); }), p.own.on(() => this.recall()),
-      p.track.on((v, _, source) => { if (source !== 'next') this.at = 0; this.halt(0.08); this.fetch(); this.apply(); }),
-      p.sync.on(() => this.speed()), host.tempo.on(() => this.speed()));
+      p.track.on((v, _, source) => { if (source !== 'next') this.at = this.needle; this.halt(0.08); this.fetch(); this.apply(); }),
+      p.sync.on(v => { if (v && this.song.beat != null) this.halt(0.03); this.speed(); }), host.tempo.on(() => this.speed()));
     this.fetch();
   }
+  // opts.needle: on the track opts.side the needle is dropped there (s) instead of at the start, for a rack that wants a certain passage; it then begins on a bar line, again too
+  get needle() { return !this.mine && this.opts.side === this.p.track.value ? this.opts.needle || 0 : 0; }
   get mine() { return !!this.p.own.value && !!this.opts.sample; }
   get song() { return this.mine ? { title: this.opts.wants ?? 'your file', bpm: 0, trim: this.trim ?? 0 } : TRACKS[this.p.track.value] ?? TRACKS[0]; }
   // something else is in it now: another file, or an undo
@@ -96,10 +98,10 @@ export class Disc extends Device {
     const t = this.host.tempo.value, b = this.song.bpm, own = [b / 2, b, b * 2].reduce((a, x) => (Math.abs(Math.log(t / x)) < Math.abs(Math.log(t / a)) ? x : a));
     return Math.min(2, Math.max(0.5, t / own));
   }
-  speed() {
+  speed(r = this.rate) {
     const { src } = this;
     if (!src) return;
-    const now = this.ac.currentTime, r = this.rate;
+    const now = this.ac.currentTime;
     src.off = this.where(now); src.zero = now; src.rate = r;
     src.s.playbackRate.setTargetAtTime(r, now, 0.03);
   }
@@ -108,13 +110,22 @@ export class Disc extends Device {
 
   // starts on a beat once the track is there; a track that ends hands over to the next
   step(s, t) {
-    if (!this.buf || !this.p.on.value || this.src || this.done || s % 4) return;
-    this.play(t, this.onBeat(this.at));
+    if (this.src && s % 4 === 0) this.steer(t);
+    if (!this.buf || !this.p.on.value || this.src || this.done || s % (this.needle && this.at === this.needle ? 16 : 4)) return;
+    this.play(t, this.onBeat(this.at, s));
+  }
+  // a finger on the edge of the disc: after a change of tempo it runs a hair faster or slower until its beats are on the rack's again
+  steer(t) {
+    const { src } = this, { beat, bpm } = this.song; if (!this.p.sync.value || this.mine || beat == null || t < src.zero) return;
+    const n = (this.where(t) - beat) * bpm / 60, late = (Math.round(n) - n) * 60 / bpm, r = this.rate * (1 + (Math.abs(late) < 0.004 ? 0 : Math.max(-0.04, Math.min(0.04, late))));
+    if (Math.abs(r - src.rate) > 1e-5) this.speed(r);
   }
   // the nearest place that is a beat of the track, so that whatever keeps time with the rack keeps time with it
-  onBeat(at) {
+  onBeat(at, s = 0) {
     const { beat, bpm } = this.song; if (!this.p.sync.value || beat == null) return at;
-    const one = 60 / bpm; return beat + Math.max(0, Math.round((at - beat) / one)) * one;
+    const one = 60 / bpm, { needle } = this;
+    if (needle) { const n = Math.round((at - needle) / one), off = (((s / 4 - n) % 4) + 4) % 4; return Math.max(beat, needle + (n + (off > 2 ? off - 4 : off)) * one); }      // and its bars on the rack's bars
+    return beat + Math.max(0, Math.round((at - beat) / one)) * one;
   }
   play(t, offset) {
     const s = this.ac.createBufferSource(), g = this.gain(0), rate = this.rate;
@@ -134,7 +145,7 @@ export class Disc extends Device {
     }
     if (this.skipping && this.opts.sample && o !== 2 && i === (dir > 0 ? n - 1 : 0)) { p.own.set(1, 'next'); return; }
     const to = o === 1 && dir === 1 && !this.skipping ? i : o === 2 ? (i + 1 + Math.floor(Math.random() * (n - 1))) % n : (i + dir + n) % n;
-    this.at = 0;
+    this.at = to === i ? this.needle : 0;
     if (to === i) return;          // the same again: step() starts it on the next beat
     this.p.track.set(to, 'next');
   }

@@ -6,6 +6,7 @@
 // A knob with `each` (a list of names) is one knob for several settings, name + id: only one of them is out at a time,
 // and mount(..., pick) gets pick(i) to change that.
 import { helpFor } from '../help.js';
+import { getParam } from '../../kit/params.js';
 
 const at = (o, w, h = w) => `left:${o.x - w / 2}px;top:${o.y - h / 2}px;width:${w}px;height:${h}px`;
 
@@ -37,7 +38,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
   <div class="front"${L.base ? ` data-solid="${L.base.y}"` : ''} data-relief="${here('relief.webp')}" style="left:${LEFT}px;top:${TOP}px;width:${W}px;height:${H}px">
     ${L.lamp ? `<canvas class="lit" style="${at(L.lamp, 150)}"></canvas>` : ''}
     ${extra(L, n, q)}
-    ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
+    ${(L.toggles ?? []).map(t => `<button class="lever" data-toggle="${q(t.id)}"${getParam(q(t.id))?.canMod ? ` data-press="${q(t.id)}"` : ''} aria-label="${t.label}" title="${t.tip ?? helpFor(type, t.id) ?? ''}" style="${at(t, 30, 44)}"><i>${t.label}</i></button>`).join('')}
     ${(L.pushes ?? []).map(t => `<button class="push" data-toggle="${q(t.id)}" aria-label="${t.label}" title="${helpFor(type, t.id)}" style="${at(t, t.w, t.h)};--up:${lift(t.up).map(v => v + 'px')};--low:${lift(t.low).map(v => v + 'px')};--down:${lift(t.down).map(v => v + 'px')}"><i>${t.label}</i></button>`).join('')}
     ${L.jacks.filter(j => j.slot != null).map(j => `<div class="out" style="left:${j.x - 20}px;top:${j.y - 15}px;width:${L.out}px"><button class="jack" data-slot="${j.slot}"${j.note ? ' data-note' : ''} data-plug="${j.id}" data-dx="${lift(L.plug)[0].toFixed(1)}" data-dy="${lift(L.plug)[1].toFixed(1)}" aria-label="output ${j.slot + 1}" title="drag this onto any knob to move it · drop on nothing to unplug"></button><i>out ${j.slot + 1}</i><span class="to"></span></div>`).join('')}
     ${L.knobs.flatMap(k => (k.each ?? ['']).map((name, i) => ({ ...k, id: name + k.id, away: i > 0 }))).map(k => { const { r, h, travel = 0, long = 0, across } = L.kinds[k.kind], [x, y] = lift(h), run = travel ? travel + long : r * 2, tall = across ? r * 2 : run, wide = across ? run : r * 2; return `<hb-knob param="${q(k.id)}"${travel ? ` slide="${travel}" cap="${long}"${across ? ' across' : ''}` : ''}${k.color === 'white' ? '' : ` color="${k.color === 'blue' ? 'blue' : 'dark'}"`} style="--d:${wide}px;--lift-x:${x}px;--lift-y:${y}px;${travel ? `--long:${long}px;--tall:${tall}px;` : ''}left:${k.x - wide / 2}px;top:${k.y - tall / 2}px"${k.away ? ' hidden' : ''}></hb-knob>`; }).join('')}

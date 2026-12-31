@@ -85,7 +85,7 @@ export class TapePlayer extends Device {
       { id: 'reel', label: 'tape', options: TAPES.map(t => t.title), mod: false, default: 0 },
       { id: 'loop', label: 'loop', ...on, default: 0 },
       { id: 'grid', label: 'in time', ...on, default: 0 },
-      { id: 'back', label: 'backwards', ...on, default: 0 },
+      { id: 'back', label: 'backwards', options: ['off', 'on'], mod: true, gate: true, default: 0 },      // a cable in it is a hand on the record: it scratches
       { id: 'a', label: 'mark starts', ...place },
       { id: 'b', label: 'mark ends', ...place },
       { id: 'speed', label: 'speed', min: 0.25, max: 3, curve: 'log', default: 1, fmt: v => v.toFixed(2) + '×' },
@@ -124,11 +124,11 @@ export class TapePlayer extends Device {
   apply() {
     if (!this.lvl) return;
     const { p } = this, m = this.mark;
-    this.say({ set: { play: p.on.value && this.go ? 1 : 0, speed: p.speed.value * (p.back.value ? -1 : 1), loop: p.loop.value, grid: p.grid.value && m ? 1 : 0, a: m?.a ?? 0, b: m?.b ?? this.now?.long ?? 0, wobble: p.wobble.value, hush: p.hush.value, tone: p.tone.value } });
+    this.say({ set: { play: p.on.value && this.go ? 1 : 0, speed: p.speed.value * (p.back.value ? -1 : 1), loop: p.loop.value, grid: p.grid.value && m ? 1 : 0, scratch: p.back.span ? 1 : 0, a: m?.a ?? 0, b: m?.b ?? this.now?.long ?? 0, wobble: p.wobble.value, hush: p.hush.value, tone: p.tone.value } });
     this.to(this.lvl.gain, p.level.value ** 2 * 1.9, 0.04);
   }
   // a loop IN TIME lasts whole 16ths: the next that is long enough, so nothing is cut off
-  get steps() { const m = this.mark, n = m ? (m.b - m.a) / this.p.speed.value / (15 / this.host.tempo.value) - 0.15 : 1; return ROUNDS.find(k => k >= n) ?? 256; }
+  get steps() { const m = this.mark, hand = this.p.back.span, n = m ? (m.b - m.a) / (hand ? this.p.speed.base : this.p.speed.value) / (15 / this.host.tempo.value) - 0.15 : 1; return ROUNDS.find(k => k >= (hand ? Math.max(16, n) : n)) ?? 256; }      // scratched, it goes back to where it began once a bar
   step(s, t) {
     if (!this.go) { this.go = true; this.apply(); }
     const { p } = this; if (p.on.value && p.loop.value && p.grid.value && this.mark && this.now && s % this.steps === 0) this.say({ round: t });

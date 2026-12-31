@@ -693,7 +693,7 @@ const begun = (P, id) => P.start?.[id] ?? getParam(id)?.default;
 const added = t => studio.spaceFx.find(id => studio.inst.get(id)?.type === t.adds.type);
 // (a knob that turns smoothly counts for the try it is nearest to, if several use it; one that a try leaves where the rack begins says nothing about it)
 // a key on a module's panel by its name, however its maker marked it. One that is held (`holds` in a try: WAIT, WRECK IT) goes down and up as under Enter
-const panelKey = (id, k) => els.get(id)?.querySelector(`[data-${k}], [data-do="${k}"], [data-sec="${k}"], [data-hand="${k}"], .k-${k}, .sw${k}`);
+const panelKey = (id, k) => els.get(id)?.querySelector(`[data-${k}], [data-do="${k}"], [data-sec="${k}"], [data-hand="${k}"], [data-key="${k}"], .k-${k}, .sw${k}`);
 const leanOn = (id, k, on) => panelKey(id, k)?.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'Enter', cancelable: true }));
 const leaning = (id, k) => { const key = panelKey(id, k)?.classList; return !!key && (key.contains('busy') || key.contains('on')); };
 // GROOVE MAKER's BUILD with a ROBOT VOICE held back meanwhile: let go in the last bar of the roll, so that both drop on the same beat

@@ -65,6 +65,13 @@ const night = first => { const size = { cassette1: 16, sampler1: 16, dub1: 16, c
   for (const id of rest) { if (at[id]) continue; at[id] = [0, y]; if (id === 'chords1') at.sprout1 = [22, y]; y += size[id]; } return at; };
 // tape (its number in TAPES), from and to (s), and how much faster it is written down, so that its note is exactly the one the SAMPLER takes it for
 const CHOIR = { sampler1: { tape: 7, a: 7.3, b: 8.85, up: 1.023 } }, WIZARD = { dub1: { tape: 6, a: 3.3, b: 16.35 } };
+// THE DJ TABLE: the sixth rack of my own (2027-01-01), for DISC PLAYER, CROSSFADER, PITCH SHIFTER and MULTI-FX, after the user asked whether an LFO can scratch. 35 Sixtet, the author's own track, on side A
+// (opts.needle: it begins at 76.26 s, on the first beat of its four bars), and on side B the talking phonograph of 1906 with a hand on it: lfo1 (random, a new place every beat) and lfo2 (square, 1/8) both turn
+// BACKWARDS on the TAPE PLAYER. Where the first one is large the word runs or is pulled back, where it is small the second one gets through: a scratch. lfo3 is the hand on the fader. `table()` puts a module's row on top
+const TABLE = 'HB1.hVTbjqMwDP0XP3uicE_zAfsTiIcUwhaRAiJ0d2cq_n3lhFs7SPPS2k5yjn1s84QKZP6EpgIJVWPLABCmxQaEDmSA0IN8Qqd1ZTTILGVhimCbSoMMZ4SBTqdRlS3IEKEfKz26Z_azK51h9B9tQAYsTOYZF7ZSWaunSa-Mq__CusL3PjRqwkkRTN8PLvJ7JLAAQYGMWJwiXMkQlOGgdeVZtxQ4S8M9haGZytvK75xTcntr6gkkJ8hRq4pgQoR78w8k39G-1LBifanhFMk_YelBhbG3dpOAnNOHtSK1PziLE1dqwBKEq9EdFbijmbpfsUzdv_bPNF1rQea78OxKPcNDwEuGizDMF47dw5hiF0MNGmRyaG_5WdJgxAjqPgVU4MWZIZk-Gr0oZeo-fE8z_ClNymL_ec8n_p5PsubzwVkiXtijd_boG7vrC3O6_0B9IkWyS5Ed5q0aH_et2c45bXbbTK6gbWZprIdHV97IiRKEtqFlC7i4ePuX24uA06TbTo0aZJQKwRfPH4dBnMUiy1KOcFMTBS5Z5Gx_QURCpFzMc4FQgsxzcNvxnAskM3VmgfDXn62TS5foxlYdXXWB5Xuy3HQoh6Vfto_C2yK6HaLIskwbyRWImVpTINz936JZCzLPMpaJIEtQCOTF_B8.6a4x';
+const table = first => { const rows = [[10, 'disc1', 18], [13, 'cross1', 20, 'lfo3', 13], [9, 'pitch1', 12, 'zap1', 12], [16, 'cassette1', 28], [13, 'lfo1', 13, 'lfo2', 13], [16, 'drums1', 24]], at = {}; let y = 0;
+  for (const [h, ...row] of rows.sort((a, b) => b.includes(first) - a.includes(first))) { const who = [[row[0], row[1]], ...(row[2] ? [[row[2], row[3]]] : [])].sort((a, b) => (b[0] === first) - (a[0] === first)); let x = 0; for (const [id, w] of who) { at[id] = [x, y]; x += w; } y += h; } return at; };
+const fader = (fade, amt, swap = 0, blend = 1) => ({ 'cross1.fade': fade, 'lfo3.amt1': amt, 'cross1.swap': swap, 'cross1.blend': blend }), shifted = (shift, mix, spread = 0.2, amt = 0, b = 1) => ({ 'pitch1.shift': shift, 'pitch1.mix': mix, 'pitch1.spread': spread, 'lfo1.amt3': amt, 'cross1.b': b }), fx = (type, mix, motion = 0.3) => ({ 'zap1.on': 1, 'zap1.type': type, 'zap1.mix': mix, 'zap1.motion': motion });
 export const PAGES = {
   nebula: {
     words: [
@@ -2531,7 +2538,8 @@ export const PAGES = {
         <p>The block should be in a museum. It isn't. He had a flat tyre one day, propped the jack up on it, and drove off without it.</p>`],
       ['Mark a stretch and pass it on', `<p>Drag along the picture of the tape to mark a piece, then press LOOP. IN TIME rounds it up to whole steps, so it never cuts anybody off.</p>
         <p>The three pale keys at the bottom right give your mark to a <b>DUB VOICE</b>, a <b>VOICE RECORDER</b> or a <b>SAMPLER</b> on the same rack, as if they'd recorded it themselves. The first chops it up, the second lets you layer it, the third turns it into an instrument.</p>
-        <p>And put your hand on the reel. Hold it and he stops. Push it and he hurries. It's how DJs scratch, only slower and with more respect.</p>`],
+        <p>And put your hand on the reel. Hold it and he stops. Push it and he hurries. It's how DJs scratch, only slower and with more respect.</p>
+        <p>If you want it quicker and with less, plug an <b>LFO</b> into BACKWARDS. The page of the <b>CROSSFADER</b> has a rack that does it.</p>`],
       ['Whom to thank', `<p>The voice of 1860 is played back by Patrick Feaster and <b>First Sounds</b> (firstsounds.org), who gave it away under CC BY 4.0. We joined two takes, evened out how loud they are, and here we loop the first one a hair faster than it was. Where the other tapes come from is written on the card of each cassette.</p>`],
     ],
     next: [['sampler', 'plays chords with one second of him'], ['dub', 'takes the words apart'], ['space', 'flies along with another of these tapes']],
@@ -2693,6 +2701,149 @@ export const PAGES = {
       ['Three keys for your hands', `<p>Switch <b>PLAYS ALONE</b> off and the engineer goes for a break. Then you play the words with the keyboard, and <b>THROW</b>, <b>DROP</b> and <b>SIREN</b> are yours. DROP cuts the voice and leaves only its echo. SIREN needs no explaining. Use it once per evening.</p>`],
     ],
     next: [['riddim', 'is the band he used to work for'], ['cassette', 'has nine more people who can talk'], ['captive', 'has a voice you shouldn\'t cut up']],
+  },
+  disc: {
+    words: [
+      'A disc player for your pocket, if your pocket is very large. There are four finished tracks on the disc, by the person who made this studio. Press the arrows to go from one to the next.',
+      'Why would you want one, in a studio that is full of instruments? Because you can plug its OUT into anything. A finished song can be filtered, chopped, frozen, fed to a SLIME, or have somebody scratch all over it.',
+      'And the disc can be one of yours. <b>OPEN</b> takes a sound file from your computer, or the sound of a video. People sing a second voice over a friend\'s song that way.',
+    ],
+    parts: [
+      ['next', 'on to the next track', 'the arrow'],
+      ['sync', 'at its own speed, or at yours'],
+      ['order', 'what comes after this one'],
+      ['tone', 'clear, or from next door', 'BRIGHTNESS'],
+      ['level', 'how loud'],
+    ],
+    show: 'disc1',
+    code: TABLE, lay: table('disc1'),
+    from: { 'cassette1.on': 0, 'cross1.fade': -1, 'lfo3.amt1': 0 },
+    intro: 'This is 35 Sixtet, and some dusty DRUMS that aren\'t on the record. SYNC is on, so the record follows the rack and they stay together. The needle was dropped in the middle, where it gets good.',
+    tries: [
+      { title: 'Put another record on', text: 'The next track is called newbirth on the soft range. It was made for a much faster tempo, so SYNC takes it at half time and then a little quicker than it was meant to be. That\'s why it\'s also a little higher.', set: { 'disc1.track': 3 }, aim: 'disc1.next' },
+      { title: 'Houston, very late', text: 'TEMPO down to 66. The DRUMS only get slower, but the record gets slower <i>and</i> deeper, since it is one thing that turns. A whole city fell in love with that. The story is on the page before this one.', set: { tempo: 66 } },
+      { title: 'Cause a train wreck', text: 'SYNC off, and the TEMPO of the rack goes up a little. At first you hardly notice. Then the two drift apart until there\'s a horse on the stairs. DJs really call it a train wreck, and it has happened to every one of them in front of people.', set: { 'disc1.sync': 0, tempo: 94 }, aim: 'disc1.sync' },
+      { title: 'The party next door', text: 'BRIGHTNESS down to a third. The top of the sound stays on the other side of the wall, and only the bass comes through to you. You weren\'t invited.', set: { 'disc1.tone': 0.33 } },
+      { title: 'Now let somebody at it', text: 'The TAPE PLAYER further down comes in with a word from 1906, and there\'s a hand on it. Nobody is playing this: three LFOs are. How they do it is on the page of the CROSSFADER.', set: { 'cassette1.on': 1, 'cross1.fade': -0.45, 'lfo3.amt1': 0.72 }, aim: 'cassette1.back', slow: 500 },
+    ],
+    more: [
+      ['A block of wood, again', `<p>When Sony wanted a disc player that people could carry, the head of the department, <b>Kozo Ohsone</b>, brought a <b>block of wood</b>. It was about thirteen centimetres square and four thick, the size of four CD cases in a pile. It has to be this large, he said. How they got everything in there was up to them.</p>
+        <p>It came out in November 1984 as the D-50, at that time the smallest and cheapest disc player in the world. If you've read the page of the TAPE PLAYER you'll know that the cassette began with a block of wood too. It seems to be how one does it.</p>`],
+      ['Slow is a place', `<p>In Houston, Texas, in the nineties, <b>Robert Earl Davis Jr.</b>, known as <b>DJ Screw</b>, played records slower than anybody thought was allowed. He had two copies of each, and doubled and repeated words from one to the other. And then he slowed down the whole tape once more, on the tape deck.</p>
+        <p>Voices sink, drums get enormous, and every line has time to look out of the window. People drove for hours to get one of his grey cassettes. It's called <b>chopped and screwed</b>, and you hear its children everywhere today. Start with his tape <i>June 27th</i>, and don't be in a hurry.</p>`],
+      ['Slower is also deeper', `<p>With SYNC on, the record turns faster or slower to keep up with the TEMPO, so its notes go up and down with it. DJs have lived with that from the beginning: their turntables have a slider for it, a few percent up or down.</p>
+        <p>If you want one without the other, there's a <b>PITCH SHIFTER</b>. At 66 it would take about five half-tones to bring this record back up to where it was.</p>`],
+      ['A file of your own', `<p>Press <b>OPEN</b>, or drop a sound file on the page. Yours always plays at its own speed, because the DISC PLAYER doesn't know its tempo. So do it the other way round: set the <b>TEMPO</b> of the rack to that of your song.</p>
+        <p>It plays once, from the first beat after you press START, and then waits at its beginning. To sing along, sing into a <b>VOICE RECORDER</b> or a <b>HARMONIZER</b>.</p>`],
+    ],
+    next: [['cross', 'puts another record beside it'], ['slime', 'eats whole songs'], ['wreck', 'does to it what cars do']],
+  },
+  cross: {
+    words: [
+      'Two sounds go in, one comes out, and a fader decides which. All the way to A you hear only the first, all the way to B only the second. In between you hear both.',
+      'It\'s the middle of every DJ\'s table: a record on each side, and a hand in between. But anything goes. Plug the same sound into A and, through an effect, into B, and the fader brings the effect in.',
+      'It can also jump from side to side by itself, exactly on the beat. That\'s called SWAP, and it\'s where two sounds become a rhythm.',
+    ],
+    parts: [
+      ['fade', 'this side, that side, or both', 'the fader'],
+      ['blend', 'how one becomes the other'],
+      ['swap', 'jumps to the other side and back'],
+      ['glide', 'how long A and B take', 'GLIDE'],
+      ['a', 'how loud the first one is'],
+      ['b', 'how loud the second one is'],
+    ],
+    show: 'cross1',
+    code: TABLE, lay: table('cross1'),
+    intro: 'A record on side A, and on side B a talking machine from 1906 that says "I am", with a hand on it. An LFO flicks the fader: whenever it shuts side B, the scratch is cut off and the record goes on. The DRUMS have a channel of their own and never notice.',
+    tries: [
+      { title: 'Shut the door on it', text: 'The fader goes all the way to A, and nobody flicks it any more. The scratching goes on, but you don\'t hear it. DJs do that all the time: they find the place on the next record while this one plays.', set: fader(-1, 0) },
+      { title: 'Only the hand', text: 'The fader to B. The record is gone, and all that\'s left is DRUMS and somebody scratching. Listen to what the hand does: sometimes it lets the word run, sometimes it rubs, and sometimes it waits.', set: fader(1, 0) },
+      { title: 'One beat each', text: 'SWAP on BEAT: a beat of the record, a beat of the hand, and round again. Two things that never met have started to talk to each other.', set: fader(-1, 0, 3), aim: 'cross1.swap' },
+      { title: 'Turn into a robot', text: 'SWAP on 1/16, four times on every beat. Both are cut into slices as thin as ham. Scratchers do that by hand with the fader, and it\'s named after a cartoon.', set: fader(-1, 0, 1), aim: 'cross1.swap' },
+      { title: 'Take the top, leave the bottom', text: 'BLEND on SWEEP. Now the fader doesn\'t mix the two, it stacks them: the record keeps everything low, and the talking machine gets everything high. That\'s how a DJ sneaks in a new song without anybody seeing it come.', set: fader(0.1, 0, 0, 2), aim: 'cross1.blend' },
+    ],
+    more: [
+      ['Turn that down!', `<p>The Bronx, New York, about 1975. A boy of twelve or so called <b>Theodore Livingston</b> is playing records at home, much too loud. His mother comes in and tells him what mothers tell people. He holds the record still with his hand while she talks, and moves it a little, back and forth, and hears that in his headphones.</p>
+        <p>She leaves. He stays with that sound. He practised it for a long time before he showed it to anybody, and then he played it at a party as <b>Grand Wizzard Theodore</b>. That's where the scratch comes from: somebody was told off, and listened to the wrong thing.</p>`],
+      ['The night everybody wanted a turntable', `<p>In 1984 the pianist <b>Herbie Hancock</b> played <i>Rockit</i> on television, at the Grammys. There were robots' legs kicking in the air. And there was a man with a turntable, <b>GrandMixer D.ST</b>, playing it like a solo instrument, which most people had never seen.</p>
+        <p>A whole generation of scratchers says that this was the evening: <b>Mix Master Mike</b>, <b>DJ QBert</b>, <b>Rob Swift</b>. What he scratched was one word from the end of a record called <i>Change the Beat</i>: "fresh". It may be the most scratched word there is. Ours is "I am".</p>`],
+      ['How three LFOs scratch', `<p>You can build this. Take a <b>TAPE PLAYER</b>, mark a short word, and switch on LOOP and IN TIME. Then plug an <b>LFO</b> into its switch BACKWARDS. As soon as there's a cable in it, that switch is a hand: the tape is pushed and pulled over the marked bit and never leaves it.</p>
+        <p>With one LFO (SYNC on, a square wave, a cycle of 1/8) you get <i>wicka wicka wicka</i>. It's right, and it's boring. So a second LFO goes into the same switch, with random steps, a new one on every beat, and further up. When it's far to one side the word runs. When it's far to the other it's pulled back and waits. Only when it's near the middle does the first one get through, and you hear a scratch.</p>
+        <p>That makes sentences instead of a sewing machine. The third LFO is the other hand: it goes into the fader, and cuts bits out.</p>`],
+      ['More than meets the eye', `<p>The stutter you get from SWAP on 1/16 was made by hand first, in Philadelphia: the sound runs, and the fader opens and shuts it quickly. Most people give it to <b>DJ Spinbad</b>, though not everybody agrees. <b>DJ Cash Money</b> and <b>Jazzy Jeff</b> made it famous.</p>
+        <p>In somebody's mother's basement someone said that it sounded like the robots in the cartoon <i>Transformers</i> when they fold themselves up. It has been called the <b>transformer</b> ever since. Mothers play a large part in this story.</p>`],
+      ['Who put the fader there?', `<p>The first mixer in the shops that had one was British, as far as people can find out: the Citronic SMP101, from about 1977, designed by <b>Richard Wadman</b>. In the Bronx people had long been cutting from one record to another with whatever they could solder. <b>Grandmaster Flash</b> had worked out how to repeat the best few seconds of a record for as long as he liked, with two copies and a clock drawn on the label.</p>
+        <p>To hear what comes of that, find <i>The Adventures of Grandmaster Flash on the Wheels of Steel</i>, from 1981. It's all done by hand, with other people's records.</p>`],
+    ],
+    next: [['cassette', 'is the one being scratched'], ['lfo', 'is the hand'], ['disc', 'has the record']],
+  },
+  pitch: {
+    words: [
+      'Makes any sound higher or lower without making it faster or slower. A tape can\'t do that: play it faster and it gets higher, whether you like it or not.',
+      'It does it with a copy. The copy is moved by as many half-tones as you say, up to two octaves either way, and MIX decides how much of it you hear. With both at once, one voice becomes two.',
+      'Use it for giants, mice and choirs of one. Or barely move the copy at all, and one thin sound becomes two that stand side by side.',
+    ],
+    parts: [
+      ['shift', 'how far, in half-tones: 12 is an octave', 'SEMITONES'],
+      ['bend', 'the last little bit, for sliding'],
+      ['spread', 'pulls the copy apart, left and right'],
+      ['mix', 'the original, the copy, or both'],
+    ],
+    show: 'pitch1',
+    code: TABLE, lay: table('pitch1'),
+    from: { 'pitch1.shift': 0 },
+    intro: 'A record, some DRUMS, and a talking machine from 1906 being scratched. Only the scratching goes through the PITCH SHIFTER, and for now it does nothing to it.',
+    tries: [
+      { title: 'Let a giant do it', text: 'SEMITONES to -12, a whole octave down, and MIX all the way to the copy. The hand moves as quickly as before, but the thing it moves has become enormous.', set: shifted(-12, 1) },
+      { title: 'Let a mouse do it', text: 'The same, an octave up. The record doesn\'t get any faster, and the scratches still land where they did. On a tape this would all be over in half the time.', set: shifted(12, 1, 0.2, 0, 0.72) },
+      { title: 'Bring a friend who agrees', text: 'Up by 7, and MIX in the middle, so you hear both. Seven half-tones are a fifth, which is what violins are tuned in and what football crowds sing without meaning to. It goes with nearly everything.', set: shifted(7, 0.5) },
+      { title: 'Scratch a tune', text: 'The LFO that decides where the hand goes now turns SEMITONES as well, so every beat has a pitch of its own. Nobody wrote it. If you\'d like to know what a robot hums in the shower, this is it.', set: shifted(0, 1, 0.2, 0.45) },
+      { title: 'Stand in two places', text: 'SEMITONES at 0, but SPREAD all the way up. There are two copies now, one a hair too high on one side and one a hair too low on the other. Put on headphones: the hand is suddenly as wide as the room.', set: shifted(0, 0.7, 1), aim: 'pitch1.spread' },
+    ],
+    more: [
+      ['It fixed Lucy first', `<p>The first box in the shops that could do this was the <b>Eventide H910 Harmonizer</b>, in 1975. The first customer wasn't a musician. It was a television station in New York.</p>
+        <p>They were showing old episodes of <i>I Love Lucy</i>, and played them a little faster so that more adverts would fit in between. That made everybody squeak. So the box moved the voices back down, and nobody noticed that Lucy was in a hurry.</p>`],
+      ['The fabric of time', `<p>In 1976 the producer <b>Tony Visconti</b> had one, and was on the phone with <b>David Bowie</b> and <b>Brian Eno</b>, who were planning a record and asked what it did. He told them that it messes with the fabric of time. He used a stronger word than "messes". By most accounts they cheered.</p>
+        <p>The record is <i>Low</i>. Listen to the snare drum in <i>Breaking Glass</i>: it falls as if somebody had pushed it off a table. For years other producers asked him how he'd done it, and he asked them how they thought he'd done it.</p>`],
+      ['Before there was a box', `<p>In 1958 <b>Ross Bagdasarian</b> spent about two hundred dollars, nearly all the money he had left, on a tape recorder that could run at different speeds. He sang slowly with the tape at half speed and played it back at full. Out came a little man an octave higher.</p>
+        <p>That was the <i>Witch Doctor</i>. It went to number one and is said to have saved his record company. For the next song he needed three of them and gave them names: Alvin, Simon and Theodore. The <b>chipmunks</b> were a man with nothing left to lose.</p>`],
+      ['A cable into BEND', `<p>BEND moves the copy by up to one half-tone, without steps. Plug a slow <b>LFO</b> into it and turn it only a little, and everything sways like a boat. Or plug in the ENVELOPE, and every note begins a bit too low and slides up into place, as singers do.</p>`],
+    ],
+    next: [['harmonizer', 'does this to your voice, and knows which notes'], ['cassette', 'can\'t help doing both at once'], ['cross', 'is where the scratching happens']],
+  },
+  zap: {
+    words: [
+      'Seven effects in one box, and you pick one of them with EFFECT. They have one thing in common: none of them is polite.',
+      'Whichever you take, the other knobs mean the same. MIX is how much of it, SPEED is how fast it moves, and TONE goes from dark to bright. Or drag across the screen: sideways for SPEED, up and down for MIX.',
+      'You need it whenever something sounds right and a little dull. One spoonful is usually enough. We\'re going to take several.',
+    ],
+    parts: [
+      ['type', 'which of the seven', 'the big dial'],
+      ['mix', 'how much of it you hear'],
+      ['motion', 'how fast it moves', 'SPEED'],
+      ['tone', 'dark, or bright'],
+    ],
+    show: 'zap1',
+    code: TABLE, lay: table('zap1'),
+    intro: 'A record, some DRUMS, and a talking machine from 1906 being scratched. The MULTI-FX sits between the hand and the fader, and it\'s switched off, so the first thing you press switches it on.',
+    tries: [
+      { title: 'A jet over the Bronx', text: 'FLANGER. A copy of the sound runs a tiny bit behind it, sometimes more and sometimes less, and where the two meet they carve notches that wander up and down. It\'s the sound of a plane going over your head.', set: fx(1, 0.8), aim: 'zap1.type' },
+      { title: 'Exterminate', text: 'RING MOD. It multiplies the voice with a tone, and what comes out belongs to neither. You\'ve known this one since you were small, from behind the sofa.', set: fx(4, 0.9), aim: 'zap1.type' },
+      { title: 'Play it on a cheap computer', text: 'BITCRUSH. It keeps only a few of the numbers that the sound is made of, and rounds the rest. It gets jagged and hissy, like a game that came on a cassette.', set: fx(5, 0.65), aim: 'zap1.type' },
+      { title: 'Let it walk round you', text: 'AUTO-PAN, best with headphones. The scratching goes from one ear to the other and back, as if the DJ had a very long arm. SPEED is how quickly he walks.', set: fx(6, 0.8, 0.45), aim: 'zap1.type' },
+      { title: 'Put it under water', text: 'PHASER. It\'s a cousin of the flanger, but softer and rounder: it swirls instead of whooshing. Guitarists and electric pianos lived in here for most of the seventies.', set: fx(0, 0.9), aim: 'zap1.type' },
+    ],
+    more: [
+      ['Vowels only, please', `<p>In October 1963, in a studio in London, <b>Brian Hodgson</b> of the BBC's Radiophonic Workshop needed a voice for some monsters that nobody had finished building. He sent an actor, <b>Peter Hawkins</b>, through a <b>ring modulator</b>, a small circuit that telephone engineers used.</p>
+        <p>It hardly did anything to the consonants. So he told the actors to stretch the vowels. That's why a <b>Dalek</b> speaks as it does: EX-TER-MI-NAAAATE. It wasn't a character. It was a circuit that liked an A.</p>
+        <p>Our man says "I am", which is nearly all vowel. He was made for this.</p>`],
+      ['The double-bifurcated sploshing flange', `<p><b>John Lennon</b> hated singing everything twice, which was how one made a voice sound fatter. So in 1966 <b>Ken Townsend</b>, an engineer at Abbey Road, found a way to let a second tape machine do it, always a tiny bit late.</p>
+        <p>Lennon asked how it worked. <b>George Martin</b>, who was the producer and had a straight face, explained that they took the image and split it through a double-bifurcated sploshing flange. From then on Lennon asked for his voice to be flanged.</p>
+        <p>That's the story, anyway. Others say that the word comes from the flange, the rim of a tape reel, which one slows down with a finger. And <b>Les Paul</b> had been making the same sound with two records years before. They may all be right.</p>`],
+      ['Move it with something else', `<p>All the knobs take a cable, so plug an <b>LFO</b> or a <b>VOLUME FOLLOWER</b> into MIX, and the effect comes only when something happens. Into the dial that picks the effect you can't plug anything. We tried to imagine it and went to lie down.</p>`],
+      ['The other two', `<p><b>OLD TAPE</b> wobbles and gets a bit dirty: it's for things that are too clean. Our man comes from a wax cylinder and has had enough of that. <b>RESONATOR</b> is a set of small metal tubes that ring along. It likes drums and noise, so try it on the DRUMS in your own rack.</p>`],
+    ],
+    next: [['glitch', 'is also not polite, and has better timing'], ['drive', 'is one effect, done properly'], ['lfo', 'turns the knobs while you drink your tea']],
   },
   tinytune: {
     all: ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], name: 'TINY BOXES',
