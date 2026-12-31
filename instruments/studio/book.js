@@ -20,7 +20,7 @@ function subject(aim) {
   if (kind === 'knob') return { type: a, knob: b };
   if (kind === 'order') return { type: a, note: 'Click it in the list of modules on the left.' };
   if (kind === 'dev') return { type: a };
-  if (kind === 'page') return { type: a, marks: b, strip: aim[3], plate: aim[4], legend: aim[5] };      // a module's own page: several knobs, each with its number, some of them on a mixer channel, one perhaps on the reverb bus, and a line about each
+  if (kind === 'page') return { type: a, marks: b, strip: aim[3], plate: aim[4], legend: aim[5], rack: aim[6] };      // a module's own page: several knobs, each with its number, some of them on a mixer channel, one perhaps on the reverb bus, and a line about each. rack = the whole rack is drawn, for tries on several modules: marks then say which one as well
   if (kind !== 'sel') return null;
   const type = a.match(/data-type="(\w+)"/)?.[1] ?? (a.includes('data-family="voice"') ? 'blip' : a.includes('data-bus="master"') ? 'master'
     : a.includes('data-bus="space"') ? 'bus' : a.includes('.console') ? 'channel' : null);
@@ -53,6 +53,15 @@ async function stripOf(marks) {
   const names = marks.map(([, id]) => `<p>${esc((spotOf(L, { knob: id })?.label ?? id).toUpperCase())} KNOB</p>`).join('');
   return `<div class="strip"><div class="cut" style="height:${STRIP}px"><div class="plate" style="width:${w}px"><img src="${new URL('channel/sketch.webp', BODIES)}" alt="">${ringed(L, w, h, marks)}</div></div>
     <div class="where">${names}<span>on the sound's own channel in the mixer, right of the rack</span></div></div>`;
+}
+
+// the whole rack as it stands, each module its own drawing: { html, w, h } at its real size, `k` = how small it is drawn (rings stay large enough to see)
+async function rackOf(stands, marks, room) {
+  const all = await Promise.all(stands.map(async d => { const L = await layoutOf(d.type); return L && { ...d, L, w: L.size[0] + L.depth * L.view.side + 6, h: L.size[1] + 6 }; })).then(l => l.filter(Boolean));
+  const x0 = Math.min(...all.map(d => d.x)), y0 = Math.min(...all.map(d => d.y)), W = Math.max(...all.map(d => d.x + d.w)) - x0, H = Math.max(...all.map(d => d.y + d.h)) - y0, k = Math.min(room[0] / W, room[1] / H);
+  const pictures = all.map(d => `<img src="${new URL(`${d.type}/sketch.webp`, BODIES)}" alt="" style="left:${(d.x - x0) / W * 100}%;top:${(d.y - y0) / H * 100}%;width:${d.w / W * 100}%">`).join('');
+  const rings = joined(marks).map(([no, at]) => { const [who, id] = at.split('.'), d = all.find(d => d.id === who), m = d && spotOf(d.L, { knob: id }); return m ? `<span class="ring many" style="left:${(d.x - x0 + m.x + 2) / W * 100}%;top:${(d.y - y0 + m.y + 2) / H * 100}%;width:${Math.max(15, 2 * m.r * k)}px"><b>${no}</b></span>` : ''; }).join('');
+  return `<div class="plate rackplan" style="width:${Math.round(W * k)}px;height:${Math.round(H * k)}px">${pictures}${rings}</div>`;
 }
 
 export class Book {
@@ -172,6 +181,11 @@ export class Book {
     if (t !== this.token) return;
     const none = `<div class=numeral>${n % 20 + 1}</div>`;      // nothing to draw: the step's number, large
     if (!L) { this.left.innerHTML = none; return; }
+    if (s.rack) {
+      const plan = await rackOf(await s.rack, s.marks, [this.size[0] / 2 - 84, this.size[1] - 124 - (strip ? STRIP + 14 : 0)]);
+      if (t === this.token) this.left.innerHTML = `<figure>${strip}${plan}<figcaption>the rack you hear, as it stands</figcaption></figure>`;
+      return;
+    }
     const w = L.size[0] + L.depth * L.view.side + 6, h = L.size[1] + 6, at = spotOf(L, s);
     const ring = at ? `<span class="ring" style="left:${(at.x + 2) / w * 100}%;top:${(at.y + 2) / h * 100}%;width:${2 * at.r / w * 100}%"><b>1</b></span>` : '';
     const rings = ringed(L, w, h, s.marks);

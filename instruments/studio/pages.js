@@ -5,10 +5,12 @@
 //   parts   the knobs worth knowing: [id, what it does, its name if the panel says something else], lettered on the first drawing
 //   more    [title, html]: sections that open, for whoever wants to know more. The first stands open. As long as they need to be
 //   code    the rack, a save code: heard as it was sent in, so what it starts with belongs to the page
+//   rack    true = the drawing beside the tries is the whole rack: for a page whose tries turn knobs on several modules
 //   from    how it starts, where that isn't as in the code: { param: value }
 //   tries   two to four things worth hearing: { title, text, set: { param: value }, needs }. Pressed, the machine turns those knobs itself, pressed again it turns them back;
 //           the first param in `set` is the one that gets the ring. needs = what has to be up (at least) for it to be heard at all
 //           slow = ms it takes to get there · aim = what gets the ring, if it isn't the first of `set` · maness: true = a TSALAL MACHINE's key is pressed too
+//           press = instead of knobs: a key on the module (data-…), and keeps = the settings it changes, which are put back when the try is pressed again
 //           adds = instead of knobs: { type, set }: a module that is put on the reverb bus, the way a hand would do it (the plate is clicked first)
 //   next    what it goes well with: [type, why]
 // Every knob has its tooltip already (devices/help.js): only the ones that are the module's character belong here.
@@ -207,5 +209,176 @@ export const PAGES = {
       ['Look out of the window', `<p>The place behind the rack goes dark with the sound. SCENERY is how far.</p>`],
     ],
     next: [['nebula', 'rings on through the holes'], ['seq', 'can play them as notes']],
+  },
+  seq: {
+    words: [
+      'Think of a music box. A drum with little pins turns round, and each pin plucks a note as it comes past. Move a pin and the tune changes. A sequencer is that drum, laid out flat.',
+      'It makes no sound of its own. It plays another module for you, over the cable from its NOTES socket: here a PIANO. Every column is a step in time, from left to right, and every row is a note, the highest at the top. A lit key is a note, an empty column is a rest. Click the keys while it plays, and you hear your change the next time round.',
+    ],
+    parts: [
+      ['gate', 'how much of its step each note fills: short and dry, or held until the next'],
+      ['rate', 'how long one step lasts, as a part of a bar'],
+      ['length', 'how many steps are played before it starts again'],
+      ['order', 'forward, backward, there and back, or any step at random'],
+      ['chance', 'how likely each note is: down, and some are left out'],
+      ['new', 'makes up another tune', 'new tune'],
+    ],
+    show: 'seq1', rack: true,
+    // the user's own rack (2026-12-31): one tune on a piano. Added for the page: an LFO, switched off, on NOTE LENGTH. The piano's pedal starts up, or it would hold the notes whatever NOTE LENGTH says
+    code: 'HB1.ZVDLboMwEPyXOa8ijDGQ_RXkAyJOiuKYNKYPhPzvlW0QrXrZWa9nVjuz4gLuVowXMLx5FyDMuQXBgQXhG1wQllQn8Iq5f91MYo1z_xIIhGec3_rZgIuTkpU6qzPBC3BF8GXSepnW-SqDylDnvwZcEnwLlgR_zjpRgFXEElxHlJklKnATUYHbiDVYhECbj-fYu8nvVvLrvxshs53t-kNur9Outdfpt7D8m4Md3d2DuxTcKbkn92HtUfQezeSyzcUNadmwDNakrn_MIobWhKAJA7jrMLwJ0AprPo1NgdatEq0MWhO-EuOwGLlxHg_RhEeGzdgd3ClFbUWFDj8.jg7g',
+    from: { 'pianos1.pedal': 0 },
+    tries: [
+      { title: 'Short and dry', text: 'NOTE LENGTH nearly all the way down. The same tune, but now it hops.', set: { 'seq1.gate': 0.08 } },
+      { title: 'Long and held', text: 'NOTE LENGTH all the way up. Every note lasts until the next one, and the tune sings.', set: { 'seq1.gate': 1 } },
+      { title: 'Let an LFO do it', text: 'The LFO beside it has a cable to NOTE LENGTH. Switched on, it goes from short to long and back, every two bars.', set: { 'lfo1.on': 1 } },
+      { title: 'Ask for a new tune', text: 'The NEW TUNE key makes one up. Press this again for the old one, or press NEW TUNE itself for as many as you like.', press: 'new', aim: 'seq1.new', set: {}, keeps: Array.from({ length: 16 }, (_, i) => `seq1.s${i + 1}`) },
+      { title: 'Go round sooner', text: 'STEPS at 6. Only the first six columns are played, over and over, and the tune becomes a pattern.', set: { 'seq1.length': 6 } },
+    ],
+    more: [
+      ['Write your own tune', `<p>Press CLEAR and start with nothing. Put one note in the first column, then one in the fifth, the ninth and the thirteenth. Those are the four strong places, and already it has a pulse. Then fill in what you miss between them.</p>
+        <p>You can't really hit a wrong note. The rows aren't all the keys of a piano, only the notes of one scale, and those get along. The scale is the one set on the instrument it plays.</p>
+        <p>Leave gaps. A tune with rests in it is easier to remember than one that never stops.</p>`],
+      ['What NEW TUNE does', `<p>It throws dice, but not blindly. It begins on one of the lowest notes and then walks: mostly one or two rows up or down at a time, now and then three up. That is how most tunes people sing are made, in small steps with a leap here and there.</p>
+        <p>About one step in three stays empty, so that the tune can breathe.</p>
+        <p>There are no ready-made tunes behind it, so you never get the same one twice, except by luck. If you like most of one, keep it and move the notes you don't like. Did you press too soon? In your own rack ctrl+Z brings the last one back.</p>`],
+      ['When NOTE LENGTH seems to do nothing', `<p>It says when a note is let go. What happens then is up to the instrument.</p>
+        <p>A PIANO with its pedal down goes on ringing after you let go, so short and long notes sound nearly alike. That's why the PEDAL on this PIANO is set to UP. Turn it to WITH THE CHORDS and listen to the tune melt together.</p>
+        <p>Plucked strings, like the SITAR, also ring on by themselves. An organ or a flute stops at once.</p>`],
+      ['Loud and soft notes', `<p>Click a lit key with the right mouse button. The first time it becomes a hard note, the second time a soft one, then a normal one again. A few hard notes in the right places do more for a tune than many extra ones.</p>`],
+      ['Two that go together', `<p>Add a second SEQUENCER, plug it into another instrument, and look at the small window called FIT. The first one stays on ALONE. The second can play IN HARMONY with it, AS BASS under it, as a SECOND VOICE beside it, or in ANSWERS to it.</p>
+        <p>It listens to the first and bends its own notes until they go with it. With FIT set, NEW TUNE makes up a part that suits the first tune.</p>`],
+      ['Habits that help', `<p>Give two SEQUENCERS different numbers of STEPS, say 16 and 6. They drift apart and meet again, and it takes a long time until you hear the same thing twice.</p>
+        <p>CHANCE at about 80&nbsp;% makes a loop feel less like a loop.</p>`],
+    ],
+    next: [['lfo', 'can turn its knobs while it plays'], ['delay', 'answers each note with an echo']],
+  },
+  sitar: {
+    words: [
+      'You know this sound even if you have never seen one: a bright, buzzing string that bends from note to note as if somebody were singing. The sitar is a long lute from India, and it is really several instruments in one.',
+      'One string plays the tune. Two high ones beside it are struck for rhythm. Eleven more lie underneath, and nobody touches those: they start to ring by themselves when a note in the tune is one of theirs. Each of the three has a dial here. A LOOM plays the tune, so you can leave your hands free for the dials.',
+    ],
+    parts: [
+      ['pull', 'how often the string is pulled sideways into a note, instead of plucked again'],
+      ['chikari', 'the two high strings struck between the notes, for rhythm'],
+      ['taraf', 'the eleven strings underneath that ring along'],
+      ['buzz', 'the buzz of the bridge: down, and it is a plain string'],
+      ['scale', 'which notes there are, so what mood it is in'],
+      ['tone', 'darker or brighter'],
+    ],
+    show: 'sitar1',
+    // the user's own rack (2026-12-31): a LOOM in ROWS plays it, with some reverb. Only moved round, so that the sitar stands on top
+    code: 'HB1.ZZBBjoMwDEXv8tfWKClDYHyJOUCURQrRFDVAFYI6Fcrdq1Cgi24s2_p6_9sLWrBe0LVgTF20QYIQ9wGEASwJ_2BBeKx1BC-JcAMvuM3eg8VXpWpVq4rQXLqrDV3eFYUoxKlOiTa-H8d-x-f-k_7zoiPa8OfiO9Ju14-tW7XBRgeWb_bgzrO3O_01ffJP5WZwd_F38A9wDLPb6CkZQgPWGs1FghZMbmjzJd9KSSVVMoZwXwXHq7IyryewPkIYQg_W5vjVFazLkipBwqQn.n2qb',
+    tries: [
+      { title: 'Strike the high strings', text: 'CHIKARI all the way up. The two high strings are struck on every step between the notes, and the slow tune gets a drummer.', set: { 'sitar1.chikari': 1 } },
+      { title: 'Wake the strings underneath', text: 'SYMPATHETIC all the way up. A soft cloud of the notes just played hangs behind the tune. You see them glow under the frets.', set: { 'sitar1.taraf': 1 } },
+      { title: 'Take the buzz away', text: 'BUZZ down to nothing. A round, plain string, more like a harp. Press again and hear the sitar come back.', set: { 'sitar1.buzz': 0 } },
+      { title: 'Pluck every note', text: 'PULL down to nothing. No more sliding: each note is plucked cleanly, and it sounds less like a voice.', set: { 'sitar1.pull': 0 } },
+      { title: 'Change the mood', text: 'SCALE from YAMAN to BHAIRAV: from a calm evening to something darker and more solemn.', set: { 'sitar1.scale': 7 } },
+    ],
+    more: [
+      ['PULL: singing with one string', `<p>A guitarist who wants the next note puts a finger on another fret and plucks again. A sitar player can also stay on the fret and pull the string sideways. It gets tighter, and the note climbs without a new pluck. The Indian word for it is <b>meend</b>.</p>
+        <p>PULL says how often that happens, and how slowly. Watch the finger on the neck: when a note is pulled, you see the string bend.</p>
+        <p>Low, it plays like a lute. Around the middle some notes slide. High, hardly any tune goes by without one.</p>`],
+      ['CHIKARI: the built-in drummer', `<p>Two thin strings, tuned high, always the same notes. The player flicks them between the notes of the tune, so there is a beat even when nobody drums.</p>
+        <p>A little gives a stroke now and then. In the middle they come more often. From about three quarters up they fill every step, the strong ones louder. That is called <b>jhala</b>, and it's how many sitar pieces end, faster and faster.</p>
+        <p>They only play while the sitar is being played. Stop the LOOM and they stop as well.</p>`],
+      ['SYMPATHETIC: strings nobody plays', `<p>Sing into an open piano with the pedal down and it hums back at you. The strings that match your note have started to ring. A sitar has eleven strings just for that.</p>
+        <p>Up to the middle you hardly notice them, they only make the sound a little rounder. Above the middle they step forward, until they are about as loud as the tune itself.</p>
+        <p>They are easiest to hear in the gaps. Give the sitar a slow tune with room in it, or stop the notes and listen to what is left.</p>
+        <p>They are tuned to the SCALE, so they only ever answer with notes that fit.</p>`],
+      ['BUZZ: the bridge', `<p>On a guitar the strings lie on a sharp edge. On a sitar they lie on a wide, nearly flat piece of bone or horn. As a string swings it keeps brushing over that surface, and this makes the long, bright buzz.</p>
+        <p>Up, every note opens like a flower after it has been plucked. Down, you hear how much of a sitar is only that bridge.</p>`],
+      ['The scales with Indian names', `<p>YAMAN, BHAIRAV, TODI, KAFI, BHUPALI and MALKAUNS are the notes of six ragas. A raga is much more than its notes: it has its own turns, and often its own time of day. Yaman belongs to the evening, Bhairav to the early morning.</p>
+        <p>What you get here is only the notes, but they already change the mood completely. BHUPALI and MALKAUNS have just five notes each and are the easiest to play with.</p>
+        <p>The LOOM reads the scale from the sitar, so the tune changes with it.</p>`],
+      ['Habits that help', `<p>Slow it down. A sitar needs time for its notes to open, so try a lower TEMPO before you add anything.</p>
+        <p>A TANPURA underneath is what it has in real life: one deep, steady sound to play over.</p>`],
+    ],
+    next: [['loom', 'weaves it a tune that never quite repeats'], ['nebula', 'gives the ringing strings a hall']],
+  },
+  blip: {
+    words: [
+      'A drone is one note that doesn\'t stop. Bagpipes have one under the tune, and so does a fridge at night. After a while you don\'t hear it as a note any more, but as a place. Films use that all the time: before anything happens on the screen, a drone has told you how to feel.',
+      'This module holds one such note, with four slightly different voices in it, so that it never stands quite still. One DRONE is calm. The fun starts when you put several together, because then it matters how they get along.',
+    ],
+    parts: [
+      ['pitch', 'the note it holds'],
+      ['wave', 'its character: sine is soft and round, saw is hard and buzzing'],
+      ['spread', 'pulls its voices apart, which makes it thicker'],
+      ['drift', 'lets them wander, like an old machine warming up'],
+      ['width', 'how far they spread from left to right'],
+      ['on', 'fades it in and out', 'on'],
+    ],
+    show: 'blip1', rack: true,
+    // the user's own rack (2026-12-31): four drones and three LFOs, built up one after another: "it's like something in a space / horror film's score when that 4th drone hits".
+    // The third LFO is slower and goes further than it was sent: a DRONE's LEVEL follows slowly, and at 1.4 Hz nothing of it could be heard (measured)
+    code: 'HB1.jZPBjqMwEET_pc4tZHcbTPwbe0Qc2IRRoiEBJWQysxH_vrINEwijUS6my7Jdz9X4jh1cccdhB4e_zaHTIPRjDcIJThM-4RThK4wt3B3t7fRnX3U1XH--1oQ2rtv_g0tTQlN_1A2cSizhVn3UcDwQOr8zSjUMNDPllSkH0-xV05yTua1niEb6V19Z-Urw1fyqsdYqMTNn8-2sJufu0G_3cMzqEcaCwqwoTKTIX6bITJLNKGR9_5FCzCZhzvkHlOatnZrfvLXr3uvNCNIcTu8XuCLCJ_FkGlVkoNO1acJQTgAeVxGqY689orKpTa1sFv787B9_Ay2_AEhy6c51tRsJeCn1UppJLrEWEPIMIbMQhH9i0NO1R4S5knkkz2lcYkOFcK56367EKLth_chJm8xkxoQJ9hNsrbW-gdWxl9BsySX3QZaELVxRYLvXoPtQki_5UcqjNKEsCbewY3r5fqdfMD1Kv33SErR8axO0gT_FJ1ESjvHjAxoI73BFmlJuSJXDfw.62ak',
+    from: { 'blip2.on': 0, 'blip3.on': 0, 'blip4.on': 0, 'lfo3.rate': 0.15, 'lfo3.amt1': 0.6, 'lfo3.amt2': 0.6, 'lfo3.amt3': 0.6 },
+    tries: [
+      { title: 'Give it company', text: 'The second DRONE, on E. It gets along so well with the first that the two become one large sound.', set: { 'blip2.on': 1 } },
+      { title: 'Add an edge', text: 'The third is a saw, not a sine. It plays A again, two octaves up, and suddenly the sound has teeth.', set: { 'blip3.on': 1 }, needs: { 'blip2.on': 1 } },
+      { title: 'Now something is wrong', text: 'The fourth holds an F, which rubs against the E. The others wrap it up, and you are in a horror film.', set: { 'blip4.on': 1 }, needs: { 'blip2.on': 1, 'blip3.on': 1 } },
+      { title: 'Let the wrong one sway', text: 'The first LFO moves its PITCH a hair up and down, and its LEVEL as well. It won\'t keep still any more.', set: { 'lfo1.on': 1 }, needs: { 'blip2.on': 1, 'blip3.on': 1, 'blip4.on': 1 } },
+      { title: 'Blur them all', text: 'The second LFO turns DETUNE on all four. The sound swells up and pulls itself together again.', set: { 'lfo2.on': 1 }, needs: { 'blip2.on': 1, 'blip3.on': 1, 'blip4.on': 1 } },
+      { title: 'Make it breathe', text: 'The third moves the LEVEL of the other three, so the wrong one stays while they sink away. With all three LFOs on, this is the peak.', set: { 'lfo3.on': 1 }, needs: { 'blip2.on': 1, 'blip3.on': 1, 'blip4.on': 1 } },
+    ],
+    more: [
+      ['Why the fourth one sounds wrong', `<p>Some notes melt together and some rub. The first three DRONES play A, E and A again. Those melt: that is the sound at the start of a great many film scores and rock songs, strong and open, neither happy nor sad.</p>
+        <p>The fourth plays F, the direct neighbour of E. Neighbours rub harder than any other two notes, and your ears don't like to leave it there. They wait for one of them to move. A composer who wants you nervous simply doesn't move it.</p>
+        <p>Turn the PITCH of the fourth down to E and all the fear is gone. Turn it back up and it returns.</p>`],
+      ['Soft ones and hard ones', `<p>The first two are on SINE, the plainest sound there is, only the note itself. You feel it more than you hear it, and small speakers hardly play it at all.</p>
+        <p>The other two are on SAW, which has a whole row of higher tones on top. That is what gives them their buzz, and what makes you notice them.</p>
+        <p>Soft below and hard above is a good rule. Several saws in the bass quickly turn to mud.</p>`],
+      ['Build it up slowly', `<p>All four at once is just a chord. One after another it is a story. Give each one time until the ear has got used to it, then bring in the next. Each comes in gently by itself, so you can't do it too suddenly.</p>
+        <p>It also works backwards. Switch off the first two and only the thin, uneasy part is left hanging.</p>`],
+      ['DETUNE and DRIFT', `<p>Two singers on the same note are never exactly on the same note, and that is why a choir sounds large. DETUNE does that with the four voices inside one DRONE. With a little, they beat slowly against each other. With a lot, it is a swarm.</p>
+        <p>DRIFT lets each of them stray by itself, so that no two moments are alike. Turn both all the way down and it is as still as a test tone.</p>`],
+      ['Habits that help', `<p>A drone fills a lot of room. When you add drums or a tune, turn it down further than you think: you only have to miss it when it is gone.</p>
+        <p>A FILTER behind it, opening slowly, can carry a piece for minutes.</p>`],
+    ],
+    next: [['lfo', 'keeps it moving'], ['puff', 'opens and closes it like a door']],
+  },
+  lfo: {
+    words: [
+      'Imagine an extra hand that turns a knob for you, back and forth, for as long as you like, and never gets tired. That is an LFO. You will hear musicians speak of it as if it were a sound, but it makes none. You only hear what it does to others.',
+      'The name is short for "low frequency oscillator", which only means: something that goes up and down slowly. Drag a cable from one of its four OUT sockets to a knob on another module, and that knob begins to move. Here three of them move four DRONES, and we look at the first one.',
+    ],
+    parts: [
+      ['shape', 'the way it goes: smooth, in a straight line, in jumps, at random'],
+      ['rate', 'how fast, from most of a minute to eight times a second'],
+      ['amt1', 'how far it turns the knob on OUT 1, and which way first'],
+      ['sync', 'keeps it in time with the rack', 'sync'],
+      ['cycle', 'with SYNC on: how long one round lasts'],
+      ['on', 'switched off, the knobs go back to where you set them', 'on'],
+    ],
+    show: 'lfo1', rack: true,
+    // the user's own rack again, the one of the DRONE page (2026-12-31: "pulls double duty, but this time we explain the LFOs better"), with the LFOs on top
+    code: 'HB1.jZPRjoIwEEX_5T5PSNspFPsb-0h4YBWjEYUo6u4a_n3TFhTE3fgCc5tO7-FOuWEFm92wXcHis9o2EoS2r0E4wErCF6wgfMNKJtSwN9TXw8emaErY9nguCXXYuPmBjWNCVV7KClZEhnAtLiWs6giN6wxSdB2NXNXMVXnX5G3XVEVjXwcRnOS_xjwzZm8s1dvOUopIj6z13VoM1s22XW5glRKPOCYYeoahA0b6Pkaio2SEwfMEegzWi0ipVL1gqdb1cAGqdT2fv-g5qu1hd4LNAnwUDqZeBQQ6nKvKP_LB39EKQrFvpSMUJjax4cXEXj3bh4vgEvjLn6NTcyyLVQ-gplJOpR7klGrCwM8MPIqA5SsGOXx1jzBWPE7kOYxTGCcTjkXrhhVpYRZKPmKSOtGJ1n5BuQVljDFufMW-ZT9qTjl1OeaEJWyWYbmRoFuXkyvVo-RHqX2ZE66-Y_j3XafbMPyVrn3Q7DXftfZaw53iksgJ-_ByAXWEHWwWx5RqEnn3Cw.xy2i',
+    from: { 'lfo3.rate': 0.15, 'lfo3.amt1': 0.6, 'lfo3.amt2': 0.6, 'lfo3.amt3': 0.6 },
+    tries: [
+      { title: 'Switch it on', text: 'Its cables go to PITCH and LEVEL of the fourth DRONE. The highest note begins to sway, only just.', set: { 'lfo1.on': 1 } },
+      { title: 'Go much further', text: 'AMOUNT 1 up. What was a tremble is now a slow siren. Nothing else has changed.', set: { 'lfo1.amt1': 0.35 }, needs: { 'lfo1.on': 1 } },
+      { title: 'Go faster', text: 'SPEED up to three times a second. The siren turns into an alarm.', set: { 'lfo1.rate': 3 }, needs: { 'lfo1.on': 1, 'lfo1.amt1': 0.35 } },
+      { title: 'Jump instead of sliding', text: 'SHAPE to RANDOM STEPS. Now it leaps from one note to another, like a computer thinking in an old film.', set: { 'lfo1.shape': 5, 'lfo1.rate': 3 }, aim: 'lfo1.shape', needs: { 'lfo1.on': 1, 'lfo1.amt1': 0.35 } },
+      { title: 'Turn four knobs at once', text: 'The second LFO has a cable to DETUNE on all four DRONES. One hand, and all of them swell together.', set: { 'lfo2.on': 1 } },
+      { title: 'Lift and lower the floor', text: 'The third moves the LEVEL of the three deeper DRONES. The ground comes up and sinks away under the rest.', set: { 'lfo3.on': 1 } },
+    ],
+    more: [
+      ['How to plug one in', `<p>Take hold of an OUT socket with the mouse and drag. Every knob it can turn lights up. Let go over one, and it's connected. Pull the cable off again to set the knob free.</p>
+        <p>Each OUT has an AMOUNT of its own right beside it, so one LFO can turn four knobs, one of them a little and another a lot.</p>`],
+      ['What it does to your knob', `<p>The knob stays yours. Where you set it is the middle, and the LFO swings to both sides of that. So if something moves in the wrong place, turn the knob. If it moves too far, turn the AMOUNT.</p>
+        <p>An AMOUNT in the middle does nothing. To the left it works the other way round: when one goes up, the other goes down. Give two outputs opposite AMOUNTS and two sounds take turns.</p>`],
+      ['The shapes', `<p><b>SINE</b> and <b>TRIANGLE</b> go gently to and fro. You use those most.</p>
+        <p><b>RAMP UP</b> climbs and then drops back at once, <b>RAMP DOWN</b> does it the other way. Those pull and push.</p>
+        <p><b>SQUARE</b> knows only two places and jumps between them, like a switch.</p>
+        <p><b>RANDOM STEPS</b> jumps somewhere new each time. <b>RANDOM DRIFT</b> wanders there instead, like weather. That is the one for things that should seem alive.</p>`],
+      ['SYNC: in time or not', `<p>With SYNC off it goes its own way, by the SPEED dial. Good for drones, wind and anything that shouldn't sound like a machine.</p>
+        <p>With SYNC on it goes by the beat, and CYCLE says how long one round is. Put that on the CUTOFF of a FILTER, with CYCLE at 1/4, and you have the pumping sound of dance music.</p>`],
+      ['Slow or fast', `<p>Slower than about ten seconds and nobody hears a movement, only that the sound is never boring. Around one second it is a pulse. Five times a second or more is a shiver, the way singers shake a long note.</p>
+        <p>Some knobs can't follow everything. The LEVEL of a DRONE fades gently on purpose, so a fast LFO hardly moves it. PITCH follows at once.</p>`],
+      ['Knobs worth trying', `<p>CUTOFF on a FILTER, always. NOTE LENGTH on a SEQUENCER. PAN on a mixer channel, so a sound walks from left to right. The purple REVERB knob there, so it comes close and goes far away.</p>
+        <p>And the SPEED of another LFO. Then even the movement moves.</p>`],
+    ],
+    next: [['puff', 'has the best knob to put it on'], ['seq', 'changes its feel when NOTE LENGTH moves']],
   },
 };

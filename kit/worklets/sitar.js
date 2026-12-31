@@ -12,7 +12,7 @@
 //   · { off: { id, at } } · { chik: { at, force } } (both chikari strings in one stroke; skipped if the main string is plucked within 25 ms) · 'hush' · 'stop'
 // It reports about 30 times a second: { amp, hz, base (the fret's pitch the finger is on), since, chik: [amp, since], tarafs: [11 amps] }, for the picture.
 const TAU = 2 * Math.PI, T = 11;
-let JAW = 0.03, SNAP = 0.85;
+let JAW = 0.03, SNAP = 0.85, HALO = 2.5;
 
 class Str {
   constructor(size) { this.buf = new Float64Array(size); this.w = 0; this.jaw = 0.02; this.lp = 0; this.env = 0; this.len = 100; this.a = 0.2; this.g = 0.999; this.since = 99; this.bn = 0; this.force = 0; }
@@ -24,13 +24,13 @@ class Sitar extends AudioWorkletProcessor {
     const size = Math.ceil(sampleRate / 30) + 8;
     this.main = new Str(size);  this.chik = [new Str(size), new Str(size)]; this.taraf = Array.from({ length: T }, () => new Str(size));
     this.k = { sa: 147, tarafs: [], buzz: 0.6, taraf: 0.5, tone: 0.55 };
-    this.q = []; this.at = 0; this.seed = 5; this.tell = 0; this.restL = this.restR = 0; this.still = 1 - Math.exp(-TAU * 12 / sampleRate);
+    this.q = []; this.at = 0; this.seed = 5; this.tell = 0; this.restL = this.restR = this.restT = this.restU = 0; this.halo = 0; this.still = 1 - Math.exp(-TAU * 12 / sampleRate);
     this.hz = 220; this.from = 220; this.goal = 220; this.base = 220; this.glide = 0; this.gt = 0; this.id = null; this.damp = false; this.lastPluck = -1e9;
     this.gourd = [[132, 2, 0.45], [290, 2.6, 0.3], [640, 2.4, 0.2], [1900, 1.4, 0.12]].map(([hz, q, g]) => { const w = TAU * hz / sampleRate, a = Math.sin(w) / (2 * q); return { b: g * a / (1 + a), a1: -2 * Math.cos(w) / (1 + a), a2: (1 - a) / (1 + a), x1: 0, x2: 0, y1: 0, y2: 0 }; });
     this.port.onmessage = ({ data }) => {
       if (data === 'stop') this.dead = true;
       else if (data === 'hush') { this.q = this.q.filter(m => m.kind === 'chik'); this.damp = true; this.id = null; }
-      else if (data.tweak) ({ JAW = JAW, SNAP = SNAP } = data.tweak);
+      else if (data.tweak) ({ JAW = JAW, SNAP = SNAP, HALO = HALO } = data.tweak);
       else if (data.set) { Object.assign(this.k, data.set); this.tune(); }
       else if (data.on) this.queue(data.on, 'on');
       else if (data.off) this.queue(data.off, 'off');
@@ -38,7 +38,7 @@ class Sitar extends AudioWorkletProcessor {
     };
     if (processorOptions.set) Object.assign(this.k, processorOptions.set);
     this.solo = processorOptions.solo;          // for measuring: 'taraf' = only the sympathetic strings
-    if (processorOptions.tweak) ({ JAW = JAW, SNAP = SNAP } = processorOptions.tweak);
+    if (processorOptions.tweak) ({ JAW = JAW, SNAP = SNAP, HALO = HALO } = processorOptions.tweak);
     for (const m of processorOptions.notes ?? []) this.queue(m, m.kind ?? (m.off ? 'off' : 'on'));
     this.tune();
   }
@@ -99,7 +99,7 @@ class Sitar extends AudioWorkletProcessor {
     if (this.dead) return false;
     const L = out[0], R = out[1] ?? out[0], n = L.length, k = this.k, M = this.main;
     this.at = Math.max(this.at + n, currentFrame);
-    const start = this.at - n, J = k.buzz, feed = 0.0035 * k.taraf, mix = 1.3;
+    const start = this.at - n, J = k.buzz, feed = 0.0035 * k.taraf, mix = 1.3, halo = HALO * Math.max(0, 2 * k.taraf - 1), soft = 1 - Math.exp(-1 / (0.05 * sampleRate));
     for (let f = 0; f < n; f++) {
       const now = start + f;
       while (this.q.length && this.q[0].frame <= now) {
@@ -124,6 +124,9 @@ class Sitar extends AudioWorkletProcessor {
       const drive = (x + 0.3 * (c0 + c1)) * feed;
       for (let i = 0; i < T; i++) { const s = this.taraf[i]; if (feed > 0 || s.env > 1e-6) { const y = this.ring(s, J * 0.5, drive, 1), p = i / (T - 1); tl += y * (1 - p * 0.7); tr += y * (0.3 + p * 0.7); } }
       if (this.solo === 'taraf') { L[f] = R[f] = (tl + tr) / 2; continue; }
+      // from the middle of the knob up they step forward, until they are about as loud as the string that is played (below it nothing differs: older racks)
+      this.restT += (tl - this.restT) * this.still; this.restU += (tr - this.restU) * this.still; this.halo += (halo - this.halo) * soft;
+      if (this.halo > 1e-5) { tl += (tl - this.restT) * this.halo; tr += (tr - this.restU) * this.halo; }
       const l = x * 0.55 + c0 * 0.35 + c1 * 0.15 + tl * mix, r = x * 0.45 + c0 * 0.15 + c1 * 0.35 + tr * mix;
       let body = 0; const mid = (l + r) * 0.5;
       for (const g of this.gourd) { const yy = g.b * (mid - g.x2) - g.a1 * g.y1 - g.a2 * g.y2; g.x2 = g.x1; g.x1 = mid; g.y2 = g.y1; g.y1 = yy; body += yy; }

@@ -138,7 +138,7 @@ export const HELP = {
     scale: 'The notes a SEQUENCER, a LOOM or the keyboard plays, and those the finger finds on the neck', oct: 'Lower or higher by whole octaves', level: 'How loud it is' },
   sitar: { pull: 'Meend: how often a note is reached by pulling the string sideways along its fret instead of a new pluck, and how slowly',
     buzz: 'The buzzing bridge: more gives every note its long, bright sitar buzz, none is a plain string',
-    taraf: 'The eleven strings underneath that nobody plucks: tuned to the SCALE, they ring along when a note is theirs',
+    taraf: 'The eleven strings underneath that nobody plucks: tuned to the SCALE, they ring along when a note is theirs. Up to the middle quietly, above it they step forward',
     chikari: 'Strokes on the two high drone strings between the notes: now and then, then 16ths, near the top jhala (every 16th)',
     tone: 'Darker to brighter strings', oct: 'Higher or lower by an octave. Sa is the rack\'s KEY', scale: 'The notes a SEQUENCER or the keyboard plays, and what the strings underneath are tuned to: a raag, or any other scale', level: loud },
   tanpura: { on: 'Keeps plucking round and round, or stops and lets the strings ring out. Notes played on it go on either way', scale: 'The notes a SEQUENCER or the keyboard plays on its thin melody string: a raag, or any other scale', first: 'What the first string plays: Pa (the fifth) for most raags, Ma when the raag has no Pa, Ni, or Sa again',
