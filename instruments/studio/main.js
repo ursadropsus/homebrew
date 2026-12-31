@@ -547,12 +547,12 @@ function renderQuest() {
     topicPage();
   } else if (les) {
     // the basics wait for somebody to turn the page, and their book is a little larger; an exploration goes on by itself
-    const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS;
+    const k = progress.lesson.step, s = les.steps[k], basic = les === BASICS, through = seen || (basic && passed);      // through: the page may be drawn again after its last tick (a find, a demo's end)
     book.page({ key: les.id + ':' + k, head: `Step ${k + 1} of ${les.steps.length}`, chapter: chapterOf(les), aim: s.draw ?? s.aim, art: s.art, n: 20 + k, room: basic ? [780, 580] : undefined, aside: basic && s.aim?.[1] !== '.console', dir: turning });
     questBody.innerHTML = `${note}<div class="chapter">${les.title}</div><b>${s.title}</b><p>${s.text}</p><ul class="checks" id="questchecks"></ul>
       <p class="astray" id="astray" hidden>${MODE === 'tutorial' || inside.practising ? 'Something of the practice rack is missing. Ctrl+Z brings it back, or <button data-practice>set it up again</button>.' : 'This page is about the practice rack. <button data-practice>Set it up</button> to try it.'}</p>
       ${s.more ? sections(s.more, les.id + k, false) : ''}
-      <div class="foot${basic ? ' stay' : ''}"><button class="tear" id="lessonquit">contents</button><button class="tear${seen ? ' ready' : ''}" id="lessonskip">${seen ? onward() : 'skip this step'}</button></div>`;
+      <div class="foot${basic ? ' stay' : ''}"><button class="tear" id="lessonquit">contents</button><button class="tear${through ? ' ready' : ''}" id="lessonskip">${through ? onward() : 'skip this step'}</button></div>`;
     $('lessonquit').addEventListener('click', () => { doneNote = ''; leaveLesson(); });
     $('lessonskip').addEventListener('click', () => { doneNote = ''; nextStep(); });
     if (book.turned) questBody.scrollTop = 0;
