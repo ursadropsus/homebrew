@@ -34,8 +34,6 @@
 @keyframes start-turn { to { transform: rotate(360deg); } }
 @keyframes start-slap { from { opacity: 0; transform: scale(1.9) rotate(-24deg); } }
 @keyframes start-smoke { 0% { opacity: 0; transform: translateY(3px); } 40% { opacity: .6; } 100% { opacity: 0; transform: translateY(-4px); } }
-.start .hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: 94px; margin: 0; text-align: center; pointer-events: none;
-  font: 400 15px/1 var(--words); color: var(--soft); }
 .start .modes { flex: 1; min-height: 0; display: flex; background: var(--back); }
 /* hear it first: a strip across the foot of all three sheets, with the real modules in colour standing on its edge */
 .start .listen { position: relative; z-index: 2; flex: none; height: 78px; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0 20px; border: 0; cursor: pointer; text-align: left; color: var(--stripink);
@@ -109,7 +107,7 @@
 .pickmode .seal { position: absolute; width: max(39cqw, 92px); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; background: var(--seal); color: var(--sealink); font: 500 max(8cqw, 18px)/.95 var(--words);
   box-shadow: 0 1px 1px rgba(31, 27, 22, .35), 0 14px 18px -6px rgba(31, 27, 22, .45); outline: 2px solid color-mix(in srgb, currentColor 60%, transparent); outline-offset: -10px; transform: rotate(9deg); transition: transform .5s cubic-bezier(.2, 1.5, .4, 1); }
 .pickmode .seal small { margin-top: .35em; font: 400 max(6cqw, 15px)/1 var(--words); color: inherit; }
-.pickmode[data-mode="tutorial"] .seal { right: -19%; top: 5%; } .pickmode[data-mode="sandbox"] .seal { left: -19%; bottom: 9%; transform: rotate(-8deg); }
+.pickmode[data-mode="tutorial"] .seal { right: -19%; top: 5%; } .pickmode[data-mode="sandbox"] .seal { left: -15%; bottom: 9%; transform: rotate(-8deg); }
 .pickmode:is(:hover, :focus-within) .seal { transform: rotate(3deg) scale(1.05); } .pickmode[data-mode="sandbox"]:is(:hover, :focus-within) .seal { transform: rotate(-2deg) scale(1.05); }
 /* under construction: a yellow slip, two cones, a hat for the slime, and the crane */
 .pickmode .slip { position: absolute; left: 42%; top: 0; padding: .55em 1.05em .45em; border-radius: 2px; background: var(--slip); color: #16181c; font: 500 clamp(17px, 1.25vw, 24px)/1 var(--words); white-space: nowrap;

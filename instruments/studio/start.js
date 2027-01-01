@@ -91,7 +91,6 @@ function begin() {
       </div>`).join('');
   };
   draw();
-  if (!Object.keys(MODES).some(started)) el.querySelector('.hint').textContent = 'enter: begin with the tutorial · ← → to choose';
   list.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
