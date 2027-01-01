@@ -81,18 +81,19 @@ def name_(x, y, z, h, colour, r, grow=1.0):
     """the name as somebody bends it: one tube a stroke, the last O smiles"""
     w, e = h * .72, h * 1.02
     for k, c in enumerate('POKKO'):
+        MODE[0] = int(k == 3)
         cx = x + (k - 2) * e; b, t = z - h / 2 * grow, z + h / 2 * grow; l, q = cx - w / 2 * grow, cx + w / 2 * grow
         if c == 'O': neon(arc(cx, z, h / 2 * grow, 0, 360, 40, y), colour, r, 0)
         elif c == 'P': m = z - h * .02; neon([(l, y, b), (l, y, t), (cx, y, t)] + [(cx + (t - m) / 2 * math.cos(a), y, (t + m) / 2 + (t - m) / 2 * math.sin(a)) for a in np.linspace(1.57, -1.57, 14)] + [(l + .03, y, m)], colour, r)
         else: neon([(l, y, b), (l, y, t)], colour, r); neon([(q, y, t), (l + .05, y, z), (q, y, b)], colour, r)
     if grow == 1: cx = x + 2 * e; [neon(arc(cx + s_ * h * .16, z + h * .1, h * .05, 0, 360, 12, y, 1.9), 'butter', r * .8) for s_ in (-1, 1)]; neon(arc(cx, z, h * .28, 205, 335, 14, y), 'butter', r * .8)
-name_(.0, -.2, PH + .42, .5, 'coral', .017); name_(.0, -.19, PH + .42, .5, 'butter', .007, 1.14); [light((x, -.42, PH + .42), 17, TINT['coral'], .15) for x in (-.9, 0, .9)]
+name_(.0, -.2, PH + .42, .5, 'coral', .017); name_(.0, -.19, PH + .42, .5, 'butter', .007, 1.14); MODE[0] = 0; [light((x, -.42, PH + .42), 17, TINT['coral'], .15) for x in (-.9, 0, .9)]
 glow('warm skin', '#ffcf6a', .55)
 def head():
     r = .62; A(ball(r, 'warm skin', 48, .94)); [A(ball(.062, 'black plastic', 20, 1.9), s * .22, -.545, .13) for s in (-1, 1)]; A(line([(.33 * math.cos(t), -(r * .955) + .1 * abs(math.cos(t)) + .0, .02 + .33 * math.sin(t)) for t in np.linspace(3.5, 5.92, 22)], .028, 'black plastic', 10)); [A(ball(.07, 'pinky', 18, .7), s * .38, -.42, -.04) for s in (-1, 1)]; rod((0, 0, .55), (.03, 0, .82), .014, 'steel'); unlit(A(ball(.05, 'neon coral', 18), .03, 0, .85)); light((.03, -.1, .9), 6, TINT['coral'], .05)
 inner(T((2.1, -.5, PH + 1.0)) @ RZ(-.75) @ RX(.2), head)
 # hung out over the alley, so one sees it from the street
-FRAME = T((-.98, 3.7, 3.2)); puff(1.02, 1.02, .1, .5, 'plum', .03, (0, .0, -.51)); rod((-.62, .05, .3), (-.3, .05, .3), .014, 'steel'); rod((-.62, .05, -.3), (-.3, .05, -.3), .014, 'steel'); smile(0, -.03, 0, .42, ('butter', 'coral', 'coral'), 12, .016); inner(RZ(math.pi) @ T((0, -.1, 0)), smile, 0, -.03, 0, .42, ('butter', 'coral', 'coral'), 12, .016)
+FRAME = T((-.98, 3.7, 3.2)); puff(1.02, 1.02, .1, .5, 'plum', .03, (0, .0, -.51)); rod((-.62, .05, .3), (-.3, .05, .3), .014, 'steel'); rod((-.62, .05, -.3), (-.3, .05, -.3), .014, 'steel'); smile(0, -.03, 0, .42, ('butter', 'coral', 'coral'), 12, .016); inner(RZ(math.pi) @ T((0, -.1, 0)), smile, 0, -.03, 0, .42, ('butter', 'coral', 'coral'), 4, .016)
 
 # ---------- Depot 44: 4.4 m wide, 3.4 m deep: one tube, one lamp, the rest in the dark ----------
 FRAME, WHO = DEPOT, 'depot'; DW, DD = 2.0, 3.3
@@ -113,7 +114,7 @@ for z, room in ((.04, .36), (.45, .5), (1.0, .5), (1.55, .5), (2.1, .5)):
         w = q_.uniform(.24, .46); h = min(room * .85, q_.uniform(.18, .4)); ammo(x + w / 2, DD - .52 + q_.uniform(0, .1), z, w, .34, h, str(q_.choice(['army', 'army2', 'army', 'dark tin'])), q_.uniform(-.08, .08), int(q_.integers(2, 99))); x += w + q_.uniform(.02, .12)
 B((-1.15, 1.25, .78), (1.2, 1.95, .82), 'army2', .008); [rod((x, y, .04), (x, y, .78), .02, 'army2', n=8) for x in (-1.1, 1.15) for y in (1.3, 1.9)]; ammo(-.8, 1.35, .04, .5, .4, .36, n=7); ammo(.5, 1.35, .04, .6, .4, .44, 'army2', .1, 31)
 good('dub', -.35, 1.42, .825, .32, .08, 3, (1, .8, .5), 60, (.25, -.5, 1.1), 54); good('air', .62, 1.5, .825, .12, -.15, 1, (1, .8, .5), 16, (.1, -.5, .8), 34); ammo(1.55, .75, .04, .6, .45, .62, n=44, turn=-.35); good('sampler', 1.5, .78, .665, .3, -.35, 6, (.8, 1, .88), 34, (-.1, -.5, 1.0), 48); ammo(-1.5, .8, .04, .62, .45, .7, 'army2', .35, 12); good('seq', -1.5, .83, .745, .3, .35, 4, (.8, 1, .88), 34, (.1, -.5, 1.0), 48)
-unlit(rod((-.65, 1.1, 2.45), (.65, 1.1, 2.45), .016, 'tube')); B((-.7, 1.06, 2.47), (.7, 1.14, 2.52), 'army', .004); [light((x, 1.1, 2.4), 8, (.72, 1, .82), .1) for x in (-.4, .4)]; [rod((x, 1.1, 2.5), (x, 1.1, 2.75), .004, 'steel', n=5) for x in (-.5, .5)]
+MODE[:] = [1, .4]; unlit(rod((-.65, 1.1, 2.45), (.65, 1.1, 2.45), .016, 'tube')); MODE[:] = [0, 0.0]; B((-.7, 1.06, 2.47), (.7, 1.14, 2.52), 'army', .004); [light((x, 1.1, 2.4), 8, (.72, 1, .82), .1) for x in (-.4, .4)]; [rod((x, 1.1, 2.5), (x, 1.1, 2.75), .004, 'steel', n=5) for x in (-.5, .5)]
 A(sheet('net', lambda u, v: (-2 + 4 * u, .15 + 3 * v, 2.68 - .28 * math.sin(u * 9.4) ** 2 * math.sin(v * 3.1) - .05 * math.sin(u * 40 + v * 31)), 60, 30, 'net')); A(lathe('beacon', [(0, 0), (.06, 0), (.06, .09), (.03, .13), (0, .14)], 'neon amber', 24), 1.85, -.02, 3.32).visible_shadow = False; light((1.85, -.05, 3.55), 15, TINT['amber'], .06)
 [rod((-1.95 + .13 * i, .3, 0.04), (-1.95 + .13 * i, .3, 1.0 + .1 * (i % 3)), .03, ('dark tin', 'army', 'hazard')[i % 3], n=12) for i in range(0)]
 
@@ -129,5 +130,5 @@ for x, r, h in ((-.7, .24, .42), (-.1, .2, .5), (.5, .24, .34)): A(lathe('pot', 
 light((-.1, 1.5, 2.2), 22, (1, .7, .4), .2); B((-1.2, 1.25, .04), (1.0, 1.95, .9), 'steel', .01); [B((-1.15 + .2 * i, 2.335, 1.62), (-1.0 + .2 * i, 2.345, 2.1 - .05 * (i % 3)), 'card', 0) for i in range(11)]; [pane(.11, .36, inked(f'menu{i}', script(3, '#3a1810', '#e8d8a8', 80 + i)), (-1.075 + .2 * i, 2.33, 1.87)) for i in range(11)]
 for x in (-.75, .0, .75): rod((x, .62, 2.6), (x, .62, 2.12), .004, 'rubber', n=5); unlit(A(ball(.045, 'bulb', 20, 1.2), x, .62, 2.05)); A(lathe('shade', [(.03, .07), (.05, .06), (.15, -.0), (.155, -.0), (.055, .068), (.03, .08)], 'enamel', 32), x, .62, 2.06); light((x, .62, 1.98), 16, (1, .58, .24), .04)
 neon(arc(0, 0, .3, 180, 360, 20), 'amber', .013) if False else None
-def sign_bowl(): neon(arc(0, 0, .27, 180, 360, 22), 'amber', .012, 5); neon([(-.3, 0, .0), (.3, 0, .0)], 'amber', .012); [neon([(x + .03 * math.sin(t * 6), 0, .06 + .2 * t) for t in np.linspace(0, 1, 14)], 'white', .008) for x in (-.13, 0, .13)]; neon([(.05, -.01, .02), (.34, -.01, .22)], 'coral', .008)
+def sign_bowl(): neon(arc(0, 0, .27, 180, 360, 22), 'amber', .012, 5); neon([(-.3, 0, .0), (.3, 0, .0)], 'amber', .012); [(MODE.__setitem__(slice(0, 2), [2, i / 3]), neon([(x + .03 * math.sin(t * 6), 0, .06 + .2 * t) for t in np.linspace(0, 1, 14)], 'white', .008)) for i, x in enumerate((-.13, 0, .13))]; MODE[:] = [0, 0.0]; neon([(.05, -.01, .02), (.34, -.01, .22)], 'coral', .008)
 FRAME = T((1.1, 2.55, 2.95)); B((-.38, .02, -.34), (.38, .06, .34), 'black plastic', .02); rod((.38, .04, .2), (.52, .04, .2), .012, 'steel'); sign_bowl()

@@ -4,7 +4,11 @@
 // and colours (shops/goods, made by goods.py) and is lit here, by the lamp over its place and by what is all round (`round`). So a module can go anywhere.
 // How a frame is made: the room upside down into a small picture (the polished floor), then the room, then what is held, then both together with glow and film.
 import * as THREE from '../kit/three/three.module.js';
-import { NIGHT_COMMON, NIGHT_VERT, NIGHT_FRAG, MIST, fireside } from './night.js';      // a shop under the open sky: what is different there
+import { NIGHT_COMMON, NIGHT_VERT, NIGHT_FRAG, fireside } from './night.js';      // a shop under the open sky: what is different there
+import { ALLEY_COMMON, ALLEY_VERT, ALLEY_FRAG, backstreet } from './alley.js';
+
+// shops that aren't rooms: their shaders, their pictures (beside room.bin and round.webp), and who puts them together
+const OPEN = { market: { common: NIGHT_COMMON, vert: NIGHT_VERT, frag: NIGHT_FRAG, set: fireside, maps: ['ground', 'map0', 'map1'], exposure: 1.9, far: 260 }, alley: { common: ALLEY_COMMON, vert: ALLEY_VERT, frag: ALLEY_FRAG, set: backstreet, maps: ['street', 'map0', 'map1', 'signs'], second: true, exposure: 1.9, far: 520 } };
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'left', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'turnl', KeyR: 'turnr' };      // Q and R: for whoever has no mouse
 const REACH = 3.6, SEE = 6, PACE = 2.1, RUN = 1.8, SPEEDS = [0.35, 0.5, 0.7, 0.85, 1, 1.25, 1.6, 2, 2.6], MOUSE = 0.0013, BODY = 0.2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
@@ -197,8 +201,8 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
 
     // ---------- the room ----------
     const scene = new THREE.Scene(), all = new THREE.Group(), cam = new THREE.PerspectiveCamera(58, 1, 0.04, 140), hand = new THREE.Scene(), things = []; scene.add(all); for (const s of [scene, hand]) s.matrixWorldAutoUpdate = true;
-    const C = { ...(id === 'market' ? NIGHT_COMMON(THREE) : {}), flip: { value: 1 }, time: { value: 0 }, eye: { value: cam.position }, around: { value: null }, light: { value: null }, mirror: { value: null }, top: { value: 1 }, loud: { value: 4 }, around2: { value: null }, sky: { value: null }, sky2: { value: null }, wool: { value: null }, mixed: { value: 0 }, sun: { value: new THREE.Vector3() }, sunc: { value: new THREE.Vector3(9, 4.6, 2.1) }, high: { value: new THREE.Vector3() }, pane: { value: new THREE.Vector2() }, oculus: { value: new THREE.Vector3() }, boxes: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, HELD: { value: 0 }, res: { value: new THREE.Vector2() } };
-    const mat = (KIND, u = {}, o = {}, SATIN = '.35') => keep(new THREE.ShaderMaterial({ defines: { KIND, SATIN, ...(id === 'market' ? { NOAIR: 1 } : {}), ...(KIND === 11 || KIND === 12 || KIND === 13 || KIND === 15 ? { NOAIR: 1 } : {}), ...(SATIN === 'round' ? { ROUND: 1 } : {}) }, uniforms: { ...C, low: { value: new THREE.Vector3() }, span: { value: new THREE.Vector3(1, 1, 1) }, all: { value: 1 }, ...u }, vertexShader: id === 'market' ? NIGHT_VERT : VERT, fragmentShader: id === 'market' ? NIGHT_FRAG : FRAG, ...o }));
+    const open = OPEN[id], C = { ...(open?.common(THREE) ?? {}), flip: { value: 1 }, time: { value: 0 }, eye: { value: cam.position }, around: { value: null }, light: { value: null }, mirror: { value: null }, top: { value: 1 }, loud: { value: 4 }, around2: { value: null }, sky: { value: null }, sky2: { value: null }, wool: { value: null }, mixed: { value: 0 }, sun: { value: new THREE.Vector3() }, sunc: { value: new THREE.Vector3(9, 4.6, 2.1) }, high: { value: new THREE.Vector3() }, pane: { value: new THREE.Vector2() }, oculus: { value: new THREE.Vector3() }, boxes: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, HELD: { value: 0 }, res: { value: new THREE.Vector2() } };
+    const mat = (KIND, u = {}, o = {}, SATIN = '.35') => keep(new THREE.ShaderMaterial({ defines: { KIND, SATIN, ...(open ? { NOAIR: 1 } : {}), ...(KIND === 11 || KIND === 12 || KIND === 13 || KIND === 15 ? { NOAIR: 1 } : {}), ...(SATIN === 'round' ? { ROUND: 1 } : {}) }, uniforms: { ...C, low: { value: new THREE.Vector3() }, span: { value: new THREE.Vector3(1, 1, 1) }, all: { value: 1 }, ...u }, vertexShader: open?.vert ?? VERT, fragmentShader: open?.frag ?? FRAG, ...o }));
     const boxOf = p => ({ low: { value: new THREE.Vector3(...p.box.slice(0, 3)) }, span: { value: new THREE.Vector3(...p.box.slice(3)) } }), SEEN = { transparent: true, depthWrite: false }, BOTH = { side: THREE.DoubleSide };
     const target = o => keep(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, ...o }));
     const T = {      // what is held is drawn twice as large instead: its thin brass rims reflect more than a pixel can hold
@@ -224,7 +228,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     }
 
     async function build() {
-      const R0 = id === 'market' ? shapes(new URL('room.bin', here)) : null; if (R0) { await outdoors(R0); return; }
+      const R0 = open ? shapes(new URL('room.bin', here)) : null; if (R0) { await outdoors(R0); return; }
       let n = 0, total = 8; const bar = k => { n += k; const s = Math.round(n / total * 100); $('.sload').ariaValueNow = s; $('.sload u').style.transform = `scaleX(${n / total})`; }, tick = p => p.then(v => (bar(1), v));
       const files = u => new URL(u, here); const [R, light, walnut, floor, round, marble, round2] = await Promise.all([shapes(files('room.bin')), picture(files('light.webp')), picture(files('walnut.webp'), THREE.MirroredRepeatWrapping), picture(files('floor.webp'), THREE.MirroredRepeatWrapping), picture(files('round.webp'), THREE.RepeatWrapping), picture(files('marble.webp'), THREE.MirroredRepeatWrapping), picture(files('round1.webp'), THREE.RepeatWrapping)].map(tick)); if (over) return;
       for (const t of [light, walnut, floor, round, marble, round2]) keep(t); C.around2.value = round2; C.light.value = light; C.around.value = round; C.top.value = R.light; C.loud.value = R.loud; walk = R.walk; me.x = walk.from[0]; me.z = -walk.from[1]; me.look = walk.from[2];
@@ -263,11 +267,11 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
 
     // ---------- under the open sky ----------
     async function outdoors(R0) {
-      let n = 0, total = 6; const bar = k => { n += k; $('.sload').ariaValueNow = Math.round(n / total * 100); $('.sload u').style.transform = `scaleX(${n / total})`; }, tick = p => p.then(v => (bar(1), v)), files = u => new URL(u, here);
-      const [R, ground_, map0, map1, round] = await Promise.all([R0, picture(files('ground.webp')), picture(files('map0.webp')), picture(files('map1.webp')), picture(files('round.webp'), THREE.RepeatWrapping)].map(tick)); for (const t of [ground_, map0, map1, round]) keep(t); if (over) return;
-      C.around.value = round; C.loud.value = R.loud; walk = R.walk; me.x = walk.from[0]; me.z = -walk.from[1]; me.look = walk.from[2]; lens.uniforms.toneMappingExposure.value = 1.9; cam.far = 260; cam.updateProjectionMatrix();
+      let n = 0, total = open.maps.length + 3; const bar = k => { n += k; $('.sload').ariaValueNow = Math.round(n / total * 100); $('.sload u').style.transform = `scaleX(${n / total})`; }, tick = p => p.then(v => (bar(1), v)), files = u => new URL(u, here);
+      const [R, round, round2, ...got] = await Promise.all([R0, picture(files('round.webp'), THREE.RepeatWrapping), open.second ? picture(files('round1.webp'), THREE.RepeatWrapping) : null, ...open.maps.map(m => picture(files(`${m}.webp`)))].map(p => tick(Promise.resolve(p)))); for (const t of [round, round2, ...got]) if (t) keep(t); if (over) return; C.around2.value = round2;
+      C.around.value = round; C.loud.value = R.loud; walk = R.walk; me.x = walk.from[0]; me.z = -walk.from[1]; me.look = walk.from[2]; lens.uniforms.toneMappingExposure.value = open.exposure; cam.far = open.far; cam.updateProjectionMatrix();
       renderer.setRenderTarget(wool); renderer.render(quad(WOOL), flat); renderer.setRenderTarget(null); bar(1);
-      night = fireside({ THREE, R, C, mat, boxOf, keep, all, plane, maps: { ground: ground_, map0, map1 }, calm, quad, rt, SEEN, BOTH }); ground = night.ground; T.room.depthTexture = keep(new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)); T.seen = target({ samples: 0, depthBuffer: false }); lens.uniforms.room.value = T.seen.texture;
+      night = open.set({ THREE, R, C, mat, boxOf, keep, all, plane, maps: Object.fromEntries(open.maps.map((m, i) => [m, got[i]])), calm, quad, rt, SEEN, BOTH }); ground = night.ground; T.room.depthTexture = keep(new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)); T.seen = target({ samples: 0, depthBuffer: false }); lens.uniforms.room.value = T.seen.texture;
       await goodsOf(R, k => { total += k; }, bar); if (over) return; await openUp();
     }
 
@@ -303,7 +307,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       it.lit.lamp.value.lerpVectors(h.lamp, L, k); it.lit.lampc.value.copy(h.color).lerp(way.set(1.7, 1.4, 1.08), k); it.lit.round.value = h.round + (1.5 - h.round) * k; it.lit.held.value = k;
     }
     // ---------- walking ----------
-    const inside = (x, y) => walk.rooms.some(([a, b, c, d]) => x > a + BODY && x < c - BODY && y > b + (b > 1 ? 0 : BODY) && y < d - (d < 8.5 ? 0 : BODY));
+    const inside = (x, y) => walk.plain ? walk.rooms.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && clear(x, y) : walk.rooms.some(([a, b, c, d]) => x > a + BODY && x < c - BODY && y > b + (b > 1 ? 0 : BODY) && y < d - (d < 8.5 ? 0 : BODY));
     const clear = (x, y) => !walk.round.some(([a, b, q]) => (x - a) ** 2 + (y - b) ** 2 < (q + BODY * 0.6) ** 2) && !walk.turned.some(([a, b, t, w, d]) => { const c = Math.cos(t), q = Math.sin(t), u = (x - a) * c + (y - b) * q, v = (y - b) * c - (x - a) * q; return Math.abs(u) < w + BODY * 0.6 && Math.abs(v) < d + BODY * 0.6; });
     const free = (x, y) => walk.far ? Math.hypot(x, y) < walk.far + 0.6 && clear(x, y) : inside(x, y) && !walk.round.some(([a, b, r]) => (x - a) ** 2 + (y - b) ** 2 < (r + BODY * 0.6) ** 2) && !walk.boxes.some(([a, b, c, d]) => x > a - BODY * 0.6 && x < c + BODY * 0.6 && y > b - BODY * 0.6 && y < d + BODY * 0.6);
     function step(dt) {
@@ -329,7 +333,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       const v = Math.hypot(me.vx, me.vz); sway += ((calm ? 0 : Math.min(1, v / PACE)) - sway) * soft(dt, 6); const st = me.gone / 0.72 * Math.PI;
       cam.position.set(me.x, walk.eyes + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); carry(dt); glance();
       for (const it of things) if (it.flies) for (const y of it.flies) { const t = C.time.value * 0.35 + y.k; y.o.position.set(Math.sin(t * 1.3 + y.k) * 0.42, 0.1 + Math.sin(t * 0.9 + y.k * 2) * 0.35, -0.98 + Math.cos(t + y.k * 3) * 0.42); y.o.quaternion.copy(it.quaternion).invert().multiply(cam.quaternion); y.q.fill(Math.max(0, Math.sin(C.time.value * 0.8 + y.k * 5)) ** 2); y.o.geometry.attributes.ink.needsUpdate = true; }
-      seen = Math.min(1, seen + dt / (calm ? 0.01 : 0.9)); const k = hold.t * hold.t * (3 - 2 * hold.t); lens.uniforms.fade.value = seen * (lost > 0 ? 1 - Math.min(1, lost) ** 2 : 1); night?.move(dt, cam); lens.uniforms.blur.value = k; lens.uniforms.dim.value = 1 - 0.5 * k; renderer.info.reset();
+      seen = Math.min(1, seen + dt / (calm ? 0.01 : 0.9)); const k = hold.t * hold.t * (3 - 2 * hold.t); lens.uniforms.fade.value = seen * (lost > 0 ? 1 - Math.min(1, lost) ** 2 : 1); night?.move(dt, cam, hold.on); lens.uniforms.blur.value = k; lens.uniforms.dim.value = 1 - 0.5 * k; renderer.info.reset();
       if (night || k < 1 || hold.moved !== hold.it) {      // while something is held nobody walks: the room behind it stays as it is
         C.flip.value = -1; all.scale.y = -1; if (ground) ground.visible = false; for (const it of things) if (it.deep) it.visible = false; renderer.setRenderTarget(T.mirror); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
         C.flip.value = 1; all.scale.y = 1; if (ground) ground.visible = true; for (const it of things) it.visible = true; renderer.setRenderTarget(T.room); renderer.clear(); renderer.render(scene, cam); hold.moved = k === 1 ? hold.it : null;

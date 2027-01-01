@@ -4,6 +4,8 @@ place in it that glows: Pokko's junk shop. Across from it Depot 44's cage, a noo
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P shops\\alley\\make.py -- [options]
       --samples 160    render quality      --scale 1    0.5 = a quick look      --only arrive,pokko,...    which stills (see the end)
 
+      --page light         what the page needs: shapes and light (page.py). To try something out: --samples 8 --map 1024
+
 Space: metres. One arrives at y = 0 and looks along +y; the alley is 3.2 m wide, Pokko is on the left, the Depot on the right.
 Every pocket is built in a space of its own (FRAME): x right as one stands before it, y away from the alley, z up, its front at y = 0.
 Tools and materials are the night market's (the first half of shops/market/make.py).
@@ -88,7 +90,8 @@ def puff(w, h, d, r, mat, cut=.02, at_=(0, 0, 0), **k):
     for j in range(len(prof) - 1): f += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for i in range(n)]
     f += [tuple(range(n)), tuple(range((len(prof) - 1) * n, len(prof) * n))[::-1]]; me = mesh('puff', v, f, mat); me.shade_smooth(); me.set_sharp_from_angle(angle=.9); return A(me, *at_, **k)
 def pane(w, h, mat, at_, bulge=0, **k): return A(sheet('pane', lambda u, v: ((u - .5) * w, -bulge * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2), (v - .5) * h), 10 if bulge else 1, 8 if bulge else 1, mat), *at_, **k)
-def unlit(o): o.visible_shadow = False; return o
+MODE = [0, 0.0]; LAMPS = []      # how what shines now behaves on the page (0 steady, 1 a tube that stutters now and then, 2 on and off in turn, 3 a small lamp), and where in its turn it is
+def unlit(o): o.visible_shadow = False; o['mode'], o['phase'] = MODE; return o
 def neon(pts, colour, r=.011, power=0, closed=False, dead=False):
     """a bent glass tube; power = the light it throws, from a few places along it"""
     pts = [Vector(p) for p in pts]; pts = pts + [pts[0]] if closed else pts; o = unlit(A(line(pts, r, 'glass' if dead else f'neon {colour}', 8)))
@@ -103,7 +106,7 @@ def neon_text(text, cap, colour, at_, maker, r=.01, power=0, style='display'):
     polys = lettering.text(text, MAKERS[maker][style], 100)[0]; xs = [x for p in polys for x, _ in p]; mid, w = (min(xs) + max(xs)) / 2, max(xs) - min(xs); k = cap / 100
     for p in polys: neon([(at_[0] + (x - mid) * k, at_[1], at_[2] + (y - 50) * k) for x, y in p], colour, r, 0, True)
     if power: [light((at_[0] + (i - 1) * w * k / 3, at_[1] - .12, at_[2]), power / 3, TINT[colour], .12) for i in range(3)]
-def leds(x0, x1, y, z, n, seed=0, r=.006): q = np.random.default_rng(abs(seed)); [unlit(A(ball(r, 'led ' + str(q.choice(['coral', 'butter', 'mint', 'mint', 'sky'])), 10), x0 + (x1 - x0) * i / max(n - 1, 1), y, z)) for i in range(n) if q.random() < .8]
+def leds(x0, x1, y, z, n, seed=0, r=.006): q = np.random.default_rng(abs(seed)); MODE[0] = 3; [(MODE.__setitem__(1, float(q.random())), unlit(A(ball(r, 'led ' + str(q.choice(['coral', 'butter', 'mint', 'mint', 'sky'])), 10), x0 + (x1 - x0) * i / max(n - 1, 1), y, z))) for i in range(n) if q.random() < .8]; MODE[:] = [0, 0.0]
 CASES = ['putty', 'black plastic', 'creamy', 'grey', 'coral', 'mint', 'skyblue', 'putty', 'black plastic']
 def tv(x, y, z, w, show, turn=0, tilt=0, mat=None, seed=0, antenna=False, h=None):
     """an old set: `show` = the material on its glass, None = it's off"""
@@ -171,7 +174,7 @@ def lively(kind, o, seed=0):
         me = sheet('lit', lambda u, v: ((r['x'] + 5 + (r['w'] - 10) * u - W_ / 2) / 100, (H_ / 2 - r['y'] - r['h'] + 5 + (r['h'] - 10) * v) / 100, .035), 1, 1, screen((seed + i) * 3 + 3)); p = put('market', me); p.matrix_world = o.matrix_world
 def good(kind, x, y, z, lean=.2, turn=0, seed=0, lit=(1, .9, .78), power=26, at_=None, wide=48):
     """a module for sale, its screen on, and a small lamp that is its own"""
-    o = module(kind, x, y, z, lean, turn); lively(kind, o, seed); w, h, d = size(kind); f = Matrix.Rotation(turn, 4, 'Z'); m = Vector((x, y, z + h / 2)); a = m + f @ Vector(at_ or (.12, -.75, h / 2 + .75)); beam(a, m, power, lit, wide, .03); return o
+    o = module(kind, x, y, z, lean, turn); lively(kind, o, seed); w, h, d = size(kind); f = Matrix.Rotation(turn, 4, 'Z'); m = Vector((x, y, z + h / 2)); a = m + f @ Vector(at_ or (.12, -.75, h / 2 + .75)); beam(a, m, power, lit, wide, .03); LAMPS.append((o, FRAME @ a, lit, (a - m).length, WHO)); return o
 for part_ in ('places.py', 'street.py'): exec(compile((Path(__file__).parent / part_).read_text(encoding='utf-8'), part_, 'exec')); say(part_, len(scene.objects))
 
 # ---------- stills ----------
@@ -181,5 +184,6 @@ for k, v in (('volume_step_rate', 4), ('volume_max_steps', 64), ('use_light_tree
     if hasattr(cy, k): setattr(cy, k, v)
 def look(at, to, lens, stop=8): cam.location = at; cam.rotation_euler = (Vector(at) - Vector(to)).to_track_quat('Z', 'Y').to_euler(); cam.data.lens = lens; cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = (Vector(at) - Vector(to)).length; cam.data.clip_end = 400
 def before(m, x, y, z, tx, ty, tz, lens, stop=8): look(m @ Vector((x, y, z)), m @ Vector((tx, ty, tz)), lens, stop)
+if opt('page', ''): exec(compile((Path(__file__).parent / 'page.py').read_text(encoding='utf-8'), 'page.py', 'exec')); sys.exit(0)
 VIEWS = {'arrive': lambda: look((.35, -.6, 1.6), (-.25, 7, 2.15), 20, 11), 'pokko': lambda: before(POKKO, .5, -2.9, 1.6, -.05, 2, 1.75, 17, 11), 'inside': lambda: before(POKKO, .35, -.55, 1.72, -.05, 3.4, 1.3, 19, 8), 'leads': lambda: before(POKKO, -.7, 1.6, 1.5, -2.9, 2.6, 1.2, 22, 8), 'chords': lambda: before(POKKO, .8, 1.5, 1.5, 2.95, 2.6, 1.2, 22, 8), 'claw': lambda: before(POKKO, 1.5, -1.5, 1.5, 2.3, .4, 1.25, 26, 5), 'depot': lambda: before(DEPOT, .2, -2.3, 1.6, .0, 1.5, 1.35, 20, 9), 'noodle': lambda: before(NOODLE, -1.0, -2.0, 1.62, .15, .7, 1.35, 21, 6), 'up': lambda: look((1.15, 4.6, 1.5), (-.9, 9.6, 5.3), 19, 11), 'end': lambda: look((-.35, 9.6, 1.6), (.25, 15, 1.75), 24, 2.2), 'back': lambda: look((-.5, 13.6, 1.6), (.15, 6, 2.1), 20, 11)}
 for name in opt('only', ','.join(VIEWS)).split(','): VIEWS[name](); scene.render.filepath = str(OUT / f'alley-{name}.png'); bpy.ops.render.render(write_still=True); say(name)
