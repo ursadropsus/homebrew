@@ -12,13 +12,21 @@ const sketch = t => new URL(`../../devices/bodies/${t}/sketch.webp`, import.meta
 // the sketch's glass is empty: a slime drawn into it in the same ink, tinted with the sheet's second colour
 const GOO = `<svg class="goo" viewBox="0 0 120 82"><ellipse class="under" cx="62" cy="68" rx="56" ry="10.5"/><path class="body" d="M7 60C5 48 14 40 24 36C28 20 46 10 62 14C78 8 98 18 100 34C111 38 116 49 113 60C111 70 88 75.5 60 75.5C32 75.5 9 70 7 60Z"/>
   <path class="shade" d="M17 62L27 51M27 66L38 54M39 69L48 59M76 70L87 58M88 67L99 54M99 63L107 53M20 69Q36 74 58 74"/><circle cx="50" cy="38" r="4.5"/><circle cx="72" cy="38" r="4.5"/><circle class="shine" cx="51.5" cy="36.5" r="1.4"/><circle class="shine" cx="73.5" cy="36.5" r="1.4"/>
-  <path class="mouth" d="M55 48Q61 53 67 48"/></svg>`;
+  <path class="mouth" d="M55 48Q61 53 67 48"/>
+  <g class="hat" transform="rotate(-7 62 20)"><path d="M36 22C36 4 48 -6 62 -6C76 -6 88 4 88 22Z"/><path class="rib" d="M55 -5C54 4 54 14 55 21M69 -5C70 4 70 14 69 21"/><path d="M29 21Q62 15 95 21Q97 27 92 27Q62 21 32 27Q27 27 29 21Z"/></g></svg>`;
 const DRAWN = {
   tutorial: [['blip', 6, 4, 28, -2], ['puff', 40, 4, 56, 3]],
   career: [['slime', 7, 6, 86, -1.5]],
-  sandbox: [['drums', 1, 54, 47, -3], ['poly', 52, 56, 47, 2.5], ['delay', 10, 3, 26, -2], ['seq', 46, 4, 49, 2]],
+  sandbox: [['drums', 1, 54, 47, -3], ['poly', 52, 56, 47, 2.5], ['delay', 23, 3, 26, -2], ['seq', 53, 4, 49, 2]],      // the corner below left is its sticker's
 };
-const TAGS = { tutorial: 'work in progress' };      // a tag floating over the middle of a sheet
+// HOW FAR EACH ONE IS (the user, 2027-01-02): a round sticker on what is mostly done, and a building site on what isn't: a crane still holds the last letter
+// of the name on its hook, sets it down while the sheet is picked up and lifts it out again. A mode that is finished only needs its word changed here
+const STATE = { tutorial: 'done', career: 'building', sandbox: 'done' };
+const CONE = '<svg class="cone" viewBox="0 0 60 70"><path d="M26 4H34L48 58H12Z"/><path class="band" d="M21.5 22H38.5L41.7 34H18.3Z"/><path d="M4 58H56V66H4Z"/></svg>';
+const STUCK = { done: '<span class="seal">Mostly<br>done<small>for now</small></span>', building: `${CONE}${CONE}<span class="slip">Under construction</span>` };
+const SAID = { done: 'mostly done, for now', building: 'under construction' };
+const CRANE = '<div class="crane" aria-hidden="true"><i class="tower"></i><i class="cab"></i><i class="boom"></i><i class="trolley"></i></div>';
+const title = (name, state) => state === 'building' ? `<h2 class="lifted" data-ink="${name.slice(0, -1)}" aria-label="${name}">${name.slice(0, -1)}<span class="hang"><span class="load" data-ink="${name.at(-1)}"><svg class="hook" viewBox="0 0 20 24"><path d="M10 0V8a6.5 6.5 0 1 1 -6.5 6.5"/></svg>${name.at(-1)}</span></span></h2>` : `<h2 data-ink="${name}">${name}</h2>`;
 const go = m => {
   // a career that hasn't begun begins with the will (will.js): the opening screen gives way to it, and signing starts the studio
   if (m === 'career' && !started('career')) {
@@ -66,11 +74,10 @@ function begin() {
   const draw = () => {
     list.innerHTML = Object.entries(MODES).map(([m, { name, short, line }]) => `
       <div class="pickmode${m === last ? ' last' : ''}" data-mode="${m}">
-        <button class="go" data-go="${m}" aria-label="${name}: ${line}"></button>
-        <h2 data-ink="${name}">${name}</h2>
+        <button class="go" data-go="${m}" aria-label="${name}: ${line} (${SAID[STATE[m]]})"></button>
+        ${STATE[m] === 'building' ? CRANE : ''}${title(name, STATE[m])}
         <p>${short}</p>
-        <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img src="${sketch(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}</div>
-        ${TAGS[m] ? `<span class="floattag">${TAGS[m]}</span>` : ''}
+        <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img src="${sketch(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}${STUCK[STATE[m]]}</div>
         <footer>${m === last && started(m) ? '<span class="stamp">last played</span>' : `<small>${started(m) ? 'in progress' : 'new'}</small>`}
         ${started(m) ? `<button class="over" data-over="${m}" title="clears this mode's rack, finds, points and place">start over</button>` : ''}</footer>
       </div>`).join('');
