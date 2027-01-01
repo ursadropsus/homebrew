@@ -118,13 +118,15 @@ def flat(groups, depth, mat):
     cu.extrude = depth / 2; o = bpy.data.objects.new('flat', cu); ASIDE.collection.objects.link(o)
     with bpy.context.temp_override(scene=ASIDE, view_layer=ASIDE.view_layers[0]): me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(o); me.materials.clear(); me.materials.append(M[mat]); return me
+def holed(polys):
+    """outlines with the holes that lie in them (a letter that is cut in two has two)"""
+    gs = [[q] for q in polys if lettering.area(q) >= 0]; box_ = lambda q: (min(x for x, _ in q), max(x for x, _ in q), min(y for _, y in q), max(y for _, y in q))
+    for h in (q for q in polys if lettering.area(q) < 0):
+        a = box_(h); fits = [g for g in gs if (lambda b: b[0] <= a[0] + 1e-6 and b[1] >= a[1] - 1e-6 and b[2] <= a[2] + 1e-6 and b[3] >= a[3] - 1e-6)(box_(g[0]))]; (min(fits, key=lambda g: lettering.area(g[0])) if fits else gs[-1]).append(h)
+    return gs
 def write(text, cap, mat, at, maker, style='display', lean=0, tilt=0, wide=None, depth=.008):
     """a maker's lettering, standing at `at` (its middle), its face to the fire"""
-    polys = lettering.text(text, MAKERS[maker][style], 100)[0]; xs = [x for p in polys for x, _ in p]; mid, w = (min(xs) + max(xs)) / 2, max(xs) - min(xs); k = min(cap / 100, wide / w if wide else 9); gs = []
-    for p in polys:
-        q = [((x - mid) * k, (y - 50) * k) for x, y in p]
-        if lettering.area(q) < 0 and gs: gs[-1].append(q)
-        else: gs.append([q])
+    polys = lettering.text(text, MAKERS[maker][style], 100)[0]; xs = [x for p in polys for x, _ in p]; mid, w = (min(xs) + max(xs)) / 2, max(xs) - min(xs); k = min(cap / 100, wide / w if wide else 9); gs = holed([[((x - mid) * k, (y - 50) * k) for x, y in p] for p in polys])
     for i, g in enumerate(gs): o = A(flat(g, depth * (1 + .05 * i), mat)); o.matrix_world = FRAME @ T(at) @ RY(tilt) @ RX(math.pi / 2 - lean)
 COLS = {}
 def goods(kind):
