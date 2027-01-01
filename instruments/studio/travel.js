@@ -1,4 +1,4 @@
-// The scene key opens a list of the places, in every mode. Outside a career it is only that: names, no prices, no shops, and one is there at once.
+// The scene key opens a list of the places (in a career THE MAP, map.js, and the list only if that doesn't load). Outside a career it is only that: names, no prices, no shops, and one is there at once.
 // Journeys in a career (docs/career.md): going to another place costs LIGHT (TRAVEL).
 // Paying looks like buying: the points leave the till as motes and pour into the scene key, the place changes, and its name
 // comes up large over it. Every step is motion, and a click hurries it.
@@ -12,7 +12,7 @@ import { KINDS } from '../../devices/creature.js';
 // key: the scene key; till: { wallet, spend }; tillEl: the till on the top bar; go(id): change the place; makers(): makers.json
 // free(): journeys cost nothing (the INFOMORPH knack, career.js KNACKS) · paid: this is a career
 // dark: { found(), enter() }: whether the way into the house is open, and going in
-export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, dark, paid = true, free = () => false, hides = () => false, wayKey }) {
+export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, dark, paid = true, free = () => false, hides = () => false, wayKey, map = null }) {
   const box = Object.assign(document.createElement('div'), { className: 'journey', hidden: true });
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'journeys');
   document.body.append(box);
@@ -43,8 +43,9 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
       + (Object.keys(short).length ? `<p class="short">${say(short)} more to travel${till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}</p>` : '');
     for (const b of box.querySelectorAll('.place')) b.addEventListener('click', () => travel(b.dataset.id, b));
   }
-  function open() {
+  async function open() {
     if (busy) return;
+    if (map && box.hidden && await map().show()) return;
     if (box.classList.contains('on')) { close(); return; }      // the key again: away with it
     render(); box.hidden = false;
     const r = key.getBoundingClientRect();
@@ -108,5 +109,13 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
     setTimeout(() => addEventListener('pointerdown', gone, true), 300);
     setTimeout(gone, 3200);
   }
-  return { open, close, get busy() { return busy; } };
+  // what the map asks (map.js)
+  const fee = id => (id === 'house' ? toll() : given(id) ? {} : fare());
+  const desk = {
+    fee, pay: id => till.spend(fee(id)), can: id => !Object.keys(missing(till.wallet, fee(id))).length, lacks: id => `${say(missing(till.wallet, fee(id)))} more to travel${id !== 'house' && till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}`,
+    name: id => (id === 'house' ? (dark.found() ? 'the dollhouse' : '· · ·') : SCENES.find(s => s.id === id).name), label: id => (id === 'house' ? chips(toll()) : given(id) ? (open_(id) ? 'free' : 'the way back') : free() ? 'free' : chips(fare())),
+    places: () => SCENES.filter(s => s.folder && !hides(s)).map(s => s.id), house: heard, enter: () => { key.classList.remove('calls'); dark.enter(); }, arrive, fareWords: () => (free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`),
+    start(id, from) { if (open_(id) && !open_(from)) try { localStorage.setItem(wayKey, from); } catch {} go(id); },
+  };
+  return { open, close, desk, who, get busy() { return busy; } };
 }

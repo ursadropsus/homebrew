@@ -35,28 +35,31 @@ def gable(x0, y0, x1, y1, z, up, mt, over=.08, along='y', kind=WALL):
     if along == 'y': m = (a + b) / 2; v = [(a, c, z), (b, c, z), (b, d, z), (a, d, z), (m, c, z + up), (m, d, z + up)]; f = [(0, 4, 5, 3), (1, 2, 5, 4), (0, 1, 4), (2, 3, 5)]
     else: m = (c + d) / 2; v = [(a, c, z), (b, c, z), (b, d, z), (a, d, z), (a, m, z + up), (b, m, z + up)]; f = [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4)]
     return put(v, f, mt, kind)
-def puff(x, y, z, r, i, mt='smoke'): put(BLOBS[i % 5], None, mt, THING, T((x, y, z)) @ RZ(i) @ SZ(r * 1.25, r, r * .8), own=900 + int(x * 3) % 40)
+def puff(x, y, z, r, i, mt='smoke', kind=THING): put(BLOBS[i % 5], None, mt, kind, T((x, y, z)) @ RZ(i) @ SZ(r * 1.25, r, r * .8), own=900 + int(x * 3) % 40)
 
 def spot(p): x, y = WHERE[p]; return T((x, y, Z(x, y)))
 # ---------- CITY BALCONY: towers, and at their feet the alley ----------
 def city():
     q = np.random.default_rng(11); n = 0
-    for i in range(6):
-        for j in range(4):
-            x, y = -4.1 + i * 1.42 + q.uniform(-.1, .1), .3 + j * 1.35; h = (1.3 + 1.0 * q.random() + .75 * j * (.5 + q.random())) * (1 - .05 * abs(i - 3) ** 1.3); w, d = q.uniform(.8, 1.1), q.uniform(.75, .95)
-            if (i, j) in ((2, 0), (3, 0)): continue
-            m = ('concrete', 'slate', 'white', 'lilac', 'concrete')[n % 5]; inside(T((x, y, 0)), lambda: block(0, 0, w, d, h, m, n, own=None)); n += 1
-            if n % 3 == 0: B((x + .2, y + .2, h), (x + w - .25, y + d - .2, h + .3), m); tube([(x + w * .5, y + d * .5, h + .3), (x + w * .5, y + d * .5, h + 1.0)], .016, 'dark', n=4)
-            elif n % 3 == 1: cyl(.16, h + .12, h + .42, 'wood', THING, (x + w * .6, y + d * .5, 0), 12); lathe([(.18, h + .42), (0, h + .56)], 'dark', THING, (x + w * .6, y + d * .5, 0), 12)
-    # the two houses with the alley between them; the balcony hangs over it
-    for x0, x1, m, s in ((-1.5, -.35, 'terracotta', 71), (.1, 1.3, 'teal', 75)): block(x0, 0, x1, 1.2, 2.3, m, s, lit='warm')
-    B((-.35, 1.1, -.2), (.1, 1.2, 2.0), 'dark', DARK); B((-.34, .2, -.1), (.09, 1.1, .03), 'mintglow', DARK)
-    for i, (z, m) in enumerate(((.35, 'neon pink'), (.7, 'mintglow'), (1.05, 'neon cyan'), (1.4, 'p1'))): B((-.36 if i % 2 else -.1, -.06, z), (-.1 if i % 2 else .11, .0, z + .24), m, THING)
-    B((-1.62, -.42, 1.62), (-.3, .0, 1.68), 'white', THING); [B((x, -.42, 1.68), (x + .03, -.39, 1.9), 'dark', THING, own=410) for x in np.arange(-1.62, -.3, .14)]; B((-1.62, -.43, 1.9), (-.3, -.38, 1.94), 'dark', THING, own=410); palm(-1.45, -.2, .5, 91, 1.68)
-    for y in (-.95, -.75): B((-4.6, y, .0), (4.8, y + .03, .05), 'cream', THING)
-    for i, x in enumerate((-3.6, -2.3, -.2, 1.9, 3.5)): inside(T((x, -1.05 + .32 * (i % 2), .0)) @ RZ(0 if i % 2 else math.pi), lambda: (B((-.25, -.1, .04), (.25, .1, .16), ('yellow', 'red', 'blue')[i % 3], THING), B((-.1, -.09, .16), (.14, .09, .25), 'window', DARK), B((.25, -.08, .07), (.27, .08, .12), 'lamp', THING)))
-    night('balcony', (-.1, -.5, .8), 60, (.5, 1, .8)); night('balcony', (-1, -1.6, 1.2), 90, (1, .5, .7)); night('balcony', (2.5, -1.4, 1), 80, (1, .75, .4))
-    socket(-.15, -1.75, .38, 0); socket(.75, -1.5, .16, 0)
+    for i in range(7):
+        for j in range(3):
+            x, y = -4.9 + i * 1.42 + q.uniform(-.1, .1), 1.9 + j * 1.35; h = (1.5 + 1.0 * q.random() + .8 * j * (.5 + q.random())) * (1 - .05 * abs(i - 3) ** 1.2); w, d = q.uniform(.8, 1.1), q.uniform(.75, .95); m = ('concrete', 'slate', 'white', 'lilac', 'concrete')[n % 5]
+            inside(T((x, y, 0)), lambda: block(0, 0, w, d, h, m, n)); n += 1
+            if n % 3 == 0: B((x + .2, y + .2, h), (x + w - .25, y + d - .2, h + .3), m); tube([(x + w * .5, y + d * .5, h + .3), (x + w * .5, y + d * .5, h + 1.0)], .02, 'dark', n=4)
+            elif n % 3 == 1: cyl(.18, h + .12, h + .46, 'wood', THING, (x + w * .6, y + d * .5, 0), 12); lathe([(.2, h + .46), (0, h + .62)], 'dark', THING, (x + w * .6, y + d * .5, 0), 12)
+    for x, w, h, m in ((-4.7, 1.1, .9, 'mint'), (3.5, 1.2, 1.0, 'coral')): inside(T((x, .2, 0)), lambda: block(0, 0, w, 1, h, m, 60 + int(x), lit='p1'))
+    # what this place is about: an old house with a great balcony round its corner, and beside it the alley, full of signs
+    x0, x1 = -2.9, -.5; block(x0, -.9, x1, .9, 3.0, 'terracotta', 71, nx=5); B((x0 - .1, -1.0, 3.0), (x1 + .1, 1.0, 3.14), 'cream'); B((x0 + .3, -.3, 3.14), (x0 + 1.0, .5, 3.6), 'concrete')
+    B((x0 - .55, -1.65, 1.9), (x1 + .05, -.85, 2.02), 'white', WALL); B((x0 - .55, -1.65, 1.9), (x0 + .05, .5, 2.02), 'white', WALL)
+    for z in (2.2, 2.38): B((x0 - .56, -1.67, z), (x1 + .06, -1.62, z + .035), 'dark', THING, own=410)
+    [B((x, -1.66, 2.02), (x + .035, -1.63, 2.38), 'dark', THING, own=410) for x in np.arange(x0 - .55, x1 + .05, .155)]; palm(x0 - .2, -1.3, .85, 91, 2.02); palm(x1 - .3, -1.3, .7, 92, 2.02); B((x0 + .7, -1.35, 2.02), (x0 + 1.35, -1.15, 2.32), 'wood', THING); B((x0 + .9, -.93, 2.05), (x0 + 1.5, -.9, 2.75), 'warm', DARK)
+    for x in (x0 - .3, x1 - .3): tube([(x, -1.5, 1.9), (x, -.9, 1.45)], .04, 'dark', n=5)
+    block(.45, -.9, 2.5, .9, 2.5, 'teal', 75, nx=4); B((-.5, .85, -.2), (.45, .95, 2.3), 'dark', DARK); B((-.48, -.85, -.1), (.43, .9, .03), 'mintglow', DARK)
+    for i, (x, z, w, h, m) in enumerate(((-.5, .5, .42, .5, 'neon pink'), (.06, .85, .38, .3, 'mintglow'), (-.5, 1.2, .34, .62, 'neon cyan'), (.0, 1.35, .44, .5, 'p1'), (-.5, 1.98, .5, .3, 'p3'), (.12, 2.0, .32, .42, 'p2'))): B((x, -1.06 + .03 * i, z), (x + w, -.96 + .03 * i, z + h), m, THING)
+    [tube([(-.5, -.7 + .3 * k, 2.25 - .2 * k), (0, -.7 + .3 * k, 2.05 - .2 * k), (.45, -.7 + .3 * k, 2.25 - .2 * k)], .014, 'dark', n=4) for k in range(3)]; B((.7, -1.0, .1), (2.2, -.88, .75), 'p1', DARK); [B((.65 + .28 * i, -1.3, .8), (.93 + .28 * i, -.88, .86), ('coral', 'cream')[i % 2], THING) for i in range(6)]
+    for y in (-2.25, -2.02): B((-5.0, y, .0), (5.0, y + .03, .05), 'cream', THING)
+    for i, x in enumerate((-4.2, -2.4, 2.0, 3.7)): inside(T((x, -2.4 + .36 * (i % 2), .0)) @ RZ(0 if i % 2 else math.pi) @ SZ(1.15), lambda: (B((-.25, -.1, .04), (.25, .1, .16), ('yellow', 'red', 'blue')[i % 3], THING), B((-.1, -.09, .16), (.14, .09, .25), 'window', DARK), B((.25, -.08, .07), (.27, .08, .12), 'lamp', THING)))
+    night('balcony', (0, -1.3, .7), 60, (.35, 1, .75)); night('balcony', (-1.7, -2.2, 2.6), 70, (1, .4, .6)); night('balcony', (1.6, -1.8, .8), 60, (1, .6, .25)); night('balcony', (-1.8, -1.2, 2.6), 14, (1, .7, .4)); socket(-.05, -3.05, .38, 0)
 # ---------- FOUNDRY: an iron cathedral under its own storm ----------
 def pointed(w, h, mt, at, kind=DARK): n = 8; a = [(w / 2 - w + w * math.cos(t), h * .55 + w * math.sin(t) * .9) for t in np.linspace(0, math.acos(.5), n)]; r = [(x, z) for x, z in a]; l = [(-x, z) for x, z in a[::-1]]; v = [(w / 2, 0, 0)] + [(x, 0, z) for x, z in r] + [(x, 0, z) for x, z in l] + [(-w / 2, 0, 0)]; put(v, [tuple(range(len(v)))], mt, kind, at)
 def foundry():
@@ -66,11 +69,11 @@ def foundry():
     pointed(.8, 1.15, 'flame', T((0, -.03, 0))); c = T((0, -.03, 1.95)) @ RX(math.pi / 2); lathe([(0, 0), (.48, 0)], 'moon', DARK, c, 28); [tube([tuple(c @ Vector((r * math.cos(a), r * math.sin(a), .02))) for a in np.linspace(0, math.tau, 25)], .03, 'iron', n=5) for r in (.5, .2)]; [tube([tuple(c @ Vector((.2 * math.cos(a), .2 * math.sin(a), .02))), tuple(c @ Vector((.5 * math.cos(a), .5 * math.sin(a), .02)))], .016, 'iron', n=4) for a in np.linspace(0, math.tau, 9)[:-1]]
     for s in (-1, 1): B((s * 1.15 - .17, -.2, -.5), (s * 1.15 + .17, .15, 2.4), 'iron'); lathe([(.24, 2.4), (0, 3.3)], 'slate', WALL, (s * 1.15, -.02, 0), 4, False)
     for i, (x, y, h) in enumerate(((2.7, 1.6, 3.6), (3.35, 2.6, 4.1), (2.75, 3.6, 3.3))):
-        lathe([(.27, -.6), (.17, h), (.22, h), (.22, h + .12), (.13, h + .12)], 'terracotta', WALL, (x, y, 0), 18); [puff(x + .25 * k + .12 * k * k, y + .1 * k, h + .3 + .36 * k, .16 + .1 * k, i + k) for k in range(5)]
+        lathe([(.27, -.6), (.17, h), (.22, h), (.22, h + .12), (.13, h + .12)], 'terracotta', WALL, (x, y, 0), 18); (tube([(x + .1 * k + .03 * k * k + .1 * math.sin(k * 1.3), y, h + .1 + .2 * k) for k in range(9)], lambda t: .05 + .16 * t, 'smoke', CLOUD) if i < 2 else None)
     put([(-.13, -.1, .03), (.13, -.1, .03), (.2, -1.3, .03), (-.05, -2.2, .03), (-.4, -2.3, .03), (-.1, -1.3, .03)], [(0, 1, 2, 5), (5, 2, 3, 4)], 'molten', THING, (0, 0, .02)); q = np.random.default_rng(2)
-    for i in range(20): a = i * 2.4; r = 1.5 * (i / 20) ** .5; puff(-1.7 + r * 1.5 * math.cos(a), 3.2 + r * .6 * math.sin(a), 6.9 + .35 * math.sin(i * 1.3), q.uniform(.5, .8), i, 'storm'); tube([(-3.9 + .24 * i, 3.1, 6.4 - .2 * (i % 3)), (-4.3 + .24 * i, 3.1, 4.3 + .3 * (i % 4))], .02, 'storm', n=4)
+    for i in range(24): a = i * 2.4; r = 1.6 * (i / 24) ** .5; puff(-1.6 + r * 1.9 * math.cos(a), 3.2 + r * .5 * math.sin(a), 7.0 + .35 * math.sin(i * 1.3), q.uniform(.55, .95), i, 'storm', CLOUD); tube([(-3.9 + .24 * i, 3.1, 6.4 - .2 * (i % 3)), (-4.3 + .24 * i, 3.1, 4.3 + .3 * (i % 4))], .02, 'storm', n=4)
     put([(0, 0, 0), (.22, 0, .05), (.02, 0, -.75), (.25, 0, -.7), (-.2, 0, -1.9), (-.04, 0, -.98), (-.24, 0, -1.02)], [(0, 1, 2), (2, 1, 3), (2, 3, 5), (6, 2, 5), (6, 5, 4)], 'bolt', THING, T((-2.5, 2.5, 6.5)) @ SZ(1.7)); night('foundry', (0, -.9, .7), 120, (1, .27, .04)); night('foundry', (-2.7, 2, 4), 200, (.55, .65, 1)); night('foundry', (2.2, -1, 1.5), 35, (1, .4, .12))
-    socket(-1.5, -1.7, .42, 0); socket(1.1, -1.1, .16, 0)
+    socket(-1.5, -1.7, .42, 0)
 # ---------- CAMPFIRE: a clearing, a half ring of stalls ----------
 def campfire():
     for a in np.linspace(0, 6.28, 9)[:-1]: put(BLOBS[1], None, 'rock', THING, T((.3 * math.cos(a), .3 * math.sin(a), 0)) @ SZ(.1, .08, .08))
@@ -82,7 +85,7 @@ def campfire():
         inside(T((2.15 * math.cos(a), 1.75 * math.sin(a), 0)) @ RZ(a - math.pi / 2), stall)
     for x, y, r in ((-3.4, .2, 1), (-3.2, 1.5, .8), (3.5, 1.3, .9), (.9, 3.3, .8)): lathe([(.52 * r, -.05), (.45 * r, .12 * r), (.04, .95 * r), (0, 1.0 * r)], 'sheet', WALL, (x, y, 0), 7, False); tube([(x, y, .9 * r), (x, y, 1.1 * r)], .015, 'bark', n=4)
     [tube([(x, -1.5, 0), (x, -1.5, 1.2)], .025, 'bark', n=5) for x in (-2.6, -1.3)]
-    night('campfire', (0, -.1, .75), 230, (1, .38, .08)); night('campfire', (-3, .6, .9), 30, (1, .75, .4)); night('campfire', (2.6, .3, .8), 40, (1, .6, .3)); socket(.55, -1.75, .4, 0); socket(-.85, -1.5, .16, 0)
+    night('campfire', (0, -.1, .75), 230, (1, .2, .03)); night('campfire', (-3, .6, .9), 30, (1, .5, .2)); night('campfire', (2.6, .3, .8), 40, (1, .42, .15)); socket(.55, -1.75, .4, 0)
 # ---------- SNOWY CLEARING: the tree with lights on ----------
 def snowy():
     n = 9
@@ -117,7 +120,7 @@ def paris():
     for i, x in enumerate(np.arange(-3.2, 4, 1.44)): tube([(x, -.62, 0), (x, -.62, .5)], .014, 'dark', n=4); put(BLOBS[0], None, 'lamp', THING, T((x, -.62, .5)) @ SZ(.05))
     B((-1.5, -.78, 0), (-1.05, -.55, .2), 'green', WALL); put([(-1.5, -.55, .2), (-1.05, -.55, .2), (-1.05, -.48, .45), (-1.5, -.48, .45)], [(0, 1, 2, 3)], 'green', THING); inside(T((1.7, -.75, 0)), lambda: (B((-.18, -.09, .1), (.18, .09, .3), 'dark', DARK), [cyl(.09, -.11, .11, 'wood', THING, T((x, 0, .09)) @ RX(math.pi / 2), 14) for x in (-.15, .15)]))
     for i in range(3): night('paris', (-2.4 + 2.3 * i, -.9, .7), 55, (1, .68, .34))
-    night('paris', (.25, 1.4, 1), 60, (1, .6, .3)); socket(.25, -.85, .36, 0); socket(-.95, -1.0, .15, 0)
+    night('paris', (.25, 1.4, 1), 60, (1, .6, .3)); socket(.25, -.85, .36, 0)
 # ---------- ORBIT, above the edge of the map ----------
 def orbit():
     lathe([(1.5 * math.sin(a), -1.5 * math.cos(a)) for a in np.linspace(0, math.pi, 25)], 'planet', WALL, (2.9, 1.2, .1), 44); tilt = T((2.9, 1.2, .1)) @ RX(.42) @ RY(-.38)
@@ -133,6 +136,29 @@ def orbit():
 
 for p_, f_ in (('balcony', city), ('foundry', foundry), ('campfire', campfire), ('pines', snowy), ('steppe', steppe), ('paris', paris)): inside(spot(p_) @ SZ(1.35 if p_ == 'steppe' else 1.25 if p_ == 'pines' else 1), f_)
 inside(T((*WHERE['orbit'], HIGH)) @ SZ(1.5), orbit)
+
+# ---------- a cabin that is a present: in the drawing only for whoever has unwrapped it ----------
+def cabin():
+    B((-.75, -.5, -.3), (.75, .5, .62), 'wood', own=760); [B((-.76, -.51, z), (.76, -.49, z + .02), 'bark', own=761) for z in (.12, .28, .44)]; gable(-.75, -.5, .75, .5, .62, .55, 'snowy', .16, 'x'); B((.3, .0, .7), (.52, .22, 1.5), 'rock'); B((-.5, -.53, .2), (-.15, -.5, .48), 'warm', DARK); B((.12, -.53, 0), (.4, -.5, .5), 'red', DARK); B((-.75, .0, .2), (-.77, .3, .48), 'warm', DARK); [puff(.42 + .12 * k, .1, 1.65 + .24 * k, .1 + .05 * k, k, 'smoke', CLOUD) for k in range(4)]
+    night('cabin', (-.3, -1.1, .6), 45, (1, .55, .22)); socket(.9, -1.1, .3, 0)
+n_ = len(scene.objects); inside(T((*WHERE['cabin'], Z(*WHERE['cabin']))) @ SZ(1.25), cabin); CABIN = [o for o in list(scene.objects)[n_:] if o.type == 'MESH']
+
+# ---------- odd things in the empty land: nobody says what they are ----------
+def horn():
+    p = [(.05, 0), (.07, .6), (.12, 1.1), (.24, 1.55), (.5, 1.95), (.95, 2.2), (1.02, 2.2), (.55, 1.9)]; at = T((0, 0, .95)) @ RZ(-.5) @ RX(.75); lathe(p, 'gold', WALL, at, 22); [tube([tuple(at @ Vector((r * math.cos(a), r * math.sin(a), z))) for r, z in p[:6]], .018, 'bark', n=4) for a in np.linspace(0, math.tau, 12)[:-1]]
+    lathe([(.3, 2.0), (0, 1.5)], 'dark', DARK, at, 20); tube([tuple(at @ Vector((0, 0, .05))), (0, .1, .6), (.05, .1, -.1)], .07, 'bark', n=7); B((-.45, -.3, -.2), (.5, .45, .42), 'wood'); tube([(.5, .1, .2), (.75, .1, .2), (.75, .1, .45)], .03, 'dark', n=5)
+def stones():
+    # a ring of them, each with a groove, and something in it that can be moved
+    for i, a in enumerate(np.linspace(0, math.tau, 8)[:-1]):
+        def one(): h = (1.5, 1.15, 1.35, 1.0, 1.45, 1.25, 1.1)[i]; B((-.22, -.1, -.2), (.22, .1, h), 'rock'); B((-.03, -.115, .15), (.03, -.1, h - .15), 'black', DARK); k = .3 + .6 * ((i * .37) % 1) * (h - .4); B((-.13, -.19, k), (.13, -.1, k + .13), 'cream', THING)
+        inside(T((1.25 * math.cos(a), .95 * math.sin(a), 0)) @ RZ(.1 * math.sin(i * 5)) @ RX(.04 * math.cos(i * 3)), one)
+inside(T((*WHERE['horn'], Z(*WHERE['horn']))) @ SZ(1.15), horn); inside(T((*WHERE['stones'], Z(*WHERE['stones']))) @ SZ(1.1), stones)
+def serpent():
+    """here be dragons: a cable that has been in the sea for too long"""
+    x = 0
+    for i, r in enumerate((.72, .6, .46)): tube([(x + r - r * math.cos(a), .1 * math.sin(a * 2 + i), 1.25 * r * math.sin(a) - .05) for a in np.linspace(0, math.pi, 22)], .2 - .035 * i, 'cord', WALL, 12); [tube([(x + r - r * math.cos(a) + (.215 - .035 * i) * math.cos(a) * math.cos(b) * -1, .1 * math.sin(a * 2 + i) + (.215 - .035 * i) * math.sin(b), 1.25 * r * math.sin(a) - .05 + (.215 - .035 * i) * math.sin(a) * math.cos(b)) for b in np.linspace(0, 6.283, 14)], .012, 'dark', THING, 4) for a in np.linspace(.4, 2.74, 7)]; x += 2 * r + .32
+    neck = spline([(-.45, 0, -.1), (-.62, 0, .5), (-.85, 0, 1.05), (-1.3, 0, 1.32), (-1.62, 0, 1.28)], 8); tube(neck, .2, 'cord', WALL, 12); at = T((-1.55, 0, 1.3)) @ RY(-1.75); lathe([(.22, 0), (.3, .08), (.3, .62), (.24, .72), (.13, .74)], 'black', THING, at, 20); lathe([(.1, .72), (.1, 1.1), (.07, 1.14), (.1, 1.2), (.05, 1.34), (0, 1.38)], 'brass', THING, at, 16); [put(BLOBS[0], None, 'white', THING, T((-1.85, s * .27, 1.5)) @ SZ(.085)) for s in (-1, 1)]; [put(BLOBS[0], None, 'black', DARK, T((-1.88, s * .34 - .03, 1.52)) @ SZ(.04)) for s in (-1, 1)]
+inside(T((14.2, -5.2, 0)) @ RZ(-.1) @ SZ(.85), serpent)
 
 # ---------- woods, and the roads between ----------
 ROADS = [spline(p) for p in ([(2.6, 3.6), (2.2, 6), (.6, 8.2), (.4, 10.2), (1.0, 12.4)], [(2.2, 6), (4.5, 7.3), (7.5, 7.2), (10.2, 7.6), (18.5, 7.4)], [(-4.2, 3.9), (-5.4, 5.8), (-8.0, 7.2), (-9.6, 8.6)], [(.5, 8.4), (-3.5, 9.0), (-7.6, 9.2)], [(-12.2, 13.0), (-12.6, 15.5), (-11.5, 17.5), (-12.6, 19.2)], [(18.5, 7.4), (21, 11), (20.4, 15), (19.6, 18.2)])]

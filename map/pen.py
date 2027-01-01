@@ -73,6 +73,7 @@ def draw():
     # sand in dots, grass in ticks
     cell = lambda s, seed: (lambda q, i, j: (q[i % 251, j % 257], i, j))(np.random.default_rng(seed).random((251, 257, 4)).astype(np.float32), np.floor(Y_ * s).astype(int), np.floor(X_ * s).astype(int))
     def marks(s, seed, much, rx, ry): r, i, j = cell(s, seed); u_, v_ = X_ * s - j - .25 - .5 * r[..., 0], Y_ * s - i - .25 - .5 * r[..., 1]; return (r[..., 2] < much) * np.clip(1.5 - np.hypot(u_ / rx, v_ / ry), 0, 1) ** .5 * (np.hypot(u_ / rx, v_ / ry) < 1)
+    storm = kind == CLOUD; ink = np.where(storm, np.maximum(ruled(pz_ * 7 + .5 * px_ + .25 * cloud(h, w, 80 * U, 45), (1.0 + 4.2 * np.clip((.8 - tone) / .5, 0, 1)) * U), 0), ink)          # clouds: lines drawn right through
     sand = (kind == GROUND) & (px_ < .8) & (pz_ < .42) & (t_ > .05) & (py_ > -5); snow = (pz_ > 3) & (px_ < 5); town = np.hypot(px_ - 13.2, (py_ - 11.2) * 1.1) < 6; grass = (kind == GROUND) & ((px_ < .9) | (py_ > 5)) & (py_ > -5) & ~snow & ~town & ~sand & (nz > .9); ink = np.maximum(ink, sand * marks(13, 51, .5 * np.clip(1.3 - t_ * .25, .2, 1), .16, .2)); ink = np.maximum(ink, grass * marks(6, 52, .32, .045, .3)); ink = np.maximum(ink, grass * marks(6.7, 53, .25, .04, .24))
     # leaves: short strokes that follow no rule, dense on the side away from the light
     ld = np.clip((.52 - tone) / .36, 0, 1); ang = (X * .8 + Y * .6) / (7.2 * U) + 1.5 * cloud(h, w, 26 * U, 61); ink = np.where(kind == LEAF, np.maximum(ruled(ang, (1 + 4.6 * ld) * U), (ld > .82) * .95) * (ld > .12), ink)
@@ -89,21 +90,48 @@ def onto(p, ink): return p * (1 - ink[..., None]) + INK * ink[..., None]
 def edge_of(ink):
     """the drawing stops where the pen stopped"""
     y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = np.minimum(np.minimum(x, W - x), np.minimum(y, H - y)) / H + .025 * cloud(H, W, 60 * SCALE, 8) + .012 * cloud(H, W, 14 * SCALE, 9); return ink * step(.03, .075, d)
-if 'ink' in LOOKS or 'lit' in LOOKS:
-    ink, far_, got = draw(); ink = edge_of(ink); page = paper(); save('ink', onto(page, ink))
 def bloom(c, k=.10): b = np.maximum(c - .9, 0); b = np.minimum(b, 12); return c + k * (wide(b, 7 * SCALE) * 1.2 + wide(b, 26 * SCALE))
-if 'lit' in LOOKS:
-    # each place: where its light lies (middle, half its width, how tall for its width), the sky over it, the colour that runs into the paper (as what is taken away)
-    LIGHT = {'coast': ((7.3, .6, 1.6), 7.0, .62, (.20, .16, .50), .46, (1, .42, .55), (.24, .64, .22)), 'foundry': ((.7, 15.2, 2.6), 5.6, .95, (.20, .22, .42), .34, (.6, .6, 1), (.14, .42, .72)), 'campfire': ((-11.0, 11.2, .9), 6.3, .78, (.10, .16, .34), .34, (.5, .6, 1), (.10, .36, .74)), 'balcony': ((13.3, 10.6, 1.9), 6.4, .72, (.16, .20, .46), .42, (1, .5, .5), (.50, .34, .20)), 'pines': ((-13.3, 21.3, 5.6), 4.6, .8, (.20, .30, .60), .5, (.6, .7, 1), (.50, .26, .12)), 'steppe': ((19.0, 20.6, 1.2), 6.5, .55, (.12, .16, .40), .42, (.6, .6, 1), (.40, .34, .16)), 'beach': ((-7.4, 1.0, .9), 5.8, .62, (.5, .4, .55), .6, (1, .5, .25), (.10, .40, .46))}
-    mid, rx, tall, air, much, low, taken = LIGHT[AT]; glows(True); SKY.inputs[0].default_value = (*air, 1); SKY.inputs[1].default_value = much; s = sun((.5, .55, .35), .5, low, .1); c = bloom(shoot('night', SAMPLES), .22); bpy.data.objects.remove(s); night = film(c, 1.3)
-    from bpy_extras.object_utils import world_to_camera_view as see
-    at = lambda *p: (lambda a: (a.x * W, (1 - a.y) * H))(see(scene, cam, Vector(p))); cx, cy = at(*mid); rw = at(mid[0] + rx, *mid[1:])[0] - cx; y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = (np.abs((x - cx) / rw) ** 2.3 + np.abs((y - cy) / (rw * tall)) ** 2.3) ** (1 / 2.3) + .15 * cloud(H, W, 110 * SCALE, 15) + .05 * cloud(H, W, 30 * SCALE, 16)
+def dusk(c, e):
+    """film for the night: what is bright keeps its colour (each colour by itself, a fire would turn yellow)"""
+    a = film(c, e); top = c.max(-1, keepdims=True) * e; whole = film(np.repeat(top, 3, -1), 1) * np.clip(c * e / np.maximum(top, 1e-5), 0, 1) ** .62; return a * .3 + whole * .7
+# each place: where its light lies (middle, half its width, how tall for its width), the sky over it and how much, the low sun (colour, how much), and the colour that runs into the paper (as what is taken away)
+LIGHT = {'coast': ((7.3, .6, 1.6), 7.0, .62, (.20, .16, .50), .46, (1, .42, .55), .5, (.24, .64, .22)), 'foundry': ((.5, 15.4, 3.2), 5.8, 1.02, (.20, .22, .42), .4, (.6, .6, 1), .5, (.12, .44, .74)), 'campfire': ((-11.0, 11.2, .9), 6.3, .78, (.10, .16, .34), .34, (.5, .6, 1), .5, (.08, .40, .78)),
+         'balcony': ((13.2, 9.6, 1.9), 6.9, .8, (.14, .22, .44), .42, (.7, .6, 1), .5, (.56, .22, .30)), 'pines': ((-13.3, 21.3, 4.9), 4.6, .8, (.20, .30, .60), .5, (.6, .7, 1), .5, (.50, .26, .12)), 'steppe': ((22.2, 20.0, 1.2), 7.2, .5, (.12, .16, .40), .42, (.6, .6, 1), .5, (.44, .40, .16)),
+         'beach': ((-7.4, 1.2, .9), 6.0, .62, (.62, .42, .50), .5, (1, .52, .26), 1.7, (.06, .36, .50)), 'museum': ((6.2, -8.2, .5), 4.7, .6, (.24, .52, .56), .6, (.7, 1, .95), 1.0, (.58, .18, .22)), 'paris': ((-11.0, -7.9, 1.2), 7.0, .58, (.32, .24, .46), .5, (1, .55, .5), .6, (.22, .36, .18)), 'orbit': ((15.8, 32, 2.6), 9.0, .5, (.012, .016, .05), 1, (1, .93, .8), 3.0, (.58, .50, .22)), 'cabin': ((-19.2, 22.6, 3.5), 2.8, .9, (.20, .30, .60), .5, (.6, .7, 1), .5, (.10, .36, .62))}
+def see_(*p): a = world_to_camera_view(scene, cam, Vector(p)); return a.x * W, (1 - a.y) * H
+from bpy_extras.object_utils import world_to_camera_view
+def paint(place, page, ink, got):
+    """the picture with one place alight, and how far that reaches"""
+    global AT; AT = place; mid, rx, tall, air, much, low, sunny, taken = LIGHT[place]; glows(True); SKY.inputs[0].default_value = (*air, 1); SKY.inputs[1].default_value = much; s = sun((.5, .55, .35) if sunny < .9 else (.45, -.5, .42), sunny, low, .1); c = bloom(shoot('night', SAMPLES), .22); bpy.data.objects.remove(s); night = dusk(c, 1.3)
+    cx, cy = see_(*mid); rw = see_(mid[0] + rx, *mid[1:])[0] - cx; y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = (np.abs((x - cx) / rw) ** 2.3 + np.abs((y - cy) / (rw * tall)) ** 2.3) ** (1 / 2.3) + .15 * cloud(H, W, 110 * SCALE, 15) + .05 * cloud(H, W, 30 * SCALE, 16)
     lum = night.mean(-1, keepdims=True); night = night + (1 - step(.0, .5, lum)) * np.array([.15, .07, .22], np.float32); green = np.clip(night[..., 1:2] - np.maximum(night[..., :1], night[..., 2:] * .8), 0, 1) * step(.5, .3, lum); night = night - green * np.array([-.4, .8, -.9], np.float32)
     mask = lambda n: half((np.round(got['ids'][..., 2] * 16) == n).astype(np.float32))[..., None]; cord, word = mask(CORD), got['word'][..., None]; m = step(1.06, .80, d)[..., None] * (1 - .8 * np.clip(blur(word[..., 0], 7 * SCALE) * 3, 0, 1)[..., None])          # round a name the paper stays
     # around it the colour has run into the paper: a wash, darker where it dried
-    run = step(1.30, 1.06, d + .05 * cloud(H, W, 20 * SCALE, 17))[..., None]; rim = np.exp(-((d - 1.25) / .03) ** 2)[..., None]; tint = 1 - (run * .55 + rim * .18) * np.array(taken, np.float32); p = onto(page * tint, ink)
+    rim_ = got['bare']; m = m * (1 - rim_[..., None]); run = step(1.30, 1.06, d + .05 * cloud(H, W, 20 * SCALE, 17))[..., None]; rim = np.exp(-((d - 1.25) / .03) ** 2)[..., None]; tint = 1 - (run * .55 + rim * .18) * np.array(taken, np.float32); p = onto(page * tint, ink); p = p * (1 - rim_[..., None]) + onto(page, ink) * rim_[..., None]
     neon = step(.55, .9, night.max(-1) - .5 * night.min(-1))[..., None]; neon = np.maximum(neon, step(.8, .98, night.mean(-1))[..., None]); inked = night * (1 - .6 * ink[..., None] * (1 - .85 * neon));          # what shines is not inked over
-    inked = inked * (1 - word) + INK * word; red = film(np.broadcast_to(np.array(lin('#e0502e')[:3], np.float32), night.shape), 1.1) * (1 - .9 * ink[..., None]); out = p * (1 - m) + inked * m; save('lit-' + AT, out * (1 - cord * (1 - m)) + red * cord * (1 - m))
+    inked = inked * (1 - word) + INK * word; red = film(np.broadcast_to(np.array(lin('#e0502e')[:3], np.float32), night.shape), 1.1) * (1 - .9 * ink[..., None]); out = p * (1 - m) + inked * m; return out * (1 - cord * (1 - m)) + red * cord * (1 - m), step(1.40, 1.30, d)
+def webp(name, c, a=None, box=None, q=88):
+    """a picture for the page, or a piece of it: [left, top, width, height]"""
+    x0, y0, w, h = box or (0, 0, W, H); p = np.ones((h, w, 4), np.float32); p[..., :3] = np.clip(c[y0:y0 + h, x0:x0 + w], 0, 1)
+    if a is not None: p[..., 3] = a[y0:y0 + h, x0:x0 + w]
+    im = bpy.data.images.new('w', w, h, alpha=a is not None); im.pixels.foreach_set(p[::-1].ravel()); im.update(); im.file_format = 'WEBP'; PAGE.mkdir(exist_ok=True); im.filepath_raw = str(PAGE / (name + '.webp')); im.save(quality=q); bpy.data.images.remove(im); return [x0 / W, y0 / H, w / W, h / H]
+PAGE = HERE / 'page' if opt('out', '') == '' else OUT
+def for_page(ink, got, page):
+    import json; here = ATS[0] == 'cabin'; whole = onto(page, ink); f = PAGE / ('map-' + opt('part', '0') + '.json'); sheet = {}
+    if not here and opt('part', '0') == '0': webp('ink', whole)
+    for p in ATS:
+        out, a = paint(p, page, ink, got); ys, xs = np.where(a > 0); box = (int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)); name = 'pines-cabin' if here and p == 'pines' else p
+        x, y, r = SOCKETS[p][:3]; z = (SOCKETS[p] + (None,))[3]; z = Z(x, y) if z is None or len(SOCKETS[p]) < 4 else z; (sx, sy), (ex, _), (mx, my) = see_(x, y, z + r), see_(x + r, y, z + r), see_(*LIGHT[p][0]); rx = see_(LIGHT[p][0][0] + LIGHT[p][1], *LIGHT[p][0][1:])[0] - mx
+        sheet[name] = dict(box=webp(name, out, a, box), at=[sx / W, sy / H], r=(ex - sx) / W, mid=[mx / W, my / H], wide=rx / W, tall=rx * LIGHT[p][2] / H)
+        if name == 'cabin': sheet['cabin']['ink'] = webp('cabin-ink', whole, a, box)
+    f.parent.mkdir(exist_ok=True); f.write_text(json.dumps({k: {n: ([round(float(q), 5) for q in v] if isinstance(v, list) else round(float(v), 5)) for n, v in s.items()} for k, s in sheet.items()}), encoding='utf-8')
+if 'ink' in LOOKS or 'lit' in LOOKS or 'page' in LOOKS:
+    for o in CABIN: o.hide_render = ATS[0] != 'cabin'
+    ink, far_, got = draw(); ink = edge_of(ink); orn = ornaments(); yy, xx = np.mgrid[0:H * 2, 0:W * 2]; o_ = lambda s: np.round(2.2 * SCALE * (cloud(H * 2, W * 2, 90 * SCALE, s) + .5 * cloud(H * 2, W * 2, 30 * SCALE, s + 1))).astype(int); orn = orn[np.clip(yy + o_(61), 0, H * 2 - 1), np.clip(xx + o_(63), 0, W * 2 - 1)]; lines_, bare = half(orn[..., 0]), half(orn[..., 1])
+    got['bare'] = np.clip(np.maximum(bare, lines_), 0, 1); ink = np.maximum(ink * (1 - np.clip(bare + lines_, 0, 1)), lines_ * (.92 + .08 * cloud(H, W, 5 * SCALE, 65))); page = paper(); save('ink', onto(page, ink))
+    if 'page' in LOOKS: for_page(ink, got, page)
+    if 'lit' in LOOKS:
+        for p_ in ATS: save('lit-' + p_, paint(p_, page, ink, got)[0])
 if 'model' in LOOKS:
     for o in NAMES: o.hide_render = True
     glows(False); SKY.inputs[0].default_value = (.62, .74, 1, 1); SKY.inputs[1].default_value = .55; s = sun((-.8, -.25, .5), 4.2, (1, .83, .62), .05); cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (Vector((1, 6, .5)) - cam.location).length; cam.data.dof.aperture_fstop = .25; c = bloom(shoot('model', SAMPLES), .06); save('model', film(c, .95)); bpy.data.objects.remove(s)

@@ -92,7 +92,7 @@ boxes underneath as the stock. More goods = one more room.
 - Still to come: soundscapes, the rack playing in the shop, unboxing, other shops.
 - Rebuilt the same day: higher, with a dome, marble columns, a second room (JAR, upright PIANO) and a sea of cloud in the windows: one is high up. One more room = more goods.
 
-## The map (in the making)
+## The map
 
 The user's idea, 2027-01-01: one map of the world instead of SCENE, SHOP and THE TREE. A click on a place goes there, a click on a small model beside it goes straight into that shop
 (the fare is shown first). Only for careers at first, because travelling is part of the game there; what the other modes get is decided once there is a map.
@@ -103,8 +103,8 @@ The user's idea, 2027-01-01: one map of the world instead of SCENE, SHOP and THE
 - **Room for more:** sockets with blanking caps, a cable that leaves the paper, something half drawn in the mist. No hint of the dollhouse before the first DARKNESS, and nothing about presents.
 - It fills the window, and the music plays on.
 - **The look is picked** (the user, 2027-01-01: "I love the first one, ink and painted. Great combo there"): ink, and the place one is at painted in its own light.
-- So far: the whole country roughed out (`map/make.py` = the land and the coast, `map/country.py` = everywhere else, `map/pen.py` = the pen), stills with one place lit at a time in `renders/map`. Nothing of it is on the page yet.
-- Still open: PARIS' stall needs the old stands, and everything on the other stands has to be for sale inside the shops before they can go.
+- **Built** the same day: the MAP key opens it, a click travels, the fare runs down the cable and lights the place up bit by bit, then the signs of its shops pop up and lead straight in. It stays open where there are shops, and leaves by itself where there are none. A few mapmaker's ornaments (the user's wish): a compass that is a dial, a scale in beats, the title held by a cable, a sea serpent with a plug for a head, a horn and a ring of stones with sliders nobody explains.
+- Still open: a shop in another place straight from where one is (now: travel first, then its sign); SHOP and THE TREE keys are still there; PARIS' stall needs the old stands, and everything on the other stands has to be for sale inside the shops before they can go.
 
 ## The paint seller in PARIS
 

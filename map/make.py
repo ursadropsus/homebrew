@@ -2,6 +2,7 @@
 then drawn. The land, the coast, the sockets and the cable are in here, all other places in country.py, the pen in pen.py. Looks:
   ink     a pen on paper: lines where shapes end, hatching that lies on what it shades, and the sea as old charts have it, in lines along the shore
   lit     the same drawing, and the place one is at (--at) in its own light, which runs into the paper
+  page    what the page needs, in map/page: the drawing without the cable, each place of --at lit as a piece of its own, and map.json. With --at cabin,pines the cabin stands there
   model   the same landscape as a painted model, the quickest way to see what stands where
 
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P map\\make.py -- [options]
@@ -26,7 +27,7 @@ T, RZ, RX, RY = Matrix.Translation, (lambda a: Matrix.Rotation(a, 4, 'Z')), (lam
 SZ = lambda *s: Matrix.Diagonal((*(s if len(s) == 3 else s * 3), 1))
 
 # ---------- materials ----------
-GROUND, SEA, WALL, LEAF, DARK, THING, CORD, NAME = range(1, 9)      # kinds
+GROUND, SEA, WALL, LEAF, DARK, THING, CORD, NAME, CLOUD = range(1, 10)      # kinds
 M, GLOWS = {}, []
 def lin(h): c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return [float(v) for v in np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)] + [1]
 def mat(name, hex_, rough=.7, metal=0, glow=0, day=0, grain=.12):
@@ -96,14 +97,14 @@ def words(s, size, mt, at, deep=.02, kind=DARK):
     c = bpy.data.curves.new('t', 'FONT'); c.body = s; c.font = FONT; c.size = size; c.extrude = deep; c.align_x = 'CENTER'; c.align_y = 'CENTER'; o = bpy.data.objects.new('t', c); scene.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); me.materials.clear(); me.materials.append(M[mt]); return put(me, None, mt, kind, at)
 
 # ---------- where everything is ----------
-WHERE = {'coast': (7, 1), 'beach': (-7, 1), 'museum': (6.4, -8.2), 'paris': (-11.2, -8.7), 'balcony': (13.2, 9.3), 'foundry': (1.0, 14.6), 'campfire': (-11.0, 10.6), 'pines': (-13.4, 21.2), 'steppe': (20.5, 20.4), 'orbit': (13.5, 32)}; HIGH = .9
-PADS = ((13.2, 11.2, 5.6, .5), (1.0, 15.8, 3.9, 1.9), (-11.0, 11.0, 4.0, 1.0), (-13.4, 21.0, 2.6, 3.7), (20.5, 20.8, 3.6, .9), (14.5, 18.8, 3.6, .8))      # level ground: x, y, how far, how high
-CLEAR = ((-17.2, -9.8, 5.2, 7.5), (2.4, 9.3, 9.0, 11.6), (10.3, 20.5, 4.9, 7.0), (-24.5, -16.2, 15.6, 19.4))      # room for names
-AT = opt('at', 'coast')
+WHERE = {'coast': (7, 1), 'beach': (-7, 1), 'museum': (6.4, -8.2), 'paris': (-11.2, -8.7), 'balcony': (13.2, 9.3), 'foundry': (1.0, 14.6), 'campfire': (-11.0, 10.6), 'pines': (-13.4, 21.2), 'cabin': (-19.2, 22.4), 'horn': (-22.5, 9.2), 'stones': (25.2, 9.6), 'steppe': (20.5, 20.4), 'orbit': (13.5, 32)}; HIGH = .9
+PADS = ((-19.2, 22.4, 1.3, 2.9), (-22.5, 9.2, 1.4, .9), (25.2, 9.6, 1.7, .9), (13.2, 11.2, 5.6, .5), (1.0, 15.8, 3.9, 1.9), (-11.0, 11.0, 4.0, 1.0), (-13.4, 21.0, 2.6, 3.7), (20.5, 20.8, 3.6, .9), (14.5, 18.8, 3.6, .8))      # level ground: x, y, how far, how high
+CLEAR = ((-17.2, -9.8, 5.2, 7.5), (2.4, 9.3, 9.0, 11.6), (10.3, 20.5, 2.8, 7.4), (-24.5, -16.2, 15.6, 19.4), (-5.5, 4.5, 19.6, 24), (-26, -19.5, 7, 12))      # room for names
+ATS = opt('at', 'coast').split(','); AT = ATS[0]
 LAMPS = []
 def night(place, at, power, colour):
     """a lamp that is on only while one is at that place"""
-    if place == AT: d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = colour; d.shadow_soft_size = .15; o = bpy.data.objects.new('l', d); scene.collection.objects.link(o); o.location = FRAME @ Vector(at); o.hide_render = True; LAMPS.append(o)
+    if place in ATS: d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = colour; d.shadow_soft_size = .15; o = bpy.data.objects.new('l', d); scene.collection.objects.link(o); o.location = FRAME @ Vector(at); o.hide_render = True; LAMPS.append((place, o))
 
 # ---------- the land ----------
 q_ = np.random.default_rng(7); BUMPS = [(q_.uniform(.25, 1.9), q_.uniform(0, 6.28), q_.uniform(0, 6.28)) for _ in range(26)]
@@ -180,14 +181,14 @@ def socket(x, y, r, z=None, cap=False):
     z = Z(x, y) if z is None else z; at = T((x, y, z)); cyl(r * 1.55, -.3, r * .16, 'white', WALL, at, 40); lathe([(r * 1.18 if i % 2 else r * 1.18, 0) for i in range(1)] + [(r * 1.18, r * .5), (r * .8, r * .55)], 'steel', THING, at @ T((0, 0, r * .1)), 6, False); lathe([(r * .86, r * .5), (r * .86, r * 1.0), (r * .76, r * 1.08), (r * .5, r * 1.08), (r * .5, r * .5)], 'brass', THING, at, 36)
     if cap: lathe([(0, r * 1.2), (r * .84, r * 1.16), (r * .95, r * 1.0), (r * .95, r * .8)], 'black', DARK, at, 36)
     else: cyl(r * .5, r * .5, r * .9, 'black', DARK, at, 30)
-R_ = .42; SOCKETS = {'coast': (3.15, -.95, .42), 'beach': (-6.0, .55, .36), 'museum': (3.9, -8.6, .3), 'paris': (-10.95, -9.55, .36), 'balcony': (13.05, 7.55, .38), 'foundry': (-.5, 12.9, .42), 'campfire': (-10.45, 8.85, .4), 'pines': (-12.05, 19.9, .36), 'steppe': (20.8, 18.5, .38)}
+R_ = .42; SOCKETS = {'coast': (3.15, -.95, .42), 'beach': (-6.0, .55, .36), 'museum': (3.9, -8.6, .3), 'paris': (-10.95, -9.55, .36), 'balcony': (13.15, 6.25, .38), 'foundry': (-.5, 12.9, .42), 'campfire': (-10.45, 8.85, .4), 'pines': (-11.7125, 19.575, .45), 'steppe': (20.905, 17.835, .513), 'orbit': (11.85, 30.05, .54, -.9), 'cabin': (-18.075, 21.025, .375)}
 CORDS = {'coast': ((1.0, -7), (.2, -14)), 'foundry': ((.9, 3), (.2, -14)), 'campfire': ((-17, 5.5), (-29, 3)), 'balcony': ((20, 3), (30, -2)), 'steppe': ((26, 14), (36, 10)), 'beach': ((-4, -7), (-3, -14)), 'pines': ((-20, 15), (-32, 13))}      # by which way the cable leaves the paper
 def cable():
     """from the socket up, over, and down to the edge of the paper"""
-    x, y, r = SOCKETS[AT]; z = Z(x, y); k = r / .42; at = T((x, y, z)) @ SZ(k); lathe([(.19, .3), (.19, .62), (.3, .64), (.34, .7), (.34, 1.3), (.3, 1.36), (.17, 1.4), (.13, 1.85), (.09, 1.88)], 'black', THING, at, 32); [lathe([(.345, h), (.365, h + .03), (.345, h + .06)], 'brass', THING, at, 32) for h in (.84, 1.1)]
+    x, y, r = SOCKETS[AT][:3]; z = Z(x, y); k = r / .42; at = T((x, y, z)) @ SZ(k); lathe([(.19, .3), (.19, .62), (.3, .64), (.34, .7), (.34, 1.3), (.3, 1.36), (.17, 1.4), (.13, 1.85), (.09, 1.88)], 'black', THING, at, 32); [lathe([(.345, h), (.365, h + .03), (.345, h + .06)], 'brass', THING, at, 32) for h in (.84, 1.1)]
     (ax, ay), (bx, by) = CORDS[AT]; d = Vector((ax - x, ay - y, 0)); l = d.length; d /= l; o = Vector((x, y, z)); up = lambda u, h: o + d * u + Vector((0, 0, h)); over = lambda a, b: (Z(a, b) + 1.9 if Z(a, b) > 0 else .1); g, e = over(ax, ay), over(bx, by)          # high over land, or the woods would swallow it
     return tube(spline([up(0, 1.8 * k), up(.06, 2.35 * k), up(.9, 2.9 * k), up(l * .35, 2.5 * k), up(l * .7, max(1.1, g - z + .6)), Vector((ax, ay, g)), Vector(((ax + bx) / 2 + .5, (ay + by) / 2 + .4, over((ax + bx) / 2, (ay + by) / 2))), Vector((bx, by, e))], 18), .12, 'cord', CORD, 14)
-socket(3.15, -.95, R_); CABLE = cable()
+socket(3.15, -.95, R_); CABLE = bpy.data.objects.new('none', None) if 'page' in LOOKS else cable()          # on the page it is alive
 
 # ---------- BEACH ----------
 def beach():
@@ -223,7 +224,7 @@ def beach():
         put(BLOBS[1], None, 'roo', THING, T((0, 0, .1)) @ RY(-.5) @ SZ(.09, .07, .15)); put(BLOBS[2], None, 'roo', THING, T((.09, 0, .29)) @ SZ(.055, .035, .045)); tube([(-.05, 0, .1), (-.14, 0, .03), (-.28, 0, .015)], lambda t: .03 * (1 - t) + .005, 'roo'); [tube([(.085, s, .32), (.075, s * 1.5, .41)], lambda t: .013, 'roo', n=5) for s in (-.02, .02)]; [tube([(0, s, .1), (.06, s, .02), (.14, s, .01)], .02, 'roo', n=5) for s in (-.05, .05)]
     for x, y, a in ((-7.1, 2.9, .3), (-6.6, 3.15, 2.6), (-7.5, 3.3, 1.2)): inside(T((x, y, Z(x, y))) @ RZ(a) @ SZ(1.25), roo)
     inside(T((-5.4, -2.45, .13)) @ RZ(.5) @ RX(.12), lambda: (put([(math.cos(a) * .28, math.sin(a) * .075, .02) for a in np.linspace(0, math.tau, 20, endpoint=False)], [tuple(range(20))], 'yellow', THING), tube([(0, .02, .02), (.02, .0, .14), (-.02, 0, .27)], .026, 'dark', DARK), tube([(-.16, .0, .22), (-.02, 0, .24), (.14, .02, .2)], .015, 'dark', DARK), put(BLOBS[0], None, 'dark', DARK, T((-.02, 0, .27)) @ SZ(.038))))
-    socket(-6.0, .55, R_ * .0 + .36); socket(-7.1, .28, .15); socket(-4.35, .35, .15); socket(-3.1, .05, .15)
+    socket(-6.0, .55, .36); night('beach', (-8.0, .2, .7), 25, (1, .6, .25)); night('beach', (-4.5, .5, .6), 18, (1, .62, .4))
 beach()
 def point():
     """the rock between the two places, with its light"""
@@ -283,7 +284,7 @@ def coast():
     def pier():
         B((-.22, -3.1, .3), (.22, .2, .36), 'wood', THING); [tube([(s, y, -.4), (s, y, .44)], .03, 'wood', n=6) for y in np.arange(-3, .1, .5) for s in (-.2, .2)]; B((-.6, -3.7, .3), (.6, -2.9, .36), 'wood', THING); lathe([(.42, .36), (.42, .8)], 'white', WALL, (0, -3.3, 0), 10, False); lathe([(.58, .8), (.1, 1.2), (.05, 1.4), (0, 1.42)], 'coral', WALL, (0, -3.3, 0), 10, False)
     inside(T((10.2, -1.8, 0)), pier)
-    socket(5.1, -.42, .15, z); socket(7.95, .2, .15, z); socket(10.2, .05, .15, z)
+    night('coast', (1.5, -2.2, 1.2), 1, (1, .4, .6))
 coast()
 
 # ---------- DROWNED MUSEUM, out at sea ----------
@@ -306,9 +307,9 @@ def museum():
         inside(T((-.75, 0, h + .8)) @ RZ(-.6), tank)
     inside(T((*WHERE['museum'], -.02)) @ RZ(.2) @ RY(.07) @ RX(-.03), hall); socket(3.9, -8.6, .3, .1)
 museum()
-socket(14.6, -5.6, .3, .08, cap=True); socket(-17.8, -3.6, .3, .08, cap=True)      # room for more
+socket(-17.8, -3.6, .3, .08, cap=True)      # room for more
 def sails():
-    for x, y, a, k in ((-3.6, -6.6, .4, 1), (17.5, -7.6, -.5, .9)):
+    for x, y, a, k in ((-3.6, -6.6, .4, 1), (13.6, -6.9, -.5, .9)):
         def boat(): put([(-.3, 0, .1), (0, -.1, .1), (.36, 0, .12), (0, .1, .1), (-.24, 0, 0), (.26, 0, 0)], [(0, 1, 2, 3), (0, 4, 5, 2, 1), (3, 2, 5, 4, 0)], 'wood'); put([(0, 0, .14), (-.28, .04, .16), (0, 0, .85)], [(0, 1, 2)], 'white'); put([(.03, 0, .16), (.3, -.03, .15), (.03, 0, .75)], [(0, 1, 2)], 'white')
         inside(T((x, y, 0)) @ RZ(a) @ SZ(k), boat)
 sails()
@@ -320,7 +321,8 @@ def name(s, x, y, size, a=0, gap=1.25, z=None):
     z = max(0, Z(x, y)) + .16 if z is None else z
     c = bpy.data.curves.new('n', 'FONT'); c.body = s; c.font = BOOK; c.size = size; c.space_character = gap; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.space_line = .95; o = bpy.data.objects.new('n', c); scene.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); me.materials.clear(); me.materials.append(M['black']); NAMES.append(put(me, None, 'black', NAME, T((x, y, z + .5 * size * s.count('\n'))) @ RZ(a) @ RX(.5)))
 BOOK = bpy.data.fonts.load(str(ROOT / 'instruments/studio/fonts/Bainsley_Bold.otf'))
-name('BEACH', -8.0, -3.6, .95, .06); name('NEON COAST', 5.9, -3.9, .95); name('DROWNED\nMUSEUM', 11.6, -8.6, .85, .03); name('PARIS', -4.4, -9.4, .95); name('CITY BALCONY', 15.4, 5.9, .9); name('FOUNDRY', 5.9, 10.1, .95); name('CAMPFIRE', -13.6, 6.5, .95, .05); name('SNOWY\nCLEARING', -20.3, 17.6, .95, .04); name('STEPPE', 24.0, 15.2, 1.1); name('ORBIT', 23.4, 32, 1.2, z=.4)
+if 'cabin' in ATS: NAMES_ = len(NAMES); name('CABIN', -19.9, 19.9, .8, .04); CABIN += NAMES
+name('BEACH', -8.0, -3.6, .95, .06); name('NEON COAST', 5.9, -3.9, .95); name('DROWNED\nMUSEUM', 11.6, -8.6, .85, .03); name('PARIS', -4.4, -9.4, .95); name('CITY BALCONY', 17.6, 4.4, .9); name('FOUNDRY', 4.9, 10.9, .95); name('CAMPFIRE', -13.9, 6.3, .95, .05); name('SNOWY\nCLEARING', -20.3, 17.6, .95, .04); name('STEPPE', 24.0, 15.2, 1.1); name('ORBIT', 23.4, 32, 1.2, z=.4)
 
 # ---------- camera, light ----------
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scene.collection.objects.link(cam); scene.camera = cam; AIM = Vector((1.2, 6.9, .5)); cam.location = AIM + Vector((-.5, -40.0, 34.5)); cam.data.lens = 34.5; cam.data.clip_end = 300
@@ -338,7 +340,8 @@ def save(name, rgb): im = bpy.data.images.new(name, W, H); a = np.ones((H, W, 4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
 def film(c, e=1.0): c = np.maximum(c * e, 0); c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); return srgb(np.clip(c, 0, 1))
 def glows(night):
-    for o in LAMPS: o.hide_render = not night
+    for p, o in LAMPS: o.hide_render = not (night and p == AT)
     for b, g, d in GLOWS: b.inputs['Emission Strength'].default_value = g if night else d
 
+exec(compile((HERE / 'ornament.py').read_text(encoding='utf-8'), 'map/ornament.py', 'exec'))
 exec(compile((HERE / 'pen.py').read_text(encoding='utf-8'), 'map/pen.py', 'exec'))

@@ -33,6 +33,7 @@ import { FIRST, ALWAYS, GIFTS, WITH, welcomes, knackOf, soldAt, priceOf, giftOf,
 import { createShelf } from './shelf.js';
 import { createShop, chips } from './shop.js';
 import { createTravel } from './travel.js';
+import { createMap } from './map.js';
 import { KINDS, known } from '../../devices/creature.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
 const MODE = mode();
@@ -1738,7 +1739,8 @@ let store = null, bag = []; const toStore = async (id, key) => {
     quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'try again in a moment', 2500); });
   if (!s || riding) return; if (window.studio) window.studio.store = s; s.open(id, key);
 };
-const shop = createShop({ el: $('shop'), walks: { coast: [{ name: 'Casa Lumen', go: key => toStore('lumen', key) }, { name: 'the late shift', go: key => toStore('strip', key) }], campfire: { name: 'the night market', go: key => toStore('market', key) }, balcony: { name: 'the back alley', go: key => toStore('alley', key) }, orbit: { name: 'the trading post', go: key => toStore('orbit', key) }, foundry: { name: 'the iron cathedral', go: key => toStore('foundry', key) }, beach: { name: 'the beach settlement', go: key => toStore('beach', key) } }, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
+const WALKS = { coast: [{ name: 'Casa Lumen', key: 'lumen', go: key => toStore('lumen', key) }, { name: 'the late shift', key: 'strip', go: key => toStore('strip', key) }], campfire: { name: 'the night market', key: 'market', go: key => toStore('market', key) }, balcony: { name: 'the back alley', key: 'alley', go: key => toStore('alley', key) }, orbit: { name: 'the trading post', key: 'orbit', go: key => toStore('orbit', key) }, foundry: { name: 'the iron cathedral', key: 'foundry', go: key => toStore('foundry', key) }, beach: { name: 'the beach settlement', key: 'beach', go: key => toStore('beach', key) } };
+const shop = createShop({ el: $('shop'), walks: WALKS, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },
@@ -1782,10 +1784,13 @@ function enterHouse() {
 }
 addEventListener('pageshow', e => { if (e.persisted) document.querySelector('.nightfall')?.remove(); });      // back with the browser's own key
 // the scene key opens the list of places (travel.js); in a career going to one costs LIGHT. The remote of HIDE ALL still steps through them
-const travel = createTravel({ paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
+let atlas = null; const atlasNow = () => (atlas ??= createMap({ travel: travel.desk, backdrop, till, clicks, who: id => (id === 'paris' ? 'the paint seller' : id === 'pines' ? (allOpen() ? 'the tree is still lit' : 'somebody left something under a tree') : id === 'cabin' ? 'the fire is lit, and somebody is asleep' : travel.who(id)),
+  shops: id => (id === 'paris' ? [{ key: 'paints', name: 'the paint seller', go: () => shop.show() }] : id === 'pines' ? [{ key: 'tree', name: 'the tree', go: () => tree.show() }] : [WALKS[id] ?? []].flat()),
+  shown: on => { document.body.classList.toggle('mapping', on); restScreens(on); } }));      // a career's map (map.js)
+const travel = createTravel({ map: MODE === 'career' ? () => { const m = atlasNow(); if (window.studio) window.studio.atlas = m; return m; } : null, paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
   key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
   till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, hides, wayKey: modeKey('homebrew.studio.wayback'), go: id => { backdrop.set(id); showScene(); if (MODE !== 'career') say('scene', backdrop.scene.name); if (backdrop.scene.apart && (MODE === 'career' || !allOpen())) setTimeout(() => { if (backdrop.scene.apart) tree.show(); }, 2600); }, free: () => !!knackOf(progress.origin)?.free });
-if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the place you are in: click to go somewhere else (a journey costs LIGHT)'; }
+if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the map: where you are, where else one can go (a journey costs LIGHT), and the shops'; $('scene').querySelector('span').textContent = 'map'; }
 if (snows()) setTimeout(() => say('it is snowing', 'press the scene key', 6000), 2500);
 $('scene').addEventListener('click', () => travel.open());
 showScene();
