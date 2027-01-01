@@ -43,5 +43,5 @@ const TRIES = {
 const even = on => ({ 'comp1.gain': on.has('dream') ? (on.has('wake') ? 6 : 18) : on.has('wake') ? 11 : 15 });
 // the recordings of the piano (and of the orchestra, if it wants any) have to be there
 const seated = studio => new Promise(done => { const t = setInterval(() => { const at = id => studio.inst.get(id)?.dev?.loading; if (at('pianos1') || at('orchestra1') === 'on its way') return; clearInterval(t); done(); }, 100); setTimeout(() => { clearInterval(t); done(); }, 9000); });
-export default { title: 'Liquid Piano', about: 'a piano that flows by itself, and an orchestra that turns its notes into a shimmer. Three buttons change it while it plays', jam: true, rack: RACK, tries: TRIES, order: ['down', 'wake', 'dream'], even, nudge: 'arp1', ready: seated,
+export default { title: 'Liquid Piano', about: 'a shimmering orchestra, three buttons', hands: 'mouse', jam: true, rack: RACK, tries: TRIES, order: ['down', 'wake', 'dream'], even, nudge: 'arp1', ready: seated,
   score: [{ at: 0, name: 'press a button and hear what changes', show: 'chords1', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };

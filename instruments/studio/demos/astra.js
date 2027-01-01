@@ -98,4 +98,4 @@ const page = bar => {
     'repeat1.chance': film === 27 ? 0.6 : 0,
   } };
 };
-export default { title: 'Astra', about: 'a few falling stars, a flight through glowing layers, and a whale with a city on its back', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, beam: BEAM, ready: clipBringer('astra.mp4', 'astra') };
+export default { title: 'Astra', about: 'a whale with a city on its back', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, beam: BEAM, ready: clipBringer('astra.mp4', 'astra') };

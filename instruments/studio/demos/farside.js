@@ -58,4 +58,4 @@ const page = () => ({ set: {} });
 // the strings, the guitars and the voices on the radio are recordings: they have to be there first
 const here = i => i.dev && i.dev.loading !== true && (i.type !== 'chatter' || i.dev.clip) && !Object.values(i.dev.parts ?? {}).some(p => p.loading === 'on its way');
 const seated = async studio => { while (['guitar1', 'guitar2', 'orchestra1', 'chatter1'].some(id => { const i = studio.inst.get(id); return i && !here(i); })) await new Promise(r => setTimeout(r, 100)); };
-export default { title: 'Far Side', about: 'ants on two guitars, a small choir and a radio, on a flight round the Moon: the signal goes, and comes back', rack: RACK, score: SCORE, bars: BARS, page, ready: seated };
+export default { title: 'Far Side', about: 'a radio on a flight round the Moon', rack: RACK, score: SCORE, bars: BARS, page, ready: seated };

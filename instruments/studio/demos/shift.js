@@ -49,4 +49,4 @@ const SCORE = [
 ];
 const BARS = 65;
 const page = () => ({ set: {} });
-export default { title: 'Late Shift', about: 'two drones grow into a groove, a full orchestra and a drop: the GROOVE MAKER at work', rack: RACK, score: SCORE, bars: BARS, page };
+export default { title: 'Late Shift', about: 'drones grow into a groove and a drop', rack: RACK, score: SCORE, bars: BARS, page };

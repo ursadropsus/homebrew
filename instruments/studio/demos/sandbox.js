@@ -56,4 +56,4 @@ const BARS = 78;
 const page = () => ({ set: {} });
 // the guitars are recordings: they have to be there first
 const strung = async studio => { while (['guitar1', 'guitar2', 'guitar3'].some(id => { const i = studio.inst.get(id); return i && (!i.dev || i.dev.loading); })) await new Promise(r => setTimeout(r, 100)); };
-export default { title: 'Sandbox Iteration', about: 'the rack a new sandbox starts with, taken further: ants on two guitars, then a bass, then a LOOM that weaves a melody without end', rack: RACK, score: SCORE, bars: BARS, page, ready: strung };
+export default { title: 'Sandbox Iteration', about: 'ants on guitars, and a LOOM', rack: RACK, score: SCORE, bars: BARS, page, ready: strung };

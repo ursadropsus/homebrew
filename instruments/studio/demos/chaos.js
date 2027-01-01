@@ -56,4 +56,4 @@ const RACK = {
     ['pianos1', 'combine1', 'c'], ['poly2', 'combine1', 'd'], ['combine1', 'combine2'], ['melody1', 'combine2', 'b'], ['combine2', 'delay2'], ['delay2', 'ch7']],
   spaceFx: ['nebula1'], masterFx: ['comp1', 'tsalal1'], master: { tone: 0, volume: 0.75 }, panel: { key: 55, tempo: 112, swing: 0.08 },
 };
-export default { title: 'Chaos Machine', about: 'yours to play with a game controller: every stick, button and tilt is wired to something, and it stays in tune and on time', jam: true, rack: RACK, score: [{ at: 0, name: 'press any button on your controller', show: 'gamepad1', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };
+export default { title: 'Chaos Machine', about: 'everything wired to something', hands: 'controller', jam: true, rack: RACK, score: [{ at: 0, name: 'press any button on your controller', show: 'gamepad1', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };

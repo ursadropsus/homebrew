@@ -24,4 +24,4 @@ const RACK = {
   wires: [['crowd1', 'ch2'], ['puff2', 'ch1'], ['khuur1', 'ch4'], ['pipes1', 'puff2']],
   spaceFx: ['nebula1'], masterFx: [], master: { tone: 0, volume: 0.75 }, panel: { key: 110, tempo: 104, swing: 0 },
 };
-export default { title: 'Two Pipers and a Horse', about: 'yours to play with a game controller: a piper on each stick, pipes and a horsehead fiddle together on the touchpad and a barn full of people on the arrows', jam: true, rack: RACK, score: [{ at: 0, name: 'press any button on your controller', show: 'gamepad1', scene: 'steppe', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };
+export default { title: 'Two Pipers and a Horse', about: 'a piper on each stick', hands: 'controller', jam: true, rack: RACK, score: [{ at: 0, name: 'press any button on your controller', show: 'gamepad1', scene: 'steppe', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };

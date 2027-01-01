@@ -1444,20 +1444,22 @@ for (const type of ['wheel', 'pointerdown']) $('rackwrap').addEventListener(type
 function renderDemos() {
   const time = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`, now = demo?.which;
   $('demo').setAttribute('aria-pressed', !!demo);
-  $('demos').innerHTML = DEMOS.map((d, i) => (d === FILMS[0] ? '<h4><span class="film" aria-hidden="true">V</span>with film</h4>' : '')
-    + `<button data-demo="${i}"${d === now ? ' class="now" aria-current="true"' : ''}><b>${FILMS.includes(d) ? '<span class="film" title="written around a film: a VIDEO plays a clip">V</span>' : ''}${d.title}</b><i>${d === now ? 'playing' : d.jam ? 'you play' : time(lengthOf(d))}</i><small>${d.about}</small></button>`).join('')
-    + `<button data-demo="all"><b>play them all</b><i>${time(DEMOS.reduce((a, d) => a + (d.jam ? 0 : lengthOf(d)), 0))}</i></button>${demo ? '<button data-demo="stop" class="stop"><b>stop</b><small>your own rack comes back</small></button>' : ''}`;
+  // three columns, so that all of it is in sight in any window (the user, 2027-01-02: it went off the page). A line has room for about 38 letters
+  const groups = [['to listen to', d => !d.jam && !FILMS.includes(d)], ['to play yourself', d => d.jam], ['with film', d => FILMS.includes(d)]];
+  const row = d => `<button data-demo="${DEMOS.indexOf(d)}"${d === now ? ' class="now" aria-current="true"' : ''}><b>${d.title}</b><small>${d.about}</small><i>${d === now ? 'playing' : d.jam ? d.hands : time(lengthOf(d))}</i></button>`;
+  $('demos').innerHTML = groups.map(([name, is]) => `<section><h4>${name}</h4>${DEMOS.filter(is).map(row).join('')}</section>`).join('')
+    + `<footer><button data-demo="all"><b>play them all</b><i>${time(DEMOS.reduce((a, d) => a + (d.jam ? 0 : lengthOf(d)), 0))}</i></button>${demo ? '<button data-demo="stop" class="stop"><b>stop, back to my rack</b></button>' : ''}</footer>`;
 }
 $('demos').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
   const r = $('demo').getBoundingClientRect();
-  $('demos').style.left = `${Math.max(8, Math.min(innerWidth - 328, r.left))}px`; $('demos').style.top = `${r.bottom + 14}px`;
+  $('demos').style.left = `${Math.max(8, Math.min(innerWidth - Math.min(860, innerWidth - 16) - 8, r.left))}px`; $('demos').style.top = `${r.bottom + 14}px`;
 });
 $('demos').addEventListener('click', e => {
   const pick = e.target.closest('button')?.dataset.demo;
   if (!pick) return;
   $('demos').hidePopover();
-  if (pick === 'stop') endDemo(); else startDemo(DEMOS[pick === 'all' ? 0 : +pick], pick === 'all');
+  if (pick === 'stop') endDemo(); else startDemo(pick === 'all' ? DEMOS.find(d => !d.jam) : DEMOS[+pick], pick === 'all');
 });
 renderDemos();
 

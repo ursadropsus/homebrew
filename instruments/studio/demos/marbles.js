@@ -49,4 +49,4 @@ const SCORE = [
 ];
 const BARS = 49;
 const page = () => ({ set: {} });
-export default { title: 'Marbles and Pinball', about: 'two flutes, played by falling marbles and a pinball, over four tanpuras', rack: RACK, score: SCORE, bars: BARS, page };
+export default { title: 'Marbles and Pinball', about: 'flutes played by marbles and a pinball', rack: RACK, score: SCORE, bars: BARS, page };

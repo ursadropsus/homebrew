@@ -53,4 +53,4 @@ const passages = {
       ...hit('kick', .8, 0, 8, 16, 20, 24, 26, 28), ...hit('kick', .5, 7, 15, 19, 23, 27, 29), ...hit('snare', .4, 12, 14, 17.5, 21.5, 25, 25.5, 27, 27.5, 29.5), ...hit('snare', .7, 30, 30.5, 31, 31.5), ...hit('hat', .5, 4, 12, 20), ...hit('open', .6, 16, 24), ...hit('tom', .5, 29, 30.25, 30.75, 31.25, 31.75)] },
   centre: { name: 'stillness', about: 'nothing plays by itself: only you, and the hall', turn: { 'blip1.level': [0, 2] } },
 };
-export default { title: 'Ghost in the Controller', about: 'yours to play with a PS5 controller: a choir on the touchpad, bells and drums on buttons and tilt, dark stabs on the triggers, and the arrows call up passages, or stillness', jam: true, scene: 'museum', rack: RACK, first: 'left', passages, bars: 64, score: [] };
+export default { title: 'Ghost in the Controller', about: 'a choir on the touchpad', hands: 'PS5 controller', jam: true, scene: 'museum', rack: RACK, first: 'left', passages, bars: 64, score: [] };

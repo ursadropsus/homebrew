@@ -102,4 +102,4 @@ const camera = { film: 'video1', file: 'flower.mp4', sheet: [0.6, BARS - 1.2], s
 
 const bring = clipBringer('flower.mp4', 'flower 7');
 const seated = async studio => { while (Object.values(studio.inst.get('orchestra1')?.dev?.parts ?? {}).some(p => p.loading !== 'here')) await new Promise(r => setTimeout(r, 100)); };
-export default { title: 'Flower', about: 'a film that breathes, and everything around it breathes along', rack: RACK, score: SCORE, bars: BARS, page, camera, notes: NOTES, ready: studio => Promise.all([bring(studio), seated(studio)]) };
+export default { title: 'Flower', about: 'a film that breathes', rack: RACK, score: SCORE, bars: BARS, page, camera, notes: NOTES, ready: studio => Promise.all([bring(studio), seated(studio)]) };

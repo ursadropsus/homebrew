@@ -92,4 +92,4 @@ function page(bar) {
     cuts: CUTS[bar] && { video1: CUTS[bar] },
   };
 }
-export default { title: 'Flicker', about: 'how it started: one pattern, a small band, and a song that comes back', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, ready: clipBringer('flicker.mp4', 'flicker') };
+export default { title: 'Flicker', about: 'one pattern, a small band', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, ready: clipBringer('flicker.mp4', 'flicker') };

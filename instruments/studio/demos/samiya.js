@@ -145,4 +145,4 @@ const page = bar => ({
   set: { 'drums1.which': bar >= STUCK && bar < WORLD ? ROLL : bar >= AGAIN && bar < ASHES ? DANCE : bar >= ALONE && bar < TWO ? STORMY : LIGHT, 'repeat1.chance': bar === STUCK + 1 ? 1 : 0 },
   cuts: CUTS[bar] && { video1: CUTS[bar] },
 });
-export default { title: 'Samiya', about: 'a storm, a snake and a fire: a song that writes its words across the rack', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, beam: BEAM, ready: clipBringer('samiya.mp4', 'samiya') };
+export default { title: 'Samiya', about: 'a storm, a snake and a fire', rack: RACK, score: SCORE, bars: BARS, page, notes: NOTES, beam: BEAM, ready: clipBringer('samiya.mp4', 'samiya') };

@@ -52,4 +52,4 @@ const SCORE = [
 ];
 const BARS = 63;
 const page = () => ({ set: {} });
-export default { title: 'Bubbles II', about: 'a bowed bar rings into water over glass chords and tanpuras, then a garage beat grows into a drop', rack: RACK, score: SCORE, bars: BARS, page };
+export default { title: 'Bubbles II', about: 'glass and water, then a garage beat', rack: RACK, score: SCORE, bars: BARS, page };

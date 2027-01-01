@@ -8,7 +8,8 @@
 //   roll, halt, cuts   for a VIDEO. roll: { video1: cue } starts it there; halt: ['video1'] stops it; page(bar).cuts: { video1: [the cue on each beat, or on each 16th, null = plays on] }
 //   notes   [[step, who, note (60 = middle C), how many steps, how loud]]: played on an instrument directly, for long notes a SEQUENCER would start again
 //   beam   the film thrown over the rack, with words and effects (projector.js)
-//   jam   true = somebody plays it: it goes on until it's stopped, and `play them all` leaves it out
+//   jam   true = somebody plays it: it goes on until it's stopped, and `play them all` leaves it out. `hands` = with what ('mouse', 'controller')
+//   about   one short line for the list, 38 letters at most
 //   passages   in place of a score: parts that somebody calls up while playing (passages.js)
 //   tries   large buttons that change it while it plays (tryit.js), in place of a score
 //   battle   true = it is played over the whole window (piper/battle.view.js)
@@ -31,7 +32,7 @@ import ghost from './demos/ghost.js';
 import pipers from './demos/pipers.js';
 import weepiper from './demos/weepiper.js';
 
-// played by the engine alone first, then the ones written around a film (FILMS: marked V in the list, a VIDEO plays a clip in them)
+// played by the engine alone first, then the ones written around a film (FILMS: a column of their own in the list, a VIDEO plays a clip in them)
 export const FILMS = [undead, flower, flicker, samiya, astra];
 export const DEMOS = [liquid, marbles, shift, bubbles, farside, sandbox, chaos, ghost, pipers, weepiper, ...FILMS];
 const BAR = 16;

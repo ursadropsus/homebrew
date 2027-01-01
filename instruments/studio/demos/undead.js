@@ -81,4 +81,4 @@ function page(bar) {
 }
 const bring = clipBringer('undead.mp4', 'undead orchestra');
 const seated = async studio => { while (Object.values(studio.inst.get('orchestra1')?.dev?.parts ?? {}).some(p => p.loading !== 'here')) await new Promise(r => setTimeout(r, 100)); };
-export default { title: 'Undead Orchestra', about: 'zombies on film, and a live orchestra in front of them', rack: RACK, score: SCORE, bars: BARS, page, ready: studio => Promise.all([bring(studio), seated(studio)]) };
+export default { title: 'Undead Orchestra', about: 'zombies and a live orchestra', rack: RACK, score: SCORE, bars: BARS, page, ready: studio => Promise.all([bring(studio), seated(studio)]) };
