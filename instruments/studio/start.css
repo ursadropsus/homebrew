@@ -36,7 +36,8 @@
 @keyframes start-smoke { 0% { opacity: 0; transform: translateY(3px); } 40% { opacity: .6; } 100% { opacity: 0; transform: translateY(-4px); } }
 .start .modes { flex: 1; min-height: 0; display: flex; background: var(--back); }
 /* hear it first: a strip across the foot of all three sheets, with the real modules in colour standing on its edge */
-.start .listen { position: relative; z-index: 2; flex: none; height: 78px; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0 20px; border: 0; cursor: pointer; text-align: left; color: var(--stripink);
+.start .foot { position: relative; z-index: 2; flex: none; height: 78px; display: flex; }
+.start .listen { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0 20px; border: 0; cursor: pointer; text-align: left; color: var(--stripink);
   background: var(--strip); box-shadow: 0 -1px 0 var(--line); transition: background-color .3s; }
 .start .listen svg { width: 50px; flex: none; fill: #fff; stroke: none; transition: transform .4s cubic-bezier(.2, .9, .25, 1); } .start .listen .disc { fill: var(--play); }
 .start .listen b { display: block; font: 27px/1 "Start Strip", var(--sans); }
@@ -48,13 +49,23 @@
 .start .listen:is(:hover, :focus-visible) .cast img { transform: translateY(-6px) rotate(-1.5deg); } .start .listen:is(:hover, :focus-visible) .cast img:nth-child(2n) { transform: translateY(-9px) rotate(1.5deg); transition-delay: .04s; }
 .start .listen:focus-visible { outline: 2px dashed currentColor; outline-offset: -7px; }
 .start.leaving .listen { opacity: 0; transition: opacity .2s; }
+/* the trailer, at the left end of the same strip: a still of it with a play button on */
+.start .film { flex: none; display: flex; align-items: center; gap: 16px; padding: 0 26px 0 22px; text-decoration: none; color: var(--stripink); background: var(--strip); box-shadow: 0 -1px 0 var(--line), 1px 0 0 var(--line); transition: background-color .3s; }
+.start .film .still { position: relative; width: 114px; height: 64px; } .start .film img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+.start .film svg { position: absolute; left: 50%; top: 50%; width: 40px; margin: -20px; fill: #fff; transition: transform .4s cubic-bezier(.2, .9, .25, 1); } .start .film .disc { fill: var(--play); }
+.start .film b { display: block; font: 27px/1 "Start Strip", var(--sans); white-space: nowrap; } .start .film small { display: block; margin-top: 5px; font: 400 16px/1 var(--words); opacity: .85; }
+.start[data-look="clean"] .film b { font: 500 29px/1 var(--words); } .start[data-look="night"] .film b { font-family: var(--letters); }
+.start .film:is(:hover, :focus-visible) { background-color: var(--stripover); } .start .film:is(:hover, :focus-visible) svg { transform: scale(1.18); }
+.start .film:focus-visible { outline: 2px dashed currentColor; outline-offset: -7px; } .start.leaving .film { opacity: 0; transition: opacity .2s; }
 /* somebody small stands on that strip, asleep until the mouse finds him: the way to his own game (piper/). wee.webp is made by lab/wee.html: eight pictures asleep, eight playing */
 .start .wee { position: absolute; z-index: 4; --w: clamp(66px, 9vh, 96px); right: 20px; bottom: calc(78px - var(--w) * .11); width: var(--w); aspect-ratio: 220 / 276; background: url("wee.webp") 0 0 / 800% 200%; animation: start-wee 3.2s steps(8) infinite, start-sheet .8s .5s cubic-bezier(.2, .8, .2, 1) both; }
 .start .wee:is(:hover, :focus-visible) { background-position-y: 100%; animation-duration: .667s, .8s; } .start .wee:focus-visible { outline: 2px dashed currentColor; outline-offset: 4px; }
 .start.leaving .wee { opacity: 0; animation: none; transition: opacity .2s; }
 @keyframes start-wee { to { background-position-x: 114.2857%; } }
 @media (max-width: 1180px) { .start .wee { --w: 58px; bottom: 2px; } }      /* no room beside "start over": he stands on the strip itself */
-@media (max-width: 900px) { .start .listen .cast { display: none; } }
+@media (max-width: 1400px) { .start .listen .cast img:nth-child(n + 3) { display: none; } }
+@media (max-width: 1180px) { .start .listen .cast { display: none; } .start .listen { padding-right: 84px; } }
+@media (max-width: 900px) { .start .film { padding: 0 14px; } .start .film span:last-child { display: none; } }
 
 .pickmode { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 12vh 2vw 9vh;
   transition: flex-grow .55s cubic-bezier(.2, .9, .25, 1), background-color .4s, opacity .4s; animation: start-sheet .8s cubic-bezier(.2, .8, .2, 1) both; }
@@ -158,7 +169,7 @@
   .pickmode, .pickmode h2, .pickmode h2::before, .pickmode .drawn img { animation: none; transition: none; }
   .pickmode:is(:hover, :focus-within) h2 { transform: none; } .pickmode:is(:hover, :focus-within) .drawn img { transform: rotate(var(--turn)); }
   .start.leaving, .pickmode .over.sure, .pickmode .goo, .pickmode .slip, .lifted .hang, .start .home, .start .burst, .start .home .smoke, .start .wee { animation: none !important; }
-  .start .listen svg, .start .listen .cast img { transition: none; transform: none !important; }
+  .start .film svg, .start .listen svg, .start .listen .cast img { transition: none; transform: none !important; }
   .start .home span, .pickmode .seal, .lifted .hang, .lifted .hang::before, .lifted .load, .lifted .hook { transition: none; }
 }
 /* small letters are lower: the hook has to come further down. And on the dark sheet the rope is light */

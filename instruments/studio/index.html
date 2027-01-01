@@ -154,6 +154,7 @@
     <p>Homebrew is a rack of instruments you play in the browser. It's made for a mouse, a keyboard and a wide screen. Nothing to install, and it's free.</p>
     <button id="phonesend"></button>
     <p id="phonenote" role="status"></p>
+    <a class="phonefilm" href="https://www.youtube.com/watch?v=u2ZfMW-yPv0" target="_blank" rel="noopener">Watch the trailer</a>
     <button class="plain" id="phoneopen">Open it here anyway</button>
   </div>
 </div>
@@ -167,12 +168,19 @@
       <circle cx="17" cy="26" r="1.7"/><circle cx="27" cy="26" r="1.7"/><path class="mouth" d="M19 30Q22 33 25 30"/></svg><em>Free</em><b>Download</b><small>loads faster<br>works offline</small></span>
   </a>
   <div class="modes" id="modes"></div>
+  <div class="foot">
+  <!-- the trailer. A link, nothing of YouTube's is loaded here: the page makes no requests to anybody else -->
+  <a class="film" href="https://www.youtube.com/watch?v=u2ZfMW-yPv0" target="_blank" rel="noopener" aria-label="Watch the trailer, opens YouTube" title="watch the trailer on YouTube">
+    <span class="still"><img src="trailer.webp" alt="" width="128" height="72"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="disc" cx="22" cy="22" r="19"/><path d="M17 13.5L32 22L17 30.5Z"/></svg></span>
+    <span><b>Watch the trailer</b><small>opens YouTube</small></span>
+  </a>
   <!-- for whoever wants to hear it before learning anything: the studio plays a demo by itself -->
   <button class="listen" id="listen">
     <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="disc" cx="22" cy="22" r="19"/><path d="M17 13.5L32 22L17 30.5Z"/></svg>
     <span><b>Hear it play first</b><small>one click · then change it while it plays</small></span>
     <span class="cast" aria-hidden="true"><img src="../../devices/bodies/pianos/thumb.webp" alt=""><img src="../../devices/bodies/orchestra/thumb.webp" alt=""><img src="../../devices/bodies/arp/thumb.webp" alt=""><img src="../../devices/bodies/chance/thumb.webp" alt=""></span>
   </button>
+  </div>
   <a class="wee" href="../../piper/" aria-label="The Wee Piper"></a>
 </div>
 <div class="will" id="will" role="dialog" aria-label="the will: how your career begins" hidden></div>

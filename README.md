@@ -6,6 +6,8 @@
 
 Free, no account, nothing to install. It wants a computer with a mouse and keyboard, and headphones if you have them.
 
+[![The trailer: a rack of machines beside a campfire at night, with a play button](docs/readme/trailer.jpg)](https://www.youtube.com/watch?v=u2ZfMW-yPv0)
+
 ## Three ways in
 
 - **Tutorial.** Everything is open and a manual lies beside you. Start with the basics, or wander off.
