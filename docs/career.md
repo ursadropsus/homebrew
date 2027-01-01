@@ -102,7 +102,8 @@ The user's idea, 2027-01-01: one map of the world instead of SCENE, SHOP and THE
 - **One country with a few impossible edges:** BEACH and NEON COAST on one shore with the DROWNED MUSEUM off it, the CITY inland, the FOUNDRY in the hills under its own storm, CAMPFIRE in the woods, SNOWY CLEARING above it, STEPPE running off the edge, PARIS across the water, ORBIT up in the margin.
 - **Room for more:** sockets with blanking caps, a cable that leaves the paper, something half drawn in the mist. No hint of the dollhouse before the first DARKNESS, and nothing about presents.
 - It fills the window, and the music plays on.
-- So far: `map/make.py` (the coast corner) + `map/pen.py` (the pen), stills in three looks in `renders/map`. Nothing of it is on the page yet.
+- **The look is picked** (the user, 2027-01-01: "I love the first one, ink and painted. Great combo there"): ink, and the place one is at painted in its own light.
+- So far: the whole country roughed out (`map/make.py` = the land and the coast, `map/country.py` = everywhere else, `map/pen.py` = the pen), stills with one place lit at a time in `renders/map`. Nothing of it is on the page yet.
 - Still open: PARIS' stall needs the old stands, and everything on the other stands has to be for sale inside the shops before they can go.
 
 ## The paint seller in PARIS
