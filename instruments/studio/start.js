@@ -1,15 +1,23 @@
 // The opening screen: TUTORIAL, CAREER or SANDBOX (modes.js), each with its own rack and progress, and a way to start one
 // over. The studio (main.js) is only loaded once a mode is picked, so everything it stores lands in that mode.
 // ?mode=… in the URL skips this screen.
-import { MODES, mode, pick, started, reset, moveOldSaves } from './modes.js';
+import { MODES, mode, pick, started, reset, moveOldSaves, storeKey } from './modes.js';
 import { warmCode, warmMode } from './warm.js';
 import { onPhone, showPhone } from './phone.js';
 
 moveOldSaves();
 const el = document.getElementById('start'), list = document.getElementById('modes');
-const sketch = t => new URL(`../../devices/bodies/${t}/sketch.webp`, import.meta.url).href;
+// ANOTHER LOOK AT EVERY VISIT (the user, 2027-01-02, who loved several of them): never the one from last time, and the modules are ink drawings one time and the
+// real thing the next. What a look is stands at the top of start.css. ?look=poster&art=ink shows a certain one
+const LOOKS = ['poster', 'clean', 'night'], ARTS = ['ink', 'real'], KEPT_LOOK = storeKey('homebrew.start.look'), asked = new URLSearchParams(location.search);
+const was = (() => { try { return (localStorage.getItem(KEPT_LOOK) ?? '').split(' '); } catch { return []; } })(), any = list => list[Math.floor(Math.random() * list.length)];
+const look = LOOKS.find(l => l === asked.get('look')) ?? any(LOOKS.filter(l => l !== was[0])), art = ARTS.find(a => a === asked.get('art')) ?? any(ARTS.filter(a => a !== was[1]));
+try { localStorage.setItem(KEPT_LOOK, `${look} ${art}`); } catch {}
+Object.assign(el.dataset, { look, art });
+const real = t => art === 'real' && t !== 'slime';      // the career is a building site: a drawing until it's built
+const picture = t => new URL(`../../devices/bodies/${t}/${real(t) ? 'thumb-cut' : 'sketch'}.webp`, import.meta.url).href;
 // [module, left %, bottom %, width % of the drawing's box, turn]. Side by side, never overlapping: the ink is see-through
-// the sketch's glass is empty: a slime drawn into it in the same ink, tinted with the sheet's second colour
+// the sketch's glass is empty: a slime drawn into it in the same ink
 const GOO = `<svg class="goo" viewBox="0 0 120 82"><ellipse class="under" cx="62" cy="68" rx="56" ry="10.5"/><path class="body" d="M7 60C5 48 14 40 24 36C28 20 46 10 62 14C78 8 98 18 100 34C111 38 116 49 113 60C111 70 88 75.5 60 75.5C32 75.5 9 70 7 60Z"/>
   <path class="shade" d="M17 62L27 51M27 66L38 54M39 69L48 59M76 70L87 58M88 67L99 54M99 63L107 53M20 69Q36 74 58 74"/><circle cx="50" cy="38" r="4.5"/><circle cx="72" cy="38" r="4.5"/><circle class="shine" cx="51.5" cy="36.5" r="1.4"/><circle class="shine" cx="73.5" cy="36.5" r="1.4"/>
   <path class="mouth" d="M55 48Q61 53 67 48"/>
@@ -70,14 +78,14 @@ function begin() {
   if (MODES[new URLSearchParams(location.search).get('mode')]) return load();
   try { const back = sessionStorage.getItem('homebrew.back'); sessionStorage.removeItem('homebrew.back'); if (back && back === mode()) return load(); } catch {}      // only the sound settings changed (latency.js): straight in again
   const last = mode();
-  // each way to play is a whole sheet of paper with its own ink drawing (the modules' sketch.webp, laid out by DRAWN)
+  // each way to play is a whole sheet with its own modules, laid out by DRAWN
   const draw = () => {
     list.innerHTML = Object.entries(MODES).map(([m, { name, short, line }]) => `
       <div class="pickmode${m === last ? ' last' : ''}" data-mode="${m}">
         <button class="go" data-go="${m}" aria-label="${name}: ${line} (${SAID[STATE[m]]})"></button>
         ${STATE[m] === 'building' ? CRANE : ''}${title(name, STATE[m])}
         <p>${short}</p>
-        <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img src="${sketch(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}${STUCK[STATE[m]]}</div>
+        <div class="drawn" aria-hidden="true">${DRAWN[m].map(([t, x, y, h, turn = 0]) => `<span class="sheetpic" style="left:${x}%;bottom:${y}%;width:${h}%;--turn:${turn}deg"><img${real(t) ? ' class="real"' : ''} src="${picture(t)}" alt="" draggable="false">${t === 'slime' ? GOO : ''}</span>`).join('')}${STUCK[STATE[m]]}</div>
         <footer>${m === last && started(m) ? '<span class="stamp">last played</span>' : `<small>${started(m) ? 'in progress' : 'new'}</small>`}
         ${started(m) ? `<button class="over" data-over="${m}" title="clears this mode's rack, finds, points and place">start over</button>` : ''}</footer>
       </div>`).join('');

@@ -7,6 +7,7 @@ Writes into that folder:
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P devices\\bodies\\make.py -- delay [options]
       --samples 128    render quality      --only body,glb    which ones; for DELAY in lab/pedal.html also knobs,switch,glow
       --scale 2        picture pixels per CSS pixel
+      --only thumb --cut   the same, larger and without the wall's shadow: thumb-cut.webp, for the opening screen
       --only thumb     the whole module, knobs and all, as the small picture in the module list (thumb.webp)
       --only icon      the close-up in the module list (icon.webp), as icons.py says; on its own, not together with others
       --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
@@ -459,6 +460,7 @@ if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pi
     x0, y0, x1, y1 = -2, -2, W + D * L['view']['side'] + 4, H + 4
     SCALE, SS = 2 * min(THUMB[0] / (x1 - x0), THUMB[1] / (y1 - y0)), 3
     out(*L.get('thumb', [])); see(*objs)
+    if '--cut' in sys.argv: SCALE, SS = 800 / max(x1 - x0, y1 - y0), 1; wall.hide_render = True; save('thumb-cut', shoot(x0, y0, x1, y1)); sys.exit(0)      # nothing round it, no shadow: for the opening screen (start.js)
     save('thumb', shoot(x0, y0, x1, y1))
     if '--large' in sys.argv: SCALE, SS = 1000 / (x1 - x0), 1; save('thumb-large', shoot(x0, y0, x1, y1))      # for a present being unwrapped (instruments/studio/tree.js)
 if 'body' in ONLY:
