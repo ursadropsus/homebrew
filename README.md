@@ -22,19 +22,19 @@ Everything has sockets and everything has dials. Ants can write the tune for an 
 
 ![The manual open beside a horsehead fiddle](docs/readme/learn.jpg)
 
-The manual brings its own racks. Press a line on the page, hear what it does, press it again to take it back. It covers what a filter is, why a compressor pumps, and where chicha came from.
+A comprehensive manual offers demos of modules, each with (mostly) hand-crafted tracks (sometimes it's fun to let Claude try - you should see them scratch in the crossfader tutorial!). The manual is your helper and reference. It covers what a filter is, why a compressor pumps, and where chicha came from (Ethiopia btw, some history about it in there too!).
 
 ![A paper map with a cable running across it](docs/readme/map.jpg)
 
-Your rack can stand by a campfire, on a balcony over the city, in a cathedral of iron, in orbit, or in Paris after the rain. Each place listens to what you play.
+Your rack can stand by a campfire, on a balcony over the city, in a cathedral of iron, in orbit, or in Paris after the rain. Scenery reacts to your music and effects and gives you interesting, cozy, sometimes not-so-cozy places to jam out and experiment. 
 
 ![An electronics shop in a back alley, full of neon](docs/readme/shops.jpg)
 
-In the career you begin with a single drone. The rest are for sale in seven shops spread across the map.
+In the career you begin with a single drone and a few inherited bits and peices. The rest are for sale in (so far) seven shops spread across the map.
 
 ![A machine with a brass bell, held up in a shop, with its price underneath](docs/readme/buy.jpg)
 
-Take it off the shelf, turn it round, read what it costs. Hold E and it's waiting on your rack.
+Shops you can walk around, with modules you can inspect. 
 
 **Suffering from G.A.S.? Let it out here.** 92 modules, zero shipping, and you still won't finish a track.
 
