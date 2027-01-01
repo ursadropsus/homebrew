@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Casa Lumen</title>
+<!-- A shop one walks about in (shops/shop.view.js), without the studio. ?shop=lumen  &at=x,y,degrees,tilt (where one stands, in Blender's metres)  &take=poly (something held)
+     In the console: cost() = ms a frame, still(x, y, degrees, tilt) = look from there, walkabout() = a robot that walks into everything and looks for a way through the walls. -->
+<link rel="stylesheet" href="../kit/kit.css"><link rel="stylesheet" href="../instruments/studio/book.css"><link rel="stylesheet" href="../devices/bodies/tinygame.css"><link rel="stylesheet" href="../shops/store.css">
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #140b0e; color: #fff3dc; } #in { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 26px; font: 700 24px Bainsley, serif; }</style>
+<button id="in">walk in</button><pre id="log"></pre>
+<script type="module">
+import { createStore } from '../shops/shop.view.js';
+import { FACES } from '../devices/faces.js';
+import { PRICES } from '../instruments/studio/career.js';
+import { chips } from '../instruments/studio/shop.js';
+import makers from '../devices/makers/makers.json' with { type: 'json' };
+const q = new URLSearchParams(location.search), maker = t => Object.values(makers).find(m => m?.devices?.includes(t))?.name ?? '';
+const store = window.store = createStore({ say: (...a) => { log.textContent = a.join(' · '); }, rest: on => document.body.classList.toggle('riding', on), what: t => ({ name: FACES[t].model, maker: maker(t), line: FACES[t].blurb, price: PRICES[t] ? chips(PRICES[t]) : '' }) });
+const ready = async () => { while (!store.show?.ready) await new Promise(r => setTimeout(r, 50)); return store.show; };
+window.cost = async n => (await ready()).cost(n);
+window.still = async (x, y, deg = 0, tilt = -0.04) => { const s = await ready(); s.back(); Object.assign(s.me, { x, z: -y, look: -deg * Math.PI / 180, tilt, vx: 0, vz: 0 }); for (let i = 0; i < 90; i++) s.paint(performance.now() + i * 20); };
+window.hold = async (type, n = 60) => { const s = await ready(); s.take(type); for (let i = 0; i < n; i++) s.paint(performance.now() + i * 20); };
+// walks for `minutes` of its own time without drawing waiting for anybody; says how far it got and whether it ever stood where one can't
+window.walkabout = async (minutes = 5) => { const s = await ready(); s.hold.on = false; s.paint(performance.now() + 5000); let bad = 0, stuck = 0, still = 0, far = 0; const where = {}; const seen = new Set(); for (let i = 0; i < minutes * 60 * 20; i++) { if (i % 30 === 0) { s.keys.clear(); s.keys.add('up'); if (Math.random() < .3) s.keys.add(Math.random() < .5 ? 'left' : 'right'); s.me.look += (Math.random() - .5) * 2.4; } const x = s.me.x, z = s.me.z; s.step(0.05); const d = Math.hypot(s.me.x - x, s.me.z - z); far += d; if (!s.free(s.me.x, -s.me.z)) bad++; still = d < 1e-4 ? still + 1 : 0; if (still > 200) { stuck++; where[`${s.me.x.toFixed(1)} ${(-s.me.z).toFixed(1)}`] = 1; } seen.add(`${Math.round(s.me.x * 2)} ${Math.round(s.me.z * 2)}`); } s.keys.clear(); return { far: Math.round(far), bad, stuck, where: Object.keys(where), places: seen.size, next: [...seen].some(k => +k.split(' ')[1] < -15) }; };
+document.getElementById('in').addEventListener('click', e => store.open(q.get('shop') ?? 'lumen', e.currentTarget));
+if (q.has('at') || q.has('open')) { store.open(q.get('shop') ?? 'lumen'); if (q.has('at')) await still(...q.get('at').split(',').map(Number)); if (q.has('take')) await hold(q.get('take')); }
+</script></html>

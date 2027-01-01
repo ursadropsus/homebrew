@@ -218,7 +218,7 @@ def tutti():
         ms = conductor() + move(conductorarm(), place3(8, 0, 31, ('Y', -28))) + move(conductorarm(), place3(-8, 0, 31, ('Y', 208))) if who == 'conductor' else band_(who) if who in b['players'] else wind(who, look) if who in w['players'] else player(who, look)
         out += [seen(m, x, y, z) for m in move(ms, Matrix.Scale(k, 4))]
     return out
-if 'sketch' in ONLY: part('poster', *tutti())
+if ONLY & {'sketch', 'whole'}: part('poster', *tutti())
 elif 'thumb' in ONLY: part('poster', *poster())
 else: part('poster', box('nothing', 0, 1, 0, 1, 0, 1, M['ivory']))
 

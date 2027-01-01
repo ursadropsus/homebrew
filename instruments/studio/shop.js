@@ -49,22 +49,23 @@ function frame(w, h, A = 2048 / 1296) {
 const onWindow = ([u, v], F) => [(u - F.x) / F.cw, (v - F.y) / F.ch];
 
 const placeName = id => SCENES.find(s => s.id === id)?.name ?? id;
-const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}" data-kind="${k}" class="${short[k] ? 'short' : ''}">${v}<em>${KINDS[k].label}</em></i>`).join('');
+export const chips = (price, short = {}) => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}" data-kind="${k}" class="${short[k] ? 'short' : ''}">${v}<em>${KINDS[k].label}</em></i>`).join('');
 
 // el: the shop's element; place(): the scene id; till: the points; owned(): what this career has; buy(type) → { ok, text, more }
 // shown(on): the page hides or comes back
 // land(type): puts a bought module on the rack and gives its element; clicks: the switch sounds (clicks.js)
 // free(type): this one is the first visit's present (nothing to pay)
+// walks: shops one can walk about in (shops/shop.view.js), by place: { name, go(key) }
 // trades: places that don't sell modules (PARIS: paint for sugar). A trade says what `modules` below says about them
-export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks, free = () => false, trades = {} }) {
+export function createShop({ el, place, till, owned, buy, shown, makers, land, clicks, free = () => false, trades = {}, walks = {} }) {
   let open = false, here = null, hint = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   el.innerHTML = `<img class="stands" alt="" draggable="false"><header class="sign"><small>for sale at</small><h2></h2><p></p></header><div class="goods"></div>
     <div class="purse"></div><p class="news" aria-live="polite"></p>
-    <button class="key leave" title="back to the rack (esc)"><span>leave</span></button>`;
+    <button class="key walkin" title="a shop to walk about in" hidden><span></span></button><button class="key leave" title="back to the rack (esc)"><span>leave</span></button>`;
   const goods = el.querySelector('.goods'), news = el.querySelector('.news');
-  el.querySelector('.leave').addEventListener('click', () => close());
-  addEventListener('keydown', e => { if (open && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+  el.querySelector('.leave').addEventListener('click', () => close()); el.querySelector('.walkin').addEventListener('click', e => { if (!paying) walks[here]?.go(e.currentTarget); });
+  addEventListener('keydown', e => { if (open && e.code === 'Escape' && !document.querySelector('.store')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
   addEventListener('resize', () => open && lay());
 
   const forSale = id => (SHOPS[id] ?? []).flatMap(m => makers()[m]?.devices ?? []).filter(t => PRICES[t] && FACES[t])
@@ -87,6 +88,7 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     T = trades[here] ?? modules; el.dataset.place = here; const P = PLACES[here], list = T.list(here);
     el.querySelector('.sign h2').textContent = placeName(here);
     el.querySelector('.sign p').textContent = T.who(here);
+    { const k = el.querySelector('.walkin'), w = walks[here]; k.hidden = !w; k.querySelector('span').textContent = w ? `walk into ${w.name}` : ''; }
     el.style.setProperty('--lit', P?.light ?? 'none');
     el.style.setProperty('--glow', P?.glow ?? '255, 255, 255');
     el.style.setProperty('--shade', P?.shade ?? .35);

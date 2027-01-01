@@ -31,7 +31,7 @@ import { SUGARS } from '../../devices/sugars.js';
 import { UNDER, under } from '../../devices/sugar.js';
 import { FIRST, ALWAYS, GIFTS, WITH, welcomes, knackOf, soldAt, priceOf, giftOf, missing as short, say as sayPrice, loadMakers, makersNow } from './career.js';
 import { createShelf } from './shelf.js';
-import { createShop } from './shop.js';
+import { createShop, chips } from './shop.js';
 import { createTravel } from './travel.js';
 import { KINDS } from '../../devices/creature.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
@@ -1725,7 +1725,14 @@ const colours = () => progress.colours ?? [], paintSeller = {
     (progress.colours ??= []).push(id); saveProgress(); return { ok: true };
   },
 };
-const shop = createShop({ el: $('shop'), trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
+// a shop one walks about in (shops/shop.view.js), loaded when its key is pressed. The rack is stopped meanwhile; buying is still done at the stands
+let store = null; const toStore = async (id, key) => {
+  const s = await (store ??= import('../../shops/shop.view.js').then(({ createStore }) => createStore({ say, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); },
+    what: t => { const mine = (progress.owned ?? []).includes(t); return { name: FACES[t].model, maker: soldAt(t)?.name ?? '', line: FACES[t].blurb, price: mine ? '' : priceOf(t) ? chips(priceOf(t)) : '', state: mine ? 'yours' : '' }; },
+    quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'try again in a moment', 2500); });
+  if (!s || riding) return; if (window.studio) window.studio.store = s; s.open(id, key);
+};
+const shop = createShop({ el: $('shop'), walks: { coast: { name: 'Casa Lumen', go: key => toStore('lumen', key) } }, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },

@@ -66,6 +66,21 @@ scene's light with the place as a shadow catcher (shadows, and hidden where the 
 `shop.webp` + `shop.json` (camera, the top of each stand, how high a module looks there). To move a stand, change its spot
 in that make.py and run it again.
 
+## Shops you walk about in (in the making)
+
+The user's idea, 2027-01-01: the stands above don't scale and aren't lovely to be in. Instead a true storefront per place that can be
+strolled around a little, an extension of its scene with a reason to be there; dear things on pedestals, small ones in rows on a wall,
+boxes underneath as the stock. More goods = one more room.
+
+- **Looking** (a tiny faint dot in the middle): name and price, nothing else. **Picking up**, as in RDR2, Sailwind or Skyrim: the real
+  3D model in front of you to turn round, with what it does and what it costs; take it, or put it back.
+- The room's light is worked out in Blender once; the goods are never part of it, so new ones only need a free place. On the shelf and in the hand it is the same shape, the module's own (`make.py -- <type> --only whole`: 6,000 to 50,000 faces, the
+  ORCHESTRA 235,000 with all its players, and its hall has to be flattened: it was made for one camera).
+- Boxes come from one design per maker, with the module's ink drawing and name. Unboxing: later.
+- First shop: **Casa Lumen**, a lounge in the hotel of NEON COAST, walkable since 2027-01-01: WALK INTO CASA LUMEN in the SHOP there, or `lab/shop.html` without the studio.
+  One looks and picks up; buying is still done at the stands. The rack is silent inside, on purpose: first the room, then its sounds.
+- Still to come: buying in there, soundscapes, the rack playing in the shop, the living scene in the window, unboxing, other shops.
+
 ## The paint seller in PARIS
 
 *Built 2026-12-27.* PARIS sells no modules. A green box as on the banks of the Seine stands on the boulevard, painted like the street, and its keeper

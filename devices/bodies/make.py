@@ -13,6 +13,7 @@ Writes into that folder:
       --only pieces    the layout's "pieces": the body taken apart, every piece alone, all on one sheet (pieces.webp + pieces.json), for a page that puts it together
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
       --only relief    what a scene's light has to know about the front: which way it faces, how shiny, how high (relief.webp)
+      --only whole     the whole module as it is in 3D, knobs and all, for a shop or a closer look: --to some.blend, a collection by the module's name
       --only sketch    the whole module as an ink drawing (sketch.webp: only the ink, see-through elsewhere), for the book and manual
 
 parts.py runs inside this script: it adds its shapes with part() and places them in assemble() with put().
@@ -33,7 +34,8 @@ L = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
 opt = lambda name, d: args[args.index('--' + name) + 1] if '--' + name in args else d
 SAMPLES, SCALE = int(opt('samples', 128)), float(opt('scale', 2))
 ONLY = set(opt('only', 'body,glb,extras').split(','))
-if 'icon' in ONLY: ONLY = {'icon', 'thumb'}      # everything stands where it does in the whole picture
+if ONLY & {'icon', 'whole'}: ONLY |= {'thumb'}      # everything stands where it does in the whole picture
+if 'icon' in ONLY: ONLY = {'icon', 'thumb'}
 LAB = HERE.parents[2] / 'lab' / 'pedal' / 'img'
 TMP = Path(tempfile.mkdtemp(prefix='body-'))
 W, H = L['size']; D = L['depth']; U = 0.01
@@ -436,6 +438,19 @@ if 'icon' in ONLY:
     for k in L['knobs']:
         for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
     exec(compile((HERE.parent / 'icons.py').read_text(encoding='utf-8'), 'icons.py', 'exec')); sys.exit(0)
+if 'whole' in ONLY:                    # nothing but its objects, under one empty that stands in the middle of the front (100 px = 1 unit, as here)
+    for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
+    for k in L['knobs']:
+        for o in objs['knob_' + k['id']]: o.rotation_euler.z = 0 if 'travel' in L['kinds'][k['kind']] else -math.radians(L['sweep'][0] + L['sweep'][1] * .4)
+    name = args[0] + (f'-{VARIANT}' if VARIANT else ''); col = bpy.data.collections.new(name); root = bpy.data.objects.new(name, None); col.objects.link(root); faces = 0
+    root['size'] = [W, H, D]
+    for key, group in objs.items():
+        if key in loose and key not in L.get('thumb', []): continue
+        for o in group: col.objects.link(o); o.parent = root; o.hide_render = False; o.visible_camera = True; o['part'] = key; faces += len(o.data.polygons)
+    for i in bpy.data.images:
+        if not i.packed_file and i.has_data: i.pack()
+    to = Path(opt('to', TMP / f'{name}.blend')).resolve(); to.parent.mkdir(parents=True, exist_ok=True)
+    bpy.data.libraries.write(str(to), {col}, fake_user=True, compress=True); say(to, faces, 'faces', len(col.objects), 'objects', to.stat().st_size // 1024, 'KB'); sys.exit(0)
 if 'thumb' in ONLY:                    # fits in THUMB, at two pixels per CSS pixel
     THUMB = (100, 76)
     for j in L.get('toggles', []): put('lever_' + j['id'], 'lever', j['x'], j['y'], 6)
