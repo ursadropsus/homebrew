@@ -4,6 +4,7 @@ material('night wall', rgb('#4a3868'), .6, .1, 2); material('night ceiling', rgb
 def shell():
     B((-HALF, 0, -.1), (HALF, DEEP, 0), 'dark terrazzo', 0); B((-HALF, 0, HIGH), (HALF, DEEP, HIGH + .2), 'night ceiling', 0); [B((s * HALF - .0 if s > 0 else -HALF - .2, 0, 0), (s * HALF + .2 if s > 0 else -HALF, DEEP, HIGH), 'night wall', 0) for s in (-1, 1)]
     inner(T((0, 0, 0)), lambda: pierce(box_out(HALF, HIGH), [[(-1.15, 0), (1.15, 0), (1.15, 2.6), (-1.15, 2.6)]], .22, 'night wall'))
+    B((-1.15, -.24, -.05), (1.15, .24, .007), 'brassy', 0)                                   # a threshold, over what the opening leaves lying on the floor
     fan_ = lambda r, cx=0, cz=1.15: [(cx - r, .75), (cx + r, .75)] + [(cx + r * math.cos(math.pi * i / 40), cz + .55 + r * math.sin(math.pi * i / 40)) for i in range(41)]
     pierce(box_out(HALF, HIGH), [fan_(2.45)], .3, 'night wall', DEEP); A(line([(x, DEEP - .02, z) for x, z in fan_(2.5)[1:] + [fan_(2.5)[0], fan_(2.5)[1]]], .035, 'chrome', 10)); [rod((0, DEEP + .1, 1.7), (2.45 * math.cos(a), DEEP + .1, 1.7 + 2.45 * math.sin(a)), .016, 'chrome', n=8) for a in np.linspace(0, math.pi, 9)]; [A(line(arc(0, 1.7, r, 0, 180, 40, DEEP + .1), .016, 'chrome', 8)) for r in (.8, 1.65)]; [rod((x, DEEP + .1, .75), (x, DEEP + .1, 1.7), .016, 'chrome', n=8) for x in (-1.65, -.8, 0, .8, 1.65)]
     for s in (-1, 1):                                                                    # stepped ceiling with a tube hidden in it, chrome lines along the walls

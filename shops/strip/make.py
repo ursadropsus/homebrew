@@ -94,7 +94,8 @@ def arcade():
     FR = T((WIDE, 0, 0)) @ RZ(-TURN)                                                                            # the side to the sea: x = -y
     inner(FR, lambda: pierce([(-DOOR, 0), (3.8, 0), (3.8, ROOF), (-DOOR, ROOF)], [[(x, z) for x, z in arch(-c - 1.05, -c + 1.05, 1.75)] for c in (-1.85, .95, 3.75)], .42, 'stucco'))
     for c in (-1.85, .95, 3.75): inner(FR, lambda: (A(line([(x, -.012, z) for x, z in arch(-c - 1.1, -c + 1.1, 1.75)[2:]], .022, 'cornice', 8)), [B((-c + s * 1.05 - .08, -.05, 1.66), (-c + s * 1.05 + .08, .46, 1.76), 'cornice', .01) for s in (-1, 1)], [rod((-c - 1.05, .36, z), (-c + 1.05, .36, z), r, 'brassy', n=10) for z, r in ((.98, .02), (.55, .009), (.2, .009))], rod((-c, .36, 0), (-c, .36, .98), .014, 'brassy', n=10)))          # a rail: from here on there is only the promenade
-    B((WIDE, -3.6, -.1), (WIDE + .42, DOOR, -.0008), 'cornice', 0); B((-WIDE - .25, -3.6, 0), (-WIDE, -.5, ROOF), 'black wall', 0); inner(T((-WIDE, 0, 0)) @ RZ(TURN), lambda: pasted(-3.5, -.52, .25, 3.1, -.004, 5, .05)); B((-WIDE, -3.6, 0), (-WIDE + .03, -.5, .22), 'lacquer', .004)
+    B((WIDE - .012, -3.6, -.1), (WIDE + .435, DOOR - .1, .014), 'cornice', 0);          # over the floor: a wall with an opening down to the ground (`pierce`) leaves two sides of itself lying there in one plane, and they flicker
+    B((-WIDE - .25, -3.6, 0), (-WIDE, -.5, ROOF), 'black wall', 0); inner(T((-WIDE, 0, 0)) @ RZ(TURN), lambda: pasted(-3.5, -.52, .25, 3.1, -.004, 5, .05)); B((-WIDE, -3.6, 0), (-WIDE + .03, -.5, .22), 'lacquer', .004)
 def lift():
     """how one came down from the roof: its doors just shut, the hand on the way back up"""
     B((-WIDE, -3.95, 0), (WIDE, -3.6, ROOF), 'stucco', 0)

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Casa Lumen</title>
 <!-- A shop one walks about in (shops/shop.view.js), without the studio. ?shop=lumen, market, alley, orbit, foundry, beach or strip  &at=x,y,degrees,tilt (where one stands, in Blender's metres)  &take=poly (something held)
-     In the console: cost() = ms a frame, still(x, y, degrees, tilt) = look from there, walkabout() = a robot that walks into everything and looks for a way through the walls. -->
+     In the console: cost() = ms a frame, still(x, y, degrees, tilt) = look from there, flicker() = surfaces in one plane, walkabout() = a robot that walks into everything and looks for a way through the walls. -->
 <link rel="stylesheet" href="../kit/kit.css"><link rel="stylesheet" href="../instruments/studio/book.css"><link rel="stylesheet" href="../devices/bodies/tinygame.css"><link rel="stylesheet" href="../shops/store.css">
 <style>html, body { margin: 0; height: 100%; overflow: hidden; background: #140b0e; color: #fff3dc; } #in { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 26px; font: 700 24px Bainsley, serif; }</style>
 <button id="in">walk in</button><pre id="log"></pre>
@@ -18,6 +18,18 @@ window.still = async (x, y, deg = 0, tilt = -0.04) => { const s = await ready();
 window.hold = async (type, n = 60) => { const s = await ready(); s.take(type); for (let i = 0; i < n; i++) s.paint(performance.now() + i * 20); };
 // walks for `minutes` of its own time without drawing waiting for anybody; says how far it got and whether it ever stood where one can't
 window.walkabout = async (minutes = 5) => { const s = await ready(); s.hold.on = false; s.paint(performance.now() + 5000); let bad = 0, stuck = 0, still = 0, far = 0; const where = {}; const seen = new Set(); for (let i = 0; i < minutes * 60 * 20; i++) { if (i % 30 === 0) { s.keys.clear(); s.keys.add('up'); if (Math.random() < .3) s.keys.add(Math.random() < .5 ? 'left' : 'right'); s.me.look += (Math.random() - .5) * 2.4; } const x = s.me.x, z = s.me.z; s.step(0.05); const d = Math.hypot(s.me.x - x, s.me.z - z); far += d; if (!s.free(s.me.x, -s.me.z)) bad++; still = d < 1e-4 ? still + 1 : 0; if (still > 200) { stuck++; where[`${s.me.x.toFixed(1)} ${(-s.me.z).toFixed(1)}`] = 1; } seen.add(`${Math.round(s.me.x * 2)} ${Math.round(s.me.z * 2)}`); } s.keys.clear(); return { far: Math.round(far), bad, stuck, where: Object.keys(where), places: seen.size, next: [...seen].some(k => +k.split(' ')[1] < -15), high: [...seen].some(k => +k.split(' ')[1] < -44) }; };
+// looks for surfaces that lie in one plane and flicker: from `n` places all over the shop, eight pictures a tenth of a millimetre apart. `solid` = squares of 12 px that change all over (edges seen from close by give up to some 30; the sills that once flickered gave hundreds), then where: still(...) goes there
+window.flicker = async (n = 24) => {
+  const s = await ready(), c = s.renderer.domElement, x0 = s.me.x, y0 = -s.me.z, q = [[0, 0]], seen = new Set(['0 0']), out = [], g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  for (let k = 0; k < q.length && k < 4000; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = q[k][0] + a, j = q[k][1] + b; if (!seen.has(`${i} ${j}`) && s.free(x0 + i / 2, y0 + j / 2)) { seen.add(`${i} ${j}`); q.push([i, j]); } }
+  for (let k = 0; k < n; k++) {
+    const [i, j] = q[Math.floor((k + .5) / n * q.length)], at = [x0 + i / 2, y0 + j / 2, k * 137 % 360, -.35]; await still(...at); const t = performance.now() + 5000; s.paint(t); const W = g.canvas.width = c.width, H = g.canvas.height = c.height, x = s.me.x, z = s.me.z; let lo, hi, solid = 0;
+    for (let m = 0; m < 8; m++) { s.me.x = x + m * .00015; s.me.z = z + m * .0001; s.paint(t); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, W, H).data; if (!lo) { lo = d; hi = d.slice(); } else for (let p = 0; p < d.length; p++) { if (d[p] < lo[p]) lo[p] = d[p]; if (d[p] > hi[p]) hi[p] = d[p]; } }
+    for (let y = 0; y + 12 <= H; y += 12) for (let u = 0; u + 12 <= W; u += 12) { let hot = 0; for (let b = 0; b < 12; b++) for (let a = 0; a < 12; a++) { const p = ((y + b) * W + u + a) * 4; if (Math.max(hi[p] - lo[p], hi[p + 1] - lo[p + 1], hi[p + 2] - lo[p + 2]) > 20) hot++; } if (hot > 100) solid++; }
+    out.push({ solid, at: at.map(v => +v.toFixed(2)) });
+  }
+  return out.sort((a, b) => b.solid - a.solid).slice(0, 5);
+};
 document.getElementById('in').addEventListener('click', e => store.open(q.get('shop') ?? 'lumen', e.currentTarget));
 if (q.has('at') || q.has('open')) { store.open(q.get('shop') ?? 'lumen'); if (q.has('at')) await still(...q.get('at').split(',').map(Number)); if (q.has('take')) await hold(q.get('take')); }
 </script></html>

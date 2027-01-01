@@ -45,12 +45,14 @@ export const STRIP_FRAG = `${SHARED} uniform sampler2D map, strike, pic, mirror;
 float schlick(float f, float c) { return f + (1. - f) * pow(1. - c, 5.); }
 vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 // chips of stone in a poured floor: each of its own size and a little angular. Where they are finer than the picture they become their average
-float chips(vec2 p, float much, float px) { vec2 i = floor(p), f = fract(p); float a = 0.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), h = hash2(i + g), d = g + h - f; float w = h.x * 40., l = length(d) * (1. + .22 * sin(atan(d.y, d.x) * 3. + w) + .12 * sin(atan(d.y, d.x) * 5. + w * 2.)), r = .05 + .23 * h.y * h.y; a = max(a, smoothstep(px, -px, l - r)); } return mix(a, much, smoothstep(.35, .9, px)); }
+float chips(vec2 p, float much, float px) { vec2 i = floor(p), f = fract(p); float a = 0.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), h = hash2(i + g), d = g + h - f; float w = h.x * 40., l = length(d) * (1. + .22 * sin(atan(d.y, d.x) * 3. + w) + .12 * sin(atan(d.y, d.x) * 5. + w * 2.)), r = .05 + .23 * h.y * h.y; a = max(a, smoothstep(px * 1.2, -px * 1.2, l - r)); } return mix(a, much, smoothstep(.14, .5, px)); }
+// the picture in a polished floor (as large as the window, keen in shop.view.js, or thin tubes flicker in it): four looks half a step apart, or its coarse squares crawl as one walks
+vec3 pool(vec2 uv, float lod) { lod += 1.; vec2 o = exp2(lod) * .5 / res; return (textureLod(mirror, uv + o, lod).rgb + textureLod(mirror, uv - o, lod).rgb + textureLod(mirror, uv + vec2(o.x, -o.y), lod).rgb + textureLod(mirror, uv + vec2(-o.x, o.y), lod).rgb) * .25; }
 float stutter(float k) { float t = mod(time + k * 31., 12.7); return 1. - .7 * alive * (smoothstep(.0, .06, t) * smoothstep(.2, .13, t) + smoothstep(.55, .62, t) * smoothstep(.84, .75, t)); }
 void main() {
   vec3 n = wn / max(length(wn), 1e-5), e = vec3(eye.x, eye.y * flip, eye.z), v = normalize(e - wp); if (dot(n, v) < 0.) n = -n; float nv = clamp(dot(n, v), .001, 1.); vec3 r = reflect(-v, n), c = vec3(0.), nx = dFdx(wn), ny = dFdy(wn); float a = 1., bend = min(1., sqrt(dot(nx, nx) + dot(ny, ny))), fine = length(fwidth(vo)), m = vhang.y;
   #if KIND != 40 && KIND != 39
-  if (flip < 0. && wp.y < .002) discard;
+  if (flip < 0. && wp.y < (wp.y < .05 && wp.x > tilesAt.x - .1 && wp.x < -tilesAt.x + .1 && -wp.z > tilesAt.y - .1 && -wp.z < tilesAt.y + 9. * tilesAt.z + .1 ? .045 : .002)) discard;      // the floor that lights up stands a little higher: upside down it would hide the room from its own reflection
   #endif
 #if KIND == 30                                  // large things
   c = lin(texture2D(map, vspot).rgb) * top; if (topd > 0.) c += lin(texture2D(strike, vspot).rgb) * topd * 6.5 * dots(wp, 24.); if (vhang.x > .5) c *= .8 + 2.4 * pow(1. - nv, 2.5); c += shine(wp, r, 6.5 - 5. * vhang.w) * schlick(.04, nv) * vhang.w * vhang.w;
@@ -64,13 +66,14 @@ void main() {
   else if (m < 1.5) { b = mix(mix(vec3(.0065, .0052, .0097), vec3(.042, .025, .072), chips(g * 30., .08, px * 30.)), vec3(.098, .08, .162), chips(g * 52. + 5., .07, px * 52.)); }
   else { b = mix(vec3(.019, .016, .022), vec3(.042, .036, .045), soft(g * .5)) * (.8 + .4 * soft(g * 3.1)); lo = 5.; k = .35; }
   c = b * lin(texture2D(map, vspot).rgb) * top; if (m > .5 && m < 1.5) c += b * lin(texture2D(strike, vspot).rgb) * topd * 6.5 * dots(wp, 24.);
-  vec2 w = vec2(textureLod(wool, g * .9, 1.).r, textureLod(wool, g.yx * .9 + .4, 1.).r) - .5; c += textureLod(mirror, gl_FragCoord.xy / res + w * .012, lo).rgb * schlick(f, nv) * k;
+  float wl = max(1., log2(px * .9 * float(textureSize(wool, 0).x)) + .5); vec2 w = (vec2(textureLod(wool, g * .9, wl).r, textureLod(wool, g.yx * .9 + .4, wl).r) - .5) * smoothstep(7., 2., wl); c += pool(gl_FragCoord.xy / res + w * .012, lo) * schlick(f, nv) * k;
 #elif KIND == 34                                // the floor that lights up: tiles of glass
-  vec2 g = (vec2(wp.x, -wp.z) - tilesAt.xy) / tilesAt.z, i = clamp(floor(g), vec2(0.), vec2(4., 8.)), q = (vspot - .5) * 2.; float s = max(abs(q.x), abs(q.y)); c = tiles[int(i.y * 5. + i.x + .5)] * (.42 + .58 * exp(-dot(q, q) * 2.)) * smoothstep(1., .955, s) * mix(.8, 1.05, nv);
-  c += vec3(.02, .017, .026) * DOTS / max(1., dot(wp - ball, wp - ball)) * .35 * dots(wp, 24.) + textureLod(mirror, gl_FragCoord.xy / res, 1.6).rgb * schlick(.05, nv);
+  vec2 g = (vec2(wp.x, -wp.z) - tilesAt.xy) / tilesAt.z, i = clamp(floor(g), vec2(0.), vec2(4., 8.)), q = (vspot - .5) * 2.; float s = max(abs(q.x), abs(q.y)); c = tiles[int(i.y * 5. + i.x + .5)] * (.42 + .58 * exp(-dot(q, q) * 2.)) * mix(.8, 1.05, nv);
+  c += vec3(.02, .017, .026) * DOTS / max(1., dot(wp - ball, wp - ball)) * .35 * dots(wp, 24.) + pool(gl_FragCoord.xy / res, 1.6) * schlick(.05, nv);
+  c = mix(vec3(.68, .68, .73) * shine(wp, r, .8 + min(2.5, fine * 400.)), c, smoothstep(1., 1. - max(.05, 2.5 * fwidth(s)), s));      // towards its edge it becomes the metal it lies in: a hard step there would jump from pixel to pixel
 #elif KIND == 35                                // tubes and lamps: hot in the middle, colour at the rim
   float on = m > 3.5 ? .9 + .1 * alive * sin(time * 7. + vhang.z * 40.) * sin(time * 4.3) : m > 1.5 ? .25 + .75 * smoothstep(.1, .6, sin((time * .4 * alive - vhang.z) * 6.2832) * .5 + .5) : m > .5 ? stutter(vhang.z) : 1.;
-  vec3 k = lin(vink.rgb); c = mix(k, vec3(dot(k, vec3(.4))) + k * .8, .22 * nv * nv) * vink.a * mix(1.8, 4.2, nv) * on;
+  vec3 k = lin(vink.rgb); c = mix(k, vec3(dot(k, vec3(.4))) + k * .8, .22 * nv * nv) * vink.a * mix(1.8, 4.2, nv) * on; if (flip < 0.) c /= max(1., max(c.r, max(c.g, c.b)) / 2.5);
 #elif KIND == 36                                // prints, and pictures that glow. ink = the light on them; on the kitchen's round window, where one is on it
   vec3 k = lin(texture2D(map, vspot).rgb); float glows = vhang.z * 2.; if (m > 1.5) {
     vec2 q = vink.xy; float t = time * alive, x = mix(.22, .66, smoothstep(.3, .7, .5 + .5 * sin(t * .21 + .9 * sin(t * .083)))) + .012 * sin(t * 2.3), up = .012 * abs(sin(t * 1.7)); float b = max(smoothstep(1.06, .94, length((q - vec2(x, .6 + up)) / vec2(.115, .15))), smoothstep(1.05, .95, length((q - vec2(x, .08 + up)) / vec2(.27, .37)))); b = max(b, smoothstep(.055, .035, length((q - vec2(x + .2 + .05 * sin(t * 2.3), .3 + .05 * cos(t * 2.3))) * vec2(.6, 1.)))); c = k * glows * (1. - .93 * b);
