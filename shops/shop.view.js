@@ -161,13 +161,15 @@ void main() {
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .34; c += (hash(gl_FragCoord.xy + fract(time) * 91.) - .5) * .013; gl_FragColor = vec4(c * fade, 1.);
 }`;
 
-// what(type) → { name, maker, line, price (html), state, can (it can be bought now), purse (html) }: what the page knows of a module. buy(type) → { ok, text, more }, left(): one goes out (what was bought goes on the rack then). rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
+// what(type) → { name, price (html, seen from afar), rows ([resource, cost, have] of the table), state (words instead of it: yours, on the house), free, can (it can be bought now) }: what the page knows of a module. buy(type) → { ok, text, more }, left(): one goes out (what was bought goes on the rack then). rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
+// what is held: how far from the eye (m), and from how near on the words make way for it
+const AWAY = 1.05, NEAR = 1.12;
 export function createStore({ what, failed = null, buy = null, left = () => {}, rest = () => {}, quiet = async () => () => {}, say = () => {} }) {
   let show = null;
   async function open(id, from = document.activeElement) {
     if (show) return; const here = new URL(`./${id}/`, import.meta.url), goods = new URL('./goods/', import.meta.url), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const box = document.createElement('div'); box.className = 'ride store'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'a shop to walk about in');
-    box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><span></span></p><div class="sinfo"><h2></h2><small></small><p></p><span class="sprice"></span><em class="sstate"></em><em class="sbuy"><span>hold click or E: buy it</span><i><u></u></i></em><em class="spurse"></em><em class="sback">turn it with the mouse · wheel: closer · click: put it back</em></div>
+    box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><span></span></p><div class="sinfo"><h2></h2><table><thead><tr><td></td><th scope="col">Cost</th><th scope="col">Have</th><th scope="col">Left</th></tr></thead><tbody></tbody></table><p class="sstate"></p><p class="sbuy"><span></span><u></u></p></div>
       <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="spause"><b>click to walk about</b><span>mouse: look · W A S D: walk · shift: faster · click or E: pick up, put back · hold it: buy<br>− and +: mouse speed · esc: leave</span></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
     document.body.append(box); const $ = q => box.querySelector(q), canvas = $('canvas');
     let over = false, start = null; const mine = []; const keep = x => (mine.push(x), x);
@@ -176,7 +178,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
 
     // ---------- hands ----------
     const keys = new Set(), taps = new Set(), me = { x: 0, z: 0, vx: 0, vz: 0, look: 0, tilt: -0.04, gone: 0 }; let locked = false, loose = false, had = false, asking = false, edge = 0, frame = 0, last = performance.now(), sharp = 1, slow = 0, ready = false, hinted = 0;
-    const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1, can: false }; let aim = null, buying = null;
+    const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1, close: 0, can: false }; let aim = null, buying = null, shown_ = false, card = 0.62;
     // the mouse is caught as in any first-person game: asked for on the way in, and by any click or step after esc gave it back. `loose`: this browser never gives it
     // (the desktop app's own pane), so the mouse steers uncaught, and at the edge of the window one goes on turning
     let pace = 4; try { pace = clamp(Math.round(+(localStorage.getItem('homebrew.studio.store.mouse') ?? 4)), 0, SPEEDS.length - 1) || 0; } catch {}
@@ -192,7 +194,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     }
     const turn = (dx, dy) => { if (hold.on) { hold.vx += dx * 0.011; hold.vy += dy * 0.011; } else { const k = MOUSE * SPEEDS[pace]; me.look -= dx * k; me.tilt = clamp(me.tilt - dy * k, -1.35, 1.35); } };
     // with something in the hand that can be bought, a short press puts it back and a long one buys it (never by a stray click); `buying` = how long it has been pressed (s)
-    const act = () => { if (hold.on) { if (hold.can) buying = 0; else back(); return; } aim = look(); if (aim && aim.far <= REACH) take(aim.it); };
+    const act = () => { if (hold.on) { if (hold.near > NEAR) hold.near = 1; else if (hold.can) buying = 0; else back(); return; } aim = look(); if (aim && aim.far <= REACH) take(aim.it); };
     const letgo = () => { if (buying === null) return; const short = buying < 0.28; buying = null; fill(0); if (short) back(); }, fill = k => { $('.sbuy u').style.transform = `scaleX(${k})`; };
     const pressed = dt => { if (buying === null) return; if (!hold.on) { buying = null; fill(0); return; } buying += dt; fill(clamp((buying - 0.15) / 0.85)); if (buying < 1) return; buying = null; fill(0); const r = buy(hold.it.type); tells(hold.it.type); told = null; if (r.text) hint([r.text, r.more].filter(Boolean).join(' · '), 7); };
     const down = e => {
@@ -202,7 +204,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     }, up = e => { e.stopImmediatePropagation(); keys.delete(KEYS[e.code]); if (['Space', 'Enter', 'KeyE'].includes(e.code)) letgo(); }, move = e => {
       if (live()) turn(clamp(e.movementX, -700, 700), clamp(e.movementY, -700, 700)); const x = e.clientX / innerWidth * 2 - 1; edge = loose && Math.abs(x) > 0.86 ? Math.sign(x) * (Math.abs(x) - 0.86) / 0.14 : 0;
     }, press = e => { if (e.target.closest('button')) return; e.preventDefault(); if (!ready) return; if (!live()) { if (!e.button) grab(); } else if (!e.button) { act(); if (loose && buying === null) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} } else if (e.button === 2 && hold.on) back(); }, gone_ = () => { edge = 0; }, menu = e => e.preventDefault();
-    const lock = () => { locked = document.pointerLockElement === canvas; if (locked) { had = true; loose = false; } else { keys.clear(); if (hold.on) back(); } shown(); }, away = () => { keys.clear(); edge = 0; buying = null; fill(0); }, wheel = e => { if (hold.on) hold.near = clamp(hold.near * Math.exp(-e.deltaY * 0.0012), 0.7, 1.7); };
+    const lock = () => { locked = document.pointerLockElement === canvas; if (locked) { had = true; loose = false; } else { keys.clear(); if (hold.on) back(); } shown(); }, away = () => { keys.clear(); edge = 0; buying = null; fill(0); }, wheel = e => { if (hold.on) hold.near = clamp(hold.near * Math.exp(-e.deltaY * 0.0012), 0.7, 2.2); };
     addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); box.addEventListener('pointerup', e => { if (!e.button) letgo(); }); box.addEventListener('pointerleave', gone_); box.addEventListener('contextmenu', menu); document.addEventListener('pointerlockchange', lock); box.addEventListener('wheel', wheel, { passive: true }); $('.sleave').addEventListener('click', () => close());
     const sound = type => document.dispatchEvent(new CustomEvent('hb-small', { detail: { type, x: innerWidth / 2 } }));
     const hint = (text, s = 7) => { $('.shint').textContent = text; $('.shint').classList.add('on'); hinted = s; };
@@ -301,20 +303,29 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
       const w = what(a.it.type); p.querySelector('b').textContent = w.name; p.querySelector('span').innerHTML = w.price;
     }
     function take(it) {
-      if (hold.it) { settle(); } hold.it = it; hold.on = true; hold.x = 0.5; hold.y = 0.12; hold.vx = hold.vy = 0; hold.near = 1; hand.add(it); it.shade.visible = false; sound('up'); tells(it.type); box.classList.add('holding'); $('.shint').classList.remove('on');
+      if (hold.it) { settle(); } hold.it = it; hold.on = true; hold.x = 0.36; hold.y = 0.12; hold.vx = hold.vy = 0; hold.near = 1; hold.close = 0; hand.add(it); it.shade.visible = false; sound('up'); tells(it.type); box.classList.add('holding'); $('.shint').classList.remove('on');
+      if (!shown_) { shown_ = true; hint('mouse: turn it · wheel: closer · click: put it back', 6); }
     }
     function tells(type) {
-      const w = what(type), q = $('.sinfo'); hold.can = !!(buy && w.can); box.classList.toggle('buyable', hold.can); q.querySelector('.spurse').innerHTML = w.purse ?? '';
-      q.querySelector('h2').textContent = w.name; q.querySelector('small').textContent = w.maker; q.querySelector('p').textContent = w.line; q.querySelector('.sprice').innerHTML = w.price; q.querySelector('.sstate').textContent = w.state ?? ''; q.querySelector('.sstate').classList.toggle('short', !!w.lacks);
+      const w = what(type), q = $('.sinfo'); hold.can = !!(buy && w.can); box.classList.toggle('buyable', hold.can); box.classList.toggle('priced', !!w.rows?.length);
+      q.querySelector('h2').textContent = w.name; q.querySelector('.sstate').textContent = w.state ?? ''; q.querySelector('.sbuy span').textContent = `Hold E to ${w.free ? 'take it' : 'buy'}`;
+      q.querySelector('tbody').innerHTML = (w.rows ?? []).map(([name, cost, have]) => `<tr><th scope="row">${name}</th><td>${cost}</td><td>${have}</td><td class="${have < cost ? 'short' : ''}">${have < cost ? `−${cost - have}` : have - cost}</td></tr>`).join(''); framed();
     }
+    // where the words begin (0 = top of the window, 1 = bottom): what is held stays above that
+    const framed = () => { card = $('.sinfo').offsetTop / (box.clientHeight || 1) || 0.62; };
     function back() { if (!hold.on) return; hold.on = false; box.classList.remove('holding'); }
     function settle() { const it = hold.it; if (!it) return; hold.it = null; hold.t = 0; all.add(it); it.position.copy(it.home.p); it.quaternion.copy(it.home.q); it.scale.setScalar(it.home.s); it.updateMatrixWorld(true); it.shade.visible = true; Object.assign(it.lit.round, { value: it.home.round }); it.lit.lamp.value.copy(it.home.lamp); it.lit.lampc.value.copy(it.home.color); it.lit.held.value = 0; sound('down'); }
     const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), L = new THREE.Vector3();
+    // how far up and down the window it reaches, turned as it is (Q): its eight corners as the camera sees them
+    const corner = new THREE.Vector3(), reach_ = (it, s, lift, tall) => { let a = 9, b = -9; for (let i = 0; i < 8; i++) { corner.set((i & 1 ? 0.5 : -0.5) * it.size[0], (i & 2 ? 0.5 : -0.5) * it.size[1], i & 4 ? it.size[2] / 2 + 0.03 : -it.size[2] / 2).multiplyScalar(s).applyQuaternion(Q); const y = 0.5 - (corner.y + lift) * AWAY / (AWAY - corner.z) / tall; a = Math.min(a, y); b = Math.max(b, y); } return [a, b]; };
     function carry(dt) {
       const it = hold.it; if (!it) return; hold.t = clamp(hold.t + (hold.on ? dt : -dt) / (calm ? 0.01 : 0.55)); if (!hold.on && hold.t <= 0) { settle(); return; }
       hold.x += hold.vx * dt * 5; hold.y = clamp(hold.y + hold.vy * dt * 5, -1.45, 1.45); const slowing = Math.exp(-dt * 7); hold.vx *= slowing; hold.vy *= slowing;
-      const k = hold.t * hold.t * (3 - 2 * hold.t), wide = Math.min(1, cam.aspect / 1.6), s = Math.min(0.66 * wide / it.size[0], 0.5 / it.size[1]) * hold.near, h = it.home;
-      P.set(-0.2 * wide, 0, -1.05).applyQuaternion(cam.quaternion).add(cam.position); Q.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(E.set(hold.y, hold.x, 0))); L.set(-0.75, 0.8, -0.1).applyQuaternion(cam.quaternion).add(cam.position);
+      const k = hold.t * hold.t * (3 - 2 * hold.t), h = it.home, tall = 2 * AWAY * Math.tan(cam.fov * Math.PI / 360); hold.close += ((hold.on && hold.near > NEAR ? 1 : 0) - hold.close) * (calm ? 1 : soft(dt, 9)); box.classList.toggle('close', hold.on && hold.near > NEAR);
+      // the room it has: above the words, or, brought close, all of the window (the words are gone then)
+      const top = 0.085 * (1 - hold.close), low = card - 0.045 + (1 - card + 0.045) * hold.close, room = (low - top) * tall; let s = Math.min(0.42 * tall * cam.aspect / it.size[0], 0.9 * room / it.size[1]) * hold.near, lift = (0.5 - (top + low) / 2) * tall;
+      Q.setFromEuler(E.set(hold.y, hold.x, 0)); { const [a, b] = reach_(it, s, lift, tall), much = Math.min(1, (low - top) / (b - a)); s *= 1 + (much - 1) * (1 - hold.close); const [c, d] = reach_(it, s, lift, tall); lift += (Math.max(0, d - low) - Math.max(0, top - c)) * tall * (1 - hold.close); }
+      P.set(0, lift, -AWAY).applyQuaternion(cam.quaternion).add(cam.position); Q.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(E.set(hold.y, hold.x, 0))); L.set(-0.75, 0.8, -0.1).applyQuaternion(cam.quaternion).add(cam.position);
       // it turns round its own middle, not round its front
       const mid = new THREE.Vector3(0, 0, it.size[2] / 2 * s).applyQuaternion(Q); it.position.lerpVectors(h.p, P.add(mid), k); it.position.y += Math.sin(k * Math.PI) * 0.05; it.quaternion.slerpQuaternions(h.q, Q, k); it.scale.setScalar(h.s + (s - h.s) * k); it.updateMatrixWorld(true);
       it.lit.lamp.value.lerpVectors(h.lamp, L, k); it.lit.lampc.value.copy(h.color).lerp(way.set(1.7, 1.4, 1.08), k); it.lit.round.value = h.round + (1.5 - h.round) * k; it.lit.held.value = k;
@@ -343,7 +354,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     }
     function size() {
       const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, Math.sqrt(2.6e6 / (W * H))) * sharp, id = `${W} ${H} ${k}`; if (box.dataset.size === id) return; box.dataset.size = id; renderer.setPixelRatio(k); renderer.setSize(W, H, false); const { width: w, height: h } = canvas;
-      T.room.setSize(w, h); T.held.setSize(w * 2, h * 2); T.mirror.setSize(w >> (open?.keen ? 0 : 1), h >> (open?.keen ? 0 : 1)); T.seen?.setSize(w, h); C.res.value.set(w, h); lens.uniforms.res.value.set(w, h); lens.uniforms.ratio.value = w / h; cam.aspect = w / h; cam.fov = cam.aspect > 1.5 ? 56 : 64; cam.updateProjectionMatrix();
+      T.room.setSize(w, h); T.held.setSize(w * 2, h * 2); T.mirror.setSize(w >> (open?.keen ? 0 : 1), h >> (open?.keen ? 0 : 1)); T.seen?.setSize(w, h); C.res.value.set(w, h); lens.uniforms.res.value.set(w, h); lens.uniforms.ratio.value = w / h; cam.aspect = w / h; cam.fov = cam.aspect > 1.5 ? 56 : 64; cam.updateProjectionMatrix(); if (hold.on) framed();
     }
     let sway = 0, seen = 0;
     function paint(now = performance.now()) {
@@ -352,7 +363,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
       const v = Math.hypot(me.vx, me.vz); sway += ((calm ? 0 : Math.min(1, v / PACE)) - sway) * soft(dt, 6); const st = me.gone / 0.72 * Math.PI;
       cam.position.set(me.x, walk.eyes + (stand += (height(me.x, -me.z) - stand) * (Math.abs(height(me.x, -me.z) - stand) > 1 ? 1 : soft(dt, 12))) + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); night?.things?.(things, hold.it); carry(dt); glance();
       for (const it of things) if (it.flies) for (const y of it.flies) { const t = C.time.value * 0.35 + y.k; y.o.position.set(Math.sin(t * 1.3 + y.k) * 0.42, 0.1 + Math.sin(t * 0.9 + y.k * 2) * 0.35, -0.98 + Math.cos(t + y.k * 3) * 0.42); y.o.quaternion.copy(it.quaternion).invert().multiply(cam.quaternion); y.q.fill(Math.max(0, Math.sin(C.time.value * 0.8 + y.k * 5)) ** 2); y.o.geometry.attributes.ink.needsUpdate = true; }
-      seen = Math.min(1, seen + dt / (calm ? 0.01 : 0.9)); const k = hold.t * hold.t * (3 - 2 * hold.t); lens.uniforms.fade.value = seen * (lost > 0 ? 1 - Math.min(1, lost) ** 2 : 1); night?.move(dt, cam, hold.on); lens.uniforms.blur.value = k; lens.uniforms.dim.value = 1 - 0.5 * k; renderer.info.reset();
+      seen = Math.min(1, seen + dt / (calm ? 0.01 : 0.9)); const k = hold.t * hold.t * (3 - 2 * hold.t); lens.uniforms.fade.value = seen * (lost > 0 ? 1 - Math.min(1, lost) ** 2 : 1); night?.move(dt, cam, hold.on); lens.uniforms.blur.value = k; lens.uniforms.dim.value = 1 - 0.95 * k; renderer.info.reset();
       if (night || k < 1 || hold.moved !== hold.it) {      // while something is held nobody walks: the room behind it stays as it is
         if (!night?.dull) { C.flip.value = -1; all.scale.y = -1; all.position.y = 2 * (night?.level ?? 0); if (ground) ground.visible = false; for (const it of things) if (it.deep) it.visible = false; renderer.setRenderTarget(T.mirror); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); }
         C.flip.value = 1; all.scale.y = 1; all.position.y = 0; if (ground) ground.visible = true; for (const it of things) it.visible = true; renderer.setRenderTarget(T.room); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); hold.moved = k === 1 ? hold.it : null;

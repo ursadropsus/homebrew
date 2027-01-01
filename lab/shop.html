@@ -8,10 +8,12 @@
 import { createStore } from '../shops/shop.view.js';
 import { FACES } from '../devices/faces.js';
 import { PRICES } from '../instruments/studio/career.js';
-import { chips } from '../instruments/studio/shop.js';
 import makers from '../devices/makers/makers.json' with { type: 'json' };
 const q = new URLSearchParams(location.search), maker = t => Object.values(makers).find(m => m?.devices?.includes(t))?.name ?? '';
-const store = window.store = createStore({ say: (...a) => { log.textContent = a.join(' · '); }, rest: on => document.body.classList.toggle('riding', on), what: t => ({ name: FACES[t].model, maker: maker(t), line: FACES[t].blurb, price: PRICES[t] ? chips(PRICES[t]) : '' }) });
+// what one has (purse.warmth = 12 to be short of it); as = { rows: [], state: '…', free: true } shows another case
+const purse = window.purse = { slime: 255, light: 187, warmth: 64 };
+const store = window.store = createStore({ say: (...a) => { log.textContent = a.join(' · '); }, rest: on => document.body.classList.toggle('riding', on), what: t => ({ name: FACES[t].model, maker: maker(t), line: FACES[t].blurb, price: Object.entries(PRICES[t] ?? {}).map(([k, v]) => `<i class="${purse[k] < v ? 'short' : ''}">${v} ${k}</i>`).join(''),
+  rows: Object.entries(PRICES[t] ?? {}).map(([k, v]) => [k.replace(/^./, c => c.toUpperCase()), v, purse[k]]), can: Object.entries(PRICES[t] ?? {}).every(([k, v]) => purse[k] >= v), ...window.as }), buy: () => ({ ok: true, text: 'bought' }) });
 const ready = async () => { while (!store.show?.ready) await new Promise(r => setTimeout(r, 50)); return store.show; };
 window.cost = async n => (await ready()).cost(n);
 window.still = async (x, y, deg = 0, tilt = -0.04) => { const s = await ready(); s.back(); Object.assign(s.me, { x, z: -y, look: -deg * Math.PI / 180, tilt, vx: 0, vz: 0 }); for (let i = 0; i < 90; i++) s.paint(performance.now() + i * 20); };
