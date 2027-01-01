@@ -3,6 +3,7 @@ a great furnace at the far end, its metal running down the nave in a channel, ma
 under the rose window, a gallery with a chapel. Orange from below, cold from above, hardly anything between.
 
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P shops\\foundry\\make.py -- [options]
+      --page light     what the page needs: shapes and light (page.py). To try something out: --samples 8 --map 1024
       --samples 160    render quality      --scale 1    0.5 = a quick look      --only arrive,grundwerk,...    which stills (see the end)
 
 Space: metres. One arrives at y = 0 and looks along +y; the nave is 2 * NAVE wide, its columns stand every 5 m from y = 2.5, the gallery
@@ -13,6 +14,7 @@ from pathlib import Path
 exec(compile((Path(__file__).resolve().parents[1] / 'alley' / 'make.py').read_text(encoding='utf-8').split('for part_ in (')[0], 'alley/make.py', 'exec'))
 NAVE, LOFT, UP, END, SPRING, APEX, AISLE = 3.6, 21.5, 3.4, 29.5, 8.6, 14.1, 4.3; COLUMNS = (2.5, 7.5, 12.5, 17.5, 22.5, 27.5)
 GRUNDWERK, DEADSHIFT, ENTOTO, CHAPEL = T((-NAVE, 7.5, 0)) @ RZ(TURN), T((NAVE, 10, 0)) @ RZ(-TURN), T((NAVE, 5, 0)) @ RZ(-TURN), T((0, LOFT, UP)); WHO = 'hall'
+LADLE = (-1.85, 15.4, 5.75); CRANE = 8.06; PIVOTS = {1: (LADLE[0], LADLE[1], CRANE - .1), 2: (-7.5 + .0, 3.6, AISLE)}      # what moves on the page (`hang` of a shape): 1 the ladle on its chain, 2 the chain in the forge, 3 the crane, which only travels
 
 # ---------- materials ----------
 def masonry(name, a, b_, mortar, w, h, joint, rough=.85, bump=.5):
@@ -72,6 +74,7 @@ def floor():
     for s in (-1, 1): A(line([Vector((*(Vector(along(.5 + s * .68, v))[:2]), .03)) for v in np.linspace(.03, 1, 26)], .05, 'brick', 6))
     for y in (10.4, 15.3):                                                              # a grating to step across on
         [B((-.62, y + .07 * i, .075), (.62, y + .07 * i + .022, .11), 'cast', 0) for i in range(14)]; [B((s * .6 - .03, y - .02, .07), (s * .6 + .03, y + .95, .12), 'cast') for s in (-1, 1)]
+    [B((-2.72 + .07 * i, 7.27, .075), (-2.698 + .07 * i, 7.79, .1), 'cast', 0) for i in range(11)]; [B((-2.74, y - .025, .05), (-1.98, y + .025, .105), 'cast') for y in (7.28, 7.78)]          # and one over what runs into the forge
 def walls():
     for s in (-1, 1):
         holes = [lancet(y + d, 5.1, .95, 3.3) for y in (0, 5, 10, 15, 20, 25) for d in (-.95, .95) if 0 < y + d < END - .6]; pierce([(-.3, AISLE), (END, AISLE), (END, 9.4), (-.3, 9.4)], holes, .34, 'ashlar', s * (NAVE + .1), 0, TURN)
@@ -129,14 +132,19 @@ def loft():
 furnace(); loft()
 for s in (-1, 1): B((min(s * 3.42, s * 3.2), 12.47, 2.32), (max(s * 3.42, s * 3.2), 12.53, 2.36), 'cast', .004); lantern(s * 3.24, 12.5, 2.36)
 def ladle(x, y, z, tilt, k=.5):
+    global HANG
+    HANG = 1
     def go():
         A(lathe('ladle', [(0, 0), (.8, 0), (1.25, .2), (1.55, .7), (1.7, 1.5), (1.76, 2.35), (1.98, 2.45), (2.0, 2.75), (1.6, 2.78), (1.55, 2.6), (1.5, 1.5), (1.2, .45), (0, .4)], 'rusty', 40), rx=0); A(lathe('full', [(0, 2.2), (1.54, 2.2)], 'melt', 40)); [A(line([(r * math.cos(a), r * math.sin(a), zz) for a in np.linspace(0, 6.283, 50)], .06, 'cast', 6)) for r, zz in ((1.68, 1.1), (1.77, 1.9))]; [A(ball(.07, 'cast', 8), 1.79 * math.cos(a), 1.79 * math.sin(a), 1.9) for a in np.linspace(0, 6.283, 20)]
         over = [(1.58, 2.8), (1.98, 2.79), (2.04, 2.72), (2.03, 2.45), (1.82, 2.34), (1.8, 2.0), (1.78, 1.6), (1.73, 1.2), (1.66, .9), (1.58, .68)]          # what ran over its edge
         for a, n in ((-2.25, 7), (-1.8, 5), (-1.5, 10), (-1.05, 6), (-.35, 8), (1.0, 9), (1.7, 6), (2.3, 8)): A(line([(r * math.cos(a + .012 * i), r * math.sin(a + .012 * i), zz) for i, (r, zz) in enumerate(over[:n])], lambda t: .07 - .03 * t, 'cooling', 8))
-    inner(T((x, y, z)) @ RX(tilt) @ T((0, 0, -1.5 * k)) @ Matrix.Scale(k, 4), go); [rod((x + s * .98, y, z), (x + s * .98, y, z + 1.5), .05, 'rusty') for s in (-1, 1)]; B((x - 1.05, y - .09, z + 1.45), (x + 1.05, y + .09, z + 1.65), 'rusty', .01); chain((x, y, z + 1.65), (x, y, SPRING + .5), .09); light((x, y, z + 1.1), 130, (1, .42, .12), .35)
-    for s in (-1, 1): girder((-NAVE, y + s * .5, SPRING + .6), (NAVE, y + s * .5, SPRING + .6), .5, .24, 'rusty')
-    B((x - .5, y - .6, SPRING + .5), (x + .5, y + .6, SPRING + 1.1), 'cast', .03); beam((x, y + .3, z + .9), (x, y + 2, z + 8), 160, (1, .4, .1), 90, .4)
-ladle(-1.85, 15.4, 6.3, -.16)
+    inner(T((x, y, z)) @ RX(tilt) @ T((0, 0, -1.5 * k)) @ Matrix.Scale(k, 4), go); [rod((x + s * .98, y, z), (x + s * .98, y, z + 1.5), .05, 'rusty') for s in (-1, 1)]; B((x - 1.05, y - .09, z + 1.45), (x + 1.05, y + .09, z + 1.65), 'rusty', .01); chain((x, y, z + 1.65), (x, y, CRANE - .1), .09); HANG = 3
+    for s in (-1, 1): girder((-3.3, y + s * .5, CRANE), (3.3, y + s * .5, CRANE), .3, .2, 'rusty'); B((min(s * 3.02, s * 3.3), y - .75, CRANE - .2), (max(s * 3.02, s * 3.3), y + .75, CRANE + .14), 'cast', .02)
+    B((x - .45, y - .62, CRANE + .05), (x + .45, y + .62, CRANE + .5), 'cast', .03); HANG = 0
+    for s in (-1, 1):                                                                   # what it runs on: under the ties of the roof
+        girder((s * 3.16, .2, CRANE - .33), (s * 3.16, LOFT + .2, CRANE - .33), .24, .16, 'rusty'); [B((min(s * 3.1, s * NAVE), yy - .05, CRANE - .6), (max(s * 3.1, s * NAVE), yy + .05, CRANE - .45), 'cast', .01) for yy in COLUMNS[:-1]]
+    for o in (light((x, y, z + 1.1), 130, (1, .42, .12), .35), beam((x, y + .3, z + .9), (x, y + 2, z + 8), 160, (1, .4, .1), 90, .4)): o['live'] = 1          # the page's own: they travel
+ladle(*LADLE, -.16)
 say('furnace and gallery', len(scene.objects))
 
 # ---------- the aisles ----------
@@ -158,6 +166,7 @@ MOON, SIDE, FLASH = far(0, 4, 33, 8, (.55, .72, 1)), far(0, 99, 54, 8.0, (.5, .6
 area((0, LOFT - .1, 1.3), (0, 10, 1.5), 230, (1, .38, .1), 1.9, 2.2)
 for o in scene.objects:
     if o.type == 'LIGHT' and o.data.type != 'AREA': o.visible_glossy = False
+if opt('page', ''): exec(compile((Path(__file__).parent / 'page.py').read_text(encoding='utf-8'), 'page.py', 'exec')); sys.exit(0)
 m = bpy.data.materials.new('air'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); v_, o_ = N.new('ShaderNodeVolumeScatter'), N.new('ShaderNodeOutputMaterial'); v_.inputs['Density'].default_value = float(opt('air', .009)); v_.inputs['Anisotropy'].default_value = .45; L.new(v_.outputs[0], o_.inputs['Volume']); M['air'] = m; put('market', box('air', (-NAVE, -.2, .001), (NAVE, END - .3, 14), 'air'))
 
 # ---------- stills ----------

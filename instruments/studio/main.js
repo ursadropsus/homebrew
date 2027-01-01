@@ -1738,7 +1738,7 @@ let store = null, bag = []; const toStore = async (id, key) => {
     quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'try again in a moment', 2500); });
   if (!s || riding) return; if (window.studio) window.studio.store = s; s.open(id, key);
 };
-const shop = createShop({ el: $('shop'), walks: { coast: { name: 'Casa Lumen', go: key => toStore('lumen', key) }, campfire: { name: 'the night market', go: key => toStore('market', key) }, balcony: { name: 'the back alley', go: key => toStore('alley', key) }, orbit: { name: 'the trading post', go: key => toStore('orbit', key) } }, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
+const shop = createShop({ el: $('shop'), walks: { coast: { name: 'Casa Lumen', go: key => toStore('lumen', key) }, campfire: { name: 'the night market', go: key => toStore('market', key) }, balcony: { name: 'the back alley', go: key => toStore('alley', key) }, orbit: { name: 'the trading post', go: key => toStore('orbit', key) }, foundry: { name: 'the iron cathedral', go: key => toStore('foundry', key) } }, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },

@@ -7,10 +7,12 @@ import * as THREE from '../kit/three/three.module.js';
 import { NIGHT_COMMON, NIGHT_VERT, NIGHT_FRAG, fireside } from './night.js';      // a shop under the open sky: what is different there
 import { ALLEY_COMMON, ALLEY_VERT, ALLEY_FRAG, backstreet } from './alley.js';
 import { ORBIT_COMMON, ORBIT_VERT, ORBIT_FRAG, station } from './orbit.js';
+import { FOUNDRY_COMMON, FOUNDRY_VERT, FOUNDRY_FRAG, cathedral } from './foundry.js';
 
 // shops that aren't rooms: their shaders, their pictures (beside room.bin and round.webp), and who puts them together
 const OPEN = { market: { common: NIGHT_COMMON, vert: NIGHT_VERT, frag: NIGHT_FRAG, set: fireside, maps: ['ground', 'map0', 'map1'], exposure: 1.9, far: 260 }, alley: { common: ALLEY_COMMON, vert: ALLEY_VERT, frag: ALLEY_FRAG, set: backstreet, maps: ['street', 'map0', 'map1', 'signs'], second: true, exposure: 1.9, far: 520 },
-  orbit: { common: ORBIT_COMMON, vert: ORBIT_VERT, frag: ORBIT_FRAG, set: station, maps: ['map0', 'map1', 'col0', 'col1', 'prints', 'round2', 'round3'], second: true, fine: true, exposure: 2.15, far: 520 } };
+  orbit: { common: ORBIT_COMMON, vert: ORBIT_VERT, frag: ORBIT_FRAG, set: station, maps: ['map0', 'map1', 'col0', 'col1', 'prints', 'round2', 'round3'], second: true, fine: true, exposure: 2.15, far: 520 },
+  foundry: { common: FOUNDRY_COMMON, vert: FOUNDRY_VERT, frag: FOUNDRY_FRAG, set: cathedral, maps: [...['map', 'col', 'dash'].flatMap(k => [0, 1, 2].map(i => k + i)), 'round2', 'round3', 'round4'], second: true, fine: true, exposure: 1.95, far: 520 } };
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'left', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'turnl', KeyR: 'turnr' };      // Q and R: for whoever has no mouse
 const REACH = 3.6, SEE = 6, PACE = 2.1, RUN = 1.8, SPEEDS = [0.35, 0.5, 0.7, 0.85, 1, 1.25, 1.6, 2, 2.6], MOUSE = 0.0013, BODY = 0.2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
@@ -271,7 +273,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     async function outdoors(R0) {
       let n = 0, total = open.maps.length + 3; const bar = k => { n += k; $('.sload').ariaValueNow = Math.round(n / total * 100); $('.sload u').style.transform = `scaleX(${n / total})`; }, tick = p => p.then(v => (bar(1), v)), files = u => new URL(u, here);
       const [R, round, round2, ...got] = await Promise.all([R0, picture(files('round.webp'), THREE.RepeatWrapping), open.second ? picture(files('round1.webp'), THREE.RepeatWrapping) : null, ...open.maps.map(m => picture(files(`${m}.webp`)))].map(p => tick(Promise.resolve(p)))); for (const t of [round, round2, ...got]) if (t) keep(t); if (over) return; C.around2.value = round2;
-      C.around.value = round; C.loud.value = R.loud; walk = R.walk; me.x = walk.from[0]; me.z = -walk.from[1]; me.look = walk.from[2]; lens.uniforms.toneMappingExposure.value = open.exposure; cam.far = open.far; cam.updateProjectionMatrix();
+      C.around.value = round; C.loud.value = R.loud; walk = R.walk; me.x = walk.from[0]; me.z = -walk.from[1]; me.look = walk.from[2]; me.tilt = walk.tilt ?? me.tilt; lens.uniforms.toneMappingExposure.value = open.exposure; cam.far = open.far; cam.updateProjectionMatrix();
       renderer.setRenderTarget(wool); renderer.render(quad(WOOL), flat); renderer.setRenderTarget(null); bar(1);
       night = open.set({ THREE, R, C, mat, boxOf, keep, all, plane, maps: Object.fromEntries(open.maps.map((m, i) => [m, got[i]])), calm, quad, rt, SEEN, BOTH }); ground = night.ground; T.room.depthTexture = keep(new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)); T.seen = target({ samples: 0, depthBuffer: false }); lens.uniforms.room.value = T.seen.texture;
       await goodsOf(R, k => { total += k; }, bar); if (over) return; await openUp();
@@ -281,9 +283,11 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     const ray = new THREE.Ray(), near_ = new THREE.Ray(), hit = new THREE.Vector3(), B = new THREE.Box3(), way = new THREE.Vector3();
     function look() {
       if (hold.on || !ready) return null; way.set(0, 0, 0.5).unproject(cam).sub(cam.position).normalize(); ray.set(cam.position, way); let best = null;
-      for (const it of things) { if (it === hold.it) continue; near_.copy(ray).applyMatrix4(it.back); B.min.copy(it.half).negate(); B.max.copy(it.half); B.min.z = -it.size[2]; B.max.z = 0.12; if (!near_.intersectBox(B, hit)) continue; const d = hit.applyMatrix4(it.matrixWorld).distanceTo(cam.position); if (d < SEE && (!best || d < best.far)) best = { it, far: d }; }
+      for (const it of things) { if (it === hold.it || veiled(it)) continue; near_.copy(ray).applyMatrix4(it.back); B.min.copy(it.half).negate(); B.max.copy(it.half); B.min.z = -it.size[2]; B.max.z = 0.12; if (!near_.intersectBox(B, hit)) continue; const d = hit.applyMatrix4(it.matrixWorld).distanceTo(cam.position); if (d < SEE && (!best || d < best.far)) best = { it, far: d }; }
       return best;
     }
+    // behind a wall (lines on the ground) or on another floor than one's own: not seen, though the line of sight would reach it
+    const veiled = it => { if (!walk.walls) return false; const a = cam.position.x, b = -cam.position.z, c = it.home.p.x, d = -it.home.p.z, turn_ = (ax, ay, bx, by, px, py) => (bx - ax) * (py - ay) - (by - ay) * (px - ax); return Math.abs(height(c, d) - height(a, b)) > 1.5 || walk.walls.some(([p, q, r, s]) => turn_(p, q, r, s, a, b) * turn_(p, q, r, s, c, d) < 0 && turn_(a, b, c, d, p, q) * turn_(a, b, c, d, r, s) < 0); };
     let told = null;
     function glance() {
       const a = look(); aim = a; const key = a ? `${a.it.type} ${a.far <= REACH}` : ''; if (key === told) return; told = key; box.classList.toggle('can', !!a && a.far <= REACH); const p = $('.sglance'); p.classList.toggle('on', !!a); if (!a) return;
@@ -314,6 +318,8 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     const inside = (x, y) => walk.ring ? ring(x, y) && clear(x, y) : walk.plain ? walk.rooms.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && clear(x, y) : walk.rooms.some(([a, b, c, d]) => x > a + BODY && x < c - BODY && y > b + (b > 1 ? 0 : BODY) && y < d - (d < 8.5 ? 0 : BODY));
     const clear = (x, y) => !walk.round.some(([a, b, q]) => (x - a) ** 2 + (y - b) ** 2 < (q + BODY * 0.6) ** 2) && !walk.turned.some(([a, b, t, w, d]) => { const c = Math.cos(t), q = Math.sin(t), u = (x - a) * c + (y - b) * q, v = (y - b) * c - (x - a) * q; return Math.abs(u) < w + BODY * 0.6 && Math.abs(v) < d + BODY * 0.6; });
     const free = (x, y) => walk.far ? Math.hypot(x, y) < walk.far + 0.6 && clear(x, y) : inside(x, y) && !walk.round.some(([a, b, r]) => (x - a) ** 2 + (y - b) ** 2 < (r + BODY * 0.6) ** 2) && !walk.boxes.some(([a, b, c, d]) => x > a - BODY * 0.6 && x < c + BODY * 0.6 && y > b - BODY * 0.6 && y < d + BODY * 0.6);
+    // how high the floor is there: stairs along both walls from y0 to y1, and all beyond y1 is upstairs. No floor lies over another
+    const height = (x, y) => { if (!walk.rise) return 0; const [side, y0, y1, up] = walk.rise; return y >= y1 ? up : Math.abs(x) > side && y > y0 ? up * (y - y0) / (y1 - y0) : 0; }; let stand = 0;
     function step(dt) {
       const has = k => +(keys.has(k) || taps.has(k)); let f = has('up') - has('down'), s = has('right') - has('left'); if (hold.on) f = s = 0; else me.look += ((has('turnl') - has('turnr')) * 1.9 - edge * 2.2) * dt; const n = Math.hypot(f, s) || 1, sn = Math.sin(me.look), cs = Math.cos(me.look), k = soft(dt, 14), go = PACE * (has('run') ? RUN : 1); taps.clear();
       me.vx += ((-sn * f + cs * s) / n * go - me.vx) * k; me.vz += ((-cs * f - sn * s) / n * go - me.vz) * k; let dx = me.vx * dt, dz = me.vz * dt; if (walk.far) strayed(dt); if (Math.hypot(dx, dz) < 1e-6) return;
@@ -335,12 +341,12 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.1); last = now; if (!ready) return; C.time.value += dt; if (hinted > 0 && (hinted -= dt) <= 0) $('.shint').classList.remove('on');
       if (gone < 0.3 && !document.hidden) { slow = slow * 0.98 + gone * 0.02; if (slow > 0.027 && C.time.value > 5 && sharp > 0.6) { sharp -= 0.12; slow = 0.012; } } size(); step(dt); pressed(dt); drift(dt);
       const v = Math.hypot(me.vx, me.vz); sway += ((calm ? 0 : Math.min(1, v / PACE)) - sway) * soft(dt, 6); const st = me.gone / 0.72 * Math.PI;
-      cam.position.set(me.x, walk.eyes + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); night?.things?.(things, hold.it); carry(dt); glance();
+      cam.position.set(me.x, walk.eyes + (stand += (height(me.x, -me.z) - stand) * (Math.abs(height(me.x, -me.z) - stand) > 1 ? 1 : soft(dt, 12))) + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); night?.things?.(things, hold.it); carry(dt); glance();
       for (const it of things) if (it.flies) for (const y of it.flies) { const t = C.time.value * 0.35 + y.k; y.o.position.set(Math.sin(t * 1.3 + y.k) * 0.42, 0.1 + Math.sin(t * 0.9 + y.k * 2) * 0.35, -0.98 + Math.cos(t + y.k * 3) * 0.42); y.o.quaternion.copy(it.quaternion).invert().multiply(cam.quaternion); y.q.fill(Math.max(0, Math.sin(C.time.value * 0.8 + y.k * 5)) ** 2); y.o.geometry.attributes.ink.needsUpdate = true; }
       seen = Math.min(1, seen + dt / (calm ? 0.01 : 0.9)); const k = hold.t * hold.t * (3 - 2 * hold.t); lens.uniforms.fade.value = seen * (lost > 0 ? 1 - Math.min(1, lost) ** 2 : 1); night?.move(dt, cam, hold.on); lens.uniforms.blur.value = k; lens.uniforms.dim.value = 1 - 0.5 * k; renderer.info.reset();
       if (night || k < 1 || hold.moved !== hold.it) {      // while something is held nobody walks: the room behind it stays as it is
-        C.flip.value = -1; all.scale.y = -1; if (ground) ground.visible = false; for (const it of things) if (it.deep) it.visible = false; renderer.setRenderTarget(T.mirror); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
-        C.flip.value = 1; all.scale.y = 1; if (ground) ground.visible = true; for (const it of things) it.visible = true; renderer.setRenderTarget(T.room); renderer.clear(); renderer.render(scene, cam); hold.moved = k === 1 ? hold.it : null;
+        C.flip.value = -1; all.scale.y = -1; all.position.y = 2 * (night?.level ?? 0); if (ground) ground.visible = false; for (const it of things) if (it.deep) it.visible = false; renderer.setRenderTarget(T.mirror); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
+        C.flip.value = 1; all.scale.y = 1; all.position.y = 0; if (ground) ground.visible = true; for (const it of things) it.visible = true; renderer.setRenderTarget(T.room); renderer.clear(); renderer.render(scene, cam); hold.moved = k === 1 ? hold.it : null;
         if (night) { renderer.setRenderTarget(T.seen); night.mist(renderer, T.room, cam, flat); }
       }
       renderer.setRenderTarget(T.held); renderer.setClearColor(0x000000, 0); renderer.clear(); if (hold.it) renderer.render(hand, cam); renderer.setRenderTarget(null); renderer.render(film, flat);
