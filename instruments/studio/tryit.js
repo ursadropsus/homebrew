@@ -3,7 +3,6 @@
 //   tries   { name: { name: what the button says, icon, look: [{ at: module, ring: a param id (or the end of one, where a knob stands for several), says: [large, small], set: { param: value } }], back: { at, ring, says } } }
 //           look goes one after the other; taken back, all of it returns at once. Later tries win where two turn the same knob, whatever was pressed first
 //   order   the buttons from left to right
-//   even    (the tries that are on) → knobs that keep every mixture about as loud
 //   nudge   an ARPEGGIATOR that gets a chord at each press, so nobody presses into a pause and hears nothing
 // A hand on a knob wins until a button needs that knob again.
 import { getParam } from '../../kit/params.js';
@@ -16,19 +15,19 @@ const ICONS = {
 };
 const STOP = 2600, LAST = 3900, GLIDE = 1100;      // ms: how long the light rests on one module, on the last one, and how long a knob takes
 
-export function createTries(studio, { tries, order, even = () => ({}), nudge }, { els, wrap, reduced, leave }) {
-  const on = new Set(), turns = new Map(), timers = new Set(), ids = [...new Set([...Object.values(tries).flatMap(t => t.look.flatMap(l => Object.keys(l.set))), ...Object.keys(even(on))])];
+export function createTries(studio, { tries, order, nudge }, { els, wrap, reduced, leave }) {
+  const on = new Set(), turns = new Map(), timers = new Set(), ids = [...new Set(Object.values(tries).flatMap(t => t.look.flatMap(l => Object.keys(l.set))))];
   const start = Object.fromEntries(ids.map(id => [id, getParam(id).base]));
   const offs = ids.map(id => getParam(id).on((v, p, src) => { if (!['demo', 'mod', 'quiet'].includes(src)) turns.delete(id); }));
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
   const put = (id, v) => { const p = getParam(id); if (!p) return; p.quiet = true; try { p.set(v, 'demo'); } finally { p.quiet = false; } };
-  const goal = () => Object.assign({ ...start }, ...Object.entries(tries).filter(([k]) => on.has(k)).flatMap(([, t]) => t.look.map(l => l.set)), even(on));
-  // `some` = which knobs; options jump, the others glide. What gets quieter does so quickly: the players who wake up are there at once
+  const goal = () => Object.assign({ ...start }, ...Object.entries(tries).filter(([k]) => on.has(k)).flatMap(([, t]) => t.look.map(l => l.set)));
+  // `some` = which knobs; options jump, the others glide
   function turn(some) {
     const to = goal(), now = performance.now();
     for (const id of some) {
       const p = getParam(id); if (!p || p.base === to[id]) { turns.delete(id); continue; }
-      if (p.options) put(id, to[id]); else turns.set(id, { from: p.toNorm(p.base), to: p.toNorm(to[id]), at: now, long: id.endsWith('.gain') && to[id] < p.base ? 220 : GLIDE });
+      if (p.options) put(id, to[id]); else turns.set(id, { from: p.toNorm(p.base), to: p.toNorm(to[id]), at: now, long: GLIDE });
     }
   }
   const turning = setInterval(() => {
@@ -72,7 +71,7 @@ export function createTries(studio, { tries, order, even = () => ({}), nudge }, 
     timers.forEach(clearTimeout); timers.clear(); deck.classList.remove('inviting');
     const t = tries[k]; if (!on.delete(k)) on.add(k); mark(); chord();
     if (!on.has(k)) { turn(ids); show(t.back); later(dark, LAST); return; }
-    turn(ids.filter(id => !t.look.slice(1).some(l => id in l.set)));      // the first stop, whatever an earlier press still had to do, and the loudness
+    turn(ids.filter(id => !t.look.slice(1).some(l => id in l.set)));      // the first stop, and whatever an earlier press still had to do
     t.look.forEach((l, i) => later(() => { if (i) turn(Object.keys(l.set)); show(l); }, i * STOP)); later(dark, (t.look.length - 1) * STOP + LAST);
   }
   deck.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (e.detail) b.blur(); if (b.dataset.k) press(b.dataset.k); else leave(); });      // (blur: space goes on stopping and starting the rack)

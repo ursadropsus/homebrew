@@ -1,8 +1,8 @@
 // LIQUID PIANO, a demo (see ../demo.js): a rack by the project's author, made in the studio, and the first thing most people hear (HEARD in start.js). CHORDS throws dice whether a
 // chord comes at all, an ARPEGGIATOR runs through it in 32nds, and a PIANO and an ORCHESTRA both get the notes. The orchestra is slow to start a note, so a fast run becomes a
 // trembling smear behind the piano. It never ends and is never the same twice.
-// The author's own two racks are its two ends, plain and dreamy; `tries` (../tryit.js) are the buttons that go between them. COMPRESSOR's GAIN is ours: the racks differ by 9 dB and both
-// were very quiet, so `even` makes each mixture about as loud as the other demos (measured in the listening room: -20 to -25 LUFS). Turn a level here and measure all four again.
+// The author's own two racks are its two ends, plain and dreamy; `tries` (../tryit.js) are the buttons that go between them. The levels are the author's too, and
+// quiet on purpose (the user, 2027-01-02: "they were set nicely already, particularly the soft dreamy one"): never even them out.
 const RACK = {
   format: 'homebrew-rack', version: 2, instrument: 'studio',
   devices: [
@@ -14,7 +14,7 @@ const RACK = {
     {"id": "orchestra1", "type": "orchestra", "n": 1, "opts": {}, "params": {"conduct": 0.6, "hover": 0, "round": 4, "highReal": 0.8, "highSlow": 0.27778, "highLoose": 0.5, "lowReal": 0.8, "lowSlow": 0.27778, "lowLoose": 0.5, "percJoin": 1, "percReal": 0.8, "percSlow": 0.27778, "percLoose": 0.5, "harpJoin": 1, "harpReal": 0.8, "harpSlow": 0.27778, "harpLoose": 0.5, "brassJoin": 1, "brassReal": 0.8, "brassSlow": 0.27778, "brassLoose": 0.5, "woodJoin": 1, "woodReal": 0.8, "woodSlow": 0.27778, "woodLoose": 0.5}, "x": 0, "y": 40},
     {"id": "nebula1", "type": "nebula", "n": 1, "opts": {"wetOnly": true}, "params": {"reverb": 0, "shimmer": 0, "echo": 0}, "x": 0, "y": 67},
     {"id": "sprout1", "type": "sprout", "n": 1, "opts": {"tex": "glass"}, "params": {"on": 0, "tex": 7, "level": 0.26162}, "x": 17, "y": 67},
-    {"id": "comp1", "type": "comp", "n": 1, "opts": {}, "params": {"threshold": 0, "ratio": 1, "attack": 0.0050089, "release": 0.31696, "gain": 15}, "x": 0, "y": 75},
+    {"id": "comp1", "type": "comp", "n": 1, "opts": {}, "params": {"threshold": 0, "ratio": 1, "attack": 0.0050089, "release": 0.31696, "gain": 0}, "x": 0, "y": 75},
   ],
   channels: [
     {"id": "ch1", "params": {"level": 0.78347, "pan": 0, "send": 0.35, "mute": 0, "solo": 0}},
@@ -40,8 +40,7 @@ const TRIES = {
   wake: { name: 'Wake the orchestra', icon: 'baton', look: [{ at: 'orchestra1', ring: 'Slow', says: ['Slow: at once', 'Everybody sits up and plays every single note'], set: all('Slow', 0) }],
     back: { at: 'orchestra1', ring: 'Slow', says: ['Slow: half a second', 'They blur into a shimmer behind the piano again'] } },
 };
-const even = on => ({ 'comp1.gain': on.has('dream') ? (on.has('wake') ? 6 : 18) : on.has('wake') ? 11 : 15 });
 // the recordings of the piano (and of the orchestra, if it wants any) have to be there
 const seated = studio => new Promise(done => { const t = setInterval(() => { const at = id => studio.inst.get(id)?.dev?.loading; if (at('pianos1') || at('orchestra1') === 'on its way') return; clearInterval(t); done(); }, 100); setTimeout(() => { clearInterval(t); done(); }, 9000); });
-export default { title: 'Liquid Piano', about: 'a shimmering orchestra, three buttons', hands: 'mouse', jam: true, rack: RACK, tries: TRIES, order: ['down', 'wake', 'dream'], even, nudge: 'arp1', ready: seated,
+export default { title: 'Liquid Piano', about: 'a shimmering orchestra, three buttons', hands: 'mouse', jam: true, rack: RACK, tries: TRIES, order: ['down', 'wake', 'dream'], nudge: 'arp1', ready: seated,
   score: [{ at: 0, name: 'press a button and hear what changes', show: 'chords1', set: {}, turn: {} }], bars: 1, page: () => ({ set: {} }) };
