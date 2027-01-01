@@ -1041,9 +1041,10 @@ function forSale(type) {
   const face = FACES[type], gift = giftOf(type), it = tile(type);
   it.classList.add('forsale');
   it.addEventListener('click', () => {
-    const at = soldAt(type);
+    const at = soldAt(type, backdrop.scene.id);
     if (WITH[type]) say(face.model.toLowerCase(), `comes along with the ${FACES[WITH[type]].model}`, 2400);
     else if (gift) say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200);
+    else if (at?.picked) { shop.show(); say(face.model.toLowerCase(), 'on a table at the night market: walk in', 3200); }
     else if (at?.scene === backdrop.scene.id) shop.show(type);
     else if (at) say(face.model.toLowerCase(), `sold by ${at.name} at ${placeName(at.scene)}`, 2600);
   });
@@ -1051,7 +1052,7 @@ function forSale(type) {
 }
 // can it be bought here and now? gap = what's still missing
 function offer(type) {
-  const at = soldAt(type), price = priceOf(type);
+  const at = soldAt(type, backdrop.scene.id), price = priceOf(type);
   if (!at || !price || !till) return null;
   const free = freeHere(type), gap = free ? {} : short(till.wallet, price), local = at.scene === backdrop.scene.id;
   return { free, at, price, gap, local, afford: local && !Object.keys(gap).length };
@@ -1064,7 +1065,7 @@ function saleWords(type) {
   if (!o) return '';
   if (o.free) return '<em>free</em><span class="where yes">your first one here is on the house</span>';
   const mins = Math.max(0, ...Object.entries(o.gap).map(([k, v]) => v / Math.max(0.01, till.rate[k])));
-  const where = !o.local ? `at ${placeName(o.at.scene)}` : o.afford ? 'in the shop here' : mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures';
+  const where = !o.local ? `at ${placeName(o.at.scene)}` : o.afford ? o.at.picked ? 'at the market here' : 'in the shop here' : mins < 60 ? `about ${Math.max(1, Math.round(mins))} min` : 'feed your creatures';
   return `<span class="tag">${Object.entries(o.price).map(([k, v]) => `<i class="${o.gap[k] ? 'short' : ''}" style="--c:${KINDS[k].color}">${v}</i>`).join('')}</span><span class="where${o.afford ? ' yes' : ''}">${where}</span>`;
 }
 // the lamp on what can be bought here and now: called often, it only changes classes (and the words on an open card)
@@ -1079,7 +1080,7 @@ function markPrices() {
 }
 // buying, from the shop: says what happened ({ ok, text, more }) for the shop to show
 function buy(type) {
-  const face = FACES[type], gift = giftOf(type), at = soldAt(type), price = priceOf(type);
+  const face = FACES[type], gift = giftOf(type), at = soldAt(type, backdrop.scene.id), price = priceOf(type);
   if (gift) return { ok: false, text: `${face.model} is a gift`, more: 'it comes by itself' };
   if (!at || !price) return { ok: false, text: 'not for sale' };
   if (at.scene !== backdrop.scene.id) return { ok: false, text: `sold at ${placeName(at.scene)}` };
@@ -1097,7 +1098,7 @@ function buy(type) {
     : `from ${at.name} · it's in your module list now` };
 }
 // the first visit's present (career.js WELCOME): one module at this place, if it isn't too dear, until one is taken
-function freeHere(type) { const at = soldAt(type); return MODE === 'career' && !!at && at.scene === backdrop.scene.id && !progress.welcomed?.includes(at.scene) && welcomes(type); }
+function freeHere(type) { const at = soldAt(type, backdrop.scene.id); return MODE === 'career' && !!at && at.scene === backdrop.scene.id && !progress.welcomed?.includes(at.scene) && welcomes(type); }
 function own(type) { if (!progress.owned.includes(type)) progress.owned.push(type); freshTypes.add(type); }
 
 // ---------- mixer ----------
@@ -1737,7 +1738,7 @@ let store = null, bag = []; const toStore = async (id, key) => {
     quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'try again in a moment', 2500); });
   if (!s || riding) return; if (window.studio) window.studio.store = s; s.open(id, key);
 };
-const shop = createShop({ el: $('shop'), walks: { coast: { name: 'Casa Lumen', go: key => toStore('lumen', key) } }, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
+const shop = createShop({ el: $('shop'), walks: { coast: { name: 'Casa Lumen', go: key => toStore('lumen', key) }, campfire: { name: 'the night market', go: key => toStore('market', key) } }, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
   till: { get wallet() { return till.wallet; }, get rate() { return till.rate; } },

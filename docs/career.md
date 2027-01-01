@@ -79,6 +79,9 @@ boxes underneath as the stock. More goods = one more room.
 - Boxes come from one design per maker, with the maker's name large and the module's ink drawing, not its name. Unboxing: later.
 - First shop: **Casa Lumen**, a lounge in the hotel of NEON COAST, walkable since 2027-01-01: WALK INTO CASA LUMEN in the SHOP there, or `lab/shop.html` without the studio.
   One looks, picks up and buys (hold the click or E); what was bought stands on the rack on the way out. The rack is silent inside, on purpose: first the room, then its sounds.
+- Second shop: **the night market** at the CAMPFIRE, walkable since 2027-01-01: a half circle of stalls round a fire, each maker in its own manner (Levee & Daughters' porch, Rattle & Son's cart, Saaz Ghar's
+  carpets, Tenger's wagon, Blackthorn's shed), darkness between them, tents, and mist all round, which is its wall: whoever walks out too far comes out of it facing the market again. Nobody is to be seen, only signs of them, and one shadow on a tent.
+  **The picker** has a table of other makers' small things (COMBINER, SPLITTER, SCALER, TAPPER, VOLUME FOLLOWER, LFO), at the same price as at their own places (`PICKED` in `career.js`; not on the stands).
 - Still to come: soundscapes, the rack playing in the shop, unboxing, other shops.
 - Rebuilt the same day: higher, with a dome, marble columns, a second room (JAR, upright PIANO) and a sea of cloud in the windows: one is high up. One more room = more goods.
 

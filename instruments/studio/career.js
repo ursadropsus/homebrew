@@ -12,6 +12,8 @@ export const SHOPS = {
   foundry: ['grundwerk', 'entoto', 'deadshift', 'antistar'],
   coast: ['veloura', 'lumen', 'fosforo'],
 };
+// single things of other makers that somebody also has, on a table one walks up to (the picker at the night market, shops/market): same price, not on the stands
+export const PICKED = { campfire: ['combine', 'split', 'scaler', 'tapper', 'follow', 'lfo'] };
 // a journey to another place
 export const TRAVEL = { light: 10 };
 // and the one way that light can't pay for (travel.js): once in each mode, then it stays open there
@@ -57,8 +59,9 @@ export async function loadMakers() {
   return (makers = Object.fromEntries(Object.entries(m).filter(([, v]) => v?.devices)));
 }
 export const makersNow = () => makers ?? {};
-// where a type is sold: { scene, maker } or null (makers must be loaded)
-export function soldAt(type) {
+// where a type is sold: { scene, maker, name } or null (makers must be loaded). `here` = the place one is at: if somebody there picked it up, that's the one (`picked`)
+export function soldAt(type, here) {
+  if (PICKED[here]?.includes(type)) { const maker = Object.keys(makers ?? {}).find(m => makers[m].devices.includes(type)); if (maker) return { scene: here, maker, name: makers[maker].name, picked: true }; }
   for (const [scene, list] of Object.entries(SHOPS)) for (const maker of list) if (makers?.[maker]?.devices.includes(type)) return { scene, maker, name: makers[maker].name };
   return null;
 }
