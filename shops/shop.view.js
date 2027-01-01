@@ -148,14 +148,14 @@ void main() {
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .34; c += (hash(gl_FragCoord.xy + fract(time) * 91.) - .5) * .013; gl_FragColor = vec4(c * fade, 1.);
 }`;
 
-// what(type) → { name, maker, line, price (html), state }: what the page knows of a module. rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
-export function createStore({ what, rest = () => {}, quiet = async () => () => {}, say = () => {} }) {
+// what(type) → { name, maker, line, price (html), state, can (it can be bought now), purse (html) }: what the page knows of a module. buy(type) → { ok, text, more }, left(): one goes out (what was bought goes on the rack then). rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
+export function createStore({ what, buy = null, left = () => {}, rest = () => {}, quiet = async () => () => {}, say = () => {} }) {
   let show = null;
   async function open(id, from = document.activeElement) {
     if (show) return; const here = new URL(`./${id}/`, import.meta.url), goods = new URL('./goods/', import.meta.url), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const box = document.createElement('div'); box.className = 'ride store'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'a shop to walk about in');
-    box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><span></span></p><div class="sinfo"><h2></h2><small></small><p></p><span class="sprice"></span><em class="sstate"></em><em class="sback">turn it with the mouse · wheel: closer · click: put it back</em></div>
-      <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="spause"><b>click to walk about</b><span>mouse: look · W A S D: walk · shift: faster · click or E: pick up, put back<br>− and +: mouse speed · esc: leave</span></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
+    box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><span></span></p><div class="sinfo"><h2></h2><small></small><p></p><span class="sprice"></span><em class="sstate"></em><em class="sbuy"><span>hold click or E: buy it</span><i><u></u></i></em><em class="spurse"></em><em class="sback">turn it with the mouse · wheel: closer · click: put it back</em></div>
+      <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="spause"><b>click to walk about</b><span>mouse: look · W A S D: walk · shift: faster · click or E: pick up, put back · hold it: buy<br>− and +: mouse speed · esc: leave</span></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
     document.body.append(box); const $ = q => box.querySelector(q), canvas = $('canvas');
     let over = false, start = null; const mine = []; const keep = x => (mine.push(x), x);
     let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch { box.remove(); say('no 3D here', 'this browser has no WebGL for it', 3500); return; }
@@ -163,7 +163,7 @@ export function createStore({ what, rest = () => {}, quiet = async () => () => {
 
     // ---------- hands ----------
     const keys = new Set(), taps = new Set(), me = { x: 0, z: 0, vx: 0, vz: 0, look: 0, tilt: -0.04, gone: 0 }; let locked = false, loose = false, had = false, asking = false, edge = 0, frame = 0, last = performance.now(), sharp = 1, slow = 0, ready = false, hinted = 0;
-    const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1 }; let aim = null;
+    const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1, can: false }; let aim = null, buying = null;
     // the mouse is caught as in any first-person game: asked for on the way in, and by any click or step after esc gave it back. `loose`: this browser never gives it
     // (the desktop app's own pane), so the mouse steers uncaught, and at the edge of the window one goes on turning
     let pace = 4; try { pace = clamp(Math.round(+(localStorage.getItem('homebrew.studio.store.mouse') ?? 4)), 0, SPEEDS.length - 1) || 0; } catch {}
@@ -178,16 +178,19 @@ export function createStore({ what, rest = () => {}, quiet = async () => () => {
       if (clicked && !had && !over && document.pointerLockElement !== canvas && document.hasFocus()) loose = true; asking = false; shown();
     }
     const turn = (dx, dy) => { if (hold.on) { hold.vx += dx * 0.011; hold.vy += dy * 0.011; } else { const k = MOUSE * SPEEDS[pace]; me.look -= dx * k; me.tilt = clamp(me.tilt - dy * k, -1.35, 1.35); } };
-    const act = () => { if (hold.on) { back(); return; } aim = look(); if (aim && aim.far <= REACH) take(aim.it); };
+    // with something in the hand that can be bought, a short press puts it back and a long one buys it (never by a stray click); `buying` = how long it has been pressed (s)
+    const act = () => { if (hold.on) { if (hold.can) buying = 0; else back(); return; } aim = look(); if (aim && aim.far <= REACH) take(aim.it); };
+    const letgo = () => { if (buying === null) return; const short = buying < 0.28; buying = null; fill(0); if (short) back(); }, fill = k => { $('.sbuy u').style.transform = `scaleX(${k})`; };
+    const pressed = dt => { if (buying === null) return; if (!hold.on) { buying = null; fill(0); return; } buying += dt; fill(clamp((buying - 0.15) / 0.85)); if (buying < 1) return; buying = null; fill(0); const r = buy(hold.it.type); tells(hold.it.type); told = null; if (r.text) hint([r.text, r.more].filter(Boolean).join(' · '), 7); };
     const down = e => {
       e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); if (hold.on) back(); else close(); return; } if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('button')) return;
       if (e.code === 'Minus' || e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract') { e.preventDefault(); pace = clamp(pace + (/Equal|Add/.test(e.code) ? 1 : -1), 0, SPEEDS.length - 1); try { localStorage.setItem('homebrew.studio.store.mouse', pace); } catch {} hint(`mouse speed ${pace + 1} of ${SPEEDS.length}`, 2); return; }
       if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); if (!e.repeat) act(); return; } const k = KEYS[e.code]; if (!k) return; e.preventDefault(); keys.add(k); taps.add(k); if (ready) grab();
-    }, up = e => { e.stopImmediatePropagation(); keys.delete(KEYS[e.code]); }, move = e => {
+    }, up = e => { e.stopImmediatePropagation(); keys.delete(KEYS[e.code]); if (['Space', 'Enter', 'KeyE'].includes(e.code)) letgo(); }, move = e => {
       if (live()) turn(clamp(e.movementX, -700, 700), clamp(e.movementY, -700, 700)); const x = e.clientX / innerWidth * 2 - 1; edge = loose && Math.abs(x) > 0.86 ? Math.sign(x) * (Math.abs(x) - 0.86) / 0.14 : 0;
-    }, press = e => { if (e.target.closest('button')) return; e.preventDefault(); if (!ready) return; if (!live()) { if (!e.button) grab(); } else if (!e.button) { act(); if (loose) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} } else if (e.button === 2 && hold.on) back(); }, gone_ = () => { edge = 0; }, menu = e => e.preventDefault();
-    const lock = () => { locked = document.pointerLockElement === canvas; if (locked) { had = true; loose = false; } else { keys.clear(); if (hold.on) back(); } shown(); }, away = () => { keys.clear(); edge = 0; }, wheel = e => { if (hold.on) hold.near = clamp(hold.near * Math.exp(-e.deltaY * 0.0012), 0.7, 1.7); };
-    addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); box.addEventListener('pointerleave', gone_); box.addEventListener('contextmenu', menu); document.addEventListener('pointerlockchange', lock); box.addEventListener('wheel', wheel, { passive: true }); $('.sleave').addEventListener('click', () => close());
+    }, press = e => { if (e.target.closest('button')) return; e.preventDefault(); if (!ready) return; if (!live()) { if (!e.button) grab(); } else if (!e.button) { act(); if (loose && buying === null) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} } else if (e.button === 2 && hold.on) back(); }, gone_ = () => { edge = 0; }, menu = e => e.preventDefault();
+    const lock = () => { locked = document.pointerLockElement === canvas; if (locked) { had = true; loose = false; } else { keys.clear(); if (hold.on) back(); } shown(); }, away = () => { keys.clear(); edge = 0; buying = null; fill(0); }, wheel = e => { if (hold.on) hold.near = clamp(hold.near * Math.exp(-e.deltaY * 0.0012), 0.7, 1.7); };
+    addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); box.addEventListener('pointerup', e => { if (!e.button) letgo(); }); box.addEventListener('pointerleave', gone_); box.addEventListener('contextmenu', menu); document.addEventListener('pointerlockchange', lock); box.addEventListener('wheel', wheel, { passive: true }); $('.sleave').addEventListener('click', () => close());
     const sound = type => document.dispatchEvent(new CustomEvent('hb-small', { detail: { type, x: innerWidth / 2 } }));
     const hint = (text, s = 7) => { $('.shint').textContent = text; $('.shint').classList.add('on'); hinted = s; };
 
@@ -264,8 +267,11 @@ export function createStore({ what, rest = () => {}, quiet = async () => () => {
       const w = what(a.it.type); p.querySelector('b').textContent = w.name; p.querySelector('span').innerHTML = w.price;
     }
     function take(it) {
-      if (hold.it) { settle(); } hold.it = it; hold.on = true; hold.x = 0.5; hold.y = 0.12; hold.vx = hold.vy = 0; hold.near = 1; hand.add(it); it.shade.visible = false; sound('up'); const w = what(it.type), q = $('.sinfo');
-      q.querySelector('h2').textContent = w.name; q.querySelector('small').textContent = w.maker; q.querySelector('p').textContent = w.line; q.querySelector('.sprice').innerHTML = w.price; q.querySelector('.sstate').textContent = w.state ?? ''; box.classList.add('holding'); $('.shint').classList.remove('on');
+      if (hold.it) { settle(); } hold.it = it; hold.on = true; hold.x = 0.5; hold.y = 0.12; hold.vx = hold.vy = 0; hold.near = 1; hand.add(it); it.shade.visible = false; sound('up'); tells(it.type); box.classList.add('holding'); $('.shint').classList.remove('on');
+    }
+    function tells(type) {
+      const w = what(type), q = $('.sinfo'); hold.can = !!(buy && w.can); box.classList.toggle('buyable', hold.can); q.querySelector('.spurse').innerHTML = w.purse ?? '';
+      q.querySelector('h2').textContent = w.name; q.querySelector('small').textContent = w.maker; q.querySelector('p').textContent = w.line; q.querySelector('.sprice').innerHTML = w.price; q.querySelector('.sstate').textContent = w.state ?? ''; q.querySelector('.sstate').classList.toggle('short', !!w.lacks);
     }
     function back() { if (!hold.on) return; hold.on = false; box.classList.remove('holding'); }
     function settle() { const it = hold.it; if (!it) return; hold.it = null; hold.t = 0; all.add(it); it.position.copy(it.home.p); it.quaternion.copy(it.home.q); it.scale.setScalar(it.home.s); it.updateMatrixWorld(true); it.shade.visible = true; Object.assign(it.lit.round, { value: it.home.round }); it.lit.lamp.value.copy(it.home.lamp); it.lit.lampc.value.copy(it.home.color); it.lit.held.value = 0; sound('down'); }
@@ -296,7 +302,7 @@ export function createStore({ what, rest = () => {}, quiet = async () => () => {
     let sway = 0, seen = 0;
     function paint(now = performance.now()) {
       const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.1); last = now; if (!ready) return; C.time.value += dt; if (hinted > 0 && (hinted -= dt) <= 0) $('.shint').classList.remove('on');
-      if (gone < 0.3 && !document.hidden) { slow = slow * 0.98 + gone * 0.02; if (slow > 0.027 && C.time.value > 5 && sharp > 0.6) { sharp -= 0.12; slow = 0.012; } } size(); step(dt); drift(dt);
+      if (gone < 0.3 && !document.hidden) { slow = slow * 0.98 + gone * 0.02; if (slow > 0.027 && C.time.value > 5 && sharp > 0.6) { sharp -= 0.12; slow = 0.012; } } size(); step(dt); pressed(dt); drift(dt);
       const v = Math.hypot(me.vx, me.vz); sway += ((calm ? 0 : Math.min(1, v / PACE)) - sway) * soft(dt, 6); const st = me.gone / 0.72 * Math.PI;
       cam.position.set(me.x, walk.eyes + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); carry(dt); glance();
       for (const it of things) if (it.flies) for (const y of it.flies) { const t = C.time.value * 0.35 + y.k; y.o.position.set(Math.sin(t * 1.3 + y.k) * 0.42, 0.1 + Math.sin(t * 0.9 + y.k * 2) * 0.35, -0.98 + Math.cos(t + y.k * 3) * 0.42); y.o.quaternion.copy(it.quaternion).invert().multiply(cam.quaternion); y.q.fill(Math.max(0, Math.sin(C.time.value * 0.8 + y.k * 5)) ** 2); y.o.geometry.attributes.ink.needsUpdate = true; }
@@ -310,7 +316,7 @@ export function createStore({ what, rest = () => {}, quiet = async () => () => {
     const run = now => { if (over) return; frame = requestAnimationFrame(run); paint(now); };
     function close() {
       if (over) return; over = true; cancelAnimationFrame(frame); if (locked) document.exitPointerLock?.(); removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); removeEventListener('blur', away); document.removeEventListener('pointerlockchange', lock);
-      rest(false); show = null; start?.(); const end = () => { for (const x of mine) { x.image?.close?.(); x.dispose?.(); } renderer.dispose(); renderer.forceContextLoss(); box.remove(); }; if (calm || document.hidden) end(); else { box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); setTimeout(end, 360); } from?.focus?.({ preventScroll: true });
+      rest(false); show = null; left(); start?.(); const end = () => { for (const x of mine) { x.image?.close?.(); x.dispose?.(); } renderer.dispose(); renderer.forceContextLoss(); box.remove(); }; if (calm || document.hidden) end(); else { box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); setTimeout(end, 360); } from?.focus?.({ preventScroll: true });
     }
     // how long the graphics card takes for a frame: it is asked for a pixel at the end, so it has to be done
     async function cost(n = 60) { const gl = renderer.getContext(), px = new Uint8Array(4); paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); for (let i = 0; i < n; i++) { paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: +((performance.now() - t) / n).toFixed(2), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, size: [canvas.width, canvas.height] }; }

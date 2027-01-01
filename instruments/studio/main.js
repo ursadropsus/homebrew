@@ -33,7 +33,7 @@ import { FIRST, ALWAYS, GIFTS, WITH, welcomes, knackOf, soldAt, priceOf, giftOf,
 import { createShelf } from './shelf.js';
 import { createShop, chips } from './shop.js';
 import { createTravel } from './travel.js';
-import { KINDS } from '../../devices/creature.js';
+import { KINDS, known } from '../../devices/creature.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
 const MODE = mode();
 let till = null;      // the points (till.js), set once the page is built
@@ -1725,10 +1725,15 @@ const colours = () => progress.colours ?? [], paintSeller = {
     (progress.colours ??= []).push(id); saveProgress(); return { ok: true };
   },
 };
-// a shop one walks about in (shops/shop.view.js), loaded when its key is pressed. The rack is stopped meanwhile; buying is still done at the stands
-let store = null; const toStore = async (id, key) => {
+// a shop one walks about in (shops/shop.view.js), loaded when its key is pressed. The rack is stopped meanwhile; what is bought in there goes on it on the way out
+let store = null, bag = []; const toStore = async (id, key) => {
   const s = await (store ??= import('../../shops/shop.view.js').then(({ createStore }) => createStore({ say, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); },
-    what: t => { const mine = (progress.owned ?? []).includes(t); return { name: FACES[t].model, maker: soldAt(t)?.name ?? '', line: FACES[t].blurb, price: mine ? '' : priceOf(t) ? chips(priceOf(t)) : '', state: mine ? 'yours' : '' }; },
+    what: t => { const mine = (progress.owned ?? []).includes(t); const price = priceOf(t), free = !mine && freeHere(t), gap = mine || free || !price ? {} : short(till.wallet, price), missing = Object.entries(gap);
+      return { name: FACES[t].model, maker: soldAt(t)?.name ?? '', line: FACES[t].blurb, can: !mine && !!price && !missing.length, lacks: missing.length > 0, price: mine || !price ? '' : free ? '<i class="onhouse">free</i>' : chips(price, gap),
+        state: bag.some(b => b.type === t) ? 'yours: it will be on your rack when you leave' : mine ? 'yours' : free ? 'your first one here is on the house' : missing.length ? missing.map(([k, v]) => `${v} more ${KINDS[k].label}`).join(', ') : '',
+        purse: mine || free ? '' : 'you have ' + chips(Object.fromEntries(known(till.wallet).map(k => [k, Math.floor(till.wallet[k] + 1e-6)]))) }; },
+    buy: t => { const r = buy(t); if (r.ok) { bag.push({ type: t, r }); clicks.play('stamp', innerWidth / 2); r.more = r.gifts.map(g => `and a gift: ${FACES[g.type].model}`).join(' · '); } return r; },
+    left: () => { const list = bag; bag = []; shop.brought(list); },
     quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'try again in a moment', 2500); });
   if (!s || riding) return; if (window.studio) window.studio.store = s; s.open(id, key);
 };

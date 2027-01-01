@@ -287,7 +287,12 @@ export function createShop({ el, place, till, owned, buy, shown, makers, land, c
     setTimeout(() => { if (!open) el.hidden = true; }, 450);
     shown(true);
   }
-  return { show, close, get open() { return open; }, has: id => !!PLACES[id] && !!(SHOPS[id] || trades[id]), tell };
+  // bought in a shop one walks about in: now that one is out again, it goes on the rack ([{ type, r: what buy() said }])
+  function brought(list) {
+    if (!list.length) return; paying = false; close(); for (const { type } of list) modules.land(type);
+    const last = list.at(-1), all = list.filter(b => b.r.free).length; card(modules, last.type, list.flatMap(b => b.r.gifts ?? []), all && last.r.free && placeName(here));
+  }
+  return { show, close, brought, get open() { return open; }, has: id => !!PLACES[id] && !!(SHOPS[id] || trades[id]), tell };
 }
 
 // the module flies from its stand to where it now stands on the rack (the rack is coming back meanwhile)

@@ -8,15 +8,18 @@
 .store .sglance.on { opacity: 1; } .store.holding .sglance { opacity: 0; }
 .store .sglance b, .store .sinfo h2 { font: 700 38px/1 Bainsley, serif; letter-spacing: .03em; text-transform: uppercase; margin: 0; white-space: nowrap; }
 .store :is(.sglance span, .sprice) { display: flex; gap: 16px; }
-.store :is(.sglance, .sprice) i { position: relative; padding-left: 14px; font: 700 23px/1 Bainsley, serif; }
-.store :is(.sglance, .sprice) i::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
-.store :is(.sglance, .sprice) em { margin-left: 6px; font: 12px/1 ZF2334, monospace; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+.store :is(.sglance, .sprice, .spurse) i { position: relative; padding-left: 14px; font: 700 23px/1 Bainsley, serif; }
+.store :is(.sglance, .sprice, .spurse) i::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.store :is(.sglance, .sprice, .spurse) em { margin-left: 6px; font: 12px/1 ZF2334, monospace; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
 .store .sinfo { position: absolute; left: 65%; top: 50%; width: min(29vw, 430px); transform: translate(18px, -50%); display: grid; gap: 12px; opacity: 0; visibility: hidden; transition: opacity .3s, transform .4s cubic-bezier(.2, .8, .3, 1), visibility 0s .3s; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, .8), 0 0 24px rgba(0, 0, 0, .6); }
 .store.holding .sinfo { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: .2s, .2s, 0s; }
 .store .sglance b { font-size: 27px; } .store .sglance i { font-size: 19px !important; }
 .store .sinfo h2 { font-size: 54px; white-space: normal; } .store .sinfo small { font: italic 20px/1 Bainsley, serif; color: #f0c987; }
 .store .sinfo p { margin: 6px 0; font: 21px/1.35 Bainsley, serif; } .store .sinfo .sprice i { font-size: 30px; }
-.store .sinfo em { font: 13px/1.4 ZF2334, monospace; font-style: normal; } .store .sinfo .sstate { color: #b9f08a; } .store .sinfo .sstate:empty { display: none; } .store .sinfo .sback { margin-top: 14px; opacity: .7; }
+.store .sinfo em { font: 13px/1.4 ZF2334, monospace; font-style: normal; } .store .sinfo .sstate { color: #b9f08a; } .store .sinfo .sstate:empty { display: none; } .store .sinfo .sback { opacity: .7; }
+.store i.short { color: #ff8f78; } .store .sinfo .sstate.short { color: #ffb09c; } .store i.onhouse { --c: #b9f08a; }
+.store .sinfo .sbuy { display: none; width: max-content; margin-top: 8px; font-size: 15px; color: #ffe2ac; } .store.buyable .sinfo .sbuy { display: block; } .store .sbuy i { display: block; height: 3px; margin-top: 8px; background: rgba(255, 220, 160, .22); } .store .sbuy u { display: block; height: 100%; background: #f0b765; transform: scaleX(0); transform-origin: 0 0; }
+.store .sinfo .spurse { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; opacity: .8; } .store .spurse:empty { display: none !important; } .store .sinfo .spurse i { font: 700 17px/1 Bainsley, serif; }
 .store .spause { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: rgba(12, 5, 8, .5); opacity: 0; visibility: hidden; transition: opacity .2s; text-align: center; } .store.paused .spause { opacity: 1; visibility: visible; } .store.paused :is(.sglance, .shint) { opacity: 0; }
 .store .spause b { font: 700 40px/1 Bainsley, serif; } .store .spause span { font: 14px/1.9 ZF2334, monospace; opacity: .8; }
 .store .shint { position: absolute; left: 50%; bottom: 5vh; margin: 0; transform: translateX(-50%); font: 14px/1.3 ZF2334, monospace; opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 12px #000; } .store .shint.on { opacity: .9; }
