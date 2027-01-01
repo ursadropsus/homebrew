@@ -126,7 +126,7 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
 
   function begin(from, ran) {
     const calm = still.matches, box = document.createElement('div'); box.className = 'ride world'; box.tabIndex = -1; box.setAttribute('role', 'application'); box.setAttribute('aria-label', 'TRACK WORLD: W A S D or the arrows walk, the mouse or Q and E look, esc leaves');
-    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wload" role="progressbar" aria-label="turning your track into a canyon" aria-valuemin="0" aria-valuemax="100"><b>turning your track into a canyon</b><i><u></u></i><span></span></div><div class="wpause"><b>click to walk</b><span>W A S D to walk, the mouse to look</span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
+    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wload" role="progressbar" aria-label="turning your track into a canyon" aria-valuemin="0" aria-valuemax="100"><b>turning your track into a canyon</b><i><u></u></i><span></span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
     const renderer = new THREE.WebGLRenderer({ canvas: box.firstChild, antialias: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     document.body.append(box); const $ = s => box.querySelector(s), scene = new THREE.Scene(), all = new THREE.Group(), cam = new THREE.PerspectiveCamera(68, 1, 0.1, 1800), lens = new Lens(renderer), world = new World({ on: event }); scene.add(all);
     let over = false, far = 0, shown = 0, round = null, song = null, land = null, hue = [], quiet = false;

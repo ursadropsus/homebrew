@@ -126,7 +126,7 @@ hb-knob.beacon { border-radius: 50%; }
 .browser .find::placeholder { color: #8f8a80; }
 .browser .find:focus-visible { outline: 2px solid #ffd23f; outline-offset: 1px; }
 .browser .nothing { margin: 16px 4px; font: 500 12px var(--sans); }
-.browser.sifting :is(.crate, .hint, .strip .go) { display: none; }
+.browser.sifting :is(.crate, .strip .go) { display: none; }
 /* the groups, to jump to */
 .browser .strip { overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0 8px 5px; }
 .browser .go { flex: none; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--tint); cursor: pointer; opacity: .75; box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
@@ -175,7 +175,6 @@ body.studio.peek .browser { width: 250px; z-index: 41; background: #17161b; box-
   background: linear-gradient(transparent 42%, #1c1d20 42% 58%, transparent 58%), radial-gradient(circle at 35% 30%, #e3e5e8, #7d8087); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 .browser .crate::after { left: auto; right: 9px; transform: rotate(-20deg); }
 .browser .crate b { display: block; font: 11px/1.3 "grundwerk label", var(--sans); text-transform: uppercase; } .browser .crate small { font: 500 10px var(--sans); }
-.browser .hint { margin: 14px 4px; font: 500 10px/1.5 var(--sans); letter-spacing: .04em; color: #9d99ae; }
 @media (prefers-reduced-motion: reduce) { .browser .item.fresh { animation: none; box-shadow: 0 0 0 2px #ffd23f; } }
 
 /* narrower windows: less air, then shorter keys */

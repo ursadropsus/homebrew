@@ -321,8 +321,6 @@ function junk(rows) {
     n++;
     caseEl.append(el);
   }
-  caseEl.querySelector('.empty')?.remove();
-  if (!studio.inst.size) caseEl.insertAdjacentHTML('beforeend', '<div class="empty">an empty rack.<br>pick a device on the left, or play a demo.</div>');
 }
 
 // drag a device by its plate (not by its controls); a click without moving selects it
@@ -1021,7 +1019,6 @@ function renderBrowser() {
     strip.append(go);
   }
   list.insertAdjacentHTML('beforeend', '<p class="nothing" hidden>nothing by that name</p>');
-  list.insertAdjacentHTML('beforeend', `<p class="hint">click a device to add it · drag it by its plate to move it · click it, then Del, to remove it<br>a new effect plugs in after the device you have selected<br>drag from an OUT socket to an effect or a mixer channel; drop the cable on nothing to unplug<br>LFO, ENVELOPE and VOLUME FOLLOWER turn knobs: drag one of their OUTs to a knob that glows<br>shift while dropping: plug into both · ctrl+z undoes anything<br>hover a knob or a module here to read what it does<br>keys A to L play the selected LEAD, POLY SYNTH or SAMPLER · C shows or hides cables</p>`);
   shelfside.take(b);
   list.scrollTop = top;
   markPrices();

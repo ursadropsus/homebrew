@@ -109,8 +109,8 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
     const spare = studio.channels.length ? (BANK - studio.channels.length % BANK) % BANK : BANK, covers = [...bank.querySelectorAll('.cover')];
     covers.slice(spare).forEach(c => c.remove());
     for (let i = covers.length; i < spare; i++) { const c = document.createElement('div'); c.className = 'strip modelled cover'; c.innerHTML = cover; bank.append(c); }
-    write(sEl.querySelector('.name'), studio.spaceFx.map(chip).join('') || '<span>click, then add an effect</span>');
-    write(mEl.querySelector('.name'), studio.masterFx.map(chip).join('') || '<span>click, then add an effect</span>');
+    write(sEl.querySelector('.name'), studio.spaceFx.map(chip).join(''));
+    write(mEl.querySelector('.name'), studio.masterFx.map(chip).join(''));
   }
   return { render, levelOf };
 }

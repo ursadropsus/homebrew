@@ -59,7 +59,7 @@ body.studio.shelf-folded { grid-template-columns: 44px minmax(0, 1fr) 470px; }
 /* which place, and how loud: a small strip under the mixer */
 #scene b { font: inherit; }
 .in-scene .browser { background: linear-gradient(90deg, rgba(12, 11, 16, .62), rgba(12, 11, 16, .42)); }
-.in-scene .browser :is(h4, .specimens, .hint) { color: #cfcbe0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.in-scene .browser :is(h4, .specimens) { color: #cfcbe0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 
 /* a placed device: absolutely positioned on the grid, a little crooked */
 .case > .dev {
@@ -94,9 +94,6 @@ body:not(.staged, .moving, .pulling) .case > .dev.away { content-visibility: aut
 .junk.sticker {
   padding: 3px 6px; border-radius: 4px; font: 800 8px var(--mono); letter-spacing: .12em; white-space: nowrap;
   background: var(--c, #ffd23f); color: #1a1a22; box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
-}
-.case .empty {
-  position: absolute; inset: 60px 0 auto; text-align: center; font: 600 12px/1.8 var(--mono); color: #8d8aa3;
 }
 
 /* ---------- mixer: wide low strips ---------- */

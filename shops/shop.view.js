@@ -170,7 +170,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     if (show) return; const here = new URL(`./${id}/`, import.meta.url), goods = new URL('./goods/', import.meta.url), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const box = document.createElement('div'); box.className = 'ride store'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'a shop to walk about in');
     box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><em></em><span></span></p><div class="sinfo"><h2></h2><p class="sline"></p><table><thead><tr><td></td><th scope="col">Cost</th><th scope="col">Have</th><th scope="col">Left</th></tr></thead><tbody></tbody></table><p class="sstate"></p><p class="sbuy"><span></span><u></u></p></div>
-      <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="spause"><b>click to walk about</b><span>mouse: look · W A S D: walk · shift: faster · click or E: pick up, put back · hold it: buy<br>− and +: mouse speed · esc: leave</span></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
+      <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
     document.body.append(box); const $ = q => box.querySelector(q), canvas = $('canvas');
     let over = false, start = null; const mine = []; const keep = x => (mine.push(x), x);
     let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch { box.remove(); say('no 3D here', 'this browser has no WebGL for it', 3500); failed?.(); return; }
@@ -178,11 +178,11 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
 
     // ---------- hands ----------
     const keys = new Set(), taps = new Set(), me = { x: 0, z: 0, vx: 0, vz: 0, look: 0, tilt: -0.04, gone: 0 }; let locked = false, loose = false, had = false, asking = false, edge = 0, frame = 0, last = performance.now(), sharp = 1, slow = 0, ready = false, hinted = 0;
-    const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1, close: 0, can: false }; let aim = null, buying = null, shown_ = false, card = 0.62;
+    const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1, close: 0, can: false }; let aim = null, buying = null, card = 0.62;
     // the mouse is caught as in any first-person game: asked for on the way in, and by any click or step after esc gave it back. `loose`: this browser never gives it
     // (the desktop app's own pane), so the mouse steers uncaught, and at the edge of the window one goes on turning
     let pace = 4; try { pace = clamp(Math.round(+(localStorage.getItem('homebrew.studio.store.mouse') ?? 4)), 0, SPEEDS.length - 1) || 0; } catch {}
-    const live = () => locked || loose, shown = () => { box.classList.toggle('locked', live()); box.classList.toggle('paused', ready && !live()); };
+    const live = () => locked || loose, shown = () => { box.classList.toggle('locked', live()); box.classList.toggle('loose', loose); box.classList.toggle('paused', ready && !live()); };
     async function grab(clicked = true) {
       if (live() || asking || over) return; asking = true; let raw = true;
       for (let i = 0; i < 9 && !over && document.pointerLockElement !== canvas; i++) {      // Chrome says no for about a second after esc
@@ -275,7 +275,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
       }
     }
     async function openUp() {
-      size(); renderer.compile(scene, cam); if (over) return; start = await quiet(); if (over) { start?.(); return; } ready = true; $('.sload').classList.add('gone'); box.classList.add('ready'); last = performance.now(); shown(); hint('W A S D to walk · shift: faster · click a module to pick it up · esc: leave', 8);
+      size(); renderer.compile(scene, cam); if (over) return; start = await quiet(); if (over) { start?.(); return; } ready = true; $('.sload').classList.add('gone'); box.classList.add('ready'); last = performance.now(); shown();
     }
 
     // ---------- under the open sky ----------
@@ -304,7 +304,6 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     }
     function take(it) {
       if (hold.it) { settle(); } hold.it = it; hold.on = true; hold.x = 0.36; hold.y = 0.12; hold.vx = hold.vy = 0; hold.near = 1; hold.close = 0; hand.add(it); it.shade.visible = false; sound('up'); tells(it.type); box.classList.add('holding'); $('.shint').classList.remove('on');
-      if (!shown_) { shown_ = true; hint('mouse: turn it · wheel: closer · click: put it back', 6); }
     }
     function tells(type) {
       const w = what(type), q = $('.sinfo'); hold.can = !!(buy && w.can); box.classList.toggle('buyable', hold.can); box.classList.toggle('priced', !!w.rows?.length);
