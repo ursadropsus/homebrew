@@ -46,6 +46,10 @@ Pick up a module and inspect it (No! Not the back! I haven't textured the back!)
 
 A game controller? MIDI keyboard? Microphone? These all plug into the rack. So does a second person. Mic up and practice your throat singing on the steppes.  
 
+![Yellow paint going over two machines and the mixer, stroke by stroke](docs/readme/painting.webp)
+
+You can paint all of it. Yes, the mixer too.
+
 ![A painted flower pot on a wheel in Paris](docs/readme/paint.jpg)
 
 ![A canyon of glowing stone at night](docs/readme/walk.jpg)
