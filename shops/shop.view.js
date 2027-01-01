@@ -162,7 +162,7 @@ void main() {
 }`;
 
 // what(type) → { name, maker, line, price (html), state, can (it can be bought now), purse (html) }: what the page knows of a module. buy(type) → { ok, text, more }, left(): one goes out (what was bought goes on the rack then). rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
-export function createStore({ what, buy = null, left = () => {}, rest = () => {}, quiet = async () => () => {}, say = () => {} }) {
+export function createStore({ what, failed = null, buy = null, left = () => {}, rest = () => {}, quiet = async () => () => {}, say = () => {} }) {
   let show = null;
   async function open(id, from = document.activeElement) {
     if (show) return; const here = new URL(`./${id}/`, import.meta.url), goods = new URL('./goods/', import.meta.url), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -171,7 +171,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="spause"><b>click to walk about</b><span>mouse: look · W A S D: walk · shift: faster · click or E: pick up, put back · hold it: buy<br>− and +: mouse speed · esc: leave</span></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
     document.body.append(box); const $ = q => box.querySelector(q), canvas = $('canvas');
     let over = false, start = null; const mine = []; const keep = x => (mine.push(x), x);
-    let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch { box.remove(); say('no 3D here', 'this browser has no WebGL for it', 3500); return; }
+    let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch { box.remove(); say('no 3D here', 'this browser has no WebGL for it', 3500); failed?.(); return; }
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.info.autoReset = false;
 
     // ---------- hands ----------
@@ -369,7 +369,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     async function cost(n = 60) { const gl = renderer.getContext(), px = new Uint8Array(4); paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); for (let i = 0; i < n; i++) { paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: +((performance.now() - t) / n).toFixed(2), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, size: [canvas.width, canvas.height] }; }
     show = { me, hold, get place() { return night; }, sky: { drift, get mixed() { return C.mixed.value; } }, things, cam, renderer, lens, keys, paint, step, cost, close, take: t => take(things.find(i => i.kind === t || i.type === t)), back, free: (x, y) => free(x, y), get live() { return live(); }, get aim() { return aim; }, get ready() { return ready; }, get sharp() { return sharp; } };
     box.focus({ preventScroll: true }); grab(false); if (calm) rest(true); else { box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 }); setTimeout(() => { if (!over) rest(true); }, 470); } frame = requestAnimationFrame(run);
-    try { await build(); } catch (err) { console.warn('the shop did not open:', err); close(); say('the shop did not open', 'try again in a moment', 3500); }
+    try { await build(); } catch (err) { console.warn('the shop did not open:', err); close(); say('the shop did not open', 'here is what it sells', 3500); failed?.(); }
   }
   return { open, get show() { return show; }, close: () => show?.close() };
 }

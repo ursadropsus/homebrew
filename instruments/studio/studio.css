@@ -311,7 +311,7 @@ svg.cables .spark .core { fill: #fff; }
 .injar .neck b { font: 13px/1.2 "lumen label", var(--sans); text-transform: uppercase; color: #2a160e; margin-right: 6px; }
 .jar-open:not(.demo) .rackwrap { padding-top: calc(66px / var(--fit, 1)); scroll-padding-top: calc(62px / var(--fit, 1)); }      /* (the rack is zoomed, the strip isn't) */
 @media (prefers-reduced-motion: reduce) { .shelfjar i, .jarhand i, .shelfjar.landing .take { animation: none !important; } .shelfjar, .shelfjar .take { transition: none; } }
-.practice .injar .rim { display: none; } .practice :is(#shopkey, #treekey) { display: none; }      /* the basics' own rack: no glass round it, and nothing to buy for it */
+.practice .injar .rim { display: none; } .practice #treekey { display: none; }      /* the basics' own rack: no glass round it, and nothing to buy for it */
 /* save and load */
 .codecard .files { display: flex; gap: 14px; margin: 12px 0 4px; } .codecard #filewhy { color: #b3261e; }
 .codecard { width: min(620px, 92vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }

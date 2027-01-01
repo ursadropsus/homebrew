@@ -48,7 +48,9 @@ The first shop (CAMPFIRE) must hold the rush's cheap modules. New makers and sce
 
 ## The shop in the scene
 
-SHOP on the scene plate turns the place into a shop: the rack slides down and fades (as HIDE ALL), and the modules for sale
+*Since 2027-01-01 there is no SHOP key any more: one walks into the shops, from the map or from the module list. What follows is left for PARIS' paint seller, and for a browser that can't show a shop in 3D.*
+
+SHOP on the scene plate turned the place into a shop: the rack slides down and fades (as HIDE ALL), and the modules for sale
 appear standing in the scene, on its surfaces (a log by the fire, the balcony rail, the station's shelf), small and lit by its
 light. Spots are 3D points in the scene's `place.json`, put on screen with the scene's camera (`projector()`), so they sit right in the picture.
 
@@ -77,7 +79,7 @@ boxes underneath as the stock. More goods = one more room.
 - The room's light is worked out in Blender once; the goods are never part of it, so new ones only need a free place. On the shelf and in the hand it is the same shape, the module's own (`make.py -- <type> --only whole`: 6,000 to 50,000 faces, the
   ORCHESTRA 235,000 with all its players, and its hall has to be flattened: it was made for one camera).
 - Boxes come from one design per maker, with the maker's name large and the module's ink drawing, not its name. Unboxing: later.
-- First shop: **Casa Lumen**, a lounge in the hotel of NEON COAST, walkable since 2027-01-01: WALK INTO CASA LUMEN in the SHOP there, or `lab/shop.html` without the studio.
+- First shop: **Casa Lumen**, a lounge in the hotel of NEON COAST, walkable since 2027-01-01: its sign on the map, or `lab/shop.html` without the studio.
   One looks, picks up and buys (hold the click or E); what was bought stands on the rack on the way out. The rack is silent inside, on purpose: first the room, then its sounds.
 - Second shop: **the night market** at the CAMPFIRE, walkable since 2027-01-01: a half circle of stalls round a fire, each maker in its own manner (Levee & Daughters' porch, Rattle & Son's cart, Saaz Ghar's
   carpets, Tenger's wagon, Blackthorn's shed), darkness between them, tents, and mist all round, which is its wall: whoever walks out too far comes out of it facing the market again. Nobody is to be seen, only signs of them, and one shadow on a tent.
@@ -104,7 +106,7 @@ The user's idea, 2027-01-01: one map of the world instead of SCENE, SHOP and THE
 - It fills the window, and the music plays on.
 - **The look is picked** (the user, 2027-01-01: "I love the first one, ink and painted. Great combo there"): ink, and the place one is at painted in its own light.
 - **Built** the same day: the MAP key opens it, a click travels, the fare runs down the cable and lights the place up bit by bit, then the signs of its shops pop up and lead straight in. It stays open where there are shops, and leaves by itself where there are none. A few mapmaker's ornaments (the user's wish): a compass that is a dial, a scale in beats, the title held by a cable, a sea serpent with a plug for a head, a horn and a ring of stones with sliders nobody explains.
-- Still open: a shop in another place straight from where one is (now: travel first, then its sign); SHOP and THE TREE keys are still there; PARIS' stall needs the old stands, and everything on the other stands has to be for sale inside the shops before they can go.
+- Still open: a shop in another place straight from where one is (now: travel first, then its sign); PARIS' stall still uses the old stands. The SHOP key, and THE TREE in a career, went the same day: all 84 modules on the stands are in the shops too.
 
 ## The paint seller in PARIS
 

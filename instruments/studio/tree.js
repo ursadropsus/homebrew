@@ -153,6 +153,6 @@ export function createTree({ el, backdrop, shown, welcome, land, visit, clicks }
     try { place ??= await (await fetch(new URL('place.json', HOME))).json(); } catch (err) { console.warn('the tree:', err.message); close(); return; }
     words(); lay(); requestAnimationFrame(() => el.classList.add('open')); $('.leave').focus({ preventScroll: true });
   }
-  function close() { if (!open || ['last', 'lid'].includes(near?.step)) return; if (near) putBack(); open = false; el.classList.remove('open'); backdrop.tell({ over: null }); setTimeout(() => { if (!open) el.hidden = true; }, 450); shown(true); document.getElementById('treekey')?.focus({ preventScroll: true }); }
+  function close() { if (!open || ['last', 'lid'].includes(near?.step)) return; if (near) putBack(); open = false; el.classList.remove('open'); backdrop.tell({ over: null }); setTimeout(() => { if (!open) el.hidden = true; }, 450); shown(true); document.querySelector('#treekey:not([hidden]), #scene')?.focus({ preventScroll: true }); }
   return { show, close, get open() { return open; } };
 }

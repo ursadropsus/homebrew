@@ -1045,8 +1045,7 @@ function forSale(type) {
     const at = soldAt(type, backdrop.scene.id);
     if (WITH[type]) say(face.model.toLowerCase(), `comes along with the ${FACES[WITH[type]].model}`, 2400);
     else if (gift) say(face.model.toLowerCase(), 'a gift: it comes by itself', 2200);
-    else if (at?.picked) { shop.show(); say(face.model.toLowerCase(), 'on a table at the night market: walk in', 3200); }
-    else if (at?.scene === backdrop.scene.id) shop.show(type);
+    else if (at?.scene === backdrop.scene.id) { const w = shopOf(at); w.go(it); say(face.model.toLowerCase(), at.picked ? 'on a table at the night market' : `in here: ${at.name}`, 3200); }
     else if (at) say(face.model.toLowerCase(), `sold by ${at.name} at ${placeName(at.scene)}`, 2600);
   });
   return it;
@@ -1709,7 +1708,7 @@ $('remotescreen').paint = (cx, w, h, u, now, col) => {
   cx.fillStyle = col.acc; cx.fillRect(2, h - 3, n, 2);
   cx.fillStyle = col.dim; cx.fillRect(2 + n, h - 3, w - 4 - n, 2);
 };
-// a career: SHOP turns the place into a shop (shop.js). The rack is scrolled to the top meanwhile, so the picture is where the spots were read
+// a career: the stands (shop.js), what a place sells set out in the scene: PARIS' paint seller, and every shop that can't be walked into here (no WebGL). The rack is scrolled to the top meanwhile, so the picture is where the spots were read
 let keptScroll = 0;
 // the paint seller in PARIS (colours.js): paints and tools for the pottery wheel, for the sugar that lies pressed in the SUGAR JAR's tray
 const colours = () => progress.colours ?? [], paintSeller = {
@@ -1729,17 +1728,18 @@ const colours = () => progress.colours ?? [], paintSeller = {
 };
 // a shop one walks about in (shops/shop.view.js), loaded when its key is pressed. The rack is stopped meanwhile; what is bought in there goes on it on the way out
 let store = null, bag = []; const toStore = async (id, key) => {
-  const s = await (store ??= import('../../shops/shop.view.js').then(({ createStore }) => createStore({ say, rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); },
+  const s = await (store ??= import('../../shops/shop.view.js').then(({ createStore }) => createStore({ say, failed: () => shop.show(), rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); },
     what: t => { const mine = (progress.owned ?? []).includes(t); const price = priceOf(t), free = !mine && freeHere(t), gap = mine || free || !price ? {} : short(till.wallet, price), missing = Object.entries(gap);
       return { name: FACES[t].model, maker: soldAt(t)?.name ?? '', line: FACES[t].blurb, can: !mine && !!price && !missing.length, lacks: missing.length > 0, price: mine || !price ? '' : free ? '<i class="onhouse">free</i>' : chips(price, gap),
         state: bag.some(b => b.type === t) ? 'yours: it will be on your rack when you leave' : mine ? 'yours' : free ? 'your first one here is on the house' : missing.length ? missing.map(([k, v]) => `${v} more ${KINDS[k].label}`).join(', ') : '',
         purse: mine || free ? '' : 'you have ' + chips(Object.fromEntries(known(till.wallet).map(k => [k, Math.floor(till.wallet[k] + 1e-6)]))) }; },
     buy: t => { const r = buy(t); if (r.ok) { bag.push({ type: t, r }); clicks.play('stamp', innerWidth / 2); r.more = r.gifts.map(g => `and a gift: ${FACES[g.type].model}`).join(' · '); } return r; },
     left: () => { const list = bag; bag = []; shop.brought(list); },
-    quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'try again in a moment', 2500); });
+    quiet: async () => { const ran = studio.running; if (ran) await setPower(false); return () => { if (ran && !studio.running) setPower(true); }; } }))).catch(() => { store = null; say('the shop did not load', 'here is what it sells', 2500); shop.show(); });
   if (!s || riding) return; if (window.studio) window.studio.store = s; s.open(id, key);
 };
-const WALKS = { coast: [{ name: 'Casa Lumen', key: 'lumen', go: key => toStore('lumen', key) }, { name: 'the late shift', key: 'strip', go: key => toStore('strip', key) }], campfire: { name: 'the night market', key: 'market', go: key => toStore('market', key) }, balcony: { name: 'the back alley', key: 'alley', go: key => toStore('alley', key) }, orbit: { name: 'the trading post', key: 'orbit', go: key => toStore('orbit', key) }, foundry: { name: 'the iron cathedral', key: 'foundry', go: key => toStore('foundry', key) }, beach: { name: 'the beach settlement', key: 'beach', go: key => toStore('beach', key) } };
+const WALKS = { coast: [{ name: 'Casa Lumen', key: 'lumen', go: key => toStore('lumen', key) }, { name: 'the late shift', key: 'strip', makers: ['veloura', 'fosforo'], go: key => toStore('strip', key) }], campfire: { name: 'the night market', key: 'market', go: key => toStore('market', key) }, balcony: { name: 'the back alley', key: 'alley', go: key => toStore('alley', key) }, orbit: { name: 'the trading post', key: 'orbit', go: key => toStore('orbit', key) }, foundry: { name: 'the iron cathedral', key: 'foundry', go: key => toStore('foundry', key) }, beach: { name: 'the beach settlement', key: 'beach', go: key => toStore('beach', key) } };
+const shopOf = at => { const all = [WALKS[at.scene]].flat(); return all.find(w => w.makers?.includes(at.maker)) ?? all[0]; };      // who sells it, where a place has several shops
 const shop = createShop({ el: $('shop'), walks: WALKS, trades: { paris: paintSeller }, place: () => backdrop.scene.id, owned: () => progress.owned ?? [], buy, makers: makersNow, free: freeHere,
   land: type => { const inst = addDevice(type); freshTypes.delete(type); renderBrowser(); return inst && els.get(inst.id); },
   clicks: { play: (...a) => clicks.play(...a) },
@@ -1750,7 +1750,6 @@ const shop = createShop({ el: $('shop'), walks: WALKS, trades: { paris: paintSel
     if (!on) { keptScroll = wrap.scrollTop; wrap.scrollTop = 0; } else wrap.scrollTop = keptScroll;
     document.body.classList.toggle('shopping', !on); backdrop.stand({ hide: !on });
   } });
-$('shopkey').addEventListener('click', () => shop.show());
 // the snowy clearing: up to the tree, and what is under it (tree.js). What was unwrapped joins the studio while it runs
 const tree = createTree({ el: $('tree'), backdrop, clicks: { play: (...a) => clicks.play(...a) },
   welcome: async type => { await studio.learn(type); await readMakers(); shelf = unlocked(); freshTypes.add(type); renderBrowser(); showScene(); },
@@ -1764,9 +1763,9 @@ const tree = createTree({ el: $('tree'), backdrop, clicks: { play: (...a) => cli
 $('treekey').addEventListener('click', () => tree.show());
 function showScene() {
   $('scenename').textContent = backdrop.scene.name; document.body.classList.toggle('no-scene', !backdrop.scene.folder);
-  $('shopkey').hidden = MODE !== 'career' || !shop.has(backdrop.scene.id);
   if (shop.open && !shop.has(backdrop.scene.id)) shop.close();
-  $('treekey').hidden = !backdrop.scene.apart; $('scene').classList.toggle('snowed', snows()); $('treekey').classList.toggle('waits', !allOpen());
+  $('treekey').hidden = MODE === 'career' || !backdrop.scene.apart; $('scene').classList.toggle('snowed', snows() || (MODE === 'career' && !!backdrop.scene.apart && !allOpen()));      // in a career the map has a sign for it
+  $('treekey').classList.toggle('waits', !allOpen());
   pull.moved(viewing);
 }
 const clicks = createClicks({ key: storeKey('homebrew.studio.clicks'), button: $('clicks') });
