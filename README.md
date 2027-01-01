@@ -2,7 +2,7 @@
 
 **A table full of strange little music machines, in your browser.** Make a track, learn how sound works, go exploring, or just poke at things until something lovely happens. You don't need to know anything about music. If you do, there's plenty to sink into.
 
-### [▶ Play it in your browser](https://ursadropsus.github.io/homebrew/)  ·  [⬇ Run it on your computer](#running-it-on-your-computer)
+### [Play it in your browser](https://ursadropsus.github.io/homebrew/)  ·  [Run it on your computer](#running-it-on-your-computer)
 
 Free, no account, nothing to install. It wants a computer with a mouse and keyboard, and headphones if you have them.
 
@@ -30,7 +30,7 @@ Your rack can stand by a campfire, on a balcony over the city, in a cathedral of
 
 ![An electronics shop in a back alley, full of neon](docs/readme/shops.jpg)
 
-In the career you begin with a single drone. Every other machine you buy, in seven shops spread across the map.
+In the career you begin with a single drone. The rest are for sale in seven shops spread across the map.
 
 ![A machine with a brass bell, held up in a shop, with its price underneath](docs/readme/buy.jpg)
 
@@ -38,9 +38,8 @@ Take it off the shelf, turn it round, read what it costs. Hold E and it's waitin
 
 Musicians have a name for this condition: G.A.S., Gear Acquisition Syndrome. Consider this the relief valve. Buy everything. You pay in slime, and nobody asks where you're going to put it.
 
-| | |
-|---|---|
 | ![A painted wagon at night](docs/readme/market.jpg) | ![A rose window over candles](docs/readme/cathedral.jpg) |
+|---|---|
 | ![Speakers under pines at dawn](docs/readme/beach.jpg) | ![An arcade of posters, four in the morning](docs/readme/late.jpg) |
 
 ![A flooded museum with a walking tank](docs/readme/pad.jpg)
