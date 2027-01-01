@@ -30,7 +30,7 @@ Your rack can stand by a campfire, on a balcony over the city, in a cathedral of
 
 ![An electronics shop in a back alley, full of neon](docs/readme/shops.jpg)
 
-In the career you begin with a single drone and a few inherited bits and peices. The rest are for sale in the shops spread across the map.
+In the career you begin with a single drone and a few inherited bits and pieces. The rest are for sale in the shops spread across the map.
 
 ![A machine with a brass bell, held up in a shop, with its price underneath](docs/readme/buy.jpg)
 
