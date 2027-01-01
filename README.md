@@ -87,7 +87,21 @@ The long, messy version is our [working notebook](ROADMAP.md).
 
 One person with odd ideas, made possible with Claude Opus 5.5 and 5.6. It's plain JavaScript on the Web Audio API, without a framework or a build step. The sound is mostly computed live, and the machines are modelled in Blender.
 
-You can also write songs *in* it together with an AI: [Making music together](docs/making-music-together.md).
+You can also write songs *in* it together with an AI. [Claude Conducts an Orchestra](https://www.youtube.com/watch?v=ruPcZ7MjScM) is what that can sound like, and [Making music together](docs/making-music-together.md) says how it's done.
+
+## What random people on YouTube are saying
+
+> "Wowww, this is like Reason Studio in another timeline where having fun is the main goal!"
+
+> "Dude this is insanely fun to mess with!"
+
+> "Good work! :D"
+
+> "Dude, I tried this out, and its really cool"
+
+> "turning a controller into a synth sounds like a cool idea"
+
+> "What am I looking at"
 
 ## License and thanks
 
