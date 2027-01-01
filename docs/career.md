@@ -76,10 +76,11 @@ boxes underneath as the stock. More goods = one more room.
   3D model in front of you to turn round, with what it does and what it costs; take it, or put it back.
 - The room's light is worked out in Blender once; the goods are never part of it, so new ones only need a free place. On the shelf and in the hand it is the same shape, the module's own (`make.py -- <type> --only whole`: 6,000 to 50,000 faces, the
   ORCHESTRA 235,000 with all its players, and its hall has to be flattened: it was made for one camera).
-- Boxes come from one design per maker, with the module's ink drawing and name. Unboxing: later.
+- Boxes come from one design per maker, with the maker's name large and the module's ink drawing, not its name. Unboxing: later.
 - First shop: **Casa Lumen**, a lounge in the hotel of NEON COAST, walkable since 2027-01-01: WALK INTO CASA LUMEN in the SHOP there, or `lab/shop.html` without the studio.
   One looks and picks up; buying is still done at the stands. The rack is silent inside, on purpose: first the room, then its sounds.
-- Still to come: buying in there, soundscapes, the rack playing in the shop, the living scene in the window, unboxing, other shops.
+- Still to come: buying in there, soundscapes, the rack playing in the shop, unboxing, other shops.
+- Rebuilt the same day: higher, with a dome, marble columns, a second room (JAR, upright PIANO) and a sea of cloud in the windows: one is high up. One more room = more goods.
 
 ## The paint seller in PARIS
 

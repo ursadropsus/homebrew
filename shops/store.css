@@ -13,6 +13,7 @@
 .store :is(.sglance, .sprice) em { margin-left: 6px; font: 12px/1 ZF2334, monospace; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
 .store .sinfo { position: absolute; left: 65%; top: 50%; width: min(29vw, 430px); transform: translate(18px, -50%); display: grid; gap: 12px; opacity: 0; visibility: hidden; transition: opacity .3s, transform .4s cubic-bezier(.2, .8, .3, 1), visibility 0s .3s; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, .8), 0 0 24px rgba(0, 0, 0, .6); }
 .store.holding .sinfo { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: .2s, .2s, 0s; }
+.store .sglance b { font-size: 27px; } .store .sglance i { font-size: 19px !important; }
 .store .sinfo h2 { font-size: 54px; white-space: normal; } .store .sinfo small { font: italic 20px/1 Bainsley, serif; color: #f0c987; }
 .store .sinfo p { margin: 6px 0; font: 21px/1.35 Bainsley, serif; } .store .sinfo .sprice i { font-size: 30px; }
 .store .sinfo em { font: 13px/1.4 ZF2334, monospace; font-style: normal; } .store .sinfo .sstate { color: #b9f08a; } .store .sinfo .sstate:empty { display: none; } .store .sinfo .sback { margin-top: 14px; opacity: .7; }
