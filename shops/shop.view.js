@@ -9,12 +9,14 @@ import { ALLEY_COMMON, ALLEY_VERT, ALLEY_FRAG, backstreet } from './alley.js';
 import { ORBIT_COMMON, ORBIT_VERT, ORBIT_FRAG, station } from './orbit.js';
 import { FOUNDRY_COMMON, FOUNDRY_VERT, FOUNDRY_FRAG, cathedral } from './foundry.js';
 import { BEACH_COMMON, BEACH_VERT, BEACH_FRAG, settlement } from './beach.js';
+import { STRIP_COMMON, STRIP_VERT, STRIP_FRAG, lateshift } from './strip.js';
 
 // shops that aren't rooms: their shaders, their pictures (beside room.bin and round.webp), and who puts them together
 const OPEN = { market: { common: NIGHT_COMMON, vert: NIGHT_VERT, frag: NIGHT_FRAG, set: fireside, maps: ['ground', 'map0', 'map1'], exposure: 1.9, far: 260 }, alley: { common: ALLEY_COMMON, vert: ALLEY_VERT, frag: ALLEY_FRAG, set: backstreet, maps: ['street', 'map0', 'map1', 'signs'], second: true, exposure: 1.9, far: 520 },
   orbit: { common: ORBIT_COMMON, vert: ORBIT_VERT, frag: ORBIT_FRAG, set: station, maps: ['map0', 'map1', 'col0', 'col1', 'prints', 'round2', 'round3'], second: true, fine: true, exposure: 2.15, far: 520 },
   foundry: { common: FOUNDRY_COMMON, vert: FOUNDRY_VERT, frag: FOUNDRY_FRAG, set: cathedral, maps: [...['map', 'col', 'dash'].flatMap(k => [0, 1, 2].map(i => k + i)), 'round2', 'round3', 'round4'], second: true, fine: true, exposure: 1.95, far: 520 },
-  beach: { common: BEACH_COMMON, vert: BEACH_VERT, frag: BEACH_FRAG, set: settlement, maps: ['ground', 'land', 'rock', 'map0', 'map1', 'map2', 'gate', 'clouds', 'round2'], second: true, fine: true, backs: true, exposure: 2.1, far: 1800 } };
+  beach: { common: BEACH_COMMON, vert: BEACH_VERT, frag: BEACH_FRAG, set: settlement, maps: ['ground', 'land', 'rock', 'map0', 'map1', 'map2', 'gate', 'clouds', 'round2'], second: true, fine: true, backs: true, exposure: 2.1, far: 1800 },
+  strip: { common: STRIP_COMMON, vert: STRIP_VERT, frag: STRIP_FRAG, set: lateshift, maps: ['map0', 'map1', 'map2', 'floor', 'dash1', 'dashfloor', 'prints', 'round2'], second: true, fine: true, backs: true, exposure: 1.95, far: 1900 } };
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'left', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'turnl', KeyR: 'turnr' };      // Q and R: for whoever has no mouse
 const REACH = 3.6, SEE = 6, PACE = 2.1, RUN = 1.8, SPEEDS = [0.35, 0.5, 0.7, 0.85, 1, 1.25, 1.6, 2, 2.6], MOUSE = 0.0013, BODY = 0.2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);

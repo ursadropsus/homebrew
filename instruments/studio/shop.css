@@ -21,7 +21,7 @@
 .shop .purse i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c); }
 .shop .purse b { font: 700 18px/1 Bainsley, serif; }
 .shop .purse em { font-style: normal; color: #aaa392; text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
-body.riding > .shop { opacity: 0 !important; } .shop .walkin { position: absolute; right: calc(3vw + 84px); bottom: 4vh; height: 40px; padding: 0 22px; pointer-events: auto; } .shop .walkin[hidden] { display: none; }
+body.riding > .shop { opacity: 0 !important; } .shop .walks { position: absolute; right: calc(3vw + 84px); bottom: 4vh; display: flex; gap: 8px; } .shop .walkin { height: 40px; padding: 0 22px; pointer-events: auto; }
 .shop .leave { position: absolute; right: 3vw; bottom: 4vh; height: 40px; padding: 0 22px; }
 
 /* a good: its element is the spot it stands on (no size); the thing rises from it, the tag hangs beside */

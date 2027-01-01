@@ -16,15 +16,16 @@ def splat(x, y, z, r, c, seed, up=False):
 def front():
     """the shutter is up; the name was painted by whoever paints the posters"""
     for s in (-1, 1): B((min(s * 2.0, s * FW), 0, 0), (max(s * 2.0, s * FW), .25, ROOF), 'black wall', 0); pasted(min(s * 2.02, s * (FW - .01)), max(s * 2.02, s * (FW - .01)), .25, 2.6, -.004, 40 + s, .1, .8)
-    B((-2.0, 0, 2.72), (2.0, .25, ROOF), 'black wall', 0); A(tube('roll', (-2.0, .32, 2.86), (2.0, .32, 2.86), .15, .15, 'shutter', 28)); w, h = 560, 92; a = np.zeros((h, w, 3)) + hexes(NOCHE)[0]; y, x = np.mgrid[0:h, 0:w]; z = np.abs(((x % 40) / 20) - 1) * 20; r1, r2 = roll(h, ROSA, NARANJA, AMARILLO), roll(h, LIME, VERDE, CIAN); k = ((y + z) % 36 < 9) & ((x < 78) | (x > w - 79)); a[k] = r2[y[k]]; m = np.zeros((h, w), bool); m[16:h - 16, 96:w - 96] = raster('FOSFORO', 'fosforo', w - 192, h - 32); a[fat(m, 7)] = hexes(LIME)[0]; a[fat(m, 3)] = hexes(NOCHE)[0]; a[m] = r1[y[m]]
-    B((-1.95, -.05, 2.78), (1.95, .0, 3.42), 'old x', .006); pane(3.84, .6, paper('sign', a, .75), (0, -.053, 3.1)); unlit(rod((-1.5, -.16, 2.74), (1.5, -.16, 2.74), .009, 'uv', n=8)); [light((x, -.22, 2.78), 3.5, (.32, .1, 1), .12) for x in (-1, 0, 1)]
+    B((-2.0, 0, 2.72), (2.0, .25, ROOF), 'black wall', 0); A(tube('roll', (-2.0, .32, 2.86), (2.0, .32, 2.86), .15, .15, 'shutter', 28)); w, h = 560, 92; a = np.zeros((h * 4, w * 4, 3)) + hexes(NOCHE)[0]; yi, x = np.mgrid[0:h * 4, 0:w * 4]; x, y = (x + .5) / 4, (yi + .5) / 4; z = np.abs(((x % 40) / 20) - 1) * 20; r1, r2 = roll(h * 4, ROSA, NARANJA, AMARILLO), roll(h * 4, LIME, VERDE, CIAN); k = ((y + z) % 36 < 9) & ((x < 78) | (x > w - 79)); a[k] = r2[yi[k]]; m = np.zeros((h * 4, w * 4), bool); m[64:h * 4 - 64, 384:w * 4 - 384] = raster('FOSFORO', 'fosforo', w * 4 - 768, h * 4 - 128); a[fat(m, 28)] = hexes(LIME)[0]; a[fat(m, 12)] = hexes(NOCHE)[0]; a[m] = r1[yi[m]]; a = halved(a)
+    B((-1.95, -.05, 2.78), (1.95, .0, 3.42), 'old x', .006); A(sheet('sign', lambda u, v: ((u - .5) * 3.84, -.053, 3.1 + (v - .5) * .6), 24, 4, paper('sign', a, .75))); unlit(rod((-1.5, -.16, 2.74), (1.5, -.16, 2.74), .009, 'uv', n=8)); [light((x, -.22, 2.78), 3.5, (.32, .1, 1), .12) for x in (-1, 0, 1)]
 def room():
     B((-FW, 0, -.1), (FW, FD, .0), 'ink floor', 0); B((-FW, 0, FH), (FW, FD, FH + .2), 'black wall', 0); [B((min(s * FW, s * (FW + .2)), 0, 0), (max(s * FW, s * (FW + .2)), FD, FH), 'black wall', 0) for s in (-1, 1)]; B((-FW, FD, 0), (FW, FD + .2, FH), 'black wall', 0); q = np.random.default_rng(9)
     for i in range(30): splat(q.uniform(-2.3, 2.3), q.uniform(.5, 6.1), .0005 + .0001 * i, abs(q.normal(.025, .03)) + .012, INKS[int(q.integers(6))], i)
-    h, w = 780, 1290; y, x = np.mgrid[0:h, 0:w] / 3; h, w = 260, 430; cx, cy = w / 2, h * .8; r, t = np.hypot(x - cx, y - cy), np.arctan2(cy - y, x - cx); a = np.zeros((h, w, 3)) + hexes(NOCHE)[0]; rays = (r > 92 + 9 * np.abs(((t / math.pi * 19) % 1) * 2 - 1)) & ((t / math.pi * 19) % 1 < .55); yi = y.astype(int); a = np.zeros((780, 1290, 3)) + hexes(NOCHE)[0]; c1, c2, c3 = roll(h, ROSA, '#b43cff', CIAN), roll(h, AMARILLO, NARANJA, ROSA), roll(h, CIAN, VERDE, LIME); a[rays] = c1[yi[rays]]; d = r < 84; a[d] = c2[np.clip(((y[d] - cy + 84) * h / 168).astype(int), 0, h - 1)]; a[d & ((r // 11) % 2 == 0) & (r > 40)] = hexes(NOCHE)[0]
+    yi, x = np.mgrid[0:1560, 0:2580]; x, y = (x + .5) / 6, (yi + .5) / 6; h, w = 260, 430; cx, cy = w / 2, h * .8; r, t = np.hypot(x - cx, y - cy), np.arctan2(cy - y, x - cx); rays = (r > 92 + 9 * np.abs(((t / math.pi * 19) % 1) * 2 - 1)) & ((t / math.pi * 19) % 1 < .55); a = np.zeros((1560, 2580, 3)) + hexes(NOCHE)[0]; c1, c2, c3 = roll(1560, ROSA, '#b43cff', CIAN), roll(1560, AMARILLO, NARANJA, ROSA), roll(1560, CIAN, VERDE, LIME); a[rays] = c1[yi[rays]]; d = r < 84; a[d] = c2[np.clip(((y[d] - cy + 84) * 1560 / 168).astype(int), 0, 1559)]; a[d & ((r // 11) % 2 == 0) & (r > 40)] = hexes(NOCHE)[0]
     for s in (-1, 1): e = (np.abs((x - cx - s * 30) / 10) ** 2 + ((y - cy + 26) / 6) ** 2) < 1; a[e] = hexes(NOCHE)[0]
     for k in range(3): z = h - 26 - 24 * k + 15 * np.abs(((x / 32) % 1) * 2 - 1); b = (y > z) & (y < z + 12); a[b] = (c3, c2, c1)[k][yi[b]]
-    A(sheet('mural', lambda u, v: (-2.5 + 5.0 * u, FD - .004, .12 + 3.0 * v), 1, 1, paper('mural', a, .34)))
+    a = halved(a)
+    A(sheet('mural', lambda u, v: (-2.5 + 5.0 * u, FD - .004, .12 + 3.0 * v), 30, 18, paper('mural', a, .34)))
     unlit(rod((-2.35, 1.1, FH - .1), (-2.35, 4.6, FH - .1), .014, 'uv', n=8)); unlit(rod((.2, FD - .5, FH - .08), (2.4, FD - .5, FH - .08), .014, 'uv', n=8)); [light(p, 34, (.3, .09, 1), .2) for p in ((-2.15, 1.9, FH - .2), (-2.15, 3.7, FH - .2), (1.3, FD - .65, FH - .2))]
 def lines():
     """this night's run, hung up to dry"""
@@ -33,7 +34,7 @@ def lines():
         w = sag((-FW, y, z), (FW, y, z + .02), .16, 40); A(line(w, .003, 'rope', 5)); n = 6 if j else 5
         for i in range(n):
             if j == 0 and i in (2,): continue
-            p = w[round(40 * (i + .6) / (n + .2))]; h = .78; b = q.uniform(-.1, .1); t = q.uniform(-.12, .12); m = print_(show if j else (0, 4, 9, 3, 7)[i], .42)
+            p = w[round(40 * (i + .6) / (n + .2))]; h = .78; b = q.uniform(-.1, .1); t = q.uniform(-.12, .12); m = print_(((0, 4, 9, 3, 7), (6, 11, 2, 15, 8, 13), (14, 1, 5, 10, 12, 17))[j][i], .42)
             inner(T(p) @ RZ(t), lambda: (A(sheet('wet', lambda u, v: ((u - .5) * h * .7, .05 * math.sin((1 - v) * 1.6) * b * 8 + .012 * math.sin(u * 3.1) * (1 - v), -h * (1 - v)), 8, 8, m)), [B((s * .2 - .006, -.008, -.03), (s * .2 + .006, .008, .02), 'crate z', .001) for s in (-1, 1)]))
 def press():
     """the table: a screen tipped up on its hinge, ink on the blade, the last print half out"""

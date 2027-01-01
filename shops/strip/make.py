@@ -53,8 +53,9 @@ def fat(m, n):
     return m
 def roll(h, *c): """the colours of one pull, one running into the other"""; p = hexes(*c); t = np.linspace(0, len(c) - 1, h); i = np.minimum(t.astype(int), len(c) - 2); f = (t - i)[:, None]; f = f * f * (3 - 2 * f); return p[i] * (1 - f) + p[i + 1] * f
 MIX = [(ROSA, NARANJA, AMARILLO), (LIME, VERDE, CIAN), (AMARILLO, NARANJA, ROSA), (CIAN, VERDE, AMARILLO), (ROSA, '#b43cff', CIAN), (NARANJA, AMARILLO, LIME)]
+halved = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4          # drawn twice as large, so that edges come out smooth
 def poster(lines, seed, w=420, h=600, back=NOCHE):
-    q = np.random.default_rng(seed); a = np.zeros((h, w, 3)) + hexes(back)[0]; y, x = np.mgrid[0:h, 0:w]; A_, B_, C_ = (MIX[(seed + i * 2) % len(MIX)] for i in range(3)); g = lambda m, mix, y0=0, y1=h: a.__setitem__(m, np.concatenate([np.repeat(roll(2, *mix)[:1], y0, 0), roll(y1 - y0, *mix), np.repeat(roll(2, *mix)[-1:], h - y1, 0)])[y[m]])
+    q = np.random.default_rng(seed); a = np.zeros((h * 2, w * 2, 3)) + hexes(back)[0]; yi, xi = np.mgrid[0:h * 2, 0:w * 2]; x, y = (xi + .5) / 2, (yi + .5) / 2; A_, B_, C_ = (MIX[(seed + i * 2) % len(MIX)] for i in range(3)); g = lambda m, mix, y0=0, y1=h: a.__setitem__(m, np.concatenate([np.repeat(roll(2, *mix)[:1], y0 * 2, 0), roll((y1 - y0) * 2, *mix), np.repeat(roll(2, *mix)[-1:], (h - y1) * 2, 0)])[yi[m]])
     kind = seed % 4; cx, cy = w / 2, h * (.33 if kind != 2 else .5); r, t = np.hypot(x - cx, y - cy), np.arctan2(y - cy, x - cx)
     if kind == 0: g((r < w * (.36 + .1 * np.abs(((t / 6.283 * 18) % 1) * 2 - 1))) & (r > w * .25), A_, 10, int(h * .66)); g((r < w * .21), C_, int(cy - w * .2), int(cy + w * .2)); a[(r < w * .15) & ((r // 10) % 2 == 0)] = hexes(back)[0]
     elif kind == 1: z = np.abs(((x / w * 5) % 1) * 2 - 1) * 52; g(((y + z) % 92 < 30) & (y < h * .62), A_, 0, int(h * .62)); g(((y + z) % 92 > 48) & ((y + z) % 92 < 60) & (y < h * .62), C_, 0, int(h * .62))
@@ -62,8 +63,8 @@ def poster(lines, seed, w=420, h=600, back=NOCHE):
     else: d = np.abs(x - cx) * .9 + np.abs(y - cy); g((d % 68 < 32) & (d < w * .62), A_, 0, int(h * .7)); g(d < 36, B_, int(cy) - 36, int(cy) + 36)
     bh = [int(h * k) for _, k in lines]; top = h - sum(bh) - 18 * len(lines) - 24 if kind != 2 else (h - sum(bh) - 18 * len(lines)) // 2
     for i, ((text, _), b) in enumerate(zip(lines, bh)):
-        m = np.zeros((h, w), bool); m[top:top + b, 34:w - 34] = raster(text, 'fosforo', w - 68, b); f = fat(m, 11); a[fat(f, 6)] = hexes(back)[0]; a[f] = hexes((B_, C_, A_)[i % 3][1])[0]; a[fat(m, 4)] = hexes(back)[0]; g(m, (C_, A_, B_)[i % 3], top, top + b); top += b + 18
-    e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); a[e < 18] = hexes(back)[0]; zz = (np.abs((np.where((x < 18) | (x > w - 19), y, x) % 28) - 14)) > e; g(zz & (e < 16), B_); return a * q.uniform(.9, 1, (h, w, 1))
+        m = np.zeros((h * 2, w * 2), bool); m[top * 2:(top + b) * 2, 68:w * 2 - 68] = raster(text, 'fosforo', w * 2 - 136, b * 2); f = fat(m, 22); a[fat(f, 12)] = hexes(back)[0]; a[f] = hexes((B_, C_, A_)[i % 3][1])[0]; a[fat(m, 8)] = hexes(back)[0]; g(m, (C_, A_, B_)[i % 3], top, top + b); top += b + 18
+    e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); a[e < 18] = hexes(back)[0]; zz = (np.abs((np.where((x < 18) | (x > w - 19), y, x) % 28) - 14)) > e; g(zz & (e < 16), B_); return halved(a) * q.uniform(.9, 1, (h, w, 1))
 SAYS = [(('GRAN', .16), ('BAILE', .2)), (('TODA LA', .11), ('NOCHE', .2)), (('CUMBIA', .17), ('ELECTRICA', .1)), (('HASTA', .12), ('EL SOL', .17)), (('SABADO', .2), ('22 HORAS', .09)), (('SOLO', .12), ('HOY', .22)), (('FIESTA', .17), ('EN EL MAR', .1)), (('BAILA', .22),), (('LUNA', .13), ('LLENA', .2)), (('ORGANO', .13), ('Y GUITARRA', .12))]
 def print_(i, shine=.35): return paper(f'poster{i % 20}-{round(shine * 100)}', poster(SAYS[i % len(SAYS)], i % 20), shine)
 def pasted(x0, x1, z0, z1, y, seed, shine=.1, tall=.95):
@@ -92,8 +93,8 @@ def arcade():
     B((-WIDE - .2, -3.8, ROOF), (WIDE + .5, DOOR, ROOF + .2), 'cornice', 0); [B((s * WIDE - .14 * (s > 0), -3.6, ROOF - .1 - .07 * i), (s * WIDE + .14 * (s < 0) - s * .045 * i, DOOR, ROOF - .07 * i), 'cornice', .01) for s in (-1, 1) for i in range(3)]; [lamp(0, y, ROOF - .05, p) for y, p in ((-1.9, 15), (1.5, 9))]
     FR = T((WIDE, 0, 0)) @ RZ(-TURN)                                                                            # the side to the sea: x = -y
     inner(FR, lambda: pierce([(-DOOR, 0), (3.8, 0), (3.8, ROOF), (-DOOR, ROOF)], [[(x, z) for x, z in arch(-c - 1.05, -c + 1.05, 1.75)] for c in (-1.85, .95, 3.75)], .42, 'stucco'))
-    for c in (-1.85, .95, 3.75): inner(FR, lambda: (A(line([(x, -.012, z) for x, z in arch(-c - 1.1, -c + 1.1, 1.75)[2:]], .022, 'cornice', 8)), [B((-c + s * 1.05 - .08, -.05, 1.66), (-c + s * 1.05 + .08, .46, 1.76), 'cornice', .01) for s in (-1, 1)]))
-    B((-WIDE - .25, -3.6, 0), (-WIDE, -.5, ROOF), 'black wall', 0); inner(T((-WIDE, 0, 0)) @ RZ(TURN), lambda: pasted(-3.5, -.52, .25, 3.1, -.004, 5, .05)); B((-WIDE, -3.6, 0), (-WIDE + .03, -.5, .22), 'lacquer', .004)
+    for c in (-1.85, .95, 3.75): inner(FR, lambda: (A(line([(x, -.012, z) for x, z in arch(-c - 1.1, -c + 1.1, 1.75)[2:]], .022, 'cornice', 8)), [B((-c + s * 1.05 - .08, -.05, 1.66), (-c + s * 1.05 + .08, .46, 1.76), 'cornice', .01) for s in (-1, 1)], [rod((-c - 1.05, .36, z), (-c + 1.05, .36, z), r, 'brassy', n=10) for z, r in ((.98, .02), (.55, .009), (.2, .009))], rod((-c, .36, 0), (-c, .36, .98), .014, 'brassy', n=10)))          # a rail: from here on there is only the promenade
+    B((WIDE, -3.6, -.1), (WIDE + .42, DOOR, -.0008), 'cornice', 0); B((-WIDE - .25, -3.6, 0), (-WIDE, -.5, ROOF), 'black wall', 0); inner(T((-WIDE, 0, 0)) @ RZ(TURN), lambda: pasted(-3.5, -.52, .25, 3.1, -.004, 5, .05)); B((-WIDE, -3.6, 0), (-WIDE + .03, -.5, .22), 'lacquer', .004)
 def lift():
     """how one came down from the roof: its doors just shut, the hand on the way back up"""
     B((-WIDE, -3.95, 0), (WIDE, -3.6, ROOF), 'stucco', 0)
@@ -122,7 +123,7 @@ def outside():
     src = (HERE.parent / 'alley' / 'street.py').read_text(encoding='utf-8'); exec(compile('def scooter' + src.split('def scooter')[1].split('def bags')[0], 'scooter', 'exec'), globals()); inner(T((4.15, 1.0, -.03)) @ RZ(1.9), scooter)
     B((WIDE + .42, DOOR - .1, -.1), (5.7, DOOR - .004, 8), 'stucco', 0); B((5.4, DOOR - .1, -.1), (5.7, DOOR + DEEP_, 8), 'stucco', 0); [B((WIDE + .42, DOOR - .16, z), (5.76, DOOR - .1, z + .1), 'cornice', .01) for z in (3.55, 3.75, 3.95)]      # the hotel goes on: its night door, and a sign that has always been there
     def night(): B((-.62, -.05, 0), (.62, 0, 2.35), 'brassy', .01); pane(1.06, 2.2, blinds_('#ffb870'), (0, -.055, 1.17)); [B((x - .012, -.075, .07), (x + .012, -.055, 2.27), 'brassy', 0) for x in (-.27, 0, .27)]; A(line([(-.05, -.07, .95), (-.05, -.13, 1.0), (-.05, -.13, 1.3), (-.05, -.07, 1.35)], .01, 'chrome', 8)); light((0, -.5, 1.4), 14, (1, .6, .3), .3)
-    inner(T((4.6, DOOR - .1, -.03)), night); [neon_text(c, .25, 'sky', (3.3, DOOR - .16, 3.1 - .37 * i), 'lumen', .012, 5 if i % 2 == 0 else 0, 'label') for i, c in enumerate('HOTEL')]; B((3.08, DOOR - .13, 1.42), (3.52, DOOR - .1, 3.3), 'lacquer', .01)
+    inner(T((4.6, DOOR - .1, -.03)), night); [(MODE.__setitem__(slice(0, 2), [1 if c == 'E' else 0, .3]), neon_text(c, .25, 'sky', (3.3, DOOR - .16, 3.1 - .37 * i), 'lumen', .012, 5 if i % 2 == 0 else 0, 'label')) for i, c in enumerate('HOTEL')]; MODE[:] = [0, 0.0]; B((3.08, DOOR - .13, 1.42), (3.52, DOOR - .1, 3.3), 'lacquer', .01)
     N, L, b = nodes('sea', rgb('#05070d'), .16); b.inputs['IOR'].default_value = 1.33; g = N.new('ShaderNodeNewGeometry'); hs = []
     for s, st in ((.10, (1, 1, 1)), (.45, (1, 1.8, 1)), (1.7, (1, 1.5, 1))): mp, n = N.new('ShaderNodeMapping'), N.new('ShaderNodeTexNoise'); mp.inputs['Scale'].default_value = st; n.inputs['Scale'].default_value = s; n.inputs['Detail'].default_value = 5; L.new(g.outputs['Position'], mp.inputs[0]); L.new(mp.outputs[0], n.inputs['Vector']); hs.append(n.outputs[0])
     last = None
