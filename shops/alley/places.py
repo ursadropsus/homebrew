@@ -25,7 +25,7 @@ def side(s):
     inner(m, go)
 side(-1); side(1)
 turned = lambda s, x, y: (s * PW + (y if s > 0 else -y), 2.35 - s * x)
-for s, k, x, sd in ((-1, 'melody', -.72, 1), (-1, 'arp', .72, 2), (1, 'chords', -.72, 4), (1, 'glitch', .75, 3)): w_ = turned(s, x, -.5); good(k, w_[0], w_[1], .91, .3, -s * TURN, sd, (1, .93, .82), 15, (.05, -.62, .55), 62)
+for s, k, x, sd in ((-1, 'melody', -.48, 1), (-1, 'arp', .72, 2), (1, 'chords', -.72, 4), (1, 'glitch', .75, 3)): w_ = turned(s, x, -.5); good(k, w_[0], w_[1], .91, .3, -s * TURN, sd, (1, .93, .82), 15, (.05, -.62, .55), 62)
 # the island: two steps of round plastic, a ring of light over it
 for r, z0, z1, c in ((1.02, .05, .32, 'creamy'), (.99, .32, .37, 'coral')): A(lathe('step', [(0, z0), (r - .03, z0), (r, z0 + .03), (r, z1 - .03), (r - .03, z1), (0, z1)], c, 72), 0, 1.75, 0)
 A(lathe('step', [(0, .37), (.56, .37), (.6, .4), (.6, .5), (.57, .53), (0, .53)], 'creamy', 64), 0, 2.1, 0); ring_ = lambda r, y, z, n=60: [(r * math.cos(6.2832 * i / n), y + r * math.sin(6.2832 * i / n), z) for i in range(n + 1)]

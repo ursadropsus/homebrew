@@ -38,6 +38,12 @@ def write(path, parts, **more):
     h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); Path(path).write_bytes(gzip.compress(struct.pack('<I', len(h)) + h + blob, 9, mtime=0))
     print(f'{Path(path).name}: {sum(len(p["index"]) for p in parts) // 3} triangles, {Path(path).stat().st_size // 1024} KB', flush=True)
 
+def moved(path, spots):
+    """new places for the modules in a file that is there already; light and shapes stay to the last bit"""
+    b = gzip.decompress(Path(path).read_bytes()); n = struct.unpack('<I', b[:4])[0]; head = json.loads(b[4:4 + n]); old = head['spots']; head['spots'] = spots
+    for a, c in zip(old, spots):
+        if a != c: print(c['type'], [round(c['m'][i] - a['m'][i], 3) for i in (12, 13, 14)], [k for k in c if k != 'm' and c[k] != a.get(k)], flush=True)
+    h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); Path(path).write_bytes(gzip.compress(struct.pack('<I', len(h)) + h + b[4 + n:], 9, mtime=0)); print(len(old), 'spots before,', len(spots), 'now', flush=True)
 def srgb(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 def picture(path, a, quality=88):
     """a: rows (top first) × columns × 3, 0..1 as it is to be stored"""

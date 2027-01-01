@@ -161,7 +161,7 @@ void main() {
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .34; c += (hash(gl_FragCoord.xy + fract(time) * 91.) - .5) * .013; gl_FragColor = vec4(c * fade, 1.);
 }`;
 
-// what(type) → { name, price (html, seen from afar), rows ([resource, cost, have] of the table), state (words instead of it: yours, on the house), free, can (it can be bought now) }: what the page knows of a module. buy(type) → { ok, text, more }, left(): one goes out (what was bought goes on the rack then). rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
+// what(type) → { name, line (what it is, one short sentence), price (html, seen from afar), rows ([resource, cost, have] of the table), state (words instead of it: yours, on the house), free, can (it can be bought now) }: what the page knows of a module. buy(type) → { ok, text, more }, left(): one goes out (what was bought goes on the rack then). rest(on): the page rests; quiet(): the rack stops, and gives a function that starts it again
 // what is held: how far from the eye (m), and from how near on the words make way for it
 const AWAY = 1.05, NEAR = 1.12;
 export function createStore({ what, failed = null, buy = null, left = () => {}, rest = () => {}, quiet = async () => () => {}, say = () => {} }) {
@@ -169,7 +169,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
   async function open(id, from = document.activeElement) {
     if (show) return; const here = new URL(`./${id}/`, import.meta.url), goods = new URL('./goods/', import.meta.url), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const box = document.createElement('div'); box.className = 'ride store'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'a shop to walk about in');
-    box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><span></span></p><div class="sinfo"><h2></h2><table><thead><tr><td></td><th scope="col">Cost</th><th scope="col">Have</th><th scope="col">Left</th></tr></thead><tbody></tbody></table><p class="sstate"></p><p class="sbuy"><span></span><u></u></p></div>
+    box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><em></em><span></span></p><div class="sinfo"><h2></h2><p class="sline"></p><table><thead><tr><td></td><th scope="col">Cost</th><th scope="col">Have</th><th scope="col">Left</th></tr></thead><tbody></tbody></table><p class="sstate"></p><p class="sbuy"><span></span><u></u></p></div>
       <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="spause"><b>click to walk about</b><span>mouse: look · W A S D: walk · shift: faster · click or E: pick up, put back · hold it: buy<br>− and +: mouse speed · esc: leave</span></div><button class="sleave" title="back to the rack (esc)">leave</button>`;
     document.body.append(box); const $ = q => box.querySelector(q), canvas = $('canvas');
     let over = false, start = null; const mine = []; const keep = x => (mine.push(x), x);
@@ -300,7 +300,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     let told = null;
     function glance() {
       const a = look(); aim = a; const key = a ? `${a.it.type} ${a.far <= REACH}` : ''; if (key === told) return; told = key; box.classList.toggle('can', !!a && a.far <= REACH); const p = $('.sglance'); p.classList.toggle('on', !!a); if (!a) return;
-      const w = what(a.it.type); p.querySelector('b').textContent = w.name; p.querySelector('span').innerHTML = w.price;
+      const w = what(a.it.type); p.querySelector('b').textContent = w.name; p.querySelector('em').textContent = w.line ?? ''; p.querySelector('span').innerHTML = w.price;
     }
     function take(it) {
       if (hold.it) { settle(); } hold.it = it; hold.on = true; hold.x = 0.36; hold.y = 0.12; hold.vx = hold.vy = 0; hold.near = 1; hold.close = 0; hand.add(it); it.shade.visible = false; sound('up'); tells(it.type); box.classList.add('holding'); $('.shint').classList.remove('on');
@@ -308,7 +308,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     }
     function tells(type) {
       const w = what(type), q = $('.sinfo'); hold.can = !!(buy && w.can); box.classList.toggle('buyable', hold.can); box.classList.toggle('priced', !!w.rows?.length);
-      q.querySelector('h2').textContent = w.name; q.querySelector('.sstate').textContent = w.state ?? ''; q.querySelector('.sbuy span').textContent = `Hold E to ${w.free ? 'take it' : 'buy'}`;
+      q.querySelector('h2').textContent = w.name; q.querySelector('.sline').textContent = w.line ?? ''; q.querySelector('.sstate').textContent = w.state ?? ''; q.querySelector('.sbuy span').textContent = `Hold E to ${w.free ? 'take it' : 'buy'}`;
       q.querySelector('tbody').innerHTML = (w.rows ?? []).map(([name, cost, have]) => `<tr><th scope="row">${name}</th><td>${cost}</td><td>${have}</td><td class="${have < cost ? 'short' : ''}">${have < cost ? `−${cost - have}` : have - cost}</td></tr>`).join(''); framed();
     }
     // where the words begin (0 = top of the window, 1 = bottom): what is held stays above that

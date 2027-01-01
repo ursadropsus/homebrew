@@ -5,6 +5,10 @@ Every corner has a `hang`: [0, how it behaves, where in its turn or how bright, 
 """
 HERE_ = Path(__file__).resolve().parent; import tempfile
 TMP = Path(tempfile.mkdtemp()); SIZE, LOUD = int(opt('map', 4096)), 2.0; MANY = int(opt('samples', 64)); bake.gpu(scene, MANY)
+bpy.context.view_layer.update()
+spots = []
+for o, a, lit, far, who in LAMPS: m = bake.TURN @ o.matrix_world; k = (2.3 if who == 'pokko' else 2.5) * far * far; spots.append({'type': o.name.split('.')[0], 'm': [round(m[i][j], 5) for j in range(4) for i in range(4)], 'lamp': [round(a.x, 3), round(a.z, 3), round(-a.y, 3)], 'color': [round(v * k, 3) for v in lit], 'round': .8 if who == 'pokko' else .6, 'hung': False})
+if opt('spots', ''): bake.moved(HERE_ / 'room.bin', spots); raise SystemExit      # only where the modules stand (--spots 1): nothing else in the file changes
 LINES = ('rod', 'line', 'flag', 'ball', 'wire', 'knob', 'blade', 'limb', 'board'); METAL, GLASS = ('steel', 'brass', 'silver'), ('glass', 'green glass', 'clear pane')
 def glossy(m): b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None); r = b.inputs['Roughness'].default_value if b and not b.inputs['Roughness'].is_linked else .7; return max(0., min(1., 1 - r))
 GLOSS = {m.name: glossy(m) for m in M.values()}
@@ -104,8 +108,6 @@ for n, im in sorted(imgs.items(), key=lambda q: -q[1].size[1] * (1 if q[0].start
 bake.picture(HERE_ / 'signs.webp', sheet_[::-1], 92); pos = np.array([place_[m.name] for m in mats])[c['mat']]; bright = named(BIG['signs'], c, lambda n: M[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value / 4 * 255); mode = named(BIG['signs'], c, lambda n: 2 if n.startswith('blinds#8a5cff') else 3 if n.startswith('tower') else 1 if n == 'sign104' else 0); parts.append(bake.part('signs', c['at'], c['n'], spot=wide16(pos[:, :2] + np.clip(c['pattern'], .002, .998) * pos[:, 2:]), ink=four(byte(np.concatenate([c['pattern'], c['pattern'] * 0], 1)[:, :3])), hang=tags(c, mode, bright)))
 c = bake.corners(BIG['glass'].data, bake.TURN); parts.append(bake.part('glass', c['at'], c['n']))
 # the modules, each with the lamp that is its own
-spots = []
-for o, a, lit, far, who in LAMPS: m = bake.TURN @ o.matrix_world; k = (2.3 if who == 'pokko' else 2.5) * far * far; spots.append({'type': o.name.split('.')[0], 'm': [round(m[i][j], 5) for j in range(4) for i in range(4)], 'lamp': [round(a.x, 3), round(a.z, 3), round(-a.y, 3)], 'color': [round(v * k, 3) for v in lit], 'round': .8 if who == 'pokko' else .6, 'hung': False})
 # where one can walk (edges already a body's width from the walls) and what stands in the way, in each pocket's own space
 def area(m, x0, y0, x1, y1): p, q = m @ Vector((x0, y0, 0)), m @ Vector((x1, y1, 0)); return [round(min(p.x, q.x), 3), round(min(p.y, q.y), 3), round(max(p.x, q.x), 3), round(max(p.y, q.y), 3)]
 rooms = [[-1.4, -2.75, 1.4, 14.6], area(POKKO, -2.8, -.3, 2.8, 3.72), area(DEPOT, -1.0, -.3, 1.0, 1.02)]; I_ = Matrix()

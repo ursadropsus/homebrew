@@ -35,6 +35,7 @@ import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
 import { createMap } from './map.js';
 import { KINDS } from '../../devices/creature.js';
+import { BRIEF } from '../../devices/brief.js';
 // which way this page plays (picked on the opening screen, start.js): its own rack, finds, points and scene
 const MODE = mode();
 let till = null;      // the points (till.js), set once the page is built
@@ -1730,7 +1731,7 @@ const colours = () => progress.colours ?? [], paintSeller = {
 let store = null, bag = []; const toStore = async (id, key) => {
   const s = await (store ??= import('../../shops/shop.view.js').then(({ createStore }) => createStore({ say, failed: () => shop.show(), rest: on => { riding = on; document.body.classList.toggle('riding', on); restScreens(on); backdrop.rest(on); },
     what: t => { const mine = (progress.owned ?? []).includes(t); const price = priceOf(t), free = !mine && freeHere(t), gap = mine || free || !price ? {} : short(till.wallet, price), missing = Object.entries(gap);
-      return { name: FACES[t].model, maker: soldAt(t)?.name ?? '', line: FACES[t].blurb, can: !mine && !!price && !missing.length, free, price: mine || !price ? '' : free ? 'free' : Object.entries(price).map(([k, v]) => `<i class="${gap[k] ? 'short' : ''}">${v} ${KINDS[k].label}</i>`).join(''),
+      return { name: FACES[t].model, line: BRIEF[t] ?? '', can: !mine && !!price && !missing.length, free, price: mine || !price ? '' : free ? 'free' : Object.entries(price).map(([k, v]) => `<i class="${gap[k] ? 'short' : ''}">${v} ${KINDS[k].label}</i>`).join(''),
         state: bag.some(b => b.type === t) ? 'Yours. It will be on your rack when you leave' : mine ? 'Yours already' : free ? 'Your first one here is on the house' : '',
         rows: mine || free || !price ? [] : Object.entries(price).map(([k, v]) => [KINDS[k].label.replace(/^./, c => c.toUpperCase()), v, Math.floor((till.wallet[k] ?? 0) + 1e-6)]) }; },
     buy: t => { const r = buy(t); if (r.ok) { bag.push({ type: t, r }); clicks.play('stamp', innerWidth / 2); r.more = r.gifts.map(g => `and a gift: ${FACES[g.type].model}`).join(' · '); } return r; },

@@ -9,13 +9,13 @@
 .store .sglance { position: absolute; left: 50%; top: calc(50% + 24vh); margin: 0; display: grid; justify-items: center; gap: 4px; transform: translateX(-50%); opacity: 0; transition: opacity .16s; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 22px rgba(0, 0, 0, .8); }
 .store .sglance.on { opacity: 1; } .store.holding .sglance { opacity: 0; }
 .store .sglance b, .store .sinfo h2 { font-weight: 500; font-size: 1.45em; line-height: 1; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
-.store .sglance b { font-size: 1.2em; } .store .sglance span { display: flex; gap: 1em; } .store .sglance i { font-style: normal; } .store .short { color: #ff6a57; }
+.store .sglance b { font-size: 1.2em; } .store .sglance span { display: flex; gap: 1em; } .store .sglance :is(i, em) { font-style: normal; } .store .sglance em { white-space: nowrap; } .store .short { color: #ff6a57; }
 /* what is held stands above, its words below: one middle for all of it. Its top is measured (framed in shop.view.js) */
 .store .sinfo { position: absolute; left: 50%; bottom: 4vh; width: min(23em, 92vw); min-height: 34vh; transform: translateX(-50%); text-align: center; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; pointer-events: none; }
 .store.holding .sinfo { opacity: 1; visibility: visible; transition-delay: .2s, 0s; } .store.holding.close .sinfo { opacity: 0; transition-delay: 0s; }
 .store .sinfo table { display: none; width: 100%; margin-top: .7em; border-collapse: collapse; table-layout: fixed; } .store.priced .sinfo table { display: table; } .store .sinfo :is(th, td) { padding: 0; font-weight: 400; }
 .store .sinfo thead :is(th, td) { padding-bottom: .4em; border-bottom: 2px solid #fff; } .store .sinfo tbody tr:first-child > * { padding-top: .45em; }
-.store .sinfo p { margin: .9em 0 0; } .store .sinfo .sstate:empty { display: none; } .store:not(.priced) .sinfo .sstate { padding-top: .75em; border-top: 2px solid #fff; }
+.store .sinfo p { margin: .9em 0 0; } .store .sinfo .sline { margin-top: .5em; } .store .sinfo .sline:empty { display: none; } .store .sinfo .sstate:empty { display: none; } .store:not(.priced) .sinfo .sstate { padding-top: .75em; border-top: 2px solid #fff; }
 .store .sinfo .sbuy { display: none; position: relative; width: max-content; margin: .9em auto 0; } .store.buyable .sinfo .sbuy { display: block; } .store .sbuy u { position: absolute; left: 0; right: 0; bottom: -.1em; height: 2px; background: #fff; transform: scaleX(0); transform-origin: 0 0; }
 .store .spause { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: rgba(12, 5, 8, .5); opacity: 0; visibility: hidden; transition: opacity .2s; text-align: center; } .store.paused .spause { opacity: 1; visibility: visible; } .store.paused :is(.sglance, .shint) { opacity: 0; }
 .store .spause b { font-weight: 500; font-size: 1.5em; line-height: 1; } .store .spause span { line-height: 1.7; }

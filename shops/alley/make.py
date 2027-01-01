@@ -4,7 +4,7 @@ place in it that glows: Pokko's junk shop. Across from it Depot 44's cage, a noo
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P shops\\alley\\make.py -- [options]
       --samples 160    render quality      --scale 1    0.5 = a quick look      --only arrive,pokko,...    which stills (see the end)
 
-      --page light         what the page needs: shapes and light (page.py). To try something out: --samples 8 --map 1024
+      --page light         what the page needs: shapes and light (page.py). To try something out: --samples 8 --map 1024; only where the modules stand: --spots 1
 
 Space: metres. One arrives at y = 0 and looks along +y; the alley is 3.2 m wide, Pokko is on the left, the Depot on the right.
 Every pocket is built in a space of its own (FRAME): x right as one stands before it, y away from the alley, z up, its front at y = 0.

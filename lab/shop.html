@@ -1,18 +1,18 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Casa Lumen</title>
 <!-- A shop one walks about in (shops/shop.view.js), without the studio. ?shop=lumen, market, alley, orbit, foundry, beach or strip  &at=x,y,degrees,tilt (where one stands, in Blender's metres)  &take=poly (something held)
-     In the console: cost() = ms a frame, still(x, y, degrees, tilt) = look from there, flicker() = surfaces in one plane, walkabout() = a robot that walks into everything and looks for a way through the walls. -->
+     In the console: cost() = ms a frame, still(x, y, degrees, tilt) = look from there, flicker() = surfaces in one plane, clashes() = what stands in a module or hides its front, walkabout() = a robot that walks into everything and looks for a way through the walls. -->
 <link rel="stylesheet" href="../kit/kit.css"><link rel="stylesheet" href="../instruments/studio/book.css"><link rel="stylesheet" href="../devices/bodies/tinygame.css"><link rel="stylesheet" href="../shops/store.css">
 <style>html, body { margin: 0; height: 100%; overflow: hidden; background: #140b0e; color: #fff3dc; } #in { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 26px; font: 700 24px Bainsley, serif; }</style>
 <button id="in">walk in</button><pre id="log"></pre>
 <script type="module">
 import { createStore } from '../shops/shop.view.js';
 import { FACES } from '../devices/faces.js';
+import { BRIEF } from '../devices/brief.js';
 import { PRICES } from '../instruments/studio/career.js';
-import makers from '../devices/makers/makers.json' with { type: 'json' };
-const q = new URLSearchParams(location.search), maker = t => Object.values(makers).find(m => m?.devices?.includes(t))?.name ?? '';
+const q = new URLSearchParams(location.search);
 // what one has (purse.warmth = 12 to be short of it); as = { rows: [], state: '…', free: true } shows another case
 const purse = window.purse = { slime: 255, light: 187, warmth: 64 };
-const store = window.store = createStore({ say: (...a) => { log.textContent = a.join(' · '); }, rest: on => document.body.classList.toggle('riding', on), what: t => ({ name: FACES[t].model, maker: maker(t), line: FACES[t].blurb, price: Object.entries(PRICES[t] ?? {}).map(([k, v]) => `<i class="${purse[k] < v ? 'short' : ''}">${v} ${k}</i>`).join(''),
+const store = window.store = createStore({ say: (...a) => { log.textContent = a.join(' · '); }, rest: on => document.body.classList.toggle('riding', on), what: t => ({ name: FACES[t].model, line: BRIEF[t] ?? '', price: Object.entries(PRICES[t] ?? {}).map(([k, v]) => `<i class="${purse[k] < v ? 'short' : ''}">${v} ${k}</i>`).join(''),
   rows: Object.entries(PRICES[t] ?? {}).map(([k, v]) => [k.replace(/^./, c => c.toUpperCase()), v, purse[k]]), can: Object.entries(PRICES[t] ?? {}).every(([k, v]) => purse[k] >= v), ...window.as }), buy: () => ({ ok: true, text: 'bought' }) });
 const ready = async () => { while (!store.show?.ready) await new Promise(r => setTimeout(r, 50)); return store.show; };
 window.cost = async n => (await ready()).cost(n);
@@ -31,6 +31,26 @@ window.flicker = async (n = 24) => {
     out.push({ solid, at: at.map(v => +v.toFixed(2)) });
   }
   return out.sort((a, b) => b.solid - a.solid).slice(0, 5);
+};
+// stands before a module, so far away (m), turned round it by so many degrees: to see what clashes() found
+window.before = async (type, far = .9, round = 0, up = .15) => { const s = await ready(), it = s.things.find(t => t.kind === type || t.type === type); s.back(); for (let i = 0; i < 60; i++) s.paint(performance.now() + i * 20); const p = it.home.p, d = p.clone().set(0, 0, 1).applyQuaternion(it.home.q).setY(0).normalize(), r = round * Math.PI / 180, x = d.x * Math.cos(r) - d.z * Math.sin(r), z = d.x * Math.sin(r) + d.z * Math.cos(r); s.paint(performance.now() + 2000); s.cam.position.set(p.x + x * far, p.y + up, p.z + z * far); s.cam.lookAt(p); s.cam.updateMatrixWorld(true); s.renderer.setRenderTarget(null); s.renderer.clear(); s.renderer.render(it.parent.parent, s.cam); const c = document.createElement('canvas'); c.width = 800; c.height = 450; c.getContext('2d').drawImage(s.renderer.domElement, 0, 0, 800, 450); return c; };
+window.sheet = async list => { document.getElementById('sheet')?.remove(); const e = document.createElement('div'); e.id = 'sheet'; e.style = 'position:fixed;inset:0;z-index:5000;background:#222;display:grid;grid-template-columns:1fr 1fr;gap:2px'; for (const a of list) { const c = await before(...a); c.style = 'position:static;width:100%;height:auto;filter:brightness(1.6)'; e.append(c); } document.querySelector('.store').append(e); };
+// what stands in a module, or right in front of its face: every triangle of the place (and the other modules' boxes) against each module's box. in = how deep in cm, before = cm of its front (up to 6 cm before it) that something covers, part = what it is, at = where on the module (-1..1)
+window.clashes = async () => {
+  const { Box3, Vector3, Matrix4 } = await import('../kit/three/three.module.js'), s = await ready(), all = s.things[0].parent, root = all.parent, out = [], a = new Vector3(), b = new Vector3(), c = new Vector3(), mine = new Set(s.things.flatMap(t => [t, t.shade])), solid = [];
+  const under = o => { for (let p = o; p; p = p.parent) if (mine.has(p)) return true; return false; };
+  root.updateMatrixWorld(true); root.traverse(o => { const g = o.geometry; if (!o.isMesh || !o.visible || under(o) || !g?.attributes.position || !(o.material.depthWrite ?? true) || o.isInstancedMesh || g.isInstancedBufferGeometry) return; solid.push(o); });
+  const places = solid.map(o => { const P = o.geometry.attributes.position, U = o.material.uniforms, v = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { a.fromBufferAttribute(P, i); if (U?.low) a.multiply(U.span.value).add(U.low.value); o.localToWorld(a); v.set([a.x, a.y, a.z], i * 3); } const I = o.geometry.index?.array ?? Uint32Array.from({ length: P.count }, (_, i) => i); return { v, I, name: o.name || o.material.defines?.KIND || '' }; });
+  for (const it of s.things) {
+    const k = it.scale.x * 100, [w, h, d] = it.size, back = it.matrixWorld.clone().invert(), R = Math.hypot(w, h, d) / 2 * it.scale.x + .08, mid = it.getWorldPosition(new Vector3()), near = [];
+    for (const { v, I, name } of places) for (let i = 0; i < I.length; i += 3) { const t = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; let skip = false; for (let x = 0; x < 3 && !skip; x++) { const m = [mid.x, mid.y, mid.z][x], p = t.map(q => v[q + x]); skip = Math.min(...p) > m + R || Math.max(...p) < m - R; } if (!skip) near.push([...t.map(q => new Vector3(v[q], v[q + 1], v[q + 2]).applyMatrix4(back)), name]); }
+    for (const o of s.things) if (o !== it && o.position.distanceTo(it.position) < 1.5) { const [W, H, D] = o.size, m = new Matrix4().multiplyMatrices(back, o.matrixWorld), q = Array.from({ length: 8 }, (_, i) => new Vector3(i & 1 ? W / 2 : -W / 2, i & 2 ? H / 2 : -H / 2, i & 4 ? 0 : -D).applyMatrix4(m)); for (const [e, f, g, j] of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) near.push([q[e], q[f], q[g], o.type], [q[e], q[g], q[j], o.type]); }
+    const box = (cm, z0, z1) => { const e = cm / k; return new Box3(new Vector3(-w / 2 + e, -h / 2 + e, z0), new Vector3(w / 2 - e, h / 2 - e, z1)); };
+    let deep = 0, who = [], before = 0, at = null; for (const cm of [.6, 1, 1.5, 2, 3, 4, 6]) { const B = box(cm, Math.min(-d / 2, -d + cm / k), -Math.min(cm, 1) / k); if (B.isEmpty()) break; const hit = near.filter(t => B.intersectsTriangle({ a: t[0], b: t[1], c: t[2] })); if (!hit.length) break; deep = cm; who = [...new Set(hit.map(t => t[3]))]; const e = hit[0][0]; at = [+(e.x / w * 2).toFixed(2), +(e.y / h * 2).toFixed(2)]; }
+    for (const cm of [1.5, 2.5, 4, 6, 9]) { const hit = near.filter(t => box(cm, .5 / k, 6 / k).intersectsTriangle({ a: t[0], b: t[1], c: t[2] })); if (!hit.length) break; before = cm; who = [...new Set([...who, ...hit.map(t => t[3])])]; const e = hit[0][0]; at ??= [+(e.x / w * 2).toFixed(2), +(e.y / h * 2).toFixed(2)]; }
+    if (deep > .6 || before) out.push({ type: it.kind, in: deep, before, part: who, at });
+  }
+  return out;
 };
 document.getElementById('in').addEventListener('click', e => store.open(q.get('shop') ?? 'lumen', e.currentTarget));
 if (q.has('at') || q.has('open')) { store.open(q.get('shop') ?? 'lumen'); if (q.has('at')) await still(...q.get('at').split(',').map(Number)); if (q.has('take')) await hold(q.get('take')); }

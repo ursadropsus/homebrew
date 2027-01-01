@@ -8,6 +8,13 @@ TMP = Path(tempfile.mkdtemp()); SIZE, WIDE, LOUD = int(opt('map', 4096)), 12.0, 
 METAL, GLOWS, GLASS = ('brass', 'silver'), {'bulb': ((1, .66, .32), 1), 'inner': ((1, .5, .16), .8), 'paper': ((1, .5, .17), .16), 'wick': ((1, .68, .3), 1), 'ember': ((1, .2, .03), .42), 'torch glass': ((1, .93, .78), 1)}, ('glass', 'green glass')
 SMALL_ = ('rod', 'line', 'flag', 'spike', 'spoke', 'rim', 'tyre', 'hub', 'cap', 'ball', 'leg', 'boot', 'mug', 'tea', 'candle', 'drips', 'wax', 'post', 'boss', 'pot', 'flat', 'tray', 'kettle', 'funnel', 'pan', 'gear', 'bell', 'bucket', 'bottom', 'horn', 'socket', 'shade', 'limb', 'tuft', 'stone', 'pebble', 'pierced', 'ring', 'crown')
 bake.gpu(scene, int(opt('samples', 64)))
+bpy.context.view_layer.update()
+# which lamp a module is mostly seen by: in its stall's own space, where, how bright, and how much comes from all round
+LAMP = {'levee': lambda x, y, z: ((x * .7, y - .75, 2.25), (3.0, 1.8, .85), .5), 'rattle': lambda x, y, z: ((.08, -.4, 1.95), (3.2, 1.7, .68), .5), 'saaz': lambda x, y, z: ((x + (.5 if x < 0 else -.1), y - .75, 1.95), (3.4, 1.85, .7), .5), 'tenger': lambda x, y, z: ((.3, -.25, 1.85), (2.6, 1.5, .7), .5), 'blackthorn': lambda x, y, z: ((.34, .12, 1.5), (1.0, .53, .2), .4), 'picker': lambda x, y, z: ((1.5 if x < .8 else .2, -.15, 1.45), (4.4, 3.6, 2.6), .3)}
+spots = []
+for kind, who, at, o in SPOTS:
+    to, colour, all_ = LAMP[who](*at); q = PLACES[who] @ Vector(to); m = bake.TURN @ o.matrix_world; spots.append({'type': kind, 'm': [round(m[i][j], 5) for j in range(4) for i in range(4)], 'lamp': [round(q.x, 3), round(q.z, 3), round(-q.y, 3)], 'color': colour, 'round': all_, 'hung': kind in ('guitar', 'banjo', 'fiddle', 'sprout')})
+if opt('spots', ''): bake.moved(HERE_ / 'room.bin', spots); raise SystemExit      # only where the modules stand (--spots 1): nothing else in the file changes
 for m in list(M.values()):      # metal has no colour of its own to bake: here it counts as paint, the page lets it shine
     b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
     if b: b.inputs['Metallic'].default_value = 0
@@ -93,11 +100,6 @@ for k in ('small', 'metal'):
     parts.append(bake.part(k, c['at'], c['n'], ink=four(tone(v[c['vert']]), w), hang=hung(k, c)))
 say('small things'); c = bake.corners(BIG['glow'].data, bake.TURN); q = [GLOWS[m.name] for m in BIG['glow'].data.materials]; parts.append(bake.part('glow', c['at'], c['n'], ink=four(np.round(bake.srgb(np.array([a for a, _ in q])) * 255).astype(np.uint8)[c['mat']], np.array([round(b * 255) for _, b in q], np.uint8)[c['mat']]), hang=hung('glow', c)))
 c = bake.corners(BIG['glass'].data, bake.TURN); parts.append(bake.part('glass', c['at'], c['n'], hang=hung('glass', c)))
-# which lamp a module is mostly seen by: in its stall's own space, where, how bright, and how much comes from all round
-LAMP = {'levee': lambda x, y, z: ((x * .7, y - .75, 2.25), (3.0, 1.8, .85), .5), 'rattle': lambda x, y, z: ((.08, -.4, 1.95), (3.2, 1.7, .68), .5), 'saaz': lambda x, y, z: ((x + (.5 if x < 0 else -.1), y - .75, 1.95), (3.4, 1.85, .7), .5), 'tenger': lambda x, y, z: ((.3, -.25, 1.85), (2.6, 1.5, .7), .5), 'blackthorn': lambda x, y, z: ((.34, .12, 1.5), (1.0, .53, .2), .4), 'picker': lambda x, y, z: ((1.5 if x < .8 else .2, -.15, 1.45), (4.4, 3.6, 2.6), .3)}
-spots = []
-for kind, who, at, o in SPOTS:
-    to, colour, all_ = LAMP[who](*at); q = PLACES[who] @ Vector(to); m = bake.TURN @ o.matrix_world; spots.append({'type': kind, 'm': [round(m[i][j], 5) for j in range(4) for i in range(4)], 'lamp': [round(q.x, 3), round(q.z, 3), round(-q.y, 3)], 'color': colour, 'round': all_, 'hung': kind in ('guitar', 'banjo', 'fiddle', 'sprout')})
 # where one can't go: [middle x, y, turned, half as wide, half as deep] and round things. Beyond `far` the mist sends one back
 BLOCK = {'levee': (-1.75, 1.75, -.38, 1.65), 'rattle': (-1.75, 1.6, 0, 1.0), 'saaz': (-1.5, 1.5, 0, 1.6), 'way': (-.8, -.62, .42, .58), 'tenger': (-1.55, 1.55, -.1, 1.7), 'blackthorn': (-1.0, 1.0, -.05, 1.15), 'picker': (-1.95, 1.5, .05, 1.0)}; turned = []
 for who, (x0, x1, y0, y1) in BLOCK.items(): p = PLACES[who] @ Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0)); turned.append([round(p.x, 3), round(p.y, 3), round(PLACES[who].to_euler().z, 4), (x1 - x0) / 2, (y1 - y0) / 2])
