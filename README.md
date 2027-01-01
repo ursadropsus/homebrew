@@ -34,7 +34,7 @@ In the career you begin with a single drone and a few inherited bits and peices.
 
 ![A machine with a brass bell, held up in a shop, with its price underneath](docs/readme/buy.jpg)
 
-Shops you can walk around, with modules you can inspect. 
+Pick up a module and inspect it (no! Not the back! I haven't textured the back!). We have wares, if you have slime.  
 
 **Suffering from G.A.S.? Let it out here.** 92 modules, zero shipping, and you still won't finish a track.
 
