@@ -1,6 +1,4 @@
 /* a shop one walks about in (shop.view.js): the picture, and the few words over it. `.ride` (tinygame.css) covers the window */
-@font-face { font-family: "Barlow Semi Condensed"; src: url(../instruments/studio/fonts/BarlowSemiCondensed-Regular.ttf); font-display: block; }
-@font-face { font-family: "Barlow Semi Condensed"; src: url(../instruments/studio/fonts/BarlowSemiCondensed-Medium.ttf); font-weight: 500; font-display: block; }
 .store { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #0c0709; color: #fff; font: 400 clamp(18px, 2.9vh, 34px)/1.46 "Barlow Semi Condensed", sans-serif; font-variant-numeric: tabular-nums; outline: 0; cursor: default; user-select: none; }
 .store canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .store.locked { cursor: none; }
@@ -21,9 +19,5 @@
 .store .shint { position: absolute; left: 50%; bottom: 5vh; margin: 0; transform: translateX(-50%); line-height: 1.3; opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 12px #000; } .store .shint.on { opacity: 1; } .store.holding .shint { bottom: auto; top: 2.4vh; }
 .store .sload { position: absolute; left: 50%; top: 50%; width: 13em; transform: translate(-50%, -50%); text-align: center; transition: opacity .4s; } .store .sload.gone { opacity: 0; }
 .store .sload span { line-height: 1; white-space: nowrap; } .store .sload i { display: block; height: 2px; margin-top: 14px; background: rgba(255, 255, 255, .25); } .store .sload u { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 0; transition: transform .2s; }
-/* esc: the controls, two columns that meet in the middle of the window. Only there while asked for */
-.store .smenu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5em; background: rgba(6, 3, 5, .74); opacity: 0; visibility: hidden; transition: opacity .14s, visibility 0s .14s; } .store.menu .smenu { opacity: 1; visibility: visible; transition-delay: 0s; } .store.menu .sdot { opacity: 0 !important; }
-.store .smenu dl { margin: 0; display: grid; gap: .3em; } .store .smenu dl div { display: grid; grid-template-columns: 9em 9em; gap: 1.6em; } .store .smenu dt { text-align: right; } .store .smenu dd { margin: 0; font-weight: 500; }
-.store .smenu button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .store .smenu button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; } .store .smenu dd button { width: 1em; text-align: left; } .store .smenu dd button:last-child { text-align: right; } .store .smenu output { display: inline-block; width: 1.4em; text-align: center; }
-.store .sleave:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.store.menu .sdot { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .store * { transition: none !important; } }

@@ -2,8 +2,9 @@
 // First there is only the lake, while the song is rendered and the rack plays on; then the rock comes up from where one stands outwards, the rack stops and the round begins. Leaving starts the rack again.
 // The line = where the song is: columns surge as it passes, and over it hangs a curtain: what sounds right now, as a sheet of light.
 // How a frame is made: the world upside down into a small picture (the reflection), then the world with the water over it, then glow and film (`Lens`). All colours are linear light until the very last step.
-// Out again: esc twice (the browser takes the first one, to give the mouse back) or the key at the top right. close() puts everything back.
+// Out again: esc shows the controls, esc once more leaves (kit/controls.js). close() puts everything back.
 // Light follows the sound, but softly: nothing here flashes. With reduced motion the view doesn't sway and the rock doesn't surge.
+import { createControls, mouse, byKey } from '../../kit/controls.js';
 import * as THREE from '../../kit/three/three.module.js';
 import { COLS, EYES, Land, WIDE, World, dice } from '../world.js';
 import { Round, ahead, songOf } from '../world/song.js';
@@ -125,8 +126,8 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
   }
 
   function begin(from, ran) {
-    const calm = still.matches, box = document.createElement('div'); box.className = 'ride world'; box.tabIndex = -1; box.setAttribute('role', 'application'); box.setAttribute('aria-label', 'TRACK WORLD: W A S D or the arrows walk, the mouse or Q and E look, esc leaves');
-    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wload" role="progressbar" aria-label="turning your track into a canyon" aria-valuemin="0" aria-valuemax="100"><b>turning your track into a canyon</b><i><u></u></i><span></span></div><button class="rideback" title="back to the rack (esc)">esc · back</button>';
+    const calm = still.matches, box = document.createElement('div'); box.className = 'ride world'; box.tabIndex = -1; box.setAttribute('role', 'application'); box.setAttribute('aria-label', 'TRACK WORLD: W A S D or the arrows walk, the mouse or Q and E look, esc shows the controls, esc again leaves');
+    box.innerHTML = '<canvas></canvas><div class="whint" role="status"></div><div class="wload" role="progressbar" aria-label="turning your track into a canyon" aria-valuemin="0" aria-valuemax="100"><b>turning your track into a canyon</b><i><u></u></i><span></span></div>';
     const renderer = new THREE.WebGLRenderer({ canvas: box.firstChild, antialias: false, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     document.body.append(box); const $ = s => box.querySelector(s), scene = new THREE.Scene(), all = new THREE.Group(), cam = new THREE.PerspectiveCamera(68, 1, 0.1, 1800), lens = new Lens(renderer), world = new World({ on: event }); scene.add(all);
     let over = false, far = 0, shown = 0, round = null, song = null, land = null, hue = [], quiet = false;
@@ -159,14 +160,16 @@ export function createWorld({ studio, isSource, nameOf, color, power, rest, say 
     const send = o => { Object.assign(motes[next++ % LIGHTS], { t: 0, sway: Math.random() * 9, vx: 0, vz: 0, ...o }); };
 
     // ---------- hands ----------
-    const keys = new Set(), taps = new Set(), hands = { x: 0, z: 0 }; let locked = false, drag = null, frame = 0, last = performance.now(), began = false, hinted = 0, slow = 0, sharp = 1, look = world.me.look, tilt = world.me.tilt, lift = 0;
+    const keys = new Set(), taps = new Set(), hands = { x: 0, z: 0 }; let locked = false, drag = null, frame = 0, last = performance.now(), began = false, menu = false, freed = 0, hinted = 0, slow = 0, sharp = 1, look = world.me.look, tilt = world.me.tilt, lift = 0;
     const walk = () => { began = true; box.classList.add('on'); box.focus({ preventScroll: true }); try { Promise.resolve($('canvas').requestPointerLock?.()).catch(() => {}); } catch {} };
-    const turn = (dx, dy) => { const { me } = world; me.look -= dx * 0.0021; me.tilt = clamp(me.tilt - dy * 0.0019, -1.2, 1.3); };
+    // esc: the mouse is free and the controls are there to read, while the song goes on; esc once more leaves, a click or a step walks on
+    const controls = on => { if (menu === on) return; menu = on; if (on) { keys.clear(); drag = null; } list.show(on); }, list = createControls({ box, leave: () => close(), rows: [['Look', 'Mouse, or Q and E'], ['Walk', 'W A S D']] });
+    const turn = (dx, dy) => { const { me } = world, k = mouse.speed; me.look -= dx * 0.0021 * k; me.tilt = clamp(me.tilt - dy * 0.0019 * k, -1.2, 1.3); };
     const down = e => {
-      e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); close(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { if (!e.target.closest?.('button')) e.preventDefault(); return; } const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (!began) walk(); keys.add(k); taps.add(k);      // a tap shorter than a frame counts too
+      e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); if (e.repeat || performance.now() - freed < 60) return; if (menu || !quiet) close(); else { controls(true); if (locked) document.exitPointerLock(); } return; } if (e.ctrlKey || e.metaKey || e.altKey) return; if (byKey(e)) { e.preventDefault(); list.quicker(byKey(e)); if (!menu) hint(mouse.words, 2); return; } if (e.code === 'Space') { if (!e.target.closest?.('button')) e.preventDefault(); return; } const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (!began || menu) { controls(false); walk(); } keys.add(k); taps.add(k);      // a tap shorter than a frame counts too
     }, up = e => { e.stopImmediatePropagation(); keys.delete(KEYS[e.code]); }, move = e => { if (locked) turn(clamp(e.movementX, -200, 200), clamp(e.movementY, -200, 200)); else if (drag) { turn((e.clientX - drag[0]) * 1.6, (e.clientY - drag[1]) * 1.6); drag = [e.clientX, e.clientY]; } };
-    const press = e => { if (e.target.closest('button')) return; e.preventDefault(); if (!locked) { walk(); drag = [e.clientX, e.clientY]; } }, let_ = () => { drag = null; }, lock = () => { locked = document.pointerLockElement === $('canvas'); if (locked) drag = null; box.classList.toggle('locked', locked); if (!locked) { keys.clear(); if (began) box.classList.remove('on'); } }, away = () => keys.clear();
-    addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); addEventListener('pointerup', let_); document.addEventListener('pointerlockchange', lock); $('.rideback').addEventListener('click', () => close());
+    const press = e => { if (e.target.closest('button')) return; e.preventDefault(); if (!locked) { controls(false); walk(); drag = [e.clientX, e.clientY]; } }, let_ = () => { drag = null; }, lock = () => { locked = document.pointerLockElement === $('canvas'); if (locked) { drag = null; controls(false); } else if (!over && quiet) { freed = performance.now(); controls(true); } box.classList.toggle('locked', locked); if (!locked) { keys.clear(); if (began) box.classList.remove('on'); } }, away = () => keys.clear();
+    addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); addEventListener('pointerup', let_); document.addEventListener('pointerlockchange', lock);
 
     // ---------- what happens ----------
     function hint(text, s = 5) { $('.whint').textContent = text; $('.whint').classList.add('on'); hinted = s; }

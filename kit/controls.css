@@ -1,0 +1,8 @@
+@font-face { font-family: "Barlow Semi Condensed"; src: url(../instruments/studio/fonts/BarlowSemiCondensed-Regular.ttf); font-display: block; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url(../instruments/studio/fonts/BarlowSemiCondensed-Medium.ttf); font-weight: 500; font-display: block; }
+/* esc: the controls, two columns that meet in the middle of the window. Only there while asked for */
+.ride > .smenu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5em; background: rgba(6, 3, 5, .74); color: #fff; font: 400 clamp(18px, 2.9vh, 34px)/1.46 "Barlow Semi Condensed", sans-serif; letter-spacing: normal; text-shadow: none; cursor: default; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .14s, visibility 0s .14s; } .ride.menu > .smenu { opacity: 1; visibility: visible; transition-delay: 0s; }
+.smenu dl { margin: 0; display: grid; gap: .3em; } .smenu dl div { display: grid; grid-template-columns: 9em 9em; gap: 1.6em; } .smenu dt { text-align: right; } .smenu dd { margin: 0; font-weight: 500; }
+.smenu button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .smenu button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; } .smenu dd button { width: 1em; text-align: left; } .smenu dd button:last-child { text-align: right; } .smenu output { display: inline-block; width: 1.4em; text-align: center; }
+.smenu .sleave:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+@media (prefers-reduced-motion: reduce) { .ride > .smenu { transition: none; } }

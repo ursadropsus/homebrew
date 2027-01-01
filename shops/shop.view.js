@@ -3,6 +3,7 @@
 // The room's light was worked out in Blender once (shops/<id>/make.py --only light, rest) and lies on it as a picture; modules are never part of that: each brings its own shape
 // and colours (shops/goods, made by goods.py) and is lit here, by the lamp over its place and by what is all round (`round`). So a module can go anywhere.
 // How a frame is made: the room upside down into a small picture (the polished floor), then the room, then what is held, then both together with glow and film.
+import { createControls, mouse, byKey } from '../kit/controls.js';
 import * as THREE from '../kit/three/three.module.js';
 import { NIGHT_COMMON, NIGHT_VERT, NIGHT_FRAG, fireside } from './night.js';      // a shop under the open sky: what is different there
 import { ALLEY_COMMON, ALLEY_VERT, ALLEY_FRAG, backstreet } from './alley.js';
@@ -19,7 +20,7 @@ const OPEN = { market: { common: NIGHT_COMMON, vert: NIGHT_VERT, frag: NIGHT_FRA
   strip: { common: STRIP_COMMON, vert: STRIP_VERT, frag: STRIP_FRAG, set: lateshift, maps: ['map0', 'map1', 'map2', 'floor', 'dash1', 'dashfloor', 'prints', 'round2'], second: true, fine: true, keen: true, backs: true, exposure: 1.95, far: 1900 } };
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'left', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'turnl', KeyR: 'turnr' };      // Q and R: for whoever has no mouse
-const REACH = 3.6, SEE = 6, PACE = 2.1, RUN = 1.8, SPEEDS = [0.35, 0.5, 0.7, 0.85, 1, 1.25, 1.6, 2, 2.6], MOUSE = 0.0013, BODY = 0.2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
+const REACH = 3.6, SEE = 6, PACE = 2.1, RUN = 1.8, MOUSE = 0.0013, BODY = 0.2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
 const TYPES = { uint16: Uint16Array, uint32: Uint32Array, uint8: Uint8Array, int8: Int8Array };
 
 // ---------- files ----------
@@ -170,7 +171,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     if (show) return; const here = new URL(`./${id}/`, import.meta.url), goods = new URL('./goods/', import.meta.url), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const box = document.createElement('div'); box.className = 'ride store'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'a shop to walk about in');
     box.innerHTML = `<canvas></canvas><i class="sdot"></i><p class="sglance" aria-live="polite"><b></b><em></em><span></span></p><div class="sinfo"><h2></h2><p class="sline"></p><table><thead><tr><td></td><th scope="col">Cost</th><th scope="col">Have</th><th scope="col">Left</th></tr></thead><tbody></tbody></table><p class="sstate"></p><p class="sbuy"><span></span><u></u></p></div>
-      <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div><div class="smenu" role="group" aria-label="controls"><dl>${[['Look', 'Mouse'], ['Walk', 'W A S D'], ['Faster', 'Shift'], ['Pick up, put back', 'Click or E'], ['Bring closer', 'Wheel'], ['Buy', 'Hold E'], ['Mouse speed', '<button data-by="-1" aria-label="slower">−</button><output></output><button data-by="1" aria-label="faster">+</button>']].map(([what, how]) => `<div><dt>${what}</dt><dd>${how}</dd></div>`).join('')}</dl><button class="sleave">Esc again to leave</button></div>`;
+      <p class="shint"></p><div class="sload" role="progressbar" aria-label="opening the shop"><span>the lights are coming on</span><i><u></u></i></div>`;
     document.body.append(box); const $ = q => box.querySelector(q), canvas = $('canvas');
     let over = false, start = null; const mine = []; const keep = x => (mine.push(x), x);
     let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch { box.remove(); say('no 3D here', 'this browser has no WebGL for it', 3500); failed?.(); return; }
@@ -181,11 +182,10 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     const hold = { it: null, t: 0, on: false, x: 0, y: 0, vx: 0, vy: 0, near: 1, close: 0, can: false }; let aim = null, buying = null, card = 0.62;
     // the mouse is caught as in any first-person game: asked for on the way in, and by any click or step after esc gave it back. `loose`: this browser never gives it
     // (the desktop app's own pane), so the mouse steers uncaught, and at the edge of the window one goes on turning
-    let pace = 4; try { pace = clamp(Math.round(+(localStorage.getItem('homebrew.studio.store.mouse') ?? 4)), 0, SPEEDS.length - 1) || 0; } catch {}
     const live = () => (locked || loose) && !menu, shown = () => { box.classList.toggle('locked', live()); box.classList.toggle('loose', loose); box.classList.toggle('paused', ready && !live()); };
     // esc: the mouse is free and the controls are there to read; esc once more leaves, a click or a step goes on
-    const controls = on => { if (menu === on) return; menu = on; if (on) { keys.clear(); edge = 0; buying = null; fill(0); back(); $('.smenu output').textContent = pace + 1; } box.classList.toggle('menu', on); shown(); };
-    const quicker = by => { pace = clamp(pace + by, 0, SPEEDS.length - 1); try { localStorage.setItem('homebrew.studio.store.mouse', pace); } catch {} $('.smenu output').textContent = pace + 1; if (!menu) hint(`mouse speed ${pace + 1} of ${SPEEDS.length}`, 2); };
+    const controls = on => { if (menu === on) return; menu = on; if (on) { keys.clear(); edge = 0; buying = null; fill(0); back(); } list.show(on); shown(); };
+    const list = createControls({ box, leave: () => close(), rows: [['Look', 'Mouse'], ['Walk', 'W A S D'], ['Faster', 'Shift'], ['Pick up, put back', 'Click or E'], ['Bring closer', 'Wheel'], ['Buy', 'Hold E']] });
     async function grab(clicked = true) {
       if (live() || asking || over) return; asking = true; let raw = true;
       for (let i = 0; i < 9 && !over && !menu && document.pointerLockElement !== canvas; i++) {      // Chrome says no for about a second after esc
@@ -195,7 +195,7 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
       }
       if (clicked && !had && !over && !menu && document.pointerLockElement !== canvas && document.hasFocus()) loose = true; asking = false; shown();
     }
-    const turn = (dx, dy) => { if (hold.on) { hold.vx += dx * 0.011; hold.vy += dy * 0.011; } else { const k = MOUSE * SPEEDS[pace]; me.look -= dx * k; me.tilt = clamp(me.tilt - dy * k, -1.35, 1.35); } };
+    const turn = (dx, dy) => { if (hold.on) { hold.vx += dx * 0.011; hold.vy += dy * 0.011; } else { const k = MOUSE * mouse.speed; me.look -= dx * k; me.tilt = clamp(me.tilt - dy * k, -1.35, 1.35); } };
     // with something in the hand that can be bought, a short press puts it back and a long one buys it (never by a stray click); `buying` = how long it has been pressed (s)
     const act = () => { if (hold.on) { if (hold.near > NEAR) hold.near = 1; else if (hold.can) buying = 0; else back(); return; } aim = look(); if (aim && aim.far <= REACH) take(aim.it); };
     const letgo = () => { if (buying === null) return; const short = buying < 0.28; buying = null; fill(0); if (short) back(); }, fill = k => { $('.sbuy u').style.transform = `scaleX(${k})`; };
@@ -203,13 +203,13 @@ export function createStore({ what, failed = null, buy = null, left = () => {}, 
     const down = e => {
       e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); if (e.repeat || performance.now() - freed < 60) return; if (menu || !ready) close(); else { controls(true); if (locked) document.exitPointerLock(); } return; }      // `freed`: the press that freed the mouse may arrive as a key too
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('button')) return;
-      if (e.code === 'Minus' || e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'NumpadSubtract') { e.preventDefault(); quicker(/Equal|Add/.test(e.code) ? 1 : -1); return; }
+      if (byKey(e)) { e.preventDefault(); list.quicker(byKey(e)); if (!menu) hint(mouse.words, 2); return; }
       if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); if (e.repeat) return; if (menu) { controls(false); grab(); } else act(); return; } const k = KEYS[e.code]; if (!k) return; e.preventDefault(); controls(false); keys.add(k); taps.add(k); if (ready) grab();
     }, up = e => { e.stopImmediatePropagation(); keys.delete(KEYS[e.code]); if (['Space', 'Enter', 'KeyE'].includes(e.code)) letgo(); }, move = e => {
       if (live()) turn(clamp(e.movementX, -700, 700), clamp(e.movementY, -700, 700)); const x = e.clientX / innerWidth * 2 - 1; edge = loose && Math.abs(x) > 0.86 ? Math.sign(x) * (Math.abs(x) - 0.86) / 0.14 : 0;
     }, press = e => { if (e.target.closest('button')) return; e.preventDefault(); if (!ready) return; if (menu) { controls(false); grab(); } else if (!live()) { if (!e.button) grab(); } else if (!e.button) { act(); if (loose && buying === null) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} } else if (e.button === 2 && hold.on) back(); }, gone_ = () => { edge = 0; }, noMenu = e => e.preventDefault();
     const lock = () => { locked = document.pointerLockElement === canvas; if (locked) { had = true; loose = false; controls(false); } else if (!over) { freed = performance.now(); controls(true); } shown(); }, away = () => { keys.clear(); edge = 0; buying = null; fill(0); }, wheel = e => { if (hold.on) hold.near = clamp(hold.near * Math.exp(-e.deltaY * 0.0012), 0.7, 2.2); };
-    addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); box.addEventListener('pointerup', e => { if (!e.button) letgo(); }); box.addEventListener('pointerleave', gone_); box.addEventListener('contextmenu', noMenu); document.addEventListener('pointerlockchange', lock); box.addEventListener('wheel', wheel, { passive: true }); $('.sleave').addEventListener('click', () => close()); for (const b of box.querySelectorAll('.smenu [data-by]')) b.addEventListener('click', () => quicker(+b.dataset.by));
+    addEventListener('keydown', down, true); addEventListener('keyup', up, true); addEventListener('blur', away); box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); box.addEventListener('pointerup', e => { if (!e.button) letgo(); }); box.addEventListener('pointerleave', gone_); box.addEventListener('contextmenu', noMenu); document.addEventListener('pointerlockchange', lock); box.addEventListener('wheel', wheel, { passive: true });
     const sound = type => document.dispatchEvent(new CustomEvent('hb-small', { detail: { type, x: innerWidth / 2 } }));
     const hint = (text, s = 7) => { $('.shint').textContent = text; $('.shint').classList.add('on'); hinted = s; };
 
