@@ -6,9 +6,11 @@
 import * as THREE from '../kit/three/three.module.js';
 import { NIGHT_COMMON, NIGHT_VERT, NIGHT_FRAG, fireside } from './night.js';      // a shop under the open sky: what is different there
 import { ALLEY_COMMON, ALLEY_VERT, ALLEY_FRAG, backstreet } from './alley.js';
+import { ORBIT_COMMON, ORBIT_VERT, ORBIT_FRAG, station } from './orbit.js';
 
 // shops that aren't rooms: their shaders, their pictures (beside room.bin and round.webp), and who puts them together
-const OPEN = { market: { common: NIGHT_COMMON, vert: NIGHT_VERT, frag: NIGHT_FRAG, set: fireside, maps: ['ground', 'map0', 'map1'], exposure: 1.9, far: 260 }, alley: { common: ALLEY_COMMON, vert: ALLEY_VERT, frag: ALLEY_FRAG, set: backstreet, maps: ['street', 'map0', 'map1', 'signs'], second: true, exposure: 1.9, far: 520 } };
+const OPEN = { market: { common: NIGHT_COMMON, vert: NIGHT_VERT, frag: NIGHT_FRAG, set: fireside, maps: ['ground', 'map0', 'map1'], exposure: 1.9, far: 260 }, alley: { common: ALLEY_COMMON, vert: ALLEY_VERT, frag: ALLEY_FRAG, set: backstreet, maps: ['street', 'map0', 'map1', 'signs'], second: true, exposure: 1.9, far: 520 },
+  orbit: { common: ORBIT_COMMON, vert: ORBIT_VERT, frag: ORBIT_FRAG, set: station, maps: ['map0', 'map1', 'col0', 'col1', 'prints', 'round2', 'round3'], second: true, fine: true, exposure: 2.15, far: 520 } };
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'left', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'turnl', KeyR: 'turnr' };      // Q and R: for whoever has no mouse
 const REACH = 3.6, SEE = 6, PACE = 2.1, RUN = 1.8, SPEEDS = [0.35, 0.5, 0.7, 0.85, 1, 1.25, 1.6, 2, 2.6], MOUSE = 0.0013, BODY = 0.2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
@@ -206,7 +208,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     const boxOf = p => ({ low: { value: new THREE.Vector3(...p.box.slice(0, 3)) }, span: { value: new THREE.Vector3(...p.box.slice(3)) } }), SEEN = { transparent: true, depthWrite: false }, BOTH = { side: THREE.DoubleSide };
     const target = o => keep(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, ...o }));
     const T = {      // what is held is drawn twice as large instead: its thin brass rims reflect more than a pixel can hold
-      mirror: target({ samples: 0 }), room: target({ samples: 4 }), held: target({ samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter }) }; C.mirror.value = T.mirror.texture;
+      mirror: target({ samples: open?.fine ? 4 : 0 }), room: target({ samples: 4 }), held: target({ samples: 0, generateMipmaps: false, minFilter: THREE.LinearFilter }) }; C.mirror.value = T.mirror.texture;
     const lens = keep(new THREE.ShaderMaterial({ uniforms: { room: { value: T.room.texture }, held: { value: T.held.texture }, blur: { value: 0 }, dim: { value: 1 }, fade: { value: 0 }, time: C.time, ratio: { value: 1 }, res: { value: new THREE.Vector2() }, toneMappingExposure: { value: 1.6 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: LENS, depthTest: false, depthWrite: false }));
     const film = new THREE.Scene(), sheet = keep(new THREE.PlaneGeometry(2, 2)); { const m = new THREE.Mesh(sheet, lens); m.frustumCulled = false; film.add(m); } const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const plane = keep(new THREE.PlaneGeometry(1, 1)); let ground = null, walk = null, night = null, lost = 0;
@@ -251,14 +253,14 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       for (const s of R.spots) {
         const g = got[s.type], it = new THREE.Group(), [w, h, d] = g.size.map(v => v / 100), lamp = { value: new THREE.Vector3(...s.lamp) }, lampc = { value: new THREE.Vector3(...s.color) }, round_ = { value: s.round }, held = { value: 0 }, u = { lamp, lampc, all: round_, HELD: held };
         for (const p of g.parts) { const m = p.name === 'pic' ? mat(7, { ...boxOf(p), ...u, pic: { value: g.pic } }, BOTH) : p.name === 'glass' ? mat(9, { ...boxOf(p), ...u }, { ...SEEN }) : mat(8, { ...boxOf(p), ...u }, BOTH), o = new THREE.Mesh(p.shape, m); o.renderOrder = p.name === 'glass' ? 3 : 1; it.add(o); }
-        if (g.screen) { const [x, y, a, b] = g.screen, o = new THREE.Mesh(plane, mat(10, { res: { value: new THREE.Vector2(Math.round(a / 4), Math.round(b / 4)) } })); o.position.set((x + a / 2 - g.size[0] / 2) / 100, (g.size[1] / 2 - y - b / 2) / 100, 0.012); o.scale.set((a - 4) / 100, (b - 4) / 100, 1); it.add(o); }
+        const window_ = s.screen ?? g.screen; if (window_) { const [x, y, a, b] = window_, o = new THREE.Mesh(plane, mat(10, { res: { value: new THREE.Vector2(Math.round(a / 4), Math.round(b / 4)) }, ...(s.hue ? { hue: { value: new THREE.Vector3(...s.hue) } } : {}) })); o.position.set((x + a / 2 - g.size[0] / 2) / 100, (g.size[1] / 2 - y - b / 2) / 100, 0.012); o.scale.set((a - 4) / 100, (b - 4) / 100, 1); it.add(o); }
         if (s.type === 'jar') it.flies = Array.from({ length: 9 }, (_, i) => { const q = new Float32Array(16), o = new THREE.Mesh(keep(plane.clone()), mat(13, {}, { ...SEEN, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor })); o.geometry.setAttribute('ink', new THREE.BufferAttribute(q.fill(1), 4)); o.scale.setScalar(0.09); o.renderOrder = 2; it.add(o); return { o, q, k: i * 2.4 + s.m[14] }; });
         new THREE.Matrix4().fromArray(s.m).decompose(it.position, it.quaternion, it.scale); it.home = { p: it.position.clone(), q: it.quaternion.clone(), s: it.scale.x, lamp: lamp.value.clone(), color: lampc.value.clone(), round: s.round };
         Object.assign(it, { type: s.type.split('-')[0], kind: s.type, half: new THREE.Vector3(w / 2, h / 2, d / 2 + 0.12), size: [w, h, d], lit: { lamp, lampc, round: round_, held } }); it.updateMatrixWorld(true); it.back = it.matrixWorld.clone().invert(); it.deep = !['pianos-1', 'piano', 'pianos'].includes(s.type); all.add(it); things.push(it);
         const sh = it.shade = new THREE.Mesh(plane, mat(12, {}, { ...SEEN, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         if (s.hung) { sh.position.copy(new THREE.Vector3(0, -0.12, -d + 0.02).applyMatrix4(it.matrixWorld)); sh.quaternion.copy(it.quaternion); sh.scale.set(w * it.scale.x * 1.35, h * it.scale.x * 1.35, 1); }
         else { const foot = new THREE.Vector3(0, -h / 2, -d / 2).applyMatrix4(it.matrixWorld), across = new THREE.Vector3(1, 0, 0).applyQuaternion(it.quaternion); sh.position.copy(foot).setY(new THREE.Vector3(0, -h / 2, 0).applyMatrix4(it.matrixWorld).y + 0.003); sh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, new THREE.Vector3(0, 1, 0).cross(across), new THREE.Vector3(0, 1, 0))); sh.scale.set(w * it.scale.x * 1.14, 0.26, 1); }
-        all.add(sh);
+        if (s.hover) { sh.scale.setScalar(1e-5); it.hover = true; } all.add(sh);      // what hovers stands on nothing
       }
     }
     async function openUp() {
@@ -307,7 +309,9 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       it.lit.lamp.value.lerpVectors(h.lamp, L, k); it.lit.lampc.value.copy(h.color).lerp(way.set(1.7, 1.4, 1.08), k); it.lit.round.value = h.round + (1.5 - h.round) * k; it.lit.held.value = k;
     }
     // ---------- walking ----------
-    const inside = (x, y) => walk.plain ? walk.rooms.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && clear(x, y) : walk.rooms.some(([a, b, c, d]) => x > a + BODY && x < c - BODY && y > b + (b > 1 ? 0 : BODY) && y < d - (d < 8.5 ? 0 : BODY));
+    // a piece of a ring (distance and degrees), and pockets off it that narrow: [x, y, turned, half in front, half behind, from, to]
+    const ring = (x, y) => { const d = Math.hypot(x, y), [a, b, w] = walk.ring; return d > a && d < b && Math.abs(Math.atan2(x, y)) < w * Math.PI / 180 || walk.pockets.some(([px, py, t, f, g, y0, y1]) => { const c = Math.cos(t), q = Math.sin(t), u = (x - px) * c + (y - py) * q, v = (y - py) * c - (x - px) * q; return v > y0 && v < y1 && Math.abs(u) < f + (g - f) * clamp(v / y1); }); };
+    const inside = (x, y) => walk.ring ? ring(x, y) && clear(x, y) : walk.plain ? walk.rooms.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && clear(x, y) : walk.rooms.some(([a, b, c, d]) => x > a + BODY && x < c - BODY && y > b + (b > 1 ? 0 : BODY) && y < d - (d < 8.5 ? 0 : BODY));
     const clear = (x, y) => !walk.round.some(([a, b, q]) => (x - a) ** 2 + (y - b) ** 2 < (q + BODY * 0.6) ** 2) && !walk.turned.some(([a, b, t, w, d]) => { const c = Math.cos(t), q = Math.sin(t), u = (x - a) * c + (y - b) * q, v = (y - b) * c - (x - a) * q; return Math.abs(u) < w + BODY * 0.6 && Math.abs(v) < d + BODY * 0.6; });
     const free = (x, y) => walk.far ? Math.hypot(x, y) < walk.far + 0.6 && clear(x, y) : inside(x, y) && !walk.round.some(([a, b, r]) => (x - a) ** 2 + (y - b) ** 2 < (r + BODY * 0.6) ** 2) && !walk.boxes.some(([a, b, c, d]) => x > a - BODY * 0.6 && x < c + BODY * 0.6 && y > b - BODY * 0.6 && y < d + BODY * 0.6);
     function step(dt) {
@@ -331,7 +335,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
       const gone = (now - last) / 1000, dt = clamp(gone, 0, 0.1); last = now; if (!ready) return; C.time.value += dt; if (hinted > 0 && (hinted -= dt) <= 0) $('.shint').classList.remove('on');
       if (gone < 0.3 && !document.hidden) { slow = slow * 0.98 + gone * 0.02; if (slow > 0.027 && C.time.value > 5 && sharp > 0.6) { sharp -= 0.12; slow = 0.012; } } size(); step(dt); pressed(dt); drift(dt);
       const v = Math.hypot(me.vx, me.vz); sway += ((calm ? 0 : Math.min(1, v / PACE)) - sway) * soft(dt, 6); const st = me.gone / 0.72 * Math.PI;
-      cam.position.set(me.x, walk.eyes + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); carry(dt); glance();
+      cam.position.set(me.x, walk.eyes + (Math.abs(Math.sin(st)) - 0.6) * 0.022 * sway, me.z); cam.rotation.set(me.tilt, me.look, 0, 'YXZ'); cam.updateMatrixWorld(true); night?.things?.(things, hold.it); carry(dt); glance();
       for (const it of things) if (it.flies) for (const y of it.flies) { const t = C.time.value * 0.35 + y.k; y.o.position.set(Math.sin(t * 1.3 + y.k) * 0.42, 0.1 + Math.sin(t * 0.9 + y.k * 2) * 0.35, -0.98 + Math.cos(t + y.k * 3) * 0.42); y.o.quaternion.copy(it.quaternion).invert().multiply(cam.quaternion); y.q.fill(Math.max(0, Math.sin(C.time.value * 0.8 + y.k * 5)) ** 2); y.o.geometry.attributes.ink.needsUpdate = true; }
       seen = Math.min(1, seen + dt / (calm ? 0.01 : 0.9)); const k = hold.t * hold.t * (3 - 2 * hold.t); lens.uniforms.fade.value = seen * (lost > 0 ? 1 - Math.min(1, lost) ** 2 : 1); night?.move(dt, cam, hold.on); lens.uniforms.blur.value = k; lens.uniforms.dim.value = 1 - 0.5 * k; renderer.info.reset();
       if (night || k < 1 || hold.moved !== hold.it) {      // while something is held nobody walks: the room behind it stays as it is
@@ -348,7 +352,7 @@ export function createStore({ what, buy = null, left = () => {}, rest = () => {}
     }
     // how long the graphics card takes for a frame: it is asked for a pixel at the end, so it has to be done
     async function cost(n = 60) { const gl = renderer.getContext(), px = new Uint8Array(4); paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); for (let i = 0; i < n; i++) { paint(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return { ms: +((performance.now() - t) / n).toFixed(2), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, size: [canvas.width, canvas.height] }; }
-    show = { me, hold, sky: { drift, get mixed() { return C.mixed.value; } }, things, cam, renderer, lens, keys, paint, step, cost, close, take: t => take(things.find(i => i.kind === t || i.type === t)), back, free: (x, y) => free(x, y), get live() { return live(); }, get aim() { return aim; }, get ready() { return ready; }, get sharp() { return sharp; } };
+    show = { me, hold, get place() { return night; }, sky: { drift, get mixed() { return C.mixed.value; } }, things, cam, renderer, lens, keys, paint, step, cost, close, take: t => take(things.find(i => i.kind === t || i.type === t)), back, free: (x, y) => free(x, y), get live() { return live(); }, get aim() { return aim; }, get ready() { return ready; }, get sharp() { return sharp; } };
     box.focus({ preventScroll: true }); grab(false); if (calm) rest(true); else { box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 }); setTimeout(() => { if (!over) rest(true); }, 470); } frame = requestAnimationFrame(run);
     try { await build(); } catch (err) { console.warn('the shop did not open:', err); close(); say('the shop did not open', 'try again in a moment', 3500); }
   }

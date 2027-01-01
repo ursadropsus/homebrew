@@ -3,6 +3,7 @@ its outer side from the sill to overhead with the ringed planet in it, and three
 station turns, so one hard beam of sun wanders through it.
 
     C:\\Users\\ursad\\Tools\\blender-5.2.6\\blender.exe -b --factory-startup -P shops\\orbit\\make.py -- [options]
+      --page light     what the page needs: shapes and light (page.py). To try something out: --samples 8 --map 1024
       --samples 160    render quality      --scale 1    0.5 = a quick look      --only arrive,vantis,...    which stills (see the end)
 
 Space: metres, the middle of the ring at 0. A place is an angle (degrees, 0 = +y, to the right is clockwise) and a distance: the pockets'
@@ -108,12 +109,14 @@ def truss(a, b, wide, n, mat='trim'):
 def wing(at_, turn, n=4):
     for i in range(n): o = A(sheet('cells', lambda u, v: (.2 + i * 2.5 + 2.35 * u, 0, (v - .5) * 3.4), 1, 1, shown('cells', np.where((np.indices((34, 24)) % 4 == 0).any(0)[..., None], hexes('#8f8a78'), hexes('#141f4a')), .0))); o.matrix_world = T(at_) @ turn; out(o)
 N, L, b = nodes('cells', rough=.25); t, u = N.new('ShaderNodeTexImage'), N.new('ShaderNodeUVMap'); u.uv_map = 'pattern'; L.new(u.outputs[0], t.inputs[0]); t.image = woven('cells', np.where((np.indices((34, 24)) % 4 == 0).any(0)[..., None], hexes('#a39c86'), hexes('#1a2a66')).astype(np.float32)); t.interpolation = 'Closest'; L.new(t.outputs[0], b.inputs['Base Color'])
+PIVOTS = {}      # what moves on the page, and round what: 1 the mug on its string, 2 the one outside, 3 their arms (`hang` of a shape)
 def worker(at_, turn, k=1):
     """somebody out there, mending something"""
     def go():
-        S = lambda *q, **w: out(A(*q, **w)); S(ball(.2, 'suit', 28, .98), 0, 0, 1.62); S(ball(.165, 'visor', 24, .8), 0, -.07, 1.62); out(puff(.52, .62, .3, .1, 'suit', .05, (0, -.15, .88))); out(puff(.46, .66, .24, .05, 'panel', .03, (0, .15, .92))); [out(rod((s * .27, 0, 1.38), (s * .4, -.22, 1.14), .085, 'suit', .075, 14, .01)) for s in (-1, 1)]; [out(rod((s * .4, -.22, 1.14), (s * .2, -.5, 1.2), .075, 'suit', .06, 14, .01)) for s in (-1, 1)]; [S(ball(.075, 'panel', 14), s * .2, -.53, 1.21) for s in (-1, 1)]
-        [out(rod((s * .13, 0, .9), (s * .17, -.12, .48), .11, 'suit', .09, 14, .01)) for s in (-1, 1)]; [out(rod((s * .17, -.12, .48), (s * .16, .05, .08), .09, 'suit', .08, 14, .01)) for s in (-1, 1)]; [out(puff(.14, .1, .26, .04, 'panel', .02, (s * .16, -.1, -.02))) for s in (-1, 1)]; [S(ball(.028, 'warm lamp', 10), s * .17, -.1, 1.76) for s in (-1, 1)]; beam((0, -.2, 1.76), (0, -1.1, 1.0), 60, (1, .9, .75), 50); out(B((-.3, -.16, 1.2), (.3, -.155, 1.24), 'red ink', 0))
-    inner(T(at_) @ turn @ Matrix.Scale(k, 4), go)
+        global HANG
+        arm = lambda o: o.__setitem__('hang', 3); HANG = 2; S = lambda *q, **w: out(A(*q, **w)); S(ball(.2, 'suit', 28, .98), 0, 0, 1.62); S(ball(.165, 'visor', 24, .8), 0, -.07, 1.62); out(puff(.52, .62, .3, .1, 'suit', .05, (0, -.15, .88))); out(puff(.46, .66, .24, .05, 'panel', .03, (0, .15, .92))); [arm(out(rod((s * .27, 0, 1.38), (s * .4, -.22, 1.14), .085, 'suit', .075, 14, .01))) for s in (-1, 1)]; [arm(out(rod((s * .4, -.22, 1.14), (s * .2, -.5, 1.2), .075, 'suit', .06, 14, .01))) for s in (-1, 1)]; [arm(S(ball(.075, 'panel', 14), s * .2, -.53, 1.21)) for s in (-1, 1)]
+        [out(rod((s * .13, 0, .9), (s * .17, -.12, .48), .11, 'suit', .09, 14, .01)) for s in (-1, 1)]; [out(rod((s * .17, -.12, .48), (s * .16, .05, .08), .09, 'suit', .08, 14, .01)) for s in (-1, 1)]; [out(puff(.14, .1, .26, .04, 'panel', .02, (s * .16, -.1, -.02))) for s in (-1, 1)]; [S(ball(.028, 'warm lamp', 10), s * .17, -.1, 1.76) for s in (-1, 1)]; beam((0, -.2, 1.76), (0, -1.1, 1.0), 60, (1, .9, .75), 50); out(B((-.3, -.16, 1.2), (.3, -.155, 1.24), 'red ink', 0)); HANG = 0
+    m_ = T(at_) @ turn @ Matrix.Scale(k, 4); PIVOTS.update({2: m_ @ Vector((0, 0, 0)), 3: m_ @ Vector((0, -.05, 1.36))}); inner(T(at_) @ turn @ Matrix.Scale(k, 4), go)
 truss(P(17.2, -17, -.6), P(34, -25, 1.4), .9, 12); truss(P(34, -25, 1.4), P(46, -8, 6), .9, 10); wing(P(34.5, -26, 1.6), RZ(.9) @ RX(.5)); wing(P(34.5, -26, 1.6), RZ(.9 + math.pi) @ RX(-.5))
 worker(P(22.6, -18.2, .1), RZ(.55) @ RY(.2), 1.15); out(A(line([P(22.9, -18.4, 1.3), P(21.9, -16.6, 1.9), P(20.4, -15.9, 1.1), P(18.6, -17.0, .1)], .014, 'orange', 6)))
 light(P(21.6, -20.5, 1.6), 260, (1, .86, .66), .1)                                 # a work lamp on the truss
@@ -133,6 +136,8 @@ for o in scene.objects:                                                         
 
 # ---------- the air: hardly any dust, enough to see the beam ----------
 m = bpy.data.materials.new('air'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); v_, o_ = N.new('ShaderNodeVolumeScatter'), N.new('ShaderNodeOutputMaterial'); v_.inputs['Density'].default_value = .008; v_.inputs['Anisotropy'].default_value = .35; L.new(v_.outputs[0], o_.inputs['Volume']); M['air'] = m; put('market', box('air', (-13, 6.5, -.1), (13, 17, 4.6), 'air'))
+
+if opt('page', ''): exec(compile((Path(__file__).parent / 'page.py').read_text(encoding='utf-8'), 'page.py', 'exec')); sys.exit(0)
 
 # ---------- stills ----------
 camera(1.5, 0, 24, 4, 8); cam = scene.camera; W, H = round(1920 * SCALE), round(1080 * SCALE); scene.render.resolution_x, scene.render.resolution_y = W, H; scene.render.film_transparent = False; scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - Medium High Contrast'; scene.view_settings.exposure = float(opt('exposure', .5))
