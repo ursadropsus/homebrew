@@ -112,7 +112,7 @@ def pegs(x0, x1, z0, z1, y):
     for i in range(26):
         x, z = q.uniform(x0 + .1, x1 - .1), (z0 + .16 if i % 2 else z1 - .12) + q.uniform(-.06, .06); c = str(q.choice(['coral', 'butter', 'mint', 'skyblue', 'chrome', 'chrome'])); B((x - .045, y - .03, z - .1), (x + .045, y - .025, z + .06), 'card' if i % 3 else 'creamy', 0); A(ball(.014, c, 10, 2.0), x, y - .045, z - .02); A(line([(x, y - .045, z - .05), (x + .008, y - .045, z - .075), (x - .008, y - .045, z - .075)], .0016, 'chrome', 4))
 material('pegboard', rgb('#9a7a50'), .8); pegs(-3.05, -1.5, 1.0, 2.5, BACK - .01)
-for t, x, z in (('combine', -2.68, 1.78), ('split', -1.9, 1.78), ('scaler', -2.68, 1.3), ('tapper', -1.9, 1.3)): good(t, x, BACK - .16, z, .05, 0, 3, (1, .96, .86), 20, (.05, -.75, .6))
+for t, x, z in (('combine', -2.68, 1.78), ('split', -1.9, 1.78), ('scaler', -2.68, 1.3), ('tapper', -1.9, 1.3), ('world', -2.29, 1.57)): good(t, x, BACK - .16, z, .05, 0, 3, (1, .96, .86), 20, (.05, -.75, .6))
 def freezer(x, y):
     B((x - .55, y, 0), (x + .55, y + .6, .82), 'white', .03); [B((x + a, y + .03, .82), (x + a + .52, y + .57, .845), 'frost', .006) for a in (-.53, .01)]; A(sheet('print', lambda u, v: (x - .45 + .9 * u, y - .004, .15 + .5 * v), 1, 1, inked('ices', ices())))
 def ices(w=54, h=30):
@@ -207,8 +207,8 @@ def soft(ps, *more):
 def roo(x, y, turn, k=1, up=1):
     """a kangaroo; up = it has heard something, else it's eating"""
     def go():
-        back = [(0, .0, .52), (0, .12, .72), (0, .2, .95), (0, .22, 1.15), (0, .25, 1.3)] if up else [(0, 0, .5), (0, .2, .62), (0, .42, .6), (0, .58, .45), (0, .68, .3)]; A(soft(back, lambda t: .2 * (1 - t) ** .6 + .055, 'fur', 14)); A(ball(.2, 'fur', 16, 1.05), 0, -.02, .5); A(soft([(0, -.12, .42), (0, -.4, .2), (0, -.75, .07), (0, -1.1, .05)], lambda t: .1 * (1 - t) + .02, 'fur', 10)); h = Vector(back[-1]); A(soft([h + Vector((0, -.05, .03)), h + Vector((0, .06, .05)), h + Vector((0, .17, .0 if up else -.1))], lambda t: .07 - .035 * t, 'fur', 10)); [A(soft([h + Vector((s * .03, -.02, .07)), h + Vector((s * .06, -.05, .16)), h + Vector((s * .065, -.06, .24))], lambda t: .03 * math.sin(.4 + 2.6 * t), 'fur', 7)) for s in (-1, 1)]
-        for s in (-1, 1): A(soft([(s * .13, .02, .48), (s * .16, .26, .36), (s * .15, -.02, .1)], lambda t: .11 * (1 - t) + .035, 'fur', 9)); A(soft([(s * .15, -.04, .06), (s * .15, .34, .03)], .032, 'fur', 7)); p = Vector(back[2]); A(soft([p + Vector((s * .1, .02, .05)), p + Vector((s * .12, .15, -.1)), p + Vector((s * .08, .26, -.08 if up else -.45))], .025, 'fur', 6))
+        back = [(0, .0, .52), (0, .12, .72), (0, .2, .95), (0, .22, 1.15), (0, .25, 1.3)] if up else [(0, 0, .5), (0, .2, .62), (0, .42, .6), (0, .58, .45), (0, .68, .3)]; A(soft(back, lambda t: .13 * (1 - t) ** .75 + .062, 'fur', 14)); A(ball(.215, 'fur', 16, 1.1), 0, -.01, .5); A(soft([(0, -.12, .42), (0, -.4, .2), (0, -.75, .07), (0, -1.1, .05)], lambda t: .115 * (1 - t) ** 1.2 + .02, 'fur', 10)); h = Vector(back[-1]); A(soft([h + Vector((0, -.05, .03)), h + Vector((0, .06, .05)), h + Vector((0, .17, .0 if up else -.1))], lambda t: .07 - .035 * t, 'fur', 10)); [A(soft([h + Vector((s * .03, -.02, .07)), h + Vector((s * .06, -.05, .16)), h + Vector((s * .065, -.06, .24))], lambda t: .03 * math.sin(.4 + 2.6 * t), 'fur', 7)) for s in (-1, 1)]
+        for s in (-1, 1): A(soft([(s * .13, .02, .48), (s * .16, .26, .36), (s * .15, -.02, .1)], lambda t: .11 * (1 - t) + .035, 'fur', 9)); A(soft([(s * .15, -.04, .06), (s * .15, .34, .03)], .032, 'fur', 7)); p = Vector(back[2]); A(soft([p + Vector((s * .1, .02, .05)), p + Vector((s * .12, .15, -.1)), p + Vector((s * .08, .26, -.08 if up else -.45))], .03, 'fur', 6))
     inner(T((x, y, float(land(np.array(x), np.array(y))))) @ RZ(turn) @ Matrix.Scale(k, 4), go)
 roo(20.9, 12.6, 1.3, 1.05); roo(22.5, 11.9, -1.9, .95, 0); roo(19.3, 11.0, 1.7, .8, 0); roo(25.6, 15.6, 2.2, 1.0); roo(26.9, 13.4, -1.3, .7, 0)
 def wires():

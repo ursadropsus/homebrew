@@ -47,8 +47,11 @@ def coloured(me, r, g):
 def field(name, xs, ys, z, mat, r, g):
     n, m_ = len(xs), len(ys); x, y = np.meshgrid(xs, ys); me = bpy.data.meshes.new(name); i = np.arange(n * (m_ - 1)).reshape(m_ - 1, n)[:, :-1].ravel(); me.from_pydata(np.stack([x, y, z], -1).reshape(-1, 3).tolist(), [], np.stack([i, i + 1, i + n + 1, i + n], -1).tolist()); me.materials.append(M[mat]); me.shade_smooth(); return coloured(me, r, g)
 spread = lambda lo, hi, n, p=2.4: (lambda s: np.where(s < 0, -np.abs(s) ** p * abs(lo), np.abs(s) ** p * hi))(np.linspace(-1, 1, n))
+def dell(x, y, z):
+    """the sand makes room for the shelf of rock: the same outline as in rocks(), a little smaller"""
+    rim = (np.abs((x + 10.4) / 6.5) ** 3 + np.abs((y - 28.2) / 6.3) ** 3) + .25 * bumps(x, y, 1.5); return z - (z + 2.9) * smooth(.98, .8, rim)
 def ground():
-    xs, ys = spread(-95, 120, 620, 2), np.concatenate([np.linspace(-40, -4, 40)[:-1], np.linspace(-4, 42, 460), np.linspace(42, 130, 120)[1:]]); x, y = np.meshgrid(xs, ys); z = land(x, y); s = shore(x); z = np.where((np.abs((x + 10.2) / 6.6) ** 4 + np.abs((y - 27.6) / 5.6) ** 4) < 1, np.minimum(z, -2.9), z); g = s - 17.5
+    xs, ys = spread(-95, 120, 620, 2), np.concatenate([np.linspace(-40, -4, 40)[:-1], np.linspace(-4, 42, 460), np.linspace(42, 130, 120)[1:]]); x, y = np.meshgrid(xs, ys); z = land(x, y); s = shore(x); z = dell(x, y, z); g = s - 17.5
     sand = np.clip(smooth(g - 1.6, g + .6, y + .8 * bumps(x, y, 2.2)) + smooth(1.7, 1.1, np.abs(x)) * smooth(g - 3, g - 2, y), 0, 1); wet = smooth(s - 4.6, s - 2.4, y + .9 * bumps(x, y * .3, 1.4)); put('market', field('ground', xs, ys, z + q_.normal(0, .0035, z.shape) * (1 - wet), 'ground', sand, wet))
 ground()
 def rocks():
@@ -95,8 +98,8 @@ def pine(x, y, tall, seed, z=None, first=.16):
             if k < .3 and q.random() < .16: continue
             o = put('market', BOUGHS[int(q.integers(4))]); s = l * q.uniform(.86, 1.1); o.matrix_world = T(at(h + q.uniform(-.05, .05))) @ RZ(turn + 6.283 * i / n + q.uniform(-.14, .14)) @ RY(.10 - .32 * k + q.uniform(-.05, .05)) @ Matrix.Diagonal((s, s * (1.0 + .25 * k), s, 1))
         h += (.052 * tall * (1 - k) ** .7 + .16) * q.uniform(.85, 1.15)
-NEAR = [(-3.1, -1.6 + 3.6, 0)]
-for i, (x, y, t) in enumerate(((5.2, 17.0, 16), (-12.6, 13.4, 19), (12.6, 14.2, 21), (-17.5, 10.8, 17), (18, 15.6, 18), (24, 18.5, 22), (30.5, 21.5, 19), (37, 26.5, 23), (43, 32, 18), (49, 39, 22), (54, 46, 20), (59, 54, 23), (-24, 14, 21), (13.5, -2, 20), (-15, -3, 22))): pine(x, y, t, i + 20)
+TREES = ((5.2, 17.0, 16), (-12.6, 13.4, 19), (12.6, 14.2, 21), (-17.5, 10.8, 17), (18, 15.6, 18), (24, 18.5, 22), (30.5, 21.5, 19), (37, 26.5, 23), (43, 32, 18), (49, 39, 22), (54, 46, 20), (59, 54, 23), (-24, 14, 21), (13.5, -2, 20), (-15, -3, 22))
+for i, (x, y, t) in enumerate(TREES): pine(x, y, t, i + 20)
 def tuft(mat, n, tall, wide, seed, droop=.5):
     q = np.random.default_rng(seed); v, f = [], []
     for _ in range(n):
@@ -147,7 +150,8 @@ def soles():
         y = 15.4 - i * .62; x = -.25 - .012 * i * i + (.09 if i % 2 else -.09); k = max(.25, 1 - i * .05); turn = math.atan2(.024 * i, 1) + .0
         def go(): A(flat([[(x_ * k ** .4, y_) for x_, y_ in [(.0, -.125), (.033, -.11), (.036, -.07), (.026, -.02), (.041, .04), (.046, .075), (.03, .1), (-.02, .105), (-.045, .08), (-.046, .04), (-.03, -.03), (-.034, -.08), (-.027, -.112)]]], .0012, 'wetfoot')); [A(lathe('toe', [(0, 0), (.011 - .0012 * j, 0)], 'wetfoot', 10), -.033 + .018 * j, .125 - .002 * j * j, .0008) for j in range(5)]
         inner(T((x, y, .031)) @ RZ(turn + math.pi) @ Matrix.Diagonal((1 if i % 2 else -1, 1, 1, 1)), go)
-paths(); soles()
+LOGS = [(x, -6.2) for x in np.arange(-18.4, 30, 1.6) if abs(x) > 1] + [(s, y) for s in (-18.9, 29.7) for y in np.arange(-4.8, 14.5, 1.6)]      # low posts of pine round the grass: this far and no further
+paths(); soles(); [rod((x, y, float(land(np.array(x), np.array(y))) - .2), (x, y, float(land(np.array(x), np.array(y))) + .62 + .03 * math.sin(x * 9 + y * 5)), .09, 'grey z') for x, y in LOGS]
 for part_ in ('places.py',): exec(compile((Path(__file__).parent / part_).read_text(encoding='utf-8'), part_, 'exec')); say(part_, len(scene.objects))
 
 # ---------- first light ----------
@@ -159,10 +163,11 @@ def sky():
     for o in range(6):
         for _ in range(4): k = .55 * 1.9 ** o * rng.uniform(.7, 1.3); t = rng.normal(0, .42); n += amp * np.sin((px[0] * math.sin(t) * .55 + px[1] * math.cos(t)) * k + rng.uniform(0, 6.28) + 1.3 * np.sin(px[0] * k * .31 + rng.uniform(0, 6))) / 4
         amp *= .62
-    cloud = smooth(.12, .95, n) * smooth(.8, 5, el) * smooth(60, 24, el); lit_ = np.exp(-el / 13)[..., None] * (near * .9 + .1 * wide); col = c(.020, .022, .040) + c(1.25, .34, .15) * lit_ * .62 + c(.16, .07, .10) * f(16) * wide; out_ = out_ * (1 - .82 * cloud[..., None]) + col * cloud[..., None]; bank = smooth(.9, .25, el + .10 * np.sin(A_ * 21) + .07 * np.sin(A_ * 53 + 1))[..., None] * .55; out_ = out_ * (1 - bank) + c(.16, .055, .05) * bank
+    global CLOUD; CLOUD = cloud = smooth(.12, .95, n) * smooth(.8, 5, el) * smooth(60, 24, el); lit_ = np.exp(-el / 13)[..., None] * (near * .9 + .1 * wide); col = c(.020, .022, .040) + c(1.25, .34, .15) * lit_ * .62 + c(.16, .07, .10) * f(16) * wide; out_ = out_ * (1 - .82 * cloud[..., None]) + col * cloud[..., None]; bank = smooth(.9, .25, el + .10 * np.sin(A_ * 21) + .07 * np.sin(A_ * 53 + 1))[..., None] * .55; out_ = out_ * (1 - bank) + c(.16, .055, .05) * bank
     st = rng.random((h, w)) > .99982; out_ += (st * smooth(18, 50, el) * (1 - cloud) * rng.random((h, w)) ** 2 * .9)[..., None]; im = bpy.data.images.new('sky', w, h, float_buffer=True); im.colorspace_settings.name = 'Linear Rec.709'; o = np.ones((h, w, 4), np.float32); o[..., :3] = out_; im.pixels.foreach_set(o.ravel()); im.pack(); return im
 FRAME = Matrix()
-for i, (x, y, k) in enumerate(((3.0, 16.4, .9), (-2.3, 16.1, .8), (10.5, 17.2, 1.2), (-12.6, 16.5, 1.2), (15.5, 17.8, 1.1))): banksia(x, y, k, i + 3)
+BUSHES = ((3.0, 16.4, .9), (-2.3, 16.1, .8), (10.5, 17.2, 1.2), (-12.6, 16.5, 1.2), (15.5, 17.8, 1.1))
+for i, (x, y, k) in enumerate(BUSHES): banksia(x, y, k, i + 3)
 FRAME = Matrix(); grow(); say('grass'); w_ = bpy.data.worlds.new('dawn'); scene.world = w_; w_.use_nodes = True; N, L = w_.node_tree.nodes, w_.node_tree.links; bg = N['Background']; tx = N.new('ShaderNodeTexEnvironment'); tx.image = sky(); L.new(tx.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = float(opt('sky', 1))
 d_ = bpy.data.lights.new('sun', 'SUN'); d_.energy = float(opt('sun', 3.2)); d_.color = (1, .50, .23); d_.angle = .010; SUNLIGHT = bpy.data.objects.new('sun', d_); SUNLIGHT.matrix_world = SUN.to_track_quat('Z', 'Y').to_matrix().to_4x4(); scene.collection.objects.link(SUNLIGHT)
 glow('sun disc', '#ffb35a', 260); DISC = A(lathe('disc', [(0, 0), (1, 0)], 'sun disc', 48)); DISC.matrix_world = T(SUN * 2600) @ SUN.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Scale(2600 * math.tan(math.radians(.34)), 4); DISC.visible_diffuse = DISC.visible_shadow = False
@@ -177,5 +182,6 @@ for k, v in (('volume_step_rate', 4), ('volume_max_steps', 64), ('use_light_tree
     if hasattr(cy, k): setattr(cy, k, v)
 def look(at, to, lens, stop=8): cam.location = at; cam.rotation_euler = (Vector(at) - Vector(to)).to_track_quat('Z', 'Y').to_euler(); cam.data.lens = lens; cam.data.dof.aperture_fstop = stop; cam.data.dof.focus_distance = (Vector(at) - Vector(to)).length; cam.data.clip_end = 6000
 def before(m, x, y, z, tx, ty, tz, lens, stop=8): look(m @ Vector((x, y, z)), m @ Vector((tx, ty, tz)), lens, stop)
+if opt('page', ''): exec(compile((Path(__file__).parent / 'page.py').read_text(encoding='utf-8'), 'page.py', 'exec')); sys.exit(0)
 VIEWS = {'arrive': lambda: look((.5, -5.6, 1.65), (-.05, 16, 3.4), 18, 11), 'club': lambda: before(CLUB, 1.0, -1.1, 1.65, -.35, 6, 1.25, 17, 9), 'bench': lambda: before(CLUB, .2, 1.1, 1.55, 1.9, 4.2, 1.0, 23, 6), 'milk': lambda: before(MILK, -.15, -3.9, 1.5, .2, 2, 1.2, 18, 9), 'counter': lambda: before(MILK, .2, .55, 1.62, .0, 2.6, 1.05, 20, 6), 'ute': lambda: look((1.3, 9.7, 1.55), (5.1, 13.4, 1.5), 20, 9), 'pool': lambda: look((-4.3, 22.4, .1), (-10, 30, -1.55), 20, 9), 'back': lambda: look((1.2, 25.6, .35), (-1.6, 8, 2.7), 18, 11), 'roos': lambda: look((26.0, 5.6, .62), (21.7, 15, 1.9), 26, 9), 'pines': lambda: look((7.5, 20.5, .9), (34, 42, 6), 24, 11)}
 for name in opt('only', ','.join(VIEWS)).split(','): VIEWS[name](); scene.render.filepath = str(OUT / f'beach-{name}.png'); bpy.ops.render.render(write_still=True); say(name)
