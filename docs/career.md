@@ -82,6 +82,7 @@ boxes underneath as the stock. More goods = one more room.
 - Second shop: **the night market** at the CAMPFIRE, walkable since 2027-01-01: a half circle of stalls round a fire, each maker in its own manner (Levee & Daughters' porch, Rattle & Son's cart, Saaz Ghar's
   carpets, Tenger's wagon, Blackthorn's shed), darkness between them, tents, and mist all round, which is its wall: whoever walks out too far comes out of it facing the market again. Nobody is to be seen, only signs of them, and one shadow on a tent.
   **The picker** has a table of other makers' small things (COMBINER, SPLITTER, SCALER, TAPPER, VOLUME FOLLOWER, LFO), at the same price as at their own places (`PICKED` in `career.js`; not on the stands).
+  Further out, in the mist, the camp of those who run the stalls: pale tents lit from inside, a shadow now and then, a lantern carried by. Later, with the sounds: a distant jig.
 - Still to come: soundscapes, the rack playing in the shop, unboxing, other shops.
 - Rebuilt the same day: higher, with a dome, marble columns, a second room (JAR, upright PIANO) and a sea of cloud in the windows: one is high up. One more room = more goods.
 
