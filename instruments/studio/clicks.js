@@ -16,6 +16,7 @@ const SOUNDS = {
   grain:  { vol: 0.07, body: [2600, 2, 0.3], ring: [[5200, 3, 0.4], [7900, 2, 0.3]], snap: [2.5, 0.5] },      // sugar (devices/bodies/sugar.js): a load lands, a cube is pressed, a cube is eaten
   crunch: { vol: 0.4,  body: [180, 24, 0.6], ring: [[2100, 6, 0.2], [4300, 5, 0.2]], snap: [34, 0.6], twice: 0.05 },
   gulp:   { vol: 0.55, body: [150, 55, 1],   ring: [[310, 30, 0.35]], snap: [2, 0.1], twice: 0.09 },
+  charge: { vol: 0.34, body: [110, 60, 0.9], ring: [[660, 70, 0.22], [990, 55, 0.18], [1980, 34, 0.1]], snap: [5, 0.2], twice: 0.012 },      // light arriving at a place on the map (map.js)
   whoosh: { vol: 0.3,  body: [70, 60, 0.4],  ring: [[260, 40, 0.15]], snap: [55, 0.5] },
 };
 export function compute(name, sr) {

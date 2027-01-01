@@ -1790,7 +1790,7 @@ let atlas = null; const atlasNow = () => (atlas ??= createMap({ travel: travel.d
 const travel = createTravel({ map: MODE === 'career' ? () => { const m = atlasNow(); if (window.studio) window.studio.atlas = m; return m; } : null, paid: MODE === 'career', dark: { found: () => !!localStorage.getItem(HOUSE_OPEN), enter: enterHouse },
   key: $('scene'), backdrop, makers: makersNow, clicks, tillEl: $('till'),
   till: { get wallet() { return till.wallet; }, spend: p => till.spend(p) }, hides, wayKey: modeKey('homebrew.studio.wayback'), go: id => { backdrop.set(id); showScene(); if (MODE !== 'career') say('scene', backdrop.scene.name); if (backdrop.scene.apart && (MODE === 'career' || !allOpen())) setTimeout(() => { if (backdrop.scene.apart) tree.show(); }, 2600); }, free: () => !!knackOf(progress.origin)?.free });
-if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the map: where you are, where else one can go (a journey costs LIGHT), and the shops'; $('scene').querySelector('span').textContent = 'map'; }
+if (MODE === 'career') { $('rprev').hidden = $('rnext').hidden = true; $('scene').title = 'the map: where you are, where else you can go, and the shops'; $('scene').querySelector('span').textContent = 'map'; }
 if (snows()) setTimeout(() => say('it is snowing', 'press the scene key', 6000), 2500);
 $('scene').addEventListener('click', () => travel.open());
 showScene();

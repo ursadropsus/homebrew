@@ -20,7 +20,7 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const who = id => (SHOPS[id] ?? []).map(m => makers()[m]?.name).filter(Boolean).join(' · ');
   const fare = () => (free() || !paid ? {} : TRAVEL), chips = price => Object.entries(price).map(([k, v]) => `<i style="--c:${KINDS[k].color}">${v} ${KINDS[k].label}</i>`).join('');
-  const cost = () => (!paid ? '' : free() ? '<i style="--c:#a98cff">free</i>' : chips(TRAVEL));
+  const cost = () => (!paid || free() ? '' : chips(TRAVEL));      // whoever travels for nothing hears nothing of fares, anywhere (the user, 2027-01-02)
   // the clearing (`apart`), and a place that was a present (`gift`), are always free to go to, and so is the way back from it to where one came from
   const back = () => { try { return localStorage.getItem(wayKey); } catch { return null; } }, open_ = id => { const s = SCENES.find(q => q.id === id); return !!(s?.apart || s?.gift); }, given = id => paid && (open_(id) || (open_(backdrop.scene.id) && (back() ?? 'campfire') === id));
   const heard = () => dark.found() || till.wallet.darkness != null, toll = () => (dark.found() ? {} : HOUSE), can = () => !Object.keys(missing(till.wallet, toll())).length;
@@ -36,9 +36,9 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
 
   function render() {
     const here = backdrop.scene.id, short = missing(till.wallet, fare());
-    box.innerHTML = `<header><b>where to?</b>${!paid ? '' : `<small>${free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`}</small>`}</header>`
+    box.innerHTML = `<header><b>where to?</b>${!paid || free() ? '' : `<small>a journey costs ${say(TRAVEL)}</small>`}</header>`
       + SCENES.filter(s => (s.folder || !paid) && !hides(s)).sort((a, b) => !!b.apart - !!a.apart).map(s => `<button class="place${s.id === here ? ' here' : ''}${s.apart && !allOpen() ? ' snowed' : ''}" data-id="${s.id}">
-          <b>${s.name}</b><small>${!paid && !(s.apart && !allOpen()) ? '' : s.apart ? (allOpen() ? 'the tree is still lit' : setOpen(0) ? 'somebody came by again' : 'somebody left something under a tree') : s.gift ? 'the fire is lit, and somebody is asleep' : SHOPS[s.id] ? who(s.id) : s.id === 'paris' ? 'the paint seller: metal, glow and stamps, for sugar' : 'nothing for sale: a walk in the evening'}</small><span>${s.id === here ? 'you are here' : given(s.id) ? `<i style="--c:#ffd58a">${open_(s.id) ? 'free' : 'the way back'}</i>` : cost()}</span></button>`).join('')
+          <b>${s.name}</b><small>${!paid && !(s.apart && !allOpen()) ? '' : s.apart ? (allOpen() ? 'the tree is still lit' : setOpen(0) ? 'somebody came by again' : 'somebody left something under a tree') : s.gift ? 'the fire is lit, and somebody is asleep' : SHOPS[s.id] ? who(s.id) : s.id === 'paris' ? 'the paint seller: metal, glow and stamps, for sugar' : 'nothing for sale: a walk in the evening'}</small><span>${s.id === here ? 'you are here' : given(s.id) && !free() ? `<i style="--c:#ffd58a">${open_(s.id) ? 'free' : 'the way back'}</i>` : cost()}</span></button>`).join('')
       + (heard() ? `<button class="place dark${can() ? ' can' : ''}" data-id="house" aria-label="${dark.found() ? 'the dollhouse' : `a place without a name: ${say(HOUSE)}`}"><b>${dark.found() ? 'the dollhouse' : '<s></s><s></s><s></s>'}</b><small></small><span>${chips(toll())}</span></button>` : '')
       + (Object.keys(short).length ? `<p class="short">${say(short)} more to travel${till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}</p>` : '');
     for (const b of box.querySelectorAll('.place')) b.addEventListener('click', () => travel(b.dataset.id, b));
@@ -113,8 +113,8 @@ export function createTravel({ key, backdrop, till, tillEl, go, makers, clicks, 
   const fee = id => (id === 'house' ? toll() : given(id) ? {} : fare());
   const desk = {
     fee, pay: id => till.spend(fee(id)), can: id => !Object.keys(missing(till.wallet, fee(id))).length, lacks: id => `${say(missing(till.wallet, fee(id)))} more to travel${id !== 'house' && till.wallet.light < 1 ? ' · FIREFLIES make LIGHT' : ''}`,
-    name: id => (id === 'house' ? (dark.found() ? 'the dollhouse' : '· · ·') : SCENES.find(s => s.id === id).name), label: id => (id === 'house' ? chips(toll()) : given(id) ? (open_(id) ? 'free' : 'the way back') : free() ? 'free' : chips(fare())),
-    places: () => SCENES.filter(s => s.folder && !hides(s)).map(s => s.id), house: heard, enter: () => { key.classList.remove('calls'); dark.enter(); }, arrive, fareWords: () => (free() ? 'an infomorph goes anywhere for nothing' : `a journey costs ${say(TRAVEL)}`),
+    name: id => (id === 'house' ? (dark.found() ? 'the dollhouse' : '· · ·') : SCENES.find(s => s.id === id).name), label: id => (id === 'house' ? chips(toll()) : free() ? '' : given(id) ? (open_(id) ? 'free' : 'the way back') : chips(fare())), free,
+    places: () => SCENES.filter(s => s.folder && !hides(s)).map(s => s.id), house: heard, enter: () => { key.classList.remove('calls'); dark.enter(); }, arrive, fareWords: () => (free() ? '' : `a journey costs ${say(TRAVEL)}`),
     start(id, from) { if (open_(id) && !open_(from)) try { localStorage.setItem(wayKey, from); } catch {} go(id); },
   };
   return { open, close, desk, who, get busy() { return busy; } };

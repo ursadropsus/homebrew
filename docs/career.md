@@ -100,7 +100,7 @@ The user's idea, 2027-01-01: one map of the world instead of SCENE, SHOP and THE
 (the fare is shown first). Only for careers at first, because travelling is part of the game there; what the other modes get is decided once there is a map.
 
 - **Look:** the world is one small landscape in Blender, seen from one camera and drawn with a pen. Only the place one is at is in colour and light; another one's colour is to seep in under the mouse.
-- **The cable:** every place has a socket, every shop a small one, and there is one cable, plugged in where one is. Going somewhere, it leaps across and plugs in, the LIGHT for the journey runs along it, the place lights up. Pulled out = no place. Only ever this one, or the map becomes a patchbay.
+- **The cable:** every place has a socket, every shop a small one, and there is one cable, plugged in where one is. Over the paper it is in your hand: the plug is the mouse pointer. A click plugs it in at once, light races down it, the place flares up (2027-01-02; before that one had to watch it swing over). Infomorphs see nothing about fares. Only ever this one, or the map becomes a patchbay.
 - **One country with a few impossible edges:** BEACH and NEON COAST on one shore with the DROWNED MUSEUM off it, the CITY inland, the FOUNDRY in the hills under its own storm, CAMPFIRE in the woods, SNOWY CLEARING above it, STEPPE running off the edge, PARIS across the water, ORBIT up in the margin.
 - **Room for more:** sockets with blanking caps, a cable that leaves the paper, something half drawn in the mist. No hint of the dollhouse before the first DARKNESS, and nothing about presents.
 - It fills the window, and the music plays on.
