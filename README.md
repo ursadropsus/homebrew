@@ -22,19 +22,19 @@ Everything has sockets and everything has dials. Ants can write the tune for an 
 
 ![The manual open beside a horsehead fiddle](docs/readme/learn.jpg)
 
-A comprehensive manual offers demos of modules, each with (mostly) hand-crafted tracks (sometimes it's fun to let Claude try - you should see them scratch in the crossfader tutorial!). The manual is your helper and reference. It covers what a filter is, why a compressor pumps, and where chicha came from (Ethiopia btw, some history about it in there too!).
+The manual is your helper and reference. It covers what a filter is, why a compressor pumps, and where reggae came from. 
 
 ![A paper map with a cable running across it](docs/readme/map.jpg)
 
-Your rack can stand by a campfire, on a balcony over the city, in a cathedral of iron, in orbit, or in Paris after the rain. Scenery reacts to your music and effects and gives you interesting, cozy, sometimes not-so-cozy places to jam out and experiment. 
+Your rack can stand by a campfire, on a balcony over the city, in a cathedral of iron, in orbit, or in Paris after the rain. Scenery reacts to your music and gives you places to jam out and experiment. A "hide all" mode lets you sit back and watch your rack play itself in class with added visualizers and cinematic modes.  
 
 ![An electronics shop in a back alley, full of neon](docs/readme/shops.jpg)
 
-In the career you begin with a single drone and a few inherited bits and peices. The rest are for sale in (so far) seven shops spread across the map.
+In the career you begin with a single drone and a few inherited bits and peices. The rest are for sale in the shops spread across the map.
 
 ![A machine with a brass bell, held up in a shop, with its price underneath](docs/readme/buy.jpg)
 
-Pick up a module and inspect it (no! Not the back! I haven't textured the back!). We have wares, if you have slime.  
+Pick up a module and inspect it (No! Not the back! I haven't textured the back!). We have wares, if you have slime.  
 
 **Suffering from G.A.S.? Let it out here.** 92 modules, zero shipping, and you still won't finish a track.
 
@@ -44,15 +44,15 @@ Pick up a module and inspect it (no! Not the back! I haven't textured the back!)
 
 ![A flooded museum with a walking tank](docs/readme/pad.jpg)
 
-A game controller, a MIDI keyboard and a microphone all plug into the rack. So does a second person.
+A game controller? MIDI keyboard? Microphone? These all plug into the rack. So does a second person. Mic up and practice your throat singing on the steppes.  
 
 ![A painted flower pot on a wheel in Paris](docs/readme/paint.jpg)
 
 ![A canyon of glowing stone at night](docs/readme/walk.jpg)
 
-One small gadget turns whatever you've made into a canyon you can walk through.
+One small gadget turns whatever you've made into a canyon you can walk through. Another one puts you in a space scene. 
 
-There are other surprises for you to stumble into.
+There are other surprises for you to stumble into. 
 
 <a id="running"></a>
 
@@ -74,12 +74,12 @@ It loads faster this way and works offline. You need [Python 3](https://www.pyth
 
 ## What's next
 
-No dates, no promises, in no order.
+ A few ideas, with you welcome to suggest features or modules:
 
-- A sequencer with a timeline, and clips to copy and drag
+- Proper sequencer options to organize and auto-play full songs. 
 - Settings, with controls you can change
 - The Wee Piper, a tiny bard with a game of his own
-- More pages in the manual, until every machine has one
+- More pages in the manual, until every machine has one. 
 
 The long, messy version is our [working notebook](ROADMAP.md).
 
