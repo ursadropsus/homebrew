@@ -92,6 +92,19 @@ boxes underneath as the stock. More goods = one more room.
 - Still to come: soundscapes, the rack playing in the shop, unboxing, other shops.
 - Rebuilt the same day: higher, with a dome, marble columns, a second room (JAR, upright PIANO) and a sea of cloud in the windows: one is high up. One more room = more goods.
 
+## The map (in the making)
+
+The user's idea, 2027-01-01: one map of the world instead of SCENE, SHOP and THE TREE. A click on a place goes there, a click on a small model beside it goes straight into that shop
+(the fare is shown first). Only for careers at first, because travelling is part of the game there; what the other modes get is decided once there is a map.
+
+- **Look:** the world is one small landscape in Blender, seen from one camera and drawn with a pen. Only the place one is at is in colour and light; another one's colour is to seep in under the mouse.
+- **The cable:** every place has a socket, every shop a small one, and there is one cable, plugged in where one is. Going somewhere, it leaps across and plugs in, the LIGHT for the journey runs along it, the place lights up. Pulled out = no place. Only ever this one, or the map becomes a patchbay.
+- **One country with a few impossible edges:** BEACH and NEON COAST on one shore with the DROWNED MUSEUM off it, the CITY inland, the FOUNDRY in the hills under its own storm, CAMPFIRE in the woods, SNOWY CLEARING above it, STEPPE running off the edge, PARIS across the water, ORBIT up in the margin.
+- **Room for more:** sockets with blanking caps, a cable that leaves the paper, something half drawn in the mist. No hint of the dollhouse before the first DARKNESS, and nothing about presents.
+- It fills the window, and the music plays on.
+- So far: `map/make.py` (the coast corner) + `map/pen.py` (the pen), stills in three looks in `renders/map`. Nothing of it is on the page yet.
+- Still open: PARIS' stall needs the old stands, and everything on the other stands has to be for sale inside the shops before they can go.
+
 ## The paint seller in PARIS
 
 *Built 2026-12-27.* PARIS sells no modules. A green box as on the banks of the Seine stands on the boulevard, painted like the street, and its keeper
