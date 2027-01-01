@@ -36,7 +36,7 @@ In the career you begin with a single drone. The rest are for sale in seven shop
 
 Take it off the shelf, turn it round, read what it costs. Hold E and it's waiting on your rack.
 
-Musicians have a name for this condition: G.A.S., Gear Acquisition Syndrome. Consider this the relief valve. Buy everything. You pay in slime, and nobody asks where you're going to put it.
+**Suffering from G.A.S.? Let it out here.** 92 modules, zero shipping, and you still won't finish a track.
 
 | ![A painted wagon at night](docs/readme/market.jpg) | ![A rose window over candles](docs/readme/cathedral.jpg) |
 |---|---|
