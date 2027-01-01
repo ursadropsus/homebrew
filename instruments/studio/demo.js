@@ -10,6 +10,7 @@
 //   beam   the film thrown over the rack, with words and effects (projector.js)
 //   jam   true = somebody plays it: it goes on until it's stopped, and `play them all` leaves it out
 //   passages   in place of a score: parts that somebody calls up while playing (passages.js)
+//   tries   large buttons that change it while it plays (tryit.js), in place of a score
 //   battle   true = it is played over the whole window (piper/battle.view.js)
 //   ready   a promise: wait for it, a few seconds at most, before the first bar
 import { getParam } from '../../kit/params.js';
@@ -19,6 +20,7 @@ import flower from './demos/flower.js';
 import flicker from './demos/flicker.js';
 import samiya from './demos/samiya.js';
 import astra from './demos/astra.js';
+import liquid from './demos/liquid.js';
 import marbles from './demos/marbles.js';
 import shift from './demos/shift.js';
 import bubbles from './demos/bubbles.js';
@@ -31,7 +33,7 @@ import weepiper from './demos/weepiper.js';
 
 // played by the engine alone first, then the ones written around a film (FILMS: marked V in the list, a VIDEO plays a clip in them)
 export const FILMS = [undead, flower, flicker, samiya, astra];
-export const DEMOS = [marbles, shift, bubbles, farside, sandbox, chaos, ghost, pipers, weepiper, ...FILMS];
+export const DEMOS = [liquid, marbles, shift, bubbles, farside, sandbox, chaos, ghost, pipers, weepiper, ...FILMS];
 const BAR = 16;
 // how long it is, in seconds
 export const lengthOf = d => d.bars * BAR * 15 / d.rack.panel.tempo;

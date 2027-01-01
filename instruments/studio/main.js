@@ -69,6 +69,7 @@ import { SCALES, keyOf } from '../../devices/melody.js';
 import { NOTES } from '../../devices/sprout.js';
 import { DEMOS, FILMS, lengthOf, createConductor } from './demo.js';
 import { createPassages, crossOf } from './passages.js';
+import { createTries } from './tryit.js';
 import { recordingsOf, samplesOf } from '../../devices/jar.js';
 import { makeProjector } from './projector.js';
 import { createCinema } from './cinema.js';
@@ -1381,14 +1382,14 @@ function sweepOut() {
 // all: one after another. From one demo to the next the player's rack stays put away
 async function startDemo(which, all = false) {
   if (song.on) setPower(false);
-  const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id }, { title, rack, ready } = which;
+  const mine = { which, all, rack: demo?.rack ?? studio.doc(), on: demo?.on ?? wanted, scene: demo?.scene ?? backdrop.scene.id, folded: demo?.folded }, { title, rack, ready } = which;
   leaveBattle(demo); if (which.battle) warLoads().catch(() => { war = null; });
   if (demo) { studio.conductor?.stop(); studio.conductor = null; demo.cross?.remove(); demo.beam?.stop(); cinema.stop(); studio.stop(); } else history.hold(true);
   demo = mine;
   getReady(rack.devices.map(d => d.type));
   if (which.camera && which.score[0].scene && which.score[0].scene !== backdrop.scene.id) { backdrop.set(which.score[0].scene); showScene(); }      // the place first, then the camera
   select(null);
-  load(rack); arrival.again();
+  load(rack); arrival.again(); mine.folded ??= questEl.classList.contains('folded'); if (which.tries) questEl.classList.add('folded');      // (the manual would lie over the buttons)
   document.body.classList.add('demo'); document.body.classList.toggle('manual', !!which.manual); if (which.manual) { questEl.classList.remove('folded'); renderQuest(); }
   renderDemos(); beacon(); visuals.again();
   await setPower(true);                   // also starts counting at step 0
@@ -1405,7 +1406,8 @@ async function startDemo(which, all = false) {
     mine.cross = crossOf(which, k => studio.callUp(k));
     studio.conductor = createPassages(studio, which, { onPart: (k, p, again) => { mine.cross.playing(k); if (!again) say(title, p.name, 3000); }, onNext: k => mine.cross.waits(k) });
     if (which.scene && which.scene !== backdrop.scene.id) { backdrop.set(which.scene); showScene(); }
-  } else studio.conductor = createConductor(studio, which, { onPart: part => {
+  } else if (which.tries) { studio.conductor = createTries(studio, which, { els, wrap: $('rackwrap'), reduced, leave: () => endDemo() }); $('rackwrap').scrollTo({ top: 0 }); say(title, which.score[0].name, 6000); }
+  else studio.conductor = createConductor(studio, which, { onPart: part => {
     say(title, part.name, 4000);
     if (part.scene && part.scene !== backdrop.scene.id) { backdrop.set(part.scene); showScene(); }
     const el = els.get(part.show), wrap = $('rackwrap');
@@ -1419,7 +1421,7 @@ async function startDemo(which, all = false) {
 // on: should the player's own rack sound afterwards? As it was before, unless they pressed stop
 function endDemo(on = demo?.on) {
   if (!demo) return;
-  const { rack, scene } = demo;
+  const { rack, scene, folded } = demo;
   leaveBattle(demo);
   studio.conductor?.stop(); demo.cross?.remove(); cinema.stop();
   if (scene !== backdrop.scene.id) { backdrop.set(scene); showScene(); }
@@ -1430,7 +1432,7 @@ function endDemo(on = demo?.on) {
   load(rack);
   demo = null; visuals.again();
   history.hold(false);
-  document.body.classList.remove('demo', 'manual'); trying = null;
+  document.body.classList.remove('demo', 'manual'); trying = null; if (folded === false) questEl.classList.remove('folded');
   renderDemos();
   setPower(on);
   clearKey(); renderQuest();

@@ -295,6 +295,27 @@ body.studio.peek .browser { width: 250px; z-index: 41; background: #17161b; box-
 @media (max-width: 1580px) { .bar .log > span:not(.led) { display: none; } .bar hb-display { min-width: 80px; } .bar .till { padding: 0 7px; gap: 6px; margin-left: 0; } .bar .till .pot { column-gap: 3px; } .bar .till .pot b { font-size: 11px; } }
 @media (max-width: 1400px) { .bar.section, .bar .presets { gap: 6px; } .bar.section { padding-right: 10px; } .bar hb-display { min-width: 60px; } .bar .key { padding: 0 5px; } .bar .dial.modelled { width: 80px; } }
 
+/* ---------- a demo with buttons that change it (tryit.js): keys large enough for somebody who has never seen any of this, and what a press did: the module in the light, a ring, a line ---------- */
+.tries { position: fixed; z-index: 62; bottom: 20px; display: flex; gap: 12px; align-items: stretch; justify-content: center; transform: translateX(-50%); width: max-content; transition: opacity .3s; }
+.tries button { position: relative; display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 6px 20px 8px 16px; border: 0 solid transparent; cursor: pointer; color: #23211d; background: none; text-align: left; filter: drop-shadow(0 7px 9px rgba(0, 0, 0, .6));
+  border-image: url(../../devices/bodies/key/body-0.webp) 24 24 20 20 fill / 14px 14px 12px 12px / 6px 6px 4px 4px; font: 500 21px/1.1 "Barlow Semi Condensed", var(--sans); }
+.tries b { font: inherit; } .tries svg { width: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; } .tries svg .full { fill: currentColor; stroke-width: 1; }
+.tries .lamp { width: 13px; height: 13px; flex: none; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #a56a58 0 12%, #4a1d12 55%); box-shadow: 0 0 0 2px #8f9496, 0 0 0 3px rgba(0, 0, 0, .45); }
+.tries [aria-pressed="true"] { transform: translateY(3px); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); border-image-source: url(../../devices/bodies/key/body-2.webp); } .tries [aria-pressed="true"] .lamp { background: radial-gradient(circle at 40% 35%, #fffbe8 0 25%, #ffd23f 65%); box-shadow: 0 0 0 2px #8f9496, 0 0 12px 4px #ffd23f; }
+.tries button:hover { translate: 0 -2px; } .tries button:active { translate: 0 3px; } .tries button:focus-visible { outline: 3px dashed #ffd23f; outline-offset: 5px; }
+.tries .off { min-height: 0; align-self: center; padding: 4px 12px 6px; color: #e6e1d3; font-size: 16px; border-image-source: url(../../devices/bodies/key/body-3.webp); }
+.tries.inviting [data-k] .lamp { animation: try-me 2.4s ease-in-out infinite; } .tries.inviting [data-k]:nth-child(2) .lamp { animation-delay: .3s; } .tries.inviting [data-k]:nth-child(3) .lamp { animation-delay: .6s; }
+@keyframes try-me { 0%, 45%, 100% { box-shadow: 0 0 0 2px #8f9496, 0 0 0 3px rgba(0, 0, 0, .45); background-color: #4a1d12; } 20% { box-shadow: 0 0 0 2px #8f9496, 0 0 14px 6px #ffb52e; } }
+.tryspot, .tryring { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .45s; } .tryspot { border-radius: 20px; box-shadow: 0 0 0 200vmax rgba(5, 6, 10, .74); } .tryring { z-index: 61; box-sizing: border-box; border: 5px solid #ffd23f; border-radius: 50%; }
+.tryspot.on { opacity: 1; } .tryring.on { opacity: 1; animation: try-ring 1s ease-out 3; }
+@keyframes try-ring { from { transform: scale(1.7); } 45%, to { transform: none; } }
+.tryline { position: fixed; z-index: 62; bottom: 112px; margin: 0; transform: translateX(-50%); width: max-content; text-align: center; color: #fff; pointer-events: none; opacity: 0; transition: opacity .3s; font: 24px/1.2 "Barlow Semi Condensed", var(--sans); text-shadow: 0 0 6px #000, 0 0 18px #000, 0 2px 30px #000; }
+.tryline b { display: block; margin-bottom: 4px; font-weight: 500; font-size: 46px; line-height: 1.05; } .tryline span { display: block; } .tryline.on { opacity: 1; }
+.viewing .tries, .riding .tries, .potting .tries { opacity: 0; pointer-events: none; } :is(.viewing, .riding, .potting) :is(.tryspot, .tryring, .tryline) { display: none; }
+@media (max-width: 1500px) { .tries { gap: 8px; } .tries button { min-height: 58px; font-size: 18px; gap: 9px; padding: 4px 12px 6px 10px; } .tries svg { width: 27px; } .tryline { bottom: 92px; font-size: 20px; } .tryline b { font-size: 36px; } }
+@media (max-width: 1100px) { .tries button { font-size: 16px; } .tries svg { display: none; } .tries .off { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .tryring.on, .tries.inviting .lamp { animation: none !important; } .tries button { translate: none !important; } }
+
 /* ---------- the passages of a demo that is played (passages.js): a cross of arrows, bottom middle ---------- */
 .passages { position: fixed; z-index: 60; left: 27%; bottom: 22px; display: grid; grid-template: "l u r" "l c r" "l d r" / auto auto auto; gap: 4px; align-items: center; transform: translateX(-50%); padding: 6px; border-radius: 12px; background: rgba(8, 8, 11, .82); box-shadow: 0 8px 22px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(207, 204, 214, .16); transition: opacity .3s; }
 .passages button { min-width: 108px; padding: 9px 12px; border: 0; border-radius: 7px; background: rgba(207, 204, 214, .07); color: #cfccd6; font: 11px/1 "grundwerk label", var(--sans); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }

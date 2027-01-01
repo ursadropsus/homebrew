@@ -47,7 +47,7 @@ const go = m => {
   load();
 };
 // HEAR IT PLAY: a demo in the mode played last (nobody's rack is touched: it comes back afterwards), or in a new sandbox
-const HEARD = 'Late Shift', listen = document.getElementById('listen');
+const HEARD = 'Liquid Piano', listen = document.getElementById('listen');
 listen.addEventListener('click', () => {
   if (el.classList.contains('leaving')) return;
   const m = started(mode()) ? mode() : 'sandbox';
