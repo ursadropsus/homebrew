@@ -4,6 +4,7 @@
 Browser synth playground (Web Audio). Drone/ambient instruments, hardware-style UI.
 See `ROADMAP.md` for direction; keep it updated when plans change. The next big step (module redesign,
 3D, video layer) is written up in `docs/next-chapter.md`. Creatures (the economy) are proposed in `docs/creatures.md`, the career and its shops in `docs/career.md`.
+Automation (wires that press buttons, a sequencer made of events) is planned in `docs/automation.md`; nothing of it is built yet.
 What the game is about, and what to ask of anything new: `docs/heart-of-the-game.md`.
 
 Target: desktop browser, mouse + keyboard; a MIDI keyboard and game controllers can join in (never needed). No touch. Look: Teenage
