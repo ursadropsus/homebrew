@@ -53,7 +53,7 @@ export function createLatency({ key, button, card, studio, again, say }) {
     put(at('size'), `${SIZES[size.value]} samples · ${ms(SIZES[size.value] / rate * 1000)}`); safety.closest('label').hidden = !viaHelper(); if (!safety.matches(':active')) safety.value = near(SAFE, set.safety); put(at('safety'), s && s.cushion > SAFE[safety.value] ? `${SAFE[safety.value]}, now ${s.cushion} samples` : `${SAFE[safety.value]} samples · ${ms(SAFE[safety.value] / rate * 1000)}`);
     put(at('is'), !studio.ac ? '' : s && s.mode !== 'closed' ? `${s.rate} Hz · ${s.bits ? s.bits === 32 ? '24' : s.bits : 'float'} bit · blocks of ${s.block} · ${ms(s.card)} in the card` : `${rate} Hz · blocks of ${Math.round((n?.buffer ?? 0) * rate / 1000)}`);
     const play = studio.ac?.playbackStats, gone = s ? s.dropped : (play?.underrunEvents ?? play?.fallbackFramesEvents ?? 0) - base; put(at('lost'), String(Math.max(0, gone))); card.classList.toggle('lossy', gone > lost); lost = gone;
-    put($('.tip'), viaHelper() && helper === false ? 'The sound helper isn\'t running. Start Homebrew with its icon, or run tools/sound/start.py, then load the page again.'
+    put($('.tip'), viaHelper() && helper === false ? 'The sound helper isn\'t running. Start Homebrew with its icon, or run tools/sound/start.py, then load the page again. If Windows blocks it (Smart App Control), BROWSER is the way that works.'
       : viaHelper() && studio.ac && !direct.live ? 'Sound goes through the browser for now. Load the page again to try the helper.' : !n ? 'Press START to see it.'
       : n.wait > 12 || n.worst > 40 ? 'Your notes wait for the picture: a smaller window, or fewer modules in sight, helps.'
       : n.out > 90 ? 'Most of it is the system or the sound card. Wireless sound and TVs are slow: try a cable.'
@@ -72,7 +72,7 @@ export function createLatency({ key, button, card, studio, again, say }) {
   card.addEventListener('click', async e => {
     if (e.target.closest('[data-clear]')) { if (direct.live) await direct.ask('clear'); else { const p = studio.ac?.playbackStats; base = p?.underrunEvents ?? p?.fallbackFramesEvents ?? 0; } lost = 0; show(); return; }
     const w = e.target.closest('[data-way]')?.dataset.way; if (!w || w === set.out) return;
-    if (w !== 'browser' && !await direct.there()) { helper = false; put($('.tip'), 'The sound helper isn\'t running. Start Homebrew with its icon, or run tools/sound/start.py.'); return; }
+    if (w !== 'browser' && !await direct.there()) { helper = false; put($('.tip'), 'The sound helper isn\'t running. Start Homebrew with its icon, or run tools/sound/start.py. If Windows blocks it (Smart App Control), BROWSER is the way that works.'); return; }
     const was = set.out; set.out = w; helper = true; if (direct.live && w !== 'browser') { keep(); direct.changed(); show(); } else if (was !== w) reload();      // from one to the other helper way: at once
   });
   size.addEventListener('input', () => { set.size = SIZES[size.value]; put(at('size'), `${set.size} samples · ${ms(set.size / (studio.ac?.sampleRate ?? 48000) * 1000)}`); });

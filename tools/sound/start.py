@@ -7,6 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE, PROGRAM = HERE / "helper.cs", HERE / "bin" / "helper.exe"
+BLOCKED = HERE / "bin" / "blocked.txt"
 COMPILER = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 PORT, SERVER = 8421, 8420
 
@@ -32,7 +33,8 @@ def build():
     return PROGRAM
 
 
-def start():
+def start(asked=False):
+    """asked = somebody wants it now; else a program that Windows has blocked is left alone, or it would say so at every start"""
     if sys.platform != "win32":
         return False
     if running():
@@ -40,9 +42,23 @@ def start():
     program = build()
     if not program:
         return False
-    subprocess.Popen([str(program), str(PORT), str(SERVER)], creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP, close_fds=True)
+    if BLOCKED.exists() and BLOCKED.stat().st_mtime >= program.stat().st_mtime and not asked:
+        return False
+    try:
+        launch(program)
+    except OSError as e:
+        if e.winerror != 4551:               # 4551 = a rule of Windows (Smart App Control) doesn't let it run: it is home-made, so nobody has signed it
+            raise
+        BLOCKED.write_text("Windows (Smart App Control) did not let helper.exe run. Delete this file to have it tried again at the next start.\n")
+        print("Windows blocks the sound helper (Smart App Control). The studio works without it, through the browser.")
+        return False
+    BLOCKED.unlink(missing_ok=True)
     return True
 
 
+def launch(program):
+    subprocess.Popen([str(program), str(PORT), str(SERVER)], creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP, close_fds=True)
+
+
 if __name__ == "__main__":
-    print("sound helper:", "on" if start() else "not on this computer")
+    print("sound helper:", "on" if start(asked=True) else "not on this computer")
