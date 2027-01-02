@@ -181,11 +181,11 @@ def printed():
     w, h = W * k, H * k; img = bpy.data.images.new('print', w, h, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
     img.pixels.foreach_set(out[::-1].ravel()); img.update(); img.pack(); return img
 
-def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None, under=('#a9adb5', 1)):
+def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None, under=('#a9adb5', 1), knocks=1):
     """hammered powder paint; bare metal where edges and stray knocks have rubbed it off. inks: the picture from printed().
     Where edges are: by default the shape's own points tell, which needs many of them. For a block with large flat faces give
     block = (width, height, top) and rim = how far in from its edge the paint can be gone, in px. rim alone looks for edges
-    while rendering: right for any shape, but slow. under: the colour below the paint, and whether it is metal"""
+    while rendering: right for any shape, but slow. under: the colour below the paint, and whether it is metal. knocks: 0 = no stray ones"""
     below, metal = under
     nt = mat.node_tree; N, K = nt.nodes, nt.links
     b = N['Principled BSDF']
@@ -213,7 +213,7 @@ def wear(mat, paint, inks=None, lumps=0.16, rim=0, block=None, under=('#a9adb5',
         K.new(soft.outputs[0], turn.inputs[0]); K.new(geo.outputs['Normal'], turn.inputs[1])
         edges = math2('MULTIPLY', ramp(math2('SUBTRACT', 1, turn.outputs['Value']), 0.015, 0.08), ramp(noise(9), 0.4, 0.56))
     else: edges = math2('MULTIPLY', ramp(geo.outputs['Pointiness'], 0.505, 0.53), ramp(noise(7), 0.52, 0.62))
-    chips = math2('MULTIPLY', ramp(noise(22, 6), 0.64, 0.67), ramp(noise(2.3), 0.5, 0.58))
+    chips = math2('MULTIPLY', math2('MULTIPLY', ramp(noise(22, 6), 0.64, 0.67), ramp(noise(2.3), 0.5, 0.58)), knocks)
     bare = math2('MINIMUM', math2('ADD', edges, chips), 0.9)
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'
     a, z = [s for s in mix.inputs if s.type == 'RGBA'][:2]
@@ -347,9 +347,12 @@ def lamp(name, at, size, power, color=(1, 1, 1)):
 lights = [lamp('key', (-4.5, 6, 8), (3.5, 3.5), 900, (1, 0.97, 0.92)), lamp('strip', (7, -1, 5), (0.8, 6), 170, (0.8, 0.9, 1))]
 if 'wide' in L:                        # something much larger than a module (the MIXING DESK): the same lamps, as many times further away and larger
     for o in lights: o.location *= L['wide']; o.data.size *= L['wide']; o.data.size_y *= L['wide']; o.data.energy *= L['wide'] ** 2 * L.get('dim', 1)
+if 'lamps' in L:                       # or lamps of its own: [name, where, size, strength, colour]
+    for o in lights: bpy.data.objects.remove(o)
+    lights = [lamp(*q) for q in L['lamps']]
 world = bpy.data.worlds.new('room'); scene.world = world
 if not world.node_tree: world.use_nodes = True
-room = world.node_tree.nodes['Background']; room.inputs[0].default_value = (0.75, 0.82, 1, 1); room.inputs[1].default_value = 0.42
+room = world.node_tree.nodes['Background']; room.inputs[0].default_value = (0.75, 0.82, 1, 1); room.inputs[1].default_value = L.get('room', 0.42)
 
 # ---------- camera and pictures ----------
 scene.render.engine = 'CYCLES'
@@ -505,6 +508,7 @@ if 'lit' in ONLY:                      # the MIXING DESK: only one lamp at a tim
     def grey(name):
         a = shoot(*FULL); v = a[..., :3].mean(-1, keepdims=True); save(f'light-{name}-{VARIANT}', np.concatenate([v, v, v, np.ones_like(v)], -1))
     for name, at in L['lit'].items(): o = lamp(name, at, (1.6, 1.6), 620); grey(name); o.hide_render = True
+    e = M['pane'].node_tree.nodes['Principled BSDF']; e.inputs['Emission Color'].default_value = (1, 1, 1, 1); e.inputs['Emission Strength'].default_value = 1; grey('screen'); e.inputs['Emission Strength'].default_value = 0      # the screens as the only lamps
     e = M['inlay'].node_tree.nodes['Principled BSDF']; e.inputs['Emission Color'].default_value = (1, 1, 1, 1); e.inputs['Emission Strength'].default_value = 1; scene.cycles.max_bounces = 0; grey('inlay')
 if 'switch' in ONLY:
     see('button'); shots = []

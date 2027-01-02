@@ -1,44 +1,64 @@
-# The MIXING DESK: a steel tray, a sheet of black glass in it, wells for keys, slots for faders; and inlaid in the glass, in fine metal ridges that catch the light of the
-# place, a planet, its moon, orbits, and names written as constellations. Runs inside ../make.py
+# The MIXING DESK in layers (see layout.json): tray, deck of black glass, housing, plates; in the deck and, darker, across the plates an engraving: a planet, its moon, orbits, and a V
+# written as a constellation. Runs inside ../make.py
 import random
-M['glass'] = material('glass', COL['paint'], .2, 0, .12); M['glass'].node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .16
-M['tray'] = material('tray', '#5d6577', .34, 1)
-for n, c, rough, metal in (('dark', '#4b5364', .3, 1), ('hue', '#0fa3cf', .28, 1), ('steel', '#aab4c6', .24, 1), ('chrome', '#c3ccdb', .16, 1), ('inlay', '#96aecb', .28, 1), ('keycap', '#2b313f', .28, 0), ('keylit', '#1d7f9c', .26, 0), ('keyback', '#e0832a', .3, 0), ('keyred', '#d8433f', .3, 0)): M[n] = material(n, c, rough, metal, .5 if not metal else 0)
-for n, k in (('keylit', .32), ('keyback', .3), ('keyred', .3)): b = M[n].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = b.inputs['Base Color'].default_value; b.inputs['Emission Strength'].default_value = k
-if not VARIANT: M['inlay'] = material('inlay', '#1d2634', .5, .6)      # under the strips only a dark engraving, which the page lights round the mouse (desklight.js): bright lines there fought with the controls
-def slab(w, h, r, z0, z1, cut): return edge(lambda i: rounded(w, h, r, i, 4), z0, z1, cut, 2)
-part('tray', loft('tray', slab(W, H, L['corner'], -D, -5, 4), M['tray'], 25)); part('glass', loft('glass', slab(W - 9, H - 9, 5, -8, 0, 2.4), M['glass'], 25))
-S, F = L['strip'], L['fader']
-def window(name, w, h, t=5, z=2, mat='tray'): part(name, frame(name, w + 2 * t, h + 2 * t, 4, t, z, min(.45 * t, .35 * z), M[mat]), box(name + 'floor', -w/2, w/2, -h/2, h/2, 0, .3, M['black']))
-def well(name, w, h, t=3.5, z=2.2, mat='tray'): part(name, frame(name, w + 2 * t, h + 2 * t, 4, t - .5, z, .8, M[mat]), box(name + 'floor', -w/2 - .6, w/2 + .6, -h/2 - .6, h/2 + .6, 0, .3, M['black']))
-for n, (x, y, w, h) in L['screens'].items(): window('scr_' + n, w, h, 8, 9, 'chrome')
-window('scr_name', *S['name'][2:], 4, 4); window('scr_meter', *S['meter'][2:], 2.5); well('well_small', *S['mute'][2:], 2.5)
-for n, (x, m) in L['busses'].items(): window('scr_' + n, *m[2:], 2.5)
-for k in L['keys']: well('well_' + k[0], k[4], k[5], *((7, 6, 'chrome') if k[0] == 'back' else ()))
-part('slot', frame('slotframe', 9, F['travel'] + 42, 4, 2.5, 2.2, .7, M['chrome']), box('slothole', -2.4, 2.4, -F['travel']/2 - 18, F['travel']/2 + 18, 0, .4, M['black']))
-part('collar', loft('collar', [(circle(r, 72), z) for r, z in ((18.4, 0), (18, 1.6), (17.2, 2.2), (16.2, 2.2), (15.6, 1.4), (15.6, .2))], M['chrome'], 30, cap=False), loft('pit', [(circle(15.6, 48), .1), (circle(15.5, 48), .2)], M['black']))
-part('rod', loft('rod', edge(lambda i: rounded(1.6, 416, .7, i, 3), 0, 1.7, .6, 2), M['chrome'], 30))
-# a steel triangle on each corner, held by a screw
-c = 34
-part('bracket', loft('bracket', edge(lambda i: [(i * 1.2, -i * 1.2), (i * 1.2, -c + i * 2.6), (c - i * 2.6, -i * 1.2)], 0, 3.2, 1.2, 3), M['steel'], 25), *[(lambda me: (me.transform(Matrix.Translation((9.5 * U, -9.5 * U, 3 * U))), me)[1])(loft(n, r, M[m])) for n, r, m in (('bolt', edge(lambda i: circle(4.2 - i, 40), 0, 2, 1.2, 3), 'chrome'), ('bolthole', [(hexagon(2.1, 1), 1.9), (hexagon(2, 1), 2.2)], 'black'))])
-# what moves: turned caps without their line (the page draws that), the fader's cap, keys: up, on, the way back, muted
+T = -L['view']['top']; Z = L['levels']; DECK = Z['deck']       # how far up a part is seen per px of height: down(z) sets it right again
+down = lambda z: T * z
+M['glass'] = material('glass', '#0b0d13', .16, 0, .3); M['tray'] = material('tray', '#5d6577', .34, 1)
+M['plate'] = material('plate', '#2a303c', .4, .55); M['house'] = material('house', '#2c3240', .36, .6); M['steelplate'] = material('steelplate', '#4a5364', .36, .75)
+M['pane'] = material('pane', '#05070b', .25); M['gap'] = material('gap', '#030405', .7)
+for n, c, rough, metal in (('dark', '#4b5364', .3, 1), ('hue', '#0fa3cf', .28, 1), ('steel', '#aab4c6', .24, 1), ('chrome', '#c3ccdb', .16, 1), ('bezel', '#1b2029', .22, .8), ('inlay', '#3a4a5e', .4, .8), ('letter', '#b9c6d8', .22, 1), ('keycap', '#39414f', .34, 0), ('keylit', '#1d7f9c', .26, 0), ('keyback', '#e0832a', .3, 0), ('keyred', '#d8433f', .3, 0)): M[n] = material(n, c, rough, metal, .4 if not metal else 0)
+for n, k in (('keylit', .32), ('keyback', .22), ('keyred', .3)): b = M[n].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = b.inputs['Base Color'].default_value; b.inputs['Emission Strength'].default_value = k
+if not VARIANT: M['inlay'] = material('inlay', '#1b222d', .5, .6)
+S, F, B = L['strip'], L['fader'], L['bus']
+def at(w, h, r, x0, y0, z, n=6): return [(px + x0 + w / 2 - W / 2, py + H / 2 - y0 - h / 2 - down(z)) for px, py in rounded(w, h, r, 0, n)]
+def plate(name, x0, y0, x1, y1, top, mat, holes=(), r=5, cut=1.8, base=DECK):
+    ms = raised(name, [at(x1 - x0, y1 - y0, r, x0, y0, top)] + [at(w, h, q, x, y, top)[::-1] for x, y, w, h, q in holes], top - base - 2 * cut, cut, M[mat])      # raised() puts the cut on both sides
+    for me in ms: me.transform(Matrix.Translation((0, 0, (base + cut - .04) * U)))
+    part(name, *ms)
+R, P = 11, L['plates']                                          # R = how wide the slope round a screen is
+part('tray', box('traybed', -W/2, W/2, -H/2, H/2, -D, DECK - 4, M['tray']), box('deck', -W/2 + 4, W/2 - 4, -H/2 + 4, H/2 - 4, DECK - 5, DECK, M['glass'])); plate('rim', 0, 0, W, H, 7, 'tray', [(9, 9, W - 18, H - 18, 5)], L['corner'], 2.5, -D)
+plate('house', *P['house'], Z['house'], 'house', [(x - R, y - R, w + 2 * R, h + 2 * R, 7) for x, y, w, h in L['screens'].values()], 7, 3)
+plate('row', *P['row'], 0, 'plate'); plate('side', *P['side'], 0, 'plate'); plate('bus', *P['bus'], Z['bus'], 'steelplate', cut=2.4)
+def slope(name, x, y, w, h, top):                                # from the front of the housing down to the glass
+    rings = [(at(w + 2 * i, h + 2 * i, q, x - i, y - i, z), z) for i, q, z in ((R + 1, 8, top - .6), (R - 2, 7, top - 1.2), (2, 4, 2), (0, 3, .6))]
+    part(name, loft(name, [(pts, z) for pts, z in rings], M['bezel'], 30, cap=False), mesh(name + 'line', [(px * U, py * U, 1.4 * U) for i in (3.4, 2) for px, py in at(w + 2 * i, h + 2 * i, 4, x - i, y - i, 1.4)], [(k, (k + 1) % 28, 28 + (k + 1) % 28, 28 + k) for k in range(28)], M['chrome']), box(name + 'pane', x - 2 - W/2, x + w + 2 - W/2, H/2 - y - h - 2, H/2 - y + 2, 0, .4, M['pane']))
+for n, q in L['screens'].items(): slope('scr_' + n, *q, Z['house'])
+def sunk(name, w, h, t=2.2, lip='plate'): part(name, frame(name, w + 2 * t + 2, h + 2 * t + 2, 4, 1.4, .9, .5, M[lip]), loft(name + 'gap', [(rounded(w + 2 * t, h + 2 * t, 3.4), .1), (rounded(w + 2 * t - .1, h + 2 * t - .1, 3.4), .3)], M['gap']))
+sunk('scr_name', *S['name'][2:], 1.5); sunk('scr_meter', *S['meter'][2:], 1.2); sunk('well_small', *S['mute'][2:], 1.6)
+for n, (x, m) in L['busses'].items(): sunk('scr_' + n, *m[2:], 2, 'steelplate')
+for k in L['keys']: sunk('well_' + k[0], k[4], k[5], 2, 'house' if k[3] < 100 else 'plate')
+part('backrim', frame('backrim', [k for k in L['keys'] if k[0] == 'back'][0][4] + 17, 42 + 17, 6, 5, 3.5, 1.6, M['chrome']))
+for n, q in (('slot', F), ('busslot', B)): part(n, frame(n + 'frame', 10, q['travel'] + 42, 5, 2.4, 1.2, .6, M['dark']), loft(n + 'hole', [(rounded(5.6, q['travel'] + 37, 2.6), .1), (rounded(5.5, q['travel'] + 36.9, 2.6), .4)], M['gap']))
+part('collar', loft('collar', [(circle(r, 72), z) for r, z in ((18, 0), (17.4, 1), (16.4, 1.2), (15.6, .2))], M['dark'], 30, cap=False), loft('pit', [(circle(15.6, 48), .1), (circle(15.5, 48), .2)], M['gap']))
+part('bolt', loft('bolt', edge(lambda i: circle(4.6 - i, 40), 0, 2.4, 1.2, 3), M['steel']), loft('bolthole', [(hexagon(2.3, 1), 2.3), (hexagon(2.2, 1), 2.6)], M['gap']))
+part('rail', box('rail', -737, 737, -7, 7, 0, 3, M['dark']), *[(lambda me: (me.transform(Matrix.Translation(((i * 46 - 713) * U, 0, 0))), me)[1])(loft(f'railhole{i}', [(circle(2.6, 20), 3), (circle(2.5, 20), 3.2)], M['gap'])) for i in range(32)])
+if not VARIANT:
+    for i in range(S['n']): plate(f'strip{i}', S['x'] + i * S['w'] + 1, 477, S['x'] + (i + 1) * S['w'] - 1, 918, 0, 'plate', r=3, cut=1.6)
+# what moves: turned caps without their line (the page draws that), the fader's cap, keys: up, on, the way back, muted. Keys are tall, so one sees their front
 Q = L['sprites']
 for n in ('dark', 'hue', 'steel'): part(n, *knob('small', n)[:3])
 part('fader', *knob('fader', 'steel')[1:])
-for n, m in (('key', 'keycap'), ('keylit', 'keylit'), ('keyback', 'keyback'), ('keyred', 'keyred')): part(n, loft(n, edge(lambda i: rounded(Q[n][2], Q[n][3], 3, i, 6), -6, 0, 3, 5), M[m], 40))
+for n, m in (('key', 'keycap'), ('keylit', 'keylit'), ('keyback', 'keyback'), ('keyred', 'keyred')): part(n, loft(n, edge(lambda i: rounded(Q[n][2], Q[n][3], 3, i, 6), -13, 0, 2.2, 5), M[m], 40))
+# lines beside the faders, printed
+mid = F['low'] - F['travel'] / 2; x = lambda i: S['x'] + i * S['w'] + S['fader']
+L['print'].append({'ink': 'ink', 'rects': [(x(i) - 17, F['low'] - F['travel'] * n / 8 - .5, 9 if n % 2 == 0 else 5, 1) for i in range(S['n'] if not VARIANT else 0) for n in range(9)] + [(q[0] - 20, B['low'] - B['travel'] * n / 12 - .5 + down(Z['bus']), 11 if n % 3 == 0 else 6, 1.2) for q in L['busses'].values() for n in range(13)]})
+for q in L['print'][:2]: q['at'][1] += down(Z['house'])
+if VARIANT != 2 and 'letters' in L:                              # the rest of the name, standing on the deck
+    word, lx, ly, cap = L['letters']; ms = raised('letters', [[(lx + a - W / 2, H / 2 - ly + b - down(DECK + 7)) for a, b in q] for q in lettering.text(word, MAKER['display'], cap)[0]], 7, 1.2, M['letter'])
+    for me in ms: me.transform(Matrix.Translation((0, 0, DECK * U)))
+    part('letters', *ms)
 
-# ---------- the inlay: lines as ridges with two sloping sides, stars as small pyramids ----------
-taken = [(x - 9, y - 9, x + w + 9, y + h + 9) for x, y, w, h in L['screens'].values()] + [(k[2] - k[4] / 2 - 9, k[3] - k[5] / 2 - 9, k[2] + k[4] / 2 + 9, k[3] + k[5] / 2 + 9) for k in L['keys']] + [(1358, 34, 1530, 50)]
-mid = F['low'] - F['travel'] / 2
-taken += [(1596, 640, 1850, 905), (16, 566, 110, 850)]      # the two faders at the right, and the words at the left, have a clear place of their own
+# ---------- the inlay: lines as fine ridges with two sloping sides, stars as small pyramids ----------
+taken = []
 if not VARIANT:
     for i in range(S['n']):
         x = S['x'] + i * S['w']; taken += [(x + a[0] - d, a[1] - d, x + a[0] + a[2] + d, a[1] + a[3] + d) for a, d in ((S['name'], 5), (S['meter'], 3))] + [(x + S['fader'] - 5, mid - F['travel'] / 2 - 22, x + S['fader'] + 5, mid + F['travel'] / 2 + 22)]
         taken += [(x + S[n][0] - S[n][2] / 2 - 3, S[n][1] - S[n][3] / 2 - 3, x + S[n][0] + S[n][2] / 2 + 3, S[n][1] + S[n][3] / 2 + 3) for n in ('mute', 'solo')] + [(x + S['w'] / 2 - 18, y - 18, x + S['w'] / 2 + 18, y + 18) for y in S['knobs'].values()]
 free = lambda x, y: 10 < x < W - 10 and 10 < y < H - 10 and not any(a < x < c and b < y < d for a, b, c, d in taken)
+LOW = DECK if VARIANT else 0      # it lies on the deck, or on the plates
 verts, faces = [], []
-THIN = 1 if VARIANT == 1 else .8
-names = (900, 500, 1540, 596)
+THIN = 1 if VARIANT else .8
+names = (900, 500, 1540, 604)
 def ridge(points, r, apart=False):
     """a line along points ((x, y), close together), left out wherever something else is"""
     r *= THIN
@@ -103,21 +123,22 @@ for start in range(9):                               # and a few small figures a
         near = sorted((q for q in sky if q not in seen and 26 < math.dist(at, q) < 120), key=lambda q: math.dist(at, q))
         if not near: break
         to = near[0]; d = math.dist(at, to); u = ((to[0] - at[0]) / d, (to[1] - at[1]) / d); ridge(straight((at[0] + u[0] * 5, at[1] + u[1] * 5), (to[0] - u[0] * 5, to[1] - u[1] * 5)), .42); seen.add(to); at = to
-part('inlay', mesh('inlay', [((x - W / 2) * U, (H / 2 - y) * U, z * U) for x, y, z in verts], faces, M['inlay'], 20))
+part('inlay', mesh('inlay', [((x - W / 2) * U, (H / 2 - y - down(LOW)) * U, (z + LOW) * U) for x, y, z in verts], faces, M['inlay'], 20))
 
 def assemble():
-    wear(M['tray'], '#5d6577', None, .05, 5, (W, H, -5)); wear(M['glass'], COL['paint'], printed(), .015, 3, (W - 9, H - 9, 0), ('#465066', 1))
-    put('tray', 'tray'); put('glass', 'glass'); put('inlay', 'inlay')
-    for i, (x, y, a) in enumerate(((5, 5, 0), (W - 5, 5, -90), (W - 5, H - 5, 180), (5, H - 5, 90))):
-        put(f'corner{i}', 'bracket', x, y)
-        for o in objs[f'corner{i}']: o.rotation_euler.z = math.radians(a)
-    for n, (x, y, w, h) in L['screens'].items(): put('scr_' + n, 'scr_' + n, x + w / 2, y + h / 2)
-    for k in L['keys']: put('well_' + k[0], 'well_' + k[0], k[2], k[3])
-    for n, (x, m) in L['busses'].items(): put('slot_' + n, 'slot', x, mid); put('scr_' + n, 'scr_' + n, m[0] + m[2] / 2, m[1] + m[3] / 2)
+    inks = printed(); wear(M['tray'], '#5d6577', None, .05, 5, (W, H, 7))
+    for n, c in (('plate', '#2a303c'), ('house', '#2c3240'), ('steelplate', '#4a5364')): wear(M[n], c, inks, .03, 0, (W * 9, H * 9, 900), knocks=0)
+    for n in ('tray', 'rim', 'house', 'row', 'side', 'bus', 'inlay', *(['letters'] if 'letters' in PARTS else []), *('scr_' + n for n in L['screens'])): put(n, n)
+    def on(key, name, x, y, z=0): put(key, name, x, y + down(z), z)
+    for i, (x, y, z) in enumerate([(x, y, Z['house']) for x, y in ((27, 26), (1340, 250), (1340, 90), (1340, 402))] + [(x, y, Z['bus']) for x in (1604, 1832) for y in (489, 906)] + [(x, 906, 0) for x in (24, 97)] + [(x, 456, 0) for x in (24, 1834)]): on(f'bolt{i}', 'bolt', x, y, z)
+    for i, y in enumerate((490, 906)): on(f'rail{i}', 'rail', 849, y, DECK)
+    for k in L['keys']: on('well_' + k[0], 'well_' + k[0], k[2], k[3], Z['house'] if k[3] < 100 else 0)
+    k = [k for k in L['keys'] if k[0] == 'back'][0]; on('backrim', 'backrim', k[2], k[3], Z['house'])
+    for n, (x, m) in L['busses'].items(): on('slot_' + n, 'busslot', x, B['low'] - B['travel'] / 2, Z['bus']); on('mtr_' + n, 'scr_' + n, m[0] + m[2] / 2, m[1] + m[3] / 2, Z['bus'])
     if not VARIANT:
         for i in range(S['n']):
-            x = S['x'] + i * S['w']; put(f'slot{i}', 'slot', x + S['fader'], mid); put(f'rod{i}', 'rod', x + 1, 690)
+            x = S['x'] + i * S['w']; put(f'strip{i}', f'strip{i}'); put(f'slot{i}', 'slot', x + S['fader'], mid)
             for n in ('name', 'meter'): a = S[n]; put(f'scr_{n}{i}', 'scr_' + n, x + a[0] + a[2] / 2, a[1] + a[3] / 2)
             for n in ('mute', 'solo'): put(f'well_{n}{i}', 'well_small', x + S[n][0], S[n][1])
             for n, y in S['knobs'].items(): put(f'collar_{n}{i}', 'collar', x + S['w'] / 2, y)
-    for n in Q: put('s_' + n, n, Q[n][0], Q[n][1], 0 if len(Q[n]) < 4 else 3.5 if n in ('keylit', 'keyred') else 8)
+    for n in Q: put('s_' + n, n, Q[n][0], Q[n][1], 0 if len(Q[n]) < 4 else 6 if n in ('keylit', 'keyred') else 13)

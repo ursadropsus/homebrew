@@ -9,7 +9,7 @@ import { createDeskLight } from './desklight.js';
 import { createListen, createEars, ZONES, EDGES, BANDS, bandOf, db } from './listen.js';
 import { isSource, isEffect, splitId } from './studio.js';
 
-const here = f => new URL(`../../devices/bodies/mixdesk/${f}`, import.meta.url).href, text = await (await fetch(here('layout.json'))).text(), L = JSON.parse(text), S = L.strip, F = L.fader;
+const here = f => new URL(`../../devices/bodies/mixdesk/${f}`, import.meta.url).href, text = await (await fetch(here('layout.json'))).text(), L = JSON.parse(text), S = L.strip, F = L.fader, B = L.bus;
 const COLORS = ['#ffb347', '#8f8cff', '#4fd6b0', '#ff6f91', '#5cc8ff', '#ffe066', '#c79bff', '#ff8f5a', '#7fe08a', '#ff9bd2', '#6fe3ff', '#c8e05a', '#ffb59a', '#7fa8ff', '#e0a95f', '#a8f0c8'];
 const WHITE = '#f4f9ff', DIM = '#a3bdd6', LIT = '#5fe0ff', LOW = -50, HIGH = -14, NAMES = 172;
 const VIEWS = ['balance', 'crowding', 'stage'], clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), dB = v => 40 * Math.log10(v), face = '"Barlow Semi Condensed", sans-serif', small = '"vantis label", "Barlow Semi Condensed", sans-serif';      // what one reads · what is written on a scale
@@ -63,8 +63,8 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
     hold(el, p, { ch, way: 180, at: [abs + x, y + (into === slab ? 0 : 476) - 20], show: n => { line.style.transform = `rotate(${-135 + 270 * n}deg)`; } });
   }
   function fader(into, p, x, ch, abs, tell, tip) {
-    const top = F.low - F.travel - 17 - (into === slab ? 0 : 476), el = $('div', 'fd', `left:${x}px;top:${top}px`, `<b><img src="${here('cap-fader.webp')}" alt="" draggable="false"></b>`), cap = el.firstChild; into.append(el); el.title = tip;
-    hold(el, p, { ch, way: F.travel, tell, at: [abs + x, F.low - F.travel - 26], show: n => { cap.style.transform = `translateY(${F.travel * (1 - n)}px)`; } });
+    const Q = into === slab ? B : F, top = Q.low - Q.travel - 17 - (into === slab ? 0 : 476), el = $('div', 'fd', `left:${x}px;top:${top}px;height:${Q.travel + 42}px`, `<b><img src="${here('cap-fader.webp')}" alt="" draggable="false"></b>`), cap = el.firstChild; into.append(el); el.title = tip;
+    hold(el, p, { ch, way: Q.travel, tell, at: [abs + x, Q.low - Q.travel - 26], show: n => { cap.style.transform = `translateY(${Q.travel * (1 - n)}px)`; } });
   }
   function button(into, label, x, y, w, h, tip, go, cls = '', sign = '') {
     const b = $('button', `mk ${cls}`, `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`, `${sign}<span>${label}</span>`); b.title = tip; b.tabIndex = 0; b.addEventListener('click', e => { if (e.detail) b.blur(); go(e); }); into.append(b); return b;
@@ -74,9 +74,9 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
 
   // ---------- what never changes ----------
   for (const [t, y] of [['LOW CUT', S.knobs.cut], ['REVERB', S.knobs.send], ['PAN', S.knobs.pan], ['MUTE', 716], ['SOLO', 750], ['LEVEL', 830]]) say(t, 100, y, 'r');
-  say('MIXES', 1712, 491); say('OTHER EARS', 1712, 570); const even = say('', 1712, 546); even.classList.add('even');
+  say('FADERS', 102, 456, 'r'); say('MIXES', 906, 456, 'r'); say('OTHER EARS', 1474, 456, 'r'); const even = say('', 1718, 498); even.classList.add('even');
   const sheet = (box, cls) => { const c = $('canvas', cls, `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px`); slab.append(c); return c; };
-  const vb = L.screens.view, fb = L.screens.focus, glass = ['view', 'focus'].map(n => { const c = sheet(L.screens[n], 'glass'); return c; }), view = sheet(vb, 'view'), lamps = sheet([S.x, S.meter[1], L.size[0] - S.x - 20, S.meter[3]], 'lamps'); lamps.style.pointerEvents = 'none';
+  const vb = L.screens.view, fb = L.screens.focus, glass = ['view', 'focus'].map(n => { const c = sheet(L.screens[n], 'glass'); return c; }), view = sheet(vb, 'view'), MY = L.busses.volume[1][1], MH = L.busses.volume[1][3], lamps = sheet([S.x, MY, L.size[0] - S.x - 20, MH], 'lamps'); lamps.style.pointerEvents = 'none';
   const focus = $('div', 'focus'); slab.append(focus); for (const n of ['view', 'focus']) { const [x, y, w, h] = L.screens[n]; slab.append($('div', 'pane', `left:${x}px;top:${y}px;width:${w}px;height:${h}px`)); } slab.append(shine.el);
   const acts = {
     balance: () => look('balance'), crowding: () => look('crowding'), stage: () => look('stage'), hints: () => { kept.hints = !kept.hints; keep(); said.clear(); hint.text = null; hint.up = 0; hint.rest = 0; lamp(); },
@@ -87,14 +87,14 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
   };
   const keys = {};
   for (const [id, label, x, y, w, h] of L.keys) {
-    const mix = id.startsWith('mix'), n = 'ABCD'.indexOf(id.slice(3)), kind = VIEWS.includes(id) ? 'big' : id === 'back' ? 'big back' : id === 'start' ? 'big go' : mix ? 'mix' : 'low';
+    const mix = id.startsWith('mix'), n = 'ABCD'.indexOf(id.slice(3)), kind = VIEWS.includes(id) ? 'big' : id === 'hints' ? 'big hints' : id === 'back' ? 'big back' : id === 'start' ? 'big go' : mix ? 'mix' : 'low';
     keys[id] = button(slab, label, x, y, w, h, mix ? `Mix ${label}. One that isn't there yet begins as a copy of what you hear. While you go back and forth they are equally loud, so the louder one doesn't win just for that` : TIPS[id], mix ? () => toMix(n) : acts[id], kind, SIGNS[id] ?? (LAMPED.includes(id) ? '<i class="led"></i>' : ''));
   }
   const banks = button(slab, '', 64, 510, 72, 30, 'The next sixteen channels', () => { bank = (bank + 1) % Math.ceil(studio.channels.length / S.n); build(); });
-  const [bx, mx] = [L.busses.space[0], L.busses.volume[0]]; say('REVERB', bx + 12, 656); say('MASTER', mx + 20, 656);
+  const [bx, mx] = [L.busses.space[0], L.busses.volume[0]]; say('REVERB', bx + 14, 528); say('MASTER', mx + 28, 528);
   const fixed = []; { const was = unsubs; unsubs = fixed; fader(slab, studio.master.p.bus, bx, null, 0, 'reverb', helpFor('master', 'bus')); fader(slab, studio.master.p.volume, mx, null, 0, 'master', helpFor('master', 'volume')); unsubs = was; }
   slab.append(tag);
-  function look(w) { if (w !== kept.view) { hint.text = null; hint.up = 0; hint.rest = 0; } kept.view = w; keep(); lamp(); }
+  function look(w) { if (w !== kept.view) { hint.text = null; hint.up = 0; hint.rest = 0; } kept.view = w; keep(); lamp(); if (open) panes(); }
   function ear(w) { ears.set({ [w]: !ears.now[w], ...(w === 'mono' && { phone: false }), ...(w === 'phone' && { mono: false }) }); lamp(); }
   // to another mix, all of them as loud as the softest one
   function toMix(n) {
@@ -153,7 +153,7 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
       act('‹ BACK', back); if (inst.p.on) { const b = act('', () => inst.p.on.set(inst.p.on.value ? 0 : 1, 'ui'), '', 'Hear the channel with and without this effect'), draw = () => { b.textContent = inst.p.on.value ? 'SWITCH OFF' : 'SWITCH ON'; }; focusSubs.push(inst.p.on.on(() => { draw(); made = ''; })); draw(); }
       act('TAKE OUT', () => { mode = 'sound'; remove(inst.id); }, 'last');
     } else {
-      pic = $('canvas', '', 'left:0;top:58px;width:476px;height:240px;touch-action:none'); focus.append(pic); cutter(pic); act('+ EFFECT', offer); const sp = $('span', '', '', 'HOLD TO HEAR'); foot.append(sp);
+      pic = $('canvas', '', 'left:0;top:58px;width:476px;height:230px;touch-action:none'); focus.append(pic); cutter(pic); act('+ EFFECT', offer); const sp = $('span', '', '', 'HOLD TO HEAR'); foot.append(sp);
       for (const [t, without, tip] of [['ALONE', false, 'Only this channel, while you hold it'], ['WITHOUT', true, 'Everybody else, while you hold it: do you miss it?']]) { const b = act(t, null, 'hold', tip), go = on => { if (b.classList.contains('on') === on) return; b.classList.toggle('on', on); only(on ? { p: ch.p, without } : null); }; b.addEventListener('pointerdown', e => { if (!e.button) { b.setPointerCapture(e.pointerId); go(true); } }); for (const q of ['pointerup', 'pointercancel', 'blur']) b.addEventListener(q, () => go(false)); b.addEventListener('keydown', e => { if (e.key === 'Enter') go(true); }); b.addEventListener('keyup', () => go(false)); }
     }
   }
@@ -177,13 +177,29 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
   const calm = new Map(), ease = (id, v) => { const w = calm.get(id), n = w == null || v == null ? v : w + (v - w) * .22; calm.set(id, n); return n; };      // so nothing jitters
   const mark = (g, t, x, y, s = 15, c = DIM, a = 'left') => { g.font = `${s}px ${small}`; g.textAlign = a; g.fillStyle = c; g.fillText(t, x, y); };      // words on a scale, in the maker's letters
   const fade = (g, y1, y2, c, a, b) => { const q = g.createLinearGradient(0, y1, 0, y2); q.addColorStop(0, c + a); q.addColorStop(1, c + b); return q; };
-  // what lies behind the pictures, drawn once: deep glass, a few stars, and the rim of a planet with its lines
+  // what lies behind the pictures, drawn once: deep glass, a few stars, and for each picture something else from the same sky
+  const MOTIFS = {
+    balance(g, w, h) {      // the rim of a planet, seen from low above it
+      const R = w * .62, cx = w * .5, cy = h + R * .8; g.strokeStyle = 'rgba(110,190,240,.085)'; g.lineWidth = 1; for (let a = -80; a <= 80; a += 10) { g.beginPath(); g.ellipse(cx, cy, Math.abs(R * Math.sin(a * Math.PI / 180)), R, 0, a < 0 ? Math.PI : 1.5 * Math.PI, a < 0 ? 1.5 * Math.PI : 2 * Math.PI); g.stroke(); }
+      for (let a = 20; a < 90; a += 8) { const y = cy - R * Math.sin(a * Math.PI / 180), x = R * Math.cos(a * Math.PI / 180); g.beginPath(); g.ellipse(cx, y, x, x * .07, 0, 0, 7); g.stroke(); } g.strokeStyle = 'rgba(130,210,255,.2)'; g.lineWidth = 1.4; g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
+    },
+    crowding(g, w, h, dice) {      // a star chart: everybody has a place, some are close together
+      const pts = Array.from({ length: 30 }, () => [NAMES + dice() * (w - NAMES - 30), 40 + dice() * (h - 70), dice()]), near = p => pts.filter(q => q[0] > p[0]).sort((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) - Math.hypot(b[0] - p[0], b[1] - p[1]))[0];
+      for (const p of pts) { const q = near(p); if (q && p[2] > .3) line(g, ...p.slice(0, 2), ...q.slice(0, 2), 'rgba(120,200,245,.13)'); } for (const [x, y, z] of pts) { const s = 2 + z * 4; g.fillStyle = `rgba(170,225,255,${.2 + z * .25})`; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? s * .3 : s; g.lineTo(x + r * Math.cos(i * Math.PI / 4), y + r * Math.sin(i * Math.PI / 4)); } g.fill(); }
+    },
+    stage(g, w, h) {      // orbits round whoever listens, down in the middle
+      const cx = w / 2, cy = h - 44; for (let i = 1; i <= 7; i++) { const a = i * w * .098, b = a * .42; g.strokeStyle = `rgba(120,200,245,${i % 2 ? .1 : .2})`; g.lineWidth = i % 2 ? 1 : 1.4; g.beginPath(); g.ellipse(cx, cy, a, b, 0, Math.PI, 2 * Math.PI); g.stroke(); const t = Math.PI * (1.12 + ((i * .37) % .76)); g.fillStyle = 'rgba(170,230,255,.5)'; g.beginPath(); g.arc(cx + a * Math.cos(t), cy + b * Math.sin(t), i % 2 ? 2 : 3, 0, 7); g.fill(); }
+      const q = g.createRadialGradient(cx, cy, 4, cx, cy, 120); q.addColorStop(0, 'rgba(90,200,255,.3)'); q.addColorStop(1, 'rgba(90,200,255,0)'); g.fillStyle = q; g.fillRect(cx - 120, cy - 120, 240, 120); g.fillStyle = 'rgba(150,220,255,.35)'; g.beginPath(); g.arc(cx, cy, 13, Math.PI, 2 * Math.PI); g.fill();
+    },
+    focus(g, w) {      // one planet, with its ring
+      const cx = w * .6, cy = 138, R = 44, ring = (a, from) => { g.beginPath(); g.ellipse(cx, cy, a, a * .24, -.38, from, from + Math.PI); g.stroke(); }; g.lineWidth = 1.2; g.strokeStyle = 'rgba(120,200,245,.13)'; for (const a of [70, 78, 92]) ring(a, Math.PI); const q = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); q.addColorStop(0, '#16324a'); q.addColorStop(1, '#060a11'); g.fillStyle = q; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.strokeStyle = 'rgba(130,210,255,.2)'; g.stroke(); g.strokeStyle = 'rgba(120,200,245,.24)'; for (const a of [70, 78, 92]) ring(a, 0);
+    },
+  };
   function panes() {
     for (const [i, c] of glass.entries()) {
       const [, , w, h] = i ? fb : vb, g = fits(c, w, h), bg = g.createRadialGradient(w * .62, h * 1.25, 10, w * .5, h * .9, w * .75); bg.addColorStop(0, '#12304a'); bg.addColorStop(.45, '#0a1522'); bg.addColorStop(1, '#05080e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
       let n = 7 + i; const dice = () => (n = (n * 16807) % 2147483647) / 2147483647; for (let q = 0; q < w / 9; q++) { g.fillStyle = `rgba(190,225,255,${.08 + .3 * dice() ** 4})`; const z = .6 + dice() ** 3 * 1.3; g.fillRect(dice() * w, dice() * h, z, z); }
-      const R = w * .62, cx = w * .5, cy = h + R * .8; g.strokeStyle = 'rgba(110,190,240,.085)'; g.lineWidth = 1; for (let a = -80; a <= 80; a += 10) { g.beginPath(); g.ellipse(cx, cy, Math.abs(R * Math.sin(a * Math.PI / 180)), R, 0, a < 0 ? Math.PI : 1.5 * Math.PI, a < 0 ? 1.5 * Math.PI : 2 * Math.PI); g.stroke(); }
-      for (let a = 20; a < 90; a += 8) { const y = cy - R * Math.sin(a * Math.PI / 180), x = R * Math.cos(a * Math.PI / 180); g.beginPath(); g.ellipse(cx, y, x, x * .07, 0, 0, 7); g.stroke(); } g.strokeStyle = 'rgba(130,210,255,.2)'; g.lineWidth = 1.4; g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
+      MOTIFS[i ? 'focus' : kept.view](g, w, h, dice);
     }
   }
   const drawn = {
@@ -216,11 +232,12 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
       });
     },
     stage(g, R) {
-      const mid = vb[2] / 2; for (const p of [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1]) { const q = g.createLinearGradient(0, 14, 0, Y0), a = p ? (p * 2 % 1 ? .1 : .24) : .6; q.addColorStop(0, 'rgba(120,200,245,0)'); q.addColorStop(1, `rgba(120,200,245,${a})`); line(g, xS(p * .9), 14, xS(p), Y0, q); }
-      for (const v of [-20, -28, -38]) { g.strokeStyle = 'rgba(120,200,245,.13)'; g.lineWidth = 1; g.beginPath(); g.ellipse(mid, yS(v) + 30, mid - 40, 30, 0, Math.PI, 2 * Math.PI); g.stroke(); } line(g, 16, Y0 + .5, vb[2] - 16, Y0 + .5, 'rgba(120,200,245,.35)');
+      const mid = vb[2] / 2; for (const p of [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1]) { const q = g.createLinearGradient(0, 14, 0, Y0), a = p ? (p * 2 % 1 ? .06 : .15) : .4; q.addColorStop(0, 'rgba(120,200,245,0)'); q.addColorStop(1, `rgba(120,200,245,${a})`); line(g, xS(p * .9), 14, xS(p), Y0, q); }
+      line(g, 16, Y0 + .5, vb[2] - 16, Y0 + .5, 'rgba(120,200,245,.35)');
       const tri = (x, y, w, h) => { g.fillStyle = LIT; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y - h); g.lineTo(x + w, y + h); g.fill(); }; tri(18, Y0 - 14, 9, 6); mark(g, 'LEFT', 34, Y0 - 8, 16); tri(vb[2] - 18, Y0 - 14, -9, 6); mark(g, 'RIGHT', vb[2] - 34, Y0 - 8, 16, DIM, 'right'); g.fillStyle = LIT; g.beginPath(); g.moveTo(23, 14); g.lineTo(29, 24); g.lineTo(17, 24); g.fill(); mark(g, 'LOUDER', 36, 25, 16);
       // who can't be heard waits along the floor, side by side; the others stand where they are
-      const hush = R.filter(s => !listen.there(s.ch)), gap = Math.min(150, (vb[2] - 260) / Math.max(1, hush.length)); let all = R.map(s => { const off = hush.includes(s), l = listen.loud(s.ch), mine = drag?.ch === s.ch, x = off && !mine ? mid + (hush.indexOf(s) - (hush.length - 1) / 2) * gap : xS(s.ch.p.pan.value), y = off && !mine ? Y0 - 30 : yS(l ?? LOW); if (mine) { calm.set('x' + s.ch.id, x); calm.set('s' + s.ch.id, y); } return { s, x: ease('x' + s.ch.id, x), y: ease('s' + s.ch.id, y), l, c: color(s.ch), off }; }); spots = all; const size = q => (q.off ? .62 : 1);
+      const hush = R.filter(s => !listen.there(s.ch)), gap = Math.min(150, (vb[2] - 260) / Math.max(1, hush.length)), xs = R.filter(s => !hush.includes(s)).map(s => xS(s.ch.p.pan.value)), row = d => hush.map((_, i) => mid + d + (i - (hush.length - 1) / 2) * gap);
+      const beside = [0, -1, 1, -2, 2, -3, 3].map(d => d * 60).map(d => [row(d).filter(x => x < 130 || x > vb[2] - 130 || xs.some(a => Math.abs(a - x) < 95)).length, d]).sort((a, b) => a[0] - b[0])[0][1]; let all = R.map(s => { const off = hush.includes(s), l = listen.loud(s.ch), mine = drag?.ch === s.ch, x = off && !mine ? row(beside)[hush.indexOf(s)] : xS(s.ch.p.pan.value), y = off && !mine ? Y0 - 30 : yS(l ?? LOW); if (mine) { calm.set('x' + s.ch.id, x); calm.set('s' + s.ch.id, y); } return { s, x: ease('x' + s.ch.id, x), y: ease('s' + s.ch.id, y), l, c: color(s.ch), off }; }); spots = all; const size = q => (q.off ? .62 : 1);
       for (const q of all) { if (q.off) continue; const send = q.s.ch.p.send.value, r = 28 + send * 52, m = studio.running ? clamp((listen.moment(q.s.ch) - LOW) / (HIGH - LOW)) : 0, h = g.createRadialGradient(q.x, q.y, 16, q.x, q.y, r * 1.5); h.addColorStop(0, q.c); h.addColorStop(1, q.c + '00'); g.globalAlpha = .14 + send * .5 + m * .2; g.fillStyle = h; g.fillRect(q.x - r * 1.5, q.y - r * 1.5, r * 3, r * 3); g.globalAlpha = .25 + m * .5; g.strokeStyle = q.c; g.lineWidth = 1.5; g.beginPath(); g.arc(q.x, q.y, 27 + m * 9, 0, 7); g.stroke(); g.globalAlpha = .3; line(g, q.x, q.y + 24, q.x, Y0, q.c, 1, [1, 5]); g.globalAlpha = 1; }
       const taken = []; g.font = `500 18px ${face}`;
       for (const q of [...all].sort((a, b) => a.y - b.y)) {
@@ -241,7 +258,7 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
   // one channel from low to high: lit from below, its line in white heat; the others are a dark ridge behind it; what sounds this moment is the fine line that dances
   const SX = b => 18 + b / (BANDS - 1) * 440;
   function spectrum() {
-    const ch = picked(); if (!pic || !ch) return; const g = fits(pic, 476, 240), a = listen.spectrum(ch), yb = 204, yt = 16, Y = (p, b) => yb - clamp((db(p) + b * .28 + 72) / 52) * (yb - yt), c = color(ch), there = listen.there(ch);
+    const ch = picked(); if (!pic || !ch) return; const g = fits(pic, 476, 230), a = listen.spectrum(ch), yb = 196, yt = 16, Y = (p, b) => yb - clamp((db(p) + b * .28 + 72) / 52) * (yb - yt), c = color(ch), there = listen.there(ch);
     const soft = s => s.map((_, i) => { let q = 0, w = 0; for (let j = -2; j <= 2; j++) if (s[i + j] != null) { const z = 3 - Math.abs(j); q += z * s[i + j]; w += z; } return q / w; }), path = y => { g.beginPath(); g.moveTo(SX(0), y[0]); for (let b = 1; b < BANDS - 1; b++) g.quadraticCurveTo(SX(b), y[b], (SX(b) + SX(b + 1)) / 2, (y[b] + y[b + 1]) / 2); g.lineTo(SX(BANDS - 1), y[BANDS - 1]); }, shut = () => { g.lineTo(SX(BANDS - 1), yb); g.lineTo(SX(0), yb); };
     for (const [hz, t] of [[50, ''], [100, '100'], [200, ''], [500, '500'], [1000, '1K'], [2000, ''], [5000, '5K'], [10000, ''], [20000, '']]) { const x = SX(clamp(bandOf(hz), 0, BANDS - 1)); line(g, x, yt, x, yb, `rgba(120,200,245,${t ? .2 : .09})`); if (t) mark(g, t, x, yb + 20, 14, '#8ea5bb', 'center'); } for (const y of [.25, .5, .75]) line(g, 18, yb - y * (yb - yt), 458, yb - y * (yb - yt), 'rgba(120,200,245,.09)');
     if (a) {
@@ -259,8 +276,8 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
   }
   const vu = new Float32Array(1024); let hot = 0, full = 0;
   function meters(now) {
-    const g = fits(lamps, L.size[0] - S.x - 20, S.meter[3]), N = 24, h = S.meter[3] - 6, bar = (x, w, f, c) => { for (let i = 0; i < N; i++) { g.fillStyle = i < f * N ? (i > N - 4 ? '#ff4f7b' : c) : '#ffffff14'; g.fillRect(x, 3 + h - (i + 1) * h / N + 1, w, h / N - 2); } };
-    for (const [i, s] of strips.entries()) if (s.ch.p) { bar(i * S.w + S.meter[0] + 1.5, S.meter[2] - 3, clamp((listen.moment(s.ch) + 52) / 46), color(s.ch)); const off = studio.hushed(s.ch.p); if (s.off !== off) { s.off = off; s.el.classList.toggle('mute', off); } }
+    const g = fits(lamps, L.size[0] - S.x - 20, MH), bar = (x, w, f, c, top = 0, N = 44, h = MH - 6) => { g.save(); g.translate(0, top); for (let i = 0; i < N; i++) { g.fillStyle = i < f * N ? (i > N - 4 ? '#ff4f7b' : c) : '#ffffff14'; g.fillRect(x, 3 + h - (i + 1) * h / N + 1, w, h / N - 2); } g.restore(); };
+    for (const [i, s] of strips.entries()) if (s.ch.p) { bar(i * S.w + S.meter[0] + 1.5, S.meter[2] - 3, clamp((listen.moment(s.ch) + 52) / 46), color(s.ch), S.meter[1] - MY, 24, S.meter[3] - 6); const off = studio.hushed(s.ch.p); if (s.off !== off) { s.off = off; s.el.classList.toggle('mute', off); } }
     const rms = (a, peak) => { if (!studio.running || !a) return 0; a.getFloatTimeDomainData(vu.length === a.fftSize ? vu : (peak = false, vu)); let q = 0, n = Math.min(vu.length, a.fftSize); for (let i = 0; i < n; i++) { q += vu[i] ** 2; if (peak && Math.abs(vu[i]) > .985) hot = now; } return clamp((10 * Math.log10(q / n + 1e-9) + 48) / 42); };
     const b = L.busses.space[1], m = L.busses.volume[1]; bar(b[0] - S.x + 1.5, b[2] - 3, rms(studio.space?.dev?.meter) * studio.master.p.bus.value ** 2, LIT); full += ((studio.running ? rms(studio.meters?.[0]) : 0) - full) * .2; for (const i of [0, 1]) bar(m[0] - S.x + 1.5 + i * (m[2] / 2), m[2] / 2 - 3, rms(studio.meters?.[i], true), LIT);
   }
@@ -334,9 +351,11 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
   function frame(now) {
     if (!open) return; raf(frame); listen.tick(now); if (odd++ % 2) { meters(now); if (pic) spectrum(now); return; }      // pictures 30 times a second, the slab's light in between
     const g = fits(view, vb[2], vb[3]), R = rows(); if (R.length) drawn[kept.view](g, R, now); hints(g, now); const on = studio.running; if (keys.start.now !== on) { keys.start.now = on; keys.start.innerHTML = `${on ? SIGNS.stop : SIGNS.start}<span>${on ? 'STOP' : 'START'}</span>`; light(keys.start, on); }
-    shine.draw(now, { lamp: place(), level: full, at: on && studio.ac ? Math.floor(studio.position(studio.ac.currentTime) / 16) : null, mouse, still: still.matches });
+    shine.draw(now, { lamp: place(), level: full, at: on && studio.ac ? Math.floor(studio.position(studio.ac.currentTime) / 16) : null, mouse, still: still.matches, glow: spill() });
   }
   const size = () => { if (!open) return; k = Math.min((innerWidth - 24) / 1890, (innerHeight - 20) / 960, 1.6); slab.style.transform = `scale(${k})`; shine.size(k); panes(); };
+  // what the screens throw on the desk: their own blue, and the colour of the channel one looks at, as loud as it is
+  const spill = () => { const ch = picked(), m = ch && on0() ? clamp((listen.moment(ch) + 50) / 40) * .5 : 0, c = ch ? color(ch) : '#000000'; return [.16, .34, .5].map((v, i) => v + parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) / 255 * m); }, on0 = () => studio.running;
   let mouse = null; root.addEventListener('pointermove', e => { mouse = px(e); }); root.addEventListener('pointerleave', () => { mouse = null; });
   const onKey = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
