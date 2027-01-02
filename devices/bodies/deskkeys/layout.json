@@ -1,0 +1,19 @@
+{
+  "about": "The two keys under the mixer's channels that open the MIXING DESK and the MASTERING DESK: each a small likeness of its desk, with a live window. variants: 0 = mixing (steel and black glass, a wide window), 1 = mastering (bronze, a sun in a brass ring, a lamp per plate). 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Read by ../make.py and instruments/studio/deskkeys.js.",
+  "size": [216, 84],
+  "depth": 20,
+  "corner": 6,
+  "view": {"side": 0.26, "top": 0.17},
+  "margin": {"left": 16, "top": 16, "right": 28, "bottom": 28},
+  "sweep": [-135, 270],
+  "maker": "vantis",
+  "knobs": [],
+  "kinds": {},
+  "jacks": [],
+  "print": [],
+  "window": [13, 11, 190, 40],
+  "sun": [174, 42, 26],
+  "gems": [[21, 65, "#ffc861"], [45, 65, "#ff8a6c"], [69, 65, "#63dcc2"], [93, 65, "#ffe7b0"]],
+  "variants": [{"name": "mixing", "paint": "#252b38", "inks": {}}, {"name": "mastering", "paint": "#463119", "inks": {}}],
+  "colors": {"paint": "#252b38", "metal": "#c9ccd2"}
+}

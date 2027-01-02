@@ -10,6 +10,7 @@ import { place } from '../../devices/bodies/names.js';
 import { meter, swing } from '../../devices/bodies/grundwerk.js';
 import { isSource, hasOuts, TYPES } from './studio.js';
 import { FACES } from '../../devices/faces.js';
+import { createDeskKeys } from './deskkeys.js';
 
 const strip = await makeBody('channel', null, { box: { size: [64, 353], front: [2, 2] },
   extra: L => `<i class="edge" style="${place(L.meter)}"><canvas></canvas></i><div class="name" style="${place(L.tape)}"></div>` });
@@ -49,11 +50,9 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
   sEl.className = 'strip modelled grundwerk plate'; sEl.dataset.bus = 'space'; sEl.innerHTML = busHtml;
   mEl.className = `strip ${out.body} plate`; mEl.dataset.bus = 'master'; mEl.p = master.p;
   mEl.innerHTML = out.html(id => `master.${id}`, 1);
-  const wide = Object.assign(document.createElement('button'), { className: 'widekey', innerHTML: '<span>mixing desk</span>', title: 'The same mixer over the whole window: see how loud everybody is, who covers whom, and where they stand' });
-  wide.addEventListener('click', e => { e.stopPropagation(); wide.blur(); root.dispatchEvent(new Event('hb-mixdesk')); });
-  const last = Object.assign(document.createElement('button'), { className: 'widekey', innerHTML: '<span>mastering desk</span>', title: 'The last step, for the whole song at once: dark or bright, held together, how wide, how loud. It explains itself as you go' });
-  last.addEventListener('click', e => { e.stopPropagation(); last.blur(); root.dispatchEvent(new Event('hb-masterdesk')); });
-  const pair = Object.assign(document.createElement('div'), { className: 'widekeys' }); pair.append(wide, last); busses.append(pair, sEl, mEl);
+  // the keys to the two desks: a bar has the colour of the first sound on its channel
+  const tint = ch => { const id = studio.upstream(ch.id).find(i => isSource(studio.inst.get(i).type)); return id ? color(studio.inst.get(id)) : '#8f9bb3'; };
+  busses.append(createDeskKeys({ studio, color: tint, levelOf, open: which => root.dispatchEvent(new Event(which === 'mix' ? 'hb-mixdesk' : 'hb-masterdesk')) }).el, sEl, mEl);
   out.mount(mEl, master, studio); ready(mEl, 'master');
 
   root.addEventListener('click', e => {
@@ -106,7 +105,7 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
       const ups = studio.upstream(ch.id), feed = ups.filter(i => !hasOuts(studio.inst.get(i).type) || i.includes(':') || !ups.some(o => o.startsWith(i + ':')) || studio.outsOf(i).some(o => o === ch.id || ups.includes(o))), src = feed.filter(i => isSource(studio.inst.get(i).type)), all = [...src, ...feed.filter(i => !src.includes(i))];
       const name = s.el.querySelector('.name');
       s.el.classList.toggle('unfed', !src.length);
-      name.classList.toggle('more', all.length > 4);
+      name.classList.toggle('more', all.length > 4); name.classList.toggle('roomy', all.length < 3);
       write(name, all.map(chip).join('') + (all.length > 4 ? `<span class="rest">+${all.length - 3}</span>` : ''));
     }
     // covers over the places nobody uses

@@ -93,10 +93,11 @@ hb-knob.beacon { border-radius: 50%; }
   border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-3.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px;
 }
 /* everything must fit the column, also a career's SHOP key beside a long name: then the name is cut short, never the plate */
-.scenebar .dial.modelled { width: 60px; } .hw .scenebar .dial.modelled hb-knob :is(.lbl, .val) { left: calc(100% + 5px); } .hw .scenebar .dial.modelled hb-knob .val { font-size: 11px; } .scenebar .key { flex: none; padding: 0 7px; gap: 5px; }
+.scenebar .dial.modelled { width: 68px; } .scenebar:has(#treekey:not([hidden])) .dial.modelled { width: 60px; } .hw .scenebar .dial.modelled hb-knob :is(.lbl, .val) { left: calc(100% + 5px); } .hw .scenebar .dial.modelled hb-knob .val { font-size: 11px; } .scenebar .key { flex: none; padding: 0 7px; gap: 5px; }
 .scenebar > :not(#scene) { flex: none; } .scenebar #scene { flex: 0 1 auto; min-width: 60px; }
 /* PAINT, the delay, CLICKS and MIDI: two above two */
 .scenebar .pair { display: grid; grid-template-columns: auto auto; gap: 3px; } .scenebar .pair .key { height: 20px; min-height: 0; padding: 0 6px; font-size: 10px; justify-content: center; }
+#paintkey .dabs { width: 11px; height: 11px; background: radial-gradient(circle at 30% 30%, #e8482f 0 2.7px, transparent 3.2px), radial-gradient(circle at 74% 42%, #f0b429 0 2.5px, transparent 3px), radial-gradient(circle at 42% 76%, #2f7fd6 0 2.6px, transparent 3.1px); }      /* three dabs of paint, where the others have their lamp */
 /* HIDE ALL: a pane of Vantis glass with the place and your own rack in it (window.js), like the remote it brings up */
 .scenebar #viewkey { --cap: url(../../devices/bodies/key/body-4.webp); height: 36px; margin-left: 3px; padding: 0 8px 0 5px; gap: 7px; color: #cfe8ff; }
 .scenebar #viewkey span { font: 9px/1.25 "vantis label", var(--sans); letter-spacing: .14em; text-align: left; text-transform: uppercase; }

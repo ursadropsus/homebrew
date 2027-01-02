@@ -99,9 +99,13 @@ body:not(.staged, .moving, .pulling) .case > .dev.away { content-visibility: aut
 /* ---------- mixer: wide low strips ---------- */
 .mixer.rack { overflow: hidden auto; scrollbar-width: thin; padding: 6px 0 46px 8px; }
 .mixer .console { display: flex; flex-wrap: wrap; row-gap: 6px; width: 450px; } .mixer .busses { padding-top: 6px; }
-.mixer .widekeys { display: flex; gap: 8px; width: 440px; margin: 0 0 6px 4px; } .mixer .widekey { position: relative; z-index: 0; display: block; flex: 1 1 0; height: 30px; margin: 0; padding: 0; border: 0 solid transparent; background: none; cursor: pointer; font: 11px/1 "vantis label", var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #cfe8ff; }
-.mixer .widekey::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-4.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
-.mixer .widekey:hover { color: #fff; } .mixer .widekey:hover::before { filter: brightness(1.3); } .mixer .widekey:active { translate: 1px -.6px; } .mixer .widekey:focus-visible { outline: 2px dashed #5fe0ff; outline-offset: 3px; }
+.mixer .widekeys { display: flex; gap: 8px; width: 440px; margin: 2px 0 9px 5px; }
+/* the keys to the two desks (deskkeys.js): a small likeness of each, pressed down as a whole */
+.mixer .widekey { position: relative; display: block; flex: none; width: 216px; height: 84px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; transition: translate .09s; }
+.mixer .widekey .shell { position: absolute; max-width: none; pointer-events: none; transition: filter .15s; } .mixer .widekey canvas { position: absolute; pointer-events: none; } .mixer .widekey[data-desk=mix] canvas { border-radius: 3px; } .mixer .widekey[data-desk=master] canvas:not(.coat) { border-radius: 50%; }
+.mixer .widekey:hover .shell { filter: brightness(1.22); } .mixer .widekey:active { translate: 2px -1.3px; } .mixer .widekey:active .shell { filter: brightness(.9); } .mixer .widekey:focus-visible { outline: 2px dashed #ffd23f; outline-offset: 4px; }
+@media (max-height: 790px) { .mixer .widekeys { justify-content: center; margin-bottom: 5px; } .mixer .widekey { zoom: .62; } }      /* a low window: VOLUME matters more */
+.mixer .gem { position: absolute; width: 9px; height: 9px; border-radius: 50%; pointer-events: none; } .mixer .gem.glows { background: radial-gradient(circle at 42% 36%, #fff 0 14%, var(--c) 52%); box-shadow: 0 0 7px 1px var(--c); }
 .mixer .strip { position: relative; flex: 0 0 auto; width: 64px; height: 353px; color: var(--ink); } .mixer .strip.plate { width: 450px; height: 154px; } .mixer .strip[data-bus="space"] { height: 52px; }
 .strip.selected-target .front { outline: 2px dashed #ffd23f; outline-offset: 2px; border-radius: 6px; }
 .strip:is(.unfed, .hushed) .front { opacity: .55; }
@@ -110,6 +114,7 @@ body:not(.staged, .moving, .pulling) .case > .dev.away { content-visibility: aut
 .strip .chip { flex: 0 0 auto; height: 10px; padding: 0 2px; border: 0; border-radius: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; cursor: pointer;
   background: var(--c); color: #17171a; font: 700 8.5px/10px var(--sans); font-stretch: 75%; letter-spacing: .02em; }
 .strip .chip.fx { background: #2a2733; color: #f3f0ff; } .strip .chip:hover { filter: brightness(1.15); } .strip .chip.selected { box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px #17171a; }
+.strip:not(.plate) .name.roomy .chip { height: auto; max-height: 20px; white-space: normal; flex: none; padding: 0 1px; letter-spacing: -.015em; font-size: 8.3px; }      /* one or two: a long name gets two lines */
 .strip .name.more .chip:nth-child(n+4) { display: none; } .strip .name .rest { height: 10px; font: 700 8.5px/10px var(--sans); color: #4a463c; padding-left: 2px; }
 .strip .name.more:is(:hover, :focus-within) { height: auto !important; top: auto !important; bottom: 7px; z-index: 3; background: #d9d2bd; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
 .strip .name.more:is(:hover, :focus-within) .chip { display: block; } .strip .name.more:is(:hover, :focus-within) .rest { display: none; }

@@ -7,7 +7,7 @@ import { PAINTS, SIZES, ROW, NAMES, sizeCode, FULL, Hand, Coat, ground, plain, b
 
 const LOOSE = '.cellbars, .fdbow, .bcthing > img, .ppset, .khfront, .khhead, .khbow, .guitar, .tapper > img, .furnace > img, .grate, .pianolid > img, .footpic, .rv-lower, .rv-upper, .ram > img, .heartcap, .shuttle, .fatcap, .lambcharm > img';      // pictures that lie on a body
 const art = f => new URL(`../../devices/bodies/${f}.webp`, import.meta.url).href, STEEL = 480, LONGBAR = 1900;      // px: how often the rails repeat · how far a stroke's numbers reach
-const GLASS = 'hb-screen, hb-ribbon, hb-grid, textarea';      // stays clean: you couldn't read or play it any more
+const GLASS = 'hb-screen, hb-ribbon, hb-grid, textarea, .widekey > canvas:not(.coat)';      // stays clean: you couldn't read or play it any more
 const tintOf = p => PAINTS[p].show?.[1] ?? (PAINTS[p].ramp ? `rgb(${PAINTS[p].ramp[2].map(v => Math.round(v * 255))})` : '#fff');
 // the palette, for the brush here and for the pottery wheel: el, set({ paint, size }); wheel = a key that goes there, and the PAINT knob (how much of the paint is heard)
 export function palette({ paint = 1, size = 1, say, pick, done, wheel = null }) {
@@ -37,6 +37,7 @@ export function createPaint({ studio, els, rack, backdrop, button, say, fit, bus
     const all = new Map(), add = (id, el, kind, more) => all.set(id, { id, el, kind, z: 1, ...more });
     for (const [id, el] of els) if (shellOf(el) && studio.inst.has(id)) add(id, el, 'body', { inst: studio.inst.get(id), z: fit.k, inside: wrap });
     for (const el of mixer.querySelectorAll('.strip')) if (shellOf(el)) add(el.dataset.row ?? el.dataset.bus ?? 'cover' + [...el.parentElement.children].indexOf(el), el, 'body', { inside: mixer });
+    for (const el of mixer.querySelectorAll('.widekey')) add('desk' + el.dataset.desk, el, 'body', { inside: mixer });
     if (strips.parentElement !== rack) rack.prepend(strips);
     const n = Math.ceil(rack.offsetHeight / STEEL); add('head', sheet('head', rack, 'left:0;top:-10px;width:1080px;height:34px'), 'steel', { z: fit.k, inside: wrap });
     for (let i = 0; i < n; i++) add('rack' + i, sheet('rack' + i, strips, `left:0;top:${i * STEEL}px;width:1080px;height:${STEEL}px`), 'steel', { z: fit.k, inside: wrap });
