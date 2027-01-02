@@ -24,7 +24,7 @@ export function mountKit() {
 export function bindToggle(button, p) {
   const render = () => button.setAttribute('aria-pressed', p.value ? 'true' : 'false');
   button.addEventListener('click', () => p.set(p.value ? 0 : 1, 'ui'));
-  p.on(render);
+  p.on((v, q, by) => (by === 'auto' && p.lag ? setTimeout(render, p.lag) : render()));      // pressed by a wire: as it's heard
   render();
 }
 

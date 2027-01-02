@@ -2,6 +2,7 @@
 //   audio  OUT of a sound or effect → IN of an effect, or a mixer channel
 //   notes  SEQUENCER / ARPEGGIATOR / MARBLES → a device that plays notes
 //   knob   LFO / ENVELOPE / VOLUME FOLLOWER → any knob that can move
+//   wire   a box's OUT (TIMER: ON, DONE) → a button it presses (MUTE, SOLO), or the IN of a box. It ends in a hand (signals.js)
 // A sound's OUT also fits the IN of a VOLUME FOLLOWER. That one only listens: the sound keeps its own way, and the
 // cable is another way to set LISTENS TO. The IN of DRUMS is the same: it says where GRAB takes a beat from. So is the IN
 // of a TEXTURE: that sound, or that DRUMS' hits, set it off. And that of STRIKE: the sound strikes the thing.
@@ -24,7 +25,9 @@ const TURNS = 'hb-knob, [data-press]', paramOf = el => el.getAttribute('param') 
 const slotsOf = type => TYPES[type].slots ?? SLOTS;      // how many knobs it can move
 
 const COLORS = ['#ff8a3d', '#6fe3ff', '#ffd23f', '#ff8fc7'];
-const NOTES = '#4fb3ff';
+const NOTES = '#4fb3ff', WIRE = '#5dffb0';
+const REACH = 51;      // from the tip of a wire's finger to where the wire comes in (devices/bodies/finger/layout.json)
+const pressed = el => { const b = el?.closest?.('.strip [data-toggle]'); return b && getParam(b.dataset.toggle)?.wired ? b : null; };      // a button a wire can press
 const NS = 'http://www.w3.org/2000/svg';
 export const cableColor = (inst, slot) => COLORS[(slot + inst.n - 1 + ({ env: 2, follow: 1 }[inst.type] ?? 0)) % COLORS.length];
 const listens = type => type === 'follow' || type === 'drums' || type === 'sprout' || type === 'strike' || type === 'tape' || type === 'band' || type === 'dub' || type === 'industrial' || type === 'captive' || type === 'harmonizer' || !!SPECIES[type]?.listens;
@@ -36,8 +39,8 @@ const listenTip = { harmonizer: 'plug the OUT of a VOICE RECORDER, SINGER or TAP
 // the sockets at the top left of a panel
 const port = (kind, label, title) => `<span><button class="jack" data-port="${kind}" aria-label="${title}" title="${title}"></button><i>${label}</i></span>`;
 export function portsFor(type) {
-  const audio = isSource(type) || isEffect(type);
-  const html = (hasTwo(type) ? SOCKETS[type].map((k, i) => port(k, 'abcd'[i], `sound ${'ABCD'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
+  const audio = isSource(type) || isEffect(type), box = TYPES[type].box;
+  const html = (box ? Object.entries({ ...box.ins, ...box.outs }).map(([k, tip]) => port('w-' + k, k, tip)).join('') : '') + (hasTwo(type) ? SOCKETS[type].map((k, i) => port(k, 'abcd'[i], `sound ${'ABCD'[i]} goes in here · drag a plugged cable off to move it`)).join('') : isEffect(type) ? port('in', 'in', 'sound goes in here · drag a plugged cable off to move it') : '')
     + (isPlayable(type) ? port('notes', 'notes', type === 'arp' ? 'a SEQUENCER, CHORDS, GAMEPAD or anything else that sends notes plugs in here and holds the keys' : TYPES[type].parts ? 'plugged in here, everyone plays together' : 'a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here') : '')
     + Object.entries(TYPES[type].parts ?? {}).map(([k, { label }]) => (isPlayable(type) ? port('notes:' + k, 'notes', `${label}: a SEQUENCER, ARPEGGIATOR, MARBLES or PINBALL plugs in here`) : '') + port('out:' + k, hasOuts(type) ? k : 'out', hasOuts(type) ? `OUT ${label}: drag this to an effect, a mixer channel or an IN · shift: keep its other cables too · drop on nothing: unplug it, and it's silent` : type === 'drums' ? `${label}: drag this to an effect or a mixer channel (an empty place in the mixer = a new one), and it leaves the other drums · drop on nothing: back with the others` : `${label}: drag this to an effect or a mixer channel, and they leave the others · drop on nothing: back with the others`)).join('')
     + (audio ? port('out', hasOuts(type) ? 'a' : 'out', 'drag this to an effect or a mixer channel · shift: keep the other cables too · drop on nothing: its own mixer channel') : '')
@@ -113,6 +116,25 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     if (!el?.closest) return null;
     // a GAMEPAD's cable: on a knob it turns the knob, anywhere else on an instrument it plays it
     const { kind, inst, slot, end, only } = drag;
+    if (kind === 'wire') {
+      const panel = el.closest('.dev'), other = panel && studio.inst.get(panel.dataset.id), box = other && TYPES[other.type].box, jack = el.closest('.jack')?.dataset.port;
+      if (end === 'from') {      // from an empty IN: which box sets it off. Its DONE, unless it's dropped right on another OUT
+        if (!other) return null; if (other === inst && !jack) return null; if (!box) return { el: panel, why: 'no wire comes out of this' };
+        const out = jack && box.outs[jack.slice(2)] ? jack.slice(2) : Object.keys(box.outs).at(-1);
+        return { el: panel, why: '', go: () => studio.wire(other.id, out, `${inst.id}:${drag.input}`), done: `${nameOf(other)} ${out.toUpperCase()} starts ${other === inst ? 'itself again' : nameOf(inst)}` };
+      }
+      const strip = el.closest('.strip[data-row]');
+      if (strip) {
+        const b = pressed(el) ?? [...strip.querySelectorAll('[data-toggle]')].filter(pressed).map(b => { const r = b.getBoundingClientRect(); return [Math.hypot(r.x + r.width / 2 - drag.x, r.y + r.height / 2 - drag.y), b]; }).sort((a, z) => a[0] - z[0])[0]?.[1]; if (!b) return null;
+        const id = b.dataset.toggle, off = id !== only && studio.wiresOf(inst.id).some(w => w[0] === drag.out && w[1] === id);
+        return { el: b, why: '', off, go: () => studio.batch(() => { if (only) studio.wire(inst.id, drag.out, only, false); studio.wire(inst.id, drag.out, id, !off); }), done: `${off ? 'unplug ' : `${nameOf(inst)} ${drag.out.toUpperCase()} presses `}${describe(id)}` };
+      }
+      if (!other) return null;
+      if (!box) return { el: panel, why: 'nothing on it a wire can press yet: try MUTE or SOLO in the mixer' };
+      const into = jack && box.ins[jack.slice(2)] ? jack.slice(2) : Object.keys(box.ins)[0], to = `${other.id}:${into}`, off = to !== only && studio.wiresOf(inst.id).some(w => w[0] === drag.out && w[1] === to);
+      if (other === inst && !(jack && box.ins[jack.slice(2)])) return null;      // into itself (it goes round) only right on the socket
+      return { el: panel, why: '', off, go: () => studio.batch(() => { if (only) studio.wire(inst.id, drag.out, only, false); studio.wire(inst.id, drag.out, to, !off); }), done: `${off ? 'unplug ' : ''}${nameOf(inst)} ${drag.out.toUpperCase()} starts ${other === inst ? 'itself again' : nameOf(other)}` };
+    }
     if (kind === 'knob') {
       const panel = el.closest('.dev, .strip');
       if (panel?.dataset.id === inst.id && !el.closest(TURNS)) return null;
@@ -172,6 +194,11 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     const { slot } = jack.dataset, [port, part] = jack.dataset.port?.split(':') ?? [], whole = studio.inst.get(jack.closest('.dev').dataset.id), inst = part ? whole.parts.get(part) : whole;
     if (slot != null) return { kind: 'note' in jack.dataset ? 'notes' : 'knob', inst, slot: +slot, end: 'to' };
     if (port === 'play') return { kind: 'notes', inst, end: 'to' };
+    if (port?.startsWith('w-')) {
+      const k = port.slice(2), to = `${inst.id}:${k}`; if (TYPES[inst.type].box.outs[k]) return { kind: 'wire', inst, out: k, end: 'to' };
+      const by = all().findLast(i => studio.wiresOf(i.id).some(w => w[1] === to));      // the wire that is in this IN already
+      return by ? { kind: 'wire', inst: by, out: studio.wiresOf(by.id).findLast(w => w[1] === to)[0], end: 'to', only: to } : { kind: 'wire', inst, input: k, end: 'from' };
+    }
     if (port === 'out') return { kind: 'audio', inst, end: 'to', only: null };
     if (port === 'notes') {
       const player = all().findLast(i => isPlayer(i.type) && studio.seqTargets(i.id).includes(inst));
@@ -186,9 +213,9 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     jack.dispatchEvent(new Event('hb-grab'));
     document.body.classList.add('patching');
     document.body.dataset.patch = drag.kind;
-    const ends = drag.kind === 'knob' ? TURNS : drag.kind === 'audio' ? '.dev, .strip[data-row], .strip.cover, [data-bus]' : '.dev';
+    const ends = drag.kind === 'wire' ? '.dev, .strip [data-toggle]' : drag.kind === 'knob' ? TURNS : drag.kind === 'audio' ? '.dev, .strip[data-row], .strip.cover, [data-bus]' : '.dev';
     for (const el of document.querySelectorAll(ends)) { const t = target(el); el.classList.toggle('canplug', !!t && !t.why); }
-    document.body.style.setProperty('--held', drag.kind === 'knob' ? cableColor(drag.inst, drag.slot) : '#ffd23f');
+    document.body.style.setProperty('--held', drag.kind === 'knob' ? cableColor(drag.inst, drag.slot) : drag.kind === 'wire' ? WIRE : '#ffd23f');
     document.body.dataset.end = drag.end;
     point(null);
   }
@@ -203,7 +230,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     tag.textContent = fits ? t.done : t && !t.same ? t.why : hint();
     tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, drag.x + 16)}px, ${Math.min(innerHeight - 34, drag.y + 18)}px)`;
   }
-  const hint = () => (drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.only ? 'drop on another instrument or SEQUENCER · on nothing: unplug' : drag.end === 'to' ? 'drop on a synth, SAMPLER, TEXTURE or ORCHESTRA' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
+  const hint = () => (drag.kind === 'wire' ? (drag.end === 'from' ? 'drop on the box that should set it off' : 'drop on a MUTE or SOLO in the mixer, or on another box') : drag.kind === 'knob' ? 'drop on a glowing knob' : drag.kind === 'notes' ? (drag.only ? 'drop on another instrument or SEQUENCER · on nothing: unplug' : drag.end === 'to' ? 'drop on a synth, SAMPLER, TEXTURE or ORCHESTRA' : 'drop on a SEQUENCER, ARPEGGIATOR or MARBLES')
     : drag.end === 'to' ? 'drop on an effect, a mixer channel, DRUMS, TEXTURE, STRIKE, VOICE RECORDER, ACCOMPANIST, DUB VOICE, INDUSTRIAL BAND, CAPTIVE or a VOLUME FOLLOWER' : listens(drag.inst.type) ? (drag.inst.type === 'strike' ? 'drop on the sound that strikes it' : drag.inst.type === 'sprout' ? 'drop on DRUMS or another sound' : drag.inst.type === 'captive' ? 'drop on the sound that should whisper' : drag.inst.type === 'industrial' ? 'drop on the sound to burn' : grabs(drag.inst.type) ? 'drop on the sound to grab from' : 'drop on the sound to follow') : 'drop on a sound');
   function finish() {
     drag = null; tag.hidden = true;
@@ -225,6 +252,12 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   function drop() {
     const { kind, inst, slot, end, only } = drag;
     const missed = () => say('not plugged in', hint(), 3200);
+    if (kind === 'wire') {
+      const mine = end === 'to' ? studio.wiresOf(inst.id).filter(w => w[0] === drag.out) : [], one = only ?? (mine.length === 1 ? mine[0][1] : null);
+      if (!one) return mine.length ? say('not plugged in', 'to unplug one, drag from here to what it leads to', 3200) : missed();
+      studio.wire(inst.id, drag.out, one, false); document.dispatchEvent(new CustomEvent('hb-cable', { detail: { on: false, x: drag.x } }));
+      return say('unplugged', one.includes(':') ? nameOf(studio.inst.get(one.split(':')[0])) : describe(one), 2000);
+    }
     if (end === 'from') {
       if (!listens(inst.type) || !inst.p.from.base) return missed();
       studio.hear(inst.id, null); say('unplugged', eats(inst.type) ? `${nameOf(inst)} has nothing to eat and falls asleep` : inst.type === 'strike' ? `${nameOf(inst)} rings only when you play it` : inst.type === 'sprout' ? `${nameOf(inst)} plays by itself` : inst.type === 'captive' ? `${nameOf(inst)} whispers only its own words` : inst.type === 'industrial' ? `${nameOf(inst)} plays without you` : inst.type === 'band' ? `${nameOf(inst)} hears only the microphone` : `${nameOf(inst)} ${grabs(inst.type) ? 'grabs' : 'listens to'} the whole mix`, 2200); return;
@@ -283,7 +316,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
   function arm() {
     const { kind, end } = drag;
     drag.armed = true;
-    say('now click ' + (kind === 'knob' ? 'a glowing knob' : kind === 'audio' ? (end === 'to' ? 'an effect or mixer channel' : 'a sound') : end === 'to' ? 'a LEAD or other synth' : 'a SEQUENCER'), 'esc to cancel', 4000);
+    say('now click ' + (kind === 'wire' ? (end === 'to' ? 'a MUTE, a SOLO or another box' : 'the box that sets it off') : kind === 'knob' ? 'a glowing knob' : kind === 'audio' ? (end === 'to' ? 'an effect or mixer channel' : 'a sound') : end === 'to' ? 'a LEAD or other synth' : 'a SEQUENCER'), 'esc to cancel', 4000);
   }
   document.addEventListener('keydown', e => {
     if (drag && e.code === 'Escape') { finish(); e.stopImmediatePropagation(); return; }
@@ -354,6 +387,18 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     if (!k || k.key !== s.key || k.end !== end || performance.now() > k.until || el.closest('.leaning')) { const p = measure(); held.set(el, (k = { key: s.key, end, x: p.x, y: p.y + s.scroll, until: performance.now() + 1000 + Math.random() * 500 })); }
     return { x: k.x, y: k.y - s.scroll };
   };
+  // Where a wire's hand is: its finger on the lower edge of the button, from the side where there's nothing to read; off, it waits a little way off. Under the mouse it's see-through
+  const buttonOf = id => once('press ' + id, () => document.querySelector(`.strip [data-toggle="${id}"]`)), reach = new Map();
+  function handOn(b, on, key) {
+    const r = b.getBoundingClientRect(); if (!r.width) return null;
+    const row = [...b.parentElement.querySelectorAll('[data-toggle]')].filter(pressed), turn = (row.indexOf(b) * 2 < row.length - 1 ? 1 : -1) * .42, k = r.width / (b.offsetWidth || r.width);
+    let s = reach.get(key); if (!s) reach.set(key, (s = { off: on ? 0 : 1, show: 1, t: performance.now() })); const t = performance.now(), dt = Math.min(100, t - s.t); s.t = t;
+    s.off += ((on ? 0 : 1) - s.off) * (calm.matches ? 1 : 1 - Math.exp(-dt / 35)); if (Math.abs(s.off - (on ? 0 : 1)) < .01) s.off = on ? 0 : 1;
+    const out = [-Math.sin(turn), Math.cos(turn)], far = (s.off * 6 - 1) * k, x = r.x + r.width / 2 + out[0] * far, y = r.bottom - 3 * k + out[1] * far, wrist = { x: x + out[0] * REACH * k, y: y + out[1] * REACH * k };
+    const near = Math.hypot(mouse.x - (x + wrist.x) / 2, mouse.y - (y + wrist.y) / 2) < 44 * k ? .22 : 1; s.show += (near - s.show) * (1 - Math.exp(-dt / 70)); if (Math.abs(near - s.show) < .01) s.show = near;
+    return { x, y, turn, wrist, k, show: s.show };
+  }
+  const mouse = { x: -999, y: -999 }; document.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
   const centre = el => place(el, false, +(el.dataset?.dx ?? 0), +(el.dataset?.dy ?? 0));
   let inUse = new Set();                // sockets on bodies with a cable drawn in them: those show a plug
   const foot = el => place(el, true, 0, 1);
@@ -467,6 +512,7 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
         if (hasHands(c.mover.type)) { c.stir = Math.max(on ? Math.min(1, Math.abs(v - (c.last ?? v)) * 7) : 0, (c.stir ?? 0) * Math.exp(-dt / 260)); c.last = v; c.lv = Math.max(c.lv, c.stir); }      // a hand that moves lights its cable up
         c.bead = on && !calm.matches ? Math.max(0, Math.min(1, both ? (v + 1) / 2 : v)) : null;
       } else c.lv = c.src ? Math.max(Math.min(1, Math.sqrt(level(c.src)) * 1.1), c.lv * fall) : 0;
+      if (c.wire) c.lv = studio.running && studio.signals.lit(c.wire, now) ? 1 : 0;
       if (c.lv < .004) c.lv = 0;
       c.held = (c.key === 'hand' && !drag?.snap) || (!!drag && drag.kind === 'knob' && !drag.snap && c.b.x === drag.x && c.b.y === drag.y);
       c.inside = !c.held && c.kind !== 'audio row' && !(c.end instanceof Element && !wrap.contains(c.end));      // both ends on the rack: nothing of it shows beside the rack's window
@@ -531,7 +577,18 @@ export function createCables({ studio, els, say, describe, nameOf, cam = () => n
     for (const i of all()) if (isPlayer(i.type) && !hasHands(i.type)) for (const to of studio.seqTargets(i.id)) {
       if (!(drag?.kind === 'notes' && drag.inst === i && drag.only === to.id)) draw(`${i.id}>${to.id}`, portOf(i.id, 'play'), portOf(to.id, 'notes'), NOTES, 'notes');
     }
-    if (drag?.kind === 'knob' && hasHands(drag.inst.type)) draw('hand', jackOf(drag.inst, drag.slot), drag.snap ? foot(drag.snap) : hand, cableColor(drag.inst, drag.slot), 'knobs');
+    for (const i of all()) for (const [out, end] of studio.wiresOf(i.id)) {
+      if (drag?.kind === 'wire' && drag.inst === i && drag.only === end && drag.out === out) continue;      // in hand
+      const key = `${i.id}:${out}>${end}`, from = portOf(i.id, 'w-' + out);
+      if (end.includes(':')) { const [to, into] = end.split(':'); draw(key, from, portOf(to, 'w-' + into), WIRE, 'wire'); }
+      else if (!cam()) { const b = buttonOf(end), h = b && handOn(b, studio.running && studio.signals.lit(`${i.id}:${out}`, now), key); if (h) { draw(key, from, h.wrist, WIRE, 'wire'); const c = drawn.get(key); if (c) { c.hand = h; c.end = b; } } }      // the mixer stays behind when the rack goes out
+      const c = drawn.get(key); if (c) c.wire = `${i.id}:${out}`;
+    }
+    if (drag?.kind === 'wire') {
+      const tip = { x: drag.x, y: drag.y }, h = drag.end === 'to' && { ...tip, turn: 0, wrist: { x: tip.x, y: tip.y + REACH }, k: 1, show: 1 };
+      draw('hand', portOf(drag.inst.id, 'w-' + (drag.out ?? drag.input)), h ? h.wrist : hand, WIRE, 'wire'); const c = drawn.get('hand'); if (c) { c.hand = h || null; c.wire = drag.out ? `${drag.inst.id}:${drag.out}` : null; }
+    }
+    else if (drag?.kind === 'knob' && hasHands(drag.inst.type)) draw('hand', jackOf(drag.inst, drag.slot), drag.snap ? foot(drag.snap) : hand, cableColor(drag.inst, drag.slot), 'knobs');
     else if (drag && drag.kind !== 'knob') {
       const { kind, inst, end } = drag, mine = kind === 'audio' ? (end === 'to' ? 'out' : listens(inst.type) ? 'listen' : drag.port ?? 'in') : end === 'to' ? 'play' : 'notes';
       draw('hand', kind === 'notes' && drag.slot != null ? jackOf(inst, drag.slot, true) : portOf(inst.id, mine), hand, kind === 'audio' ? colorOf(inst.id) : NOTES, kind);

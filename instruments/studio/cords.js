@@ -7,8 +7,8 @@ const STEPS = 56, PAST = 16, FLOW = 17;           // points along a cable · how
 const SPARKS = 6;                                 // at most this many run in one cable
 const COME = 0.42;                                 // s: a cable of a rack that just arrived, from its first socket into its second
 const FALL = 0.5;                                 // s: a cable let go of drops and is gone
-// half its width, how it is made (0 rubber, 1 woven, 2 thin and shiny), how much shows
-const LOOK = { audio: [3.9, 0, 1], 'audio row': [3.4, 0, .72], 'audio listen': [2.6, 0, 1], notes: [2.9, 1, 1], knobs: [2.5, 2, 1] };
+// half its width, how it is made (0 rubber, 1 woven, 2 thin and shiny, 3 a clear tube with a thread in it that lights up), how much shows
+const LOOK = { audio: [3.9, 0, 1], 'audio row': [3.4, 0, .72], 'audio listen': [2.6, 0, 1], notes: [2.9, 1, 1], knobs: [2.5, 2, 1], wire: [3.7, 3, 1] };
 
 const TUBE_V = `#version 300 es
 layout(location=0) in vec2 at; uniform vec4 ab, pq; uniform vec2 size, off; uniform vec3 cam; uniform float wide, len[17];
@@ -36,6 +36,12 @@ uniform vec4 lamp; uniform vec3 lampc;
 void main() {
   float R = radius(), d = across.x, a = smoothstep(R + .6 * px, R - .6 * px, abs(d)); if (a <= 0.) discard;
   float x = clamp(d / R, -1., 1.), z = sqrt(max(0., 1. - x * x)), end = sleeve(); vec3 n = normalize(vec3(N * x, z + .02));
+  if (kind > 2.5) {                                                   // glass: light at its rims, the thread in the middle; whatever lies under it shows through
+    vec3 m = normalize(vec3(N * x, z + .02)), K = normalize(vec3(-.42, -.62, 1.72)); float v = level(u), rim = pow(1. - z, 1.6), hi = pow(max(0., dot(m, K)), 60.), w = mix(1.05, 1.6, v), th = smoothstep(w + .6 * px, w - .6 * px, abs(d));
+    vec3 g = vec3(.34, .42, .40) + vec3(.34, .40, .38) * rim + vec3(.9, 1., .96) * hi * .85 + col * v * .35; float cover = .26 + .50 * rim;
+    vec3 t = mix(vec3(.07, .09, .085) + .30 * hi, mix(col, vec3(1), .72), v); g = mix(g, t, th); cover = mix(cover, .96, th); cover = max(cover, max(hi * .9, v * .4));
+    float cap = 1. - smoothstep(11., 12., along); vec3 s = vec3(.20, .21, .22) + vec3(.75) * pow(max(0., dot(m, K)), 7.) ; g = mix(g, s * (along > 8. && along < 9. ? .4 : 1.), cap); cover = mix(cover, 1., cap);
+    o = vec4(min(g, 1.) * cover, cover) * a * show; return; }
   vec3 c = col * col, base = c * .80; float gloss = 70., shine = .75;
   if (kind > .5 && kind < 1.5) {                                      // woven: two threads round the tube
     float w = asin(x) * 1.9, s = along * .62, k = sin(s + w) * sin(s - w); vec3 dark = c * .16 + vec3(.012, .014, .022);
@@ -85,6 +91,14 @@ void main() {
   o = vec4(sqrt(clamp(c, 0., 1.)), 1) * a * show;
 }`;
 
+// the hand at the end of a wire: two pictures (devices/bodies/finger), at rest and with light in it
+const HAND_V = `#version 300 es
+layout(location=0) in vec2 at; uniform vec4 box; uniform vec2 size, turn, tip; uniform vec3 cam; out vec2 uv;
+void main() { vec2 q = (at * .5 + .5) * box.zw - tip, P = box.xy + vec2(q.x * turn.x - q.y * turn.y, q.x * turn.y + q.y * turn.x), s = (P * cam.z + cam.xy) / size * 2. - 1.; uv = at * .5 + .5; gl_Position = vec4(s.x, -s.y, 0, 1); }`;
+const HAND_F = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D dark, lit; uniform float on, show; uniform vec3 col;
+void main() { vec4 a = mix(texture(dark, uv), texture(lit, uv), on); vec2 q = (uv - vec2(.5, .42)) * vec2(1., 1.4); vec3 c = a.rgb * 1.3 + vec3(.62, .74, .70) * smoothstep(.0, .5, a.a) * (.10 + .12 * (1. - a.a)) + col * on * (a.a * .30 + .16 * exp(-dot(q, q) * 14.)); o = vec4(min(c, 1.), a.a) * show; }`;
+const HAND = { size: [48, 68], tip: [24, 8] };
 const rgb = new Map();
 const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 function toRgb(css) {                             // any CSS colour as three numbers
@@ -92,7 +106,7 @@ function toRgb(css) {                             // any CSS colour as three num
   if (!c) { paint.fillStyle = '#ccc'; paint.fillStyle = css; paint.fillRect(0, 0, 1, 1); c = [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255); rgb.set(css, c); }
   return c;
 }
-export const SHADERS = { tube: [TUBE_V, TUBE_F], shade: [TUBE_V, SHADE_F], glow: [TUBE_V, GLOW_F], dot: [DOT_V, DOT_F] };      // lab/light-shaders.html
+export const SHADERS = { tube: [TUBE_V, TUBE_F], shade: [TUBE_V, SHADE_F], glow: [TUBE_V, GLOW_F], dot: [DOT_V, DOT_F], hand: [HAND_V, HAND_F] };      // lab/light-shaders.html
 
 // bend(a, b) = the four points of a cable at rest
 export function createCords({ bend, calm }) {
@@ -113,9 +127,17 @@ export function createCords({ bend, calm }) {
     [strip, square] = [pts, [-1, -1, 1, -1, -1, 1, 1, 1]].map(d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); return b; });
     gl.enableVertexAttribArray(0); gl.enable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
+  const pictures = ['hand', 'hand-on'].map(f => { const i = new Image(); i.onload = () => { if (alive) skin(); }; i.src = new URL(`../../devices/bodies/finger/${f}.webp`, import.meta.url).href; return i; });
+  let hands = null;
+  function skin() {                               // both pictures are there: onto the graphics card
+    if (!pictures.every(i => i.complete && i.naturalWidth)) return;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    hands = pictures.map(i => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; });
+    gl.useProgram(progs.hand.p); gl.uniform1i(gl.getUniformLocation(progs.hand.p, 'dark'), 0); gl.uniform1i(gl.getUniformLocation(progs.hand.p, 'lit'), 1); dirty = true;
+  }
   setup();
   el.addEventListener('webglcontextlost', e => { e.preventDefault(); alive = false; });
-  el.addEventListener('webglcontextrestored', () => { setup(); alive = dirty = true; });
+  el.addEventListener('webglcontextrestored', () => { setup(); alive = dirty = true; skin(); });
   const use = (name, values) => { const { p, at } = progs[name]; gl.useProgram(p); for (const k in values) if (at[k]) { const [loc, n] = at[k], v = values[k]; if (typeof v === 'number') gl.uniform1f(loc, v); else gl[`uniform${n}fv`](loc, v); } };
   const from = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
 
@@ -159,8 +181,8 @@ export function createCords({ bend, calm }) {
       }
       // the rack was scrolled: its cables go with it, they don't swing
       if (shift.x || shift.y) { if (near(V(s.a.x + shift.x, s.a.y + shift.y), c.a, 3)) { s.p.x += shift.x; s.p.y += shift.y; } if (near(V(s.b.x + shift.x, s.b.y + shift.y), c.b, 3)) { s.q.x += shift.x; s.q.y += shift.y; } }
-      if (!near(s.a, c.a, .01) || !near(s.b, c.b, .01) || s.col !== c.col || s.bead !== c.bead) dirty = true;
-      Object.assign(s, { a: c.a, b: c.b, col: c.col, kind: c.kind, bead: c.bead, held: c.held, inside: c.inside });
+      if (!near(s.a, c.a, .01) || !near(s.b, c.b, .01) || s.col !== c.col || s.bead !== c.bead || s.hand?.show !== c.hand?.show) dirty = true;
+      Object.assign(s, { a: c.a, b: c.b, col: c.col, kind: c.kind, bead: c.bead, held: c.held, inside: c.inside, hand: c.hand });
       // its other end is on its way from above the first one to its own socket
       if (s.come) {
         const m = s.come; if (m.wait > 0) { m.wait -= dt; s.show = -dt / .14; } else m.t = Math.min(1, m.t + dt / COME);
@@ -177,7 +199,7 @@ export function createCords({ bend, calm }) {
       if (s.loud > .004) dirty = true; else if (s.lit) dirty = true;
       s.lit = s.loud > .004;
     }
-    for (const [k, s] of freed) if (!stiff && s.kind !== 'audio row' && falls.length < 24) falls.push(Object.assign(s, { age: 0, vb: V(0, 60), past: new Float32Array(PAST + 1), held: k === 'hand', bead: null }));
+    for (const [k, s] of freed) if (!stiff && s.kind !== 'audio row' && falls.length < 24) falls.push(Object.assign(s, { age: 0, vb: V(0, 60), past: new Float32Array(PAST + 1), held: k === 'hand', bead: null, hand: null }));
     for (const s of falls) { s.age += dt; s.vb.y += 2600 * dt; s.b = V(s.b.x + s.vb.x * dt, s.b.y + s.vb.y * dt); swing(s, dt); s.show = Math.max(0, 1 - s.age / FALL) ** .7; dirty = true; }
     falls = falls.filter(s => s.age < FALL);
   }
@@ -221,6 +243,10 @@ export function createCords({ bend, calm }) {
       gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 1, 255); use('shade', { ...own, wide: r + 9, off: [12, 15] }); tube(); gl.disable(gl.STENCIL_TEST);
       use('tube', { ...own, wide: r + 3, off: [0, 0] }); tube();
       from(square);
+      if (s.kind === 'wire') {      // steel at a socket, a hand at a button
+        if (s.hand && hands) { hands.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0); const { k } = s.hand; use('hand', { box: [s.hand.x, s.hand.y, HAND.size[0] * k, HAND.size[1] * k], tip: HAND.tip.map(v => v * k), turn: [Math.cos(s.hand.turn), Math.sin(s.hand.turn)], on: s.past[PAST], show: show * s.hand.show, col }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+        continue;
+      }
       const cap = s.kind === 'knobs' ? 4.4 : 5.8;
       use('dot', { what: 0, r: cap, col, show, turn: [1, 0], box: [s.a.x, s.a.y, 8, 8] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (s.held) { const e = at(s, .94), d = Math.hypot(s.b.x - e.x, s.b.y - e.y) || 1, turn = [(s.b.x - e.x) / d, (s.b.y - e.y) / d]; use('dot', { what: 1, turn, box: [s.b.x - turn[0] * 4, s.b.y - turn[1] * 4, 33, 33] }); }

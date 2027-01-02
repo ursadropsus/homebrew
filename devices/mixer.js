@@ -11,8 +11,8 @@ export class Channel extends Device {
       { id: 'pan', label: 'pan', min: -1, max: 1, bipolar: true, default: 0,
         fmt: v => (Math.abs(v) < 0.02 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100)) },
       { id: 'send', label: 'reverb', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
-      { id: 'mute', label: 'mute', options: ['off', 'on'], default: 0 },
-      { id: 'solo', label: 'solo', options: ['off', 'on'], default: 0 },
+      { id: 'mute', label: 'mute', options: ['off', 'on'], default: 0, wired: true },
+      { id: 'solo', label: 'solo', options: ['off', 'on'], default: 0, wired: true },
       // everything below this is taken away; all the way down = off. Only the MIXING DESK has a knob for it, so no cable moves it
       { id: 'cut', label: 'low cut', min: 20, max: 1000, curve: 'log', default: 20, mod: false, fmt: v => (v < 20.5 ? 'off' : fmt.hz(v)) },
     ];
@@ -21,6 +21,7 @@ export class Channel extends Device {
     super(host, p, opts);
     const inp = this.gain(1), pan = this.ac.createStereoPanner();
     this.lvl = this.gain(0);
+    this.open = false; this.turns = [];      // is it let through; and the changes a wire has asked for that aren't heard yet: [time, let through]
     this.sendG = this.gain(0);
     this.dip = this.gain(1);               // DRUMS' PUMP pulls this down for a moment (studio.duck)
     this.pre = this.gain(1);               // what the channel gets, before pan and fader: the MIXING DESK measures here
@@ -39,7 +40,14 @@ export class Channel extends Device {
   }
   apply() {
     const { p } = this, on = !(this.host.hushed ? this.host.hushed(p) : p.mute.value);      // a studio also knows who is on SOLO
-    this.to(this.lvl.gain, on ? p.level.value ** 2 : 0, 0.04);
+    const now = this.ac.currentTime, when = this.host.when ?? 0, { turns } = this, v = p.level.value ** 2, g = this.lvl.gain;
+    while (turns[0]?.[0] <= now) this.open = turns.shift()[1];
+    if (on !== (turns.at(-1)?.[1] ?? this.open)) {
+      if (when > now + 0.01) turns.push([when, on]);
+      else { if (turns.length) { turns.length = 0; g.cancelScheduledValues(now); } this.open = on; }
+    }
+    this.to(g, this.open ? v : 0, 0.04);
+    for (const [t, o] of turns) g.setTargetAtTime(o ? v : 0, Math.max(now, t - 0.008), 0.0016);      // on the step: all there, or all gone, as it begins
     this.to(this.pan.pan, p.pan.value, 0.05);
     this.to(this.sendG.gain, p.send.value, 0.05);
     const cut = p.cut.value > 20.5;

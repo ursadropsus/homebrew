@@ -9,6 +9,7 @@
 //  Whatever isn't plugged into an effect gets a mixer row of its own; a row nothing feeds goes
 //  away (tidy()). A device may feed several places, and an effect or row may take several cables.
 //  Effects on the two busses are plain lists, outside the cables.
+import { Signals, isInput } from './signals.js';
 import { keepTime } from './awake.js';
 import { define, undefine, getParam } from '../../kit/params.js';
 import { declare, fullId, Graph, RACK_FORMAT } from '../../kit/device.js';
@@ -31,6 +32,7 @@ const SOURCE_FAMILIES = ['voice', 'instrument'];
 // devices that play notes: the keyboard and sequencers can drive them
 const PLAYABLE = ['melody', 'sampler', 'poly', 'strike', 'orchestra', 'bansuri', 'sitar', 'khuur', 'fiddle', 'banjo', 'upright', 'crowd', 'piano', 'pianos', 'guitar', 'bass', 'tape', 'singer', 'dub', 'robot', 'choir', 'pipes'];
 // CHANCE, PHRASING and SCALER stand in a note cable: they take notes and hand them on
+export const isBox = type => !!TYPES[type]?.box;      // gives and takes wires (signals.js)
 export const handsOn = type => type === 'chance' || type === 'phrase' || type === 'scaler';
 // ...and so does an ARPEGGIATOR, but it makes other notes of them: whoever plays into it plays IT (behind), unless it is off
 const between = type => handsOn(type) || type === 'arp', through = i => handsOn(i?.type) || (i?.type === 'arp' && !i.p.on.value);
@@ -120,6 +122,7 @@ export class Studio extends EventTarget {
     while (b.next < until && !(b.step >= this.lastStep)) {      // (lastStep: only in a silent render, lab/room/offline.js)
       const dur = 15 / this.tempo.value, t = b.next + (b.step % 2 ? this.swing.value * dur * 0.66 : 0), s = b.step;
       this.conductor?.step(s, t, dur);
+      this.signals.step(s, t, dur);      // wires: whatever they press is pressed before anybody plays
       for (const i of this.inst.values()) i.dev?.before?.(s, t, dur);      // whoever changes what others are about to play (TINY GAME)
       for (const i of this.inst.values()) i.dev?.step?.(s, t, dur);
       b.heard.push({ s, t });
@@ -344,6 +347,16 @@ export class Studio extends EventTarget {
     const list = this.linksOf(id).filter(l => !(l[0] === slot && l[1] === param)); if (on) list.push([slot, param]);
     this.lay(this.inst.get(id), list); this.dispatchEvent(new Event('links'));
   }
+  // ---------- wires from boxes to buttons and to other boxes (signals.js) ----------
+  signals = new Signals(this);
+  when = 0;                     // while a wire presses something: the exact time it counts from
+  wiresOf(id) { return this.inst.get(id)?.opts.presses ?? []; }
+  wire(id, out, end, on = true) {
+    const { opts } = this.inst.get(id), list = this.wiresOf(id).filter(w => !(w[0] === out && w[1] === end)); if (on) list.push([out, end]);
+    if (list.length) opts.presses = list; else delete opts.presses;
+    this.dispatchEvent(new Event('links'));
+  }
+  unwired(gone) { for (const { opts } of this.inst.values()) if (opts.presses?.some(w => gone(w[1]))) { opts.presses = opts.presses.filter(w => !gone(w[1])); if (!opts.presses.length) delete opts.presses; } }
   lay({ opts }, list) {
     const links = Array(Math.max(4, opts.links?.length ?? 0, ...list.map(l => l[0] + 1))).fill(null), fan = [];
     for (const [s, p] of list) if (links[s]) fan.push([s, p]); else links[s] = p;
@@ -499,7 +512,7 @@ export class Studio extends EventTarget {
     }
     for (const c of recipe.channels) { let n = 1; while (rows.has(`ch${n}`)) n++; rows.add(`ch${n}`); chs[c.id] = `ch${n}`; }
     const rename = x => { if (typeof x !== 'string') return x; if (chs[x]) return chs[x]; const [base, part] = splitId(x); return ids[base] ? ids[base].id + (part ? ':' + part : '') : x; };
-    const knob = l => { if (!l) return l; const i = l.indexOf('.'); return ids[l.slice(0, i)] ? ids[l.slice(0, i)].id + l.slice(i) : l; };
+    const knob = l => { if (!l) return l; const i = l.indexOf('.'); return rename(l.slice(0, i)) + l.slice(i); };
     const devices = recipe.devices.map(d => {
       const { id: to, n } = ids[d.id], o = { ...d.opts, n, index: n - 1 };
       if (o.target && o.target !== 'none') o.target = rename(o.target);
@@ -508,6 +521,7 @@ export class Studio extends EventTarget {
       if (o.hears) o.hears = [rename(o.hears[0]), o.hears[1]];
       if (o.links) o.links = o.links.map(knob);
       if (o.fan) o.fan = o.fan.map(([slot, l]) => [slot, knob(l)]);
+      if (o.presses) o.presses = o.presses.map(([out, end]) => [out, isInput(end) ? rename(end) : knob(end)]);
       return { ...d, id: to, prefix: to, n, opts: o, x: d.x == null ? d.x : Math.max(0, d.x + move.x), y: d.y == null ? d.y : Math.max(0, d.y + move.y) };
     });
     return {
@@ -611,6 +625,7 @@ export class Studio extends EventTarget {
     if (obj.p.solo?.value) this.hush();
     // unplug cables that went to it
     const ids = new Set(Object.values(obj.p).map(p => p.id));
+    this.unwired(end => ids.has(end) || (obj.type && end.startsWith(obj.id + ':')));
     for (const i of this.inst.values()) if (this.linksOf(i.id).some(l => ids.has(l[1]))) this.lay(i, this.linksOf(i.id).filter(l => !ids.has(l[1])));
   }
 
@@ -780,11 +795,13 @@ export class Studio extends EventTarget {
     await this.asleep;
     await this.ac.resume();
     Object.assign(this.beat, { step: 0, next: null, heard: [] });
+    this.signals.reset();
     this.running = true;
     this.master.dev.apply();
   }
   stop() {
     this.running = false;
+    this.signals.stop();
     for (const i of this.inst.values()) i.dev?.allNotesOff?.();
     this.master.dev?.apply();
     clearTimeout(this.rest);
@@ -896,6 +913,7 @@ export class Studio extends EventTarget {
       }
       // links last: removing a device clears the cables that went to it
       for (const d of doc.devices) if (d.opts?.links) { const { opts } = this.inst.get(d.id); opts.links = [...d.opts.links]; if (d.opts.fan) opts.fan = plain(d.opts.fan); }
+      for (const d of doc.devices) if (d.opts?.presses) this.inst.get(d.id).opts.presses = plain(d.opts.presses);
       const order = doc.devices.map(d => this.inst.get(d.id));
       this.inst.clear();
       order.forEach(i => this.inst.set(i.id, i));

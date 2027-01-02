@@ -748,3 +748,17 @@
 .blackthorn .ppfingers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; transform: translate(var(--up)); } .blackthorn .ppfingers ellipse { fill: #dba27c; stroke: #8d5636; stroke-width: .8; }
 .blackthorn :is(.ppchanter, .ppbag) { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; touch-action: none; border-radius: 8px; } .blackthorn .ppchanter { transform: translate(var(--up)); } .blackthorn .ppbag { cursor: ns-resize; border-radius: 50%; } .blackthorn :is(.ppchanter, .ppbag):hover { background: rgba(255, 255, 255, .06); }
 .blackthorn :is(.ppchanter, .ppbag, .ppkey):focus-visible { outline: 2px dashed #e4f58d; outline-offset: 2px; }
+
+/* HARZ & DRAHT: circuit boards in clear resin, and what the wires press */
+@font-face { font-family: "harz label"; src: url(../makers/harz-label.ttf); font-display: block; }
+.dev.harz { border-radius: 18px; --ink: #f4fbf6; --muted: #a9d6c6; --letters: "harz label", var(--sans); }
+.dev.harz hb-knob :is(.tick, .track, .fill, .glow, .lbl) { display: none; } .dev.harz hb-knob .val { background: #10211c; color: #eafff4; }
+.hw .rack .dev.harz .ports i { color: #f4fbf6; } .harz .number { position: absolute; color: #f4fbf6; opacity: .7; }
+.harz .tubelight { position: absolute; pointer-events: none; }
+.harz .ring { position: absolute; border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; } .harz .ring:hover { box-shadow: 0 0 0 1.5px rgba(141, 255, 200, .5); } .harz .ring:focus-visible { outline: 2px dashed #8dffc8; outline-offset: 2px; }
+.harz .what { position: absolute; transform: translate(-50%, -50%); font: 9px/1 var(--letters); color: #d5efe5; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+.harz .reskey { position: absolute; border: 0; padding: 0; background: none; transform: translate(var(--up)); cursor: pointer; font: 10.5px/1 var(--letters); color: #17352c; text-transform: uppercase; border-radius: 4px; } .harz .reskey:hover { box-shadow: 0 0 0 1.5px rgba(141, 255, 200, .7); } .harz .reskey:active { background: rgba(23, 53, 44, .18); } .harz .reskey:focus-visible { outline: 2px dashed #8dffc8; outline-offset: 2px; }
+.harz hb-screen.left, .powered .dev.harz hb-screen.left { border-radius: 4px; background: none; box-shadow: none; }
+.patching[data-patch="wire"][data-end="to"] .dev.canplug .jack[data-port="w-in"], .patching[data-patch="wire"][data-end="from"] .dev.canplug .jack:is([data-port="w-on"], [data-port="w-done"]) { animation: fits 1s ease-in-out infinite alternate; }
+.patching .strip .canplug[data-toggle] { border-radius: 4px; animation: fits 1s ease-in-out infinite alternate; } .patching .strip .canplug.plughere[data-toggle] { animation: none; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--held), 0 0 20px 8px var(--held); }
+.patching[data-patch="wire"] .dev { opacity: .45; } .patching[data-patch="wire"] .dev.canplug { opacity: 1; }

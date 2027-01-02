@@ -5,6 +5,7 @@
 //   seq1 ~ bass1, piano1                        notes: who a player plays
 //   lfo1.2 ~ puff1.cutoff 40%                   a knob cable from output 2, and how far it moves
 //   follow1 < drums1                            what a listening IN hears
+//   timer1.on => bass1.mute                    a wire presses MUTE or SOLO on the mixer channel of a sound · timer1.done => timer2.in starts the next box
 //   tune seq1: 1 . 3! . 5? . . 8                its steps, as on the panel (note 1 = the lowest); ! hard, ? soft, . rest
 //   beat drums1.kick: x... X... o... x...       x plain, X hard, o soft
 //   mix bass1: level=80% send=20% pan=0         its mixer channel        master: volume=75%        bus reverb: nebula1
@@ -55,6 +56,7 @@ export function toDoc(text) {
       else if ((m = /^master:?\s+(.*)$/.exec(line))) at(() => lay(S.master.p, pairs(m[1]), 'master'));
       else if ((m = /^bus\s+(reverb|master):\s*(.*)$/.exec(line))) { const [, bus, ids] = m; wait(() => each(ids, id => S.toBus(get(id).id, bus === 'reverb' ? 'space' : 'master'))); }
       else if ((m = /^mix\s+(\S+?):\s*(.*)$/.exec(line))) { const [, id, set] = m; last.push(() => at(() => { const row = S.channelOf(get(id).id); if (!row) throw new Error('it is on a bus: no channel'); lay(row.p, pairs(set), 'a channel'); })); }
+      else if ((m = /^(\w+)\.(\w+)\s*=>\s*(\w+)\.(\w+)$/.exec(line))) { const [, a, out, b, end] = m; last.push(() => at(() => { const i = get(a), t = get(b), box = TYPES[i.type].box; if (!box?.outs[out]) throw new Error(`${a} has no wire called "${out}"`); if (TYPES[t.type].box?.ins[end]) return S.wire(i.id, out, `${t.id}:${end}`); const row = S.channelOf(t.id); if (!row?.p[end]?.wired) throw new Error(`a wire can't press "${end}"`); S.wire(i.id, out, `${row.id}.${end}`); })); }
       else if ((m = /^([\w]+)\s*=\s*("[^"]+"|[A-Za-z][\w-]*(?: [A-Z][\w-]*)*)\s*(.*)$/.exec(line))) at(() => {
         const type = byName.get(plainName(m[2])); if (!type) throw new Error(`no module "${m[2]}". Did you mean ${near(m[2], Object.keys(TYPES).map(nameOf))}?`);
         const own = /^([a-z]+)(\d{1,4})$/.exec(m[1]), inst = S.add(type, { ...(own?.[1] === type ? { id: m[1], n: +own[2] } : {}) }); names.set(m[1], inst.id); lay(inst.p, pairs(m[3]), nameOf(type));
@@ -73,7 +75,7 @@ export function toDoc(text) {
 
 const say = (p, v) => (p.options ? (/^[\w-]+$/.test(p.options[v]) ? p.options[v] : `"${p.options[v]}"`) : String(Number.isInteger(v) ? v : +v.toPrecision(5)));
 const dots = (bits, feel = 0) => Array.from({ length: 16 }, (_, i) => ((bits >>> i) & 1 ? ['x', 'X', 'o'][feelOf(feel, i)] : '.') + (i % 4 === 3 && i < 15 ? ' ' : '')).join('');
-const CABLES = ['target', 'also', 'links', 'hears', 'n', 'index'];
+const CABLES = ['target', 'also', 'links', 'presses', 'hears', 'n', 'index'];
 
 // a rack doc → text with everything that isn't as on a new module
 export function toText(doc) {
@@ -96,6 +98,7 @@ export function toText(doc) {
     for (const i of S.inst.values()) {
       if (isPlayer(i.type) || handsOn(i.type)) out.push(`${i.id} ~ ${S.seqTargets(i.id).map(t => t.id).join(', ') || 'none'}`);
       i.opts.links?.forEach((l, k) => { if (l) out.push(`${i.id}.${k + 1} ~ ${l}`); });
+      for (const [o, end] of i.opts.presses ?? []) out.push(`${i.id}.${o} => ${end.includes(':') ? end.replace(':', '.') : end.replace(/^\w+/, c => S.insOf(c)[0] ?? c)}`);
       if (i.opts.hears && i.p.from?.base) out.push(`${i.id} < ${i.opts.hears[0]}`);
     }
     for (const c of S.channels) { const set = Object.entries(c.p).filter(([k, q]) => q.base !== row[k]), who = S.insOf(c.id)[0]; if (set.length) out.push(`mix ${who}: ${set.map(([k, q]) => `${k}=${say(q, q.base)}`).join(' ')}`); }

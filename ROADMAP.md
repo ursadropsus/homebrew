@@ -16,8 +16,8 @@ What the first players said, and what came of it.
 
 ## Automation: wires that press buttons (planned with the user 2027-01-02)
 Small boxes that sense, wait, decide and press, as in Oxygen Not Included: a sequencer made of events instead of bars. The plan, its reasons and what is open: `docs/automation.md`
-- [ ] Wires and buttons: signals on the clock, a fourth kind of cable, TIMER, MUTE as the first button. Stills first
-- [ ] A chain: FINGER, SOUND SENSOR, BAR SENSOR
+- [x] Wires and buttons: signals on the clock, a wire that ends in a glass hand, TIMER, MUTE and SOLO as the first buttons (2027-01-02). Reaction awaited
+- [ ] A chain: wires that hold notes and press keys, SOUND SENSOR, BAR SENSOR
 - [ ] The sleep machine, all night, with a dark screen
 - [ ] LOGIC, MEMORY, SLOW HAND: a sequencer of one's own
 - [ ] The BUILDER, which has to clear away as it grows

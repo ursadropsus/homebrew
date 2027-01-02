@@ -25,6 +25,6 @@ export const BRIEF = {
   // what turns knobs
   lfo: 'Turns knobs for you, round and round', env: 'Turns knobs on every note or drum hit', follow: 'Turns knobs by how loud a sound is', drawpad: 'Draw on it to move four knobs at once',
   // small things
-  combine: 'Joins four sounds into one cable', split: 'Sends one sound to four places', scaler: 'Keeps every note in the scale you choose', tapper: 'Tap it to set the tempo', world: 'Turns your music into a place to walk in', jar: 'Keeps a whole rack as one loop',
+  combine: 'Joins four sounds into one cable', split: 'Sends one sound to four places', scaler: 'Keeps every note in the scale you choose', tapper: 'Tap it to set the tempo', timer: 'Presses a button for as long as you tell it', world: 'Turns your music into a place to walk in', jar: 'Keeps a whole rack as one loop',
   tinydrums: 'Pocket drums with sixteen keys', tinytune: 'A pocket melody, sixteen notes long', tinybass: 'A pocket bass that follows the tune', tinynoise: 'Sixteen odd noises: arcade, robot, jungle', tinyfx: 'Sixteen effects to hold down',
 };

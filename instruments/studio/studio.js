@@ -86,14 +86,15 @@ import { Harmonizer } from '../../devices/harmonizer.js';
 import { Slime } from '../../devices/slime.js';
 import { Fireflies } from '../../devices/fireflies.js';
 import { Polyp } from '../../devices/polyp.js';
+import { Timer } from '../../devices/timer.js';
 import { stock } from './host.js';
 export * from './host.js';
 
 const ALL = { blip: Blip, air: Air, sprout: Sprout, melody: Melody, puff: Puff, ensemble: Ensemble, nebula: Nebula, zap: Zap,
-  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, scaler: Scaler, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
+  drums: Drums, seq: Sequencer, delay: Delay, drive: Drive, eq: Eq, comp: Compressor, lfo: Lfo, sampler: Sampler, env: Envelope, arp: Arpeggiator, chords: ChordKeys, chance: Chance, phrase: Phrasing, scaler: Scaler, timer: Timer, loom: Loom, ants: Ants, sugar: SugarJar, roll: Roll, broken: Broken, trem: Tremolo,
   poly: Poly, choir: Choir, swarm: Swarm, harmonizer: Harmonizer, pitch: PitchShift, follow: Follower, drawpad: Drawpad, gamepad: Gamepad, midikeys: MidiKeys, freeze: Freeze, video: Video, repeat: BeatRepeat, cross: Crossfader, strike: StrikeBox, marbles: Marbles, ripples: Ripples, pinball: Pinball, orchestra: Orchestra, jar: Jar, disc: Disc, cassette: TapePlayer, chatter: Chatter, space: SpaceBand, tanpura: Tanpura, bansuri: Bansuri, sitar: Sitar, khuur: HorseheadFiddle, pipes: Bagpipes, fiddle: Fiddle, banjo: Banjo, upright: Upright, crowd: Crowd, tabla: Tabla, piano: Piano, pianos: RealPiano, guitar: AcousticGuitar, house: House, bass: Bass, singer: Singer, tape: VoiceRecorder, band: Accompanist, dub: DubVoice, riddim: Riddim, ethio: EthioBand, chicha: ChichaBand, delta: DeltaBlues, industrial: IndustrialBand, captive: Captive, wreck: Wrecker, tsalal: Tsalal, robot: RobotVoice, combine: Combiner, split: Splitter, tapper: Tapper, world: TrackWorld, tinygame: TinyGame, tinydrums: TinyDrums, tinytune: TinyTune, tinyfx: TinyEffects, tinybass: TinyBass, tinynoise: TinyNoises, glitch: Glitcher, slime: Slime, fireflies: Fireflies, polyp: Polyp, food: Food };
 // how a new one is set; not the defaults of its knobs, because older racks get those for knobs they don't know
-const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 }, broken: { level: 0.5 }, tsalal: { hang: 1 },      // BROKEN BEAT: as loud beside a PIANO as when it was worked out
+const FRESH = { orchestra: Orchestra.fresh, ants: Ants.fresh, drums: { kit: 3, punch: 0.35 }, broken: { level: 0.5 }, timer: Timer.fresh, tsalal: { hang: 1 },      // BROKEN BEAT: as loud beside a PIANO as when it was worked out
   tinydrums: TinyDrums.fresh, tinytune: TinyTune.fresh, tinybass: TinyBass.fresh, tinyfx: TinyEffects.fresh, tinynoise: TinyNoises.fresh,
   gamepad: host => { const taken = [...host.inst.values()].filter(i => i.type === 'gamepad').map(i => i.p.which.base); return { which: [1, 2, 3, 4].find(n => !taken.includes(n)) ?? 1 }; } };      // one more GAMEPAD is for one more controller
 // TINY boxes: other patterns every time

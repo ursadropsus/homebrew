@@ -88,7 +88,7 @@ export async function makeBody(type, size, { extra = () => '', mount = () => {},
       for (const [id, on] of Object.entries(state.plugs)) parts.plug(id, on);
     });
     el.addEventListener('hb-plug', e => { const id = e.target.dataset.plug; state.plugs[id] = e.detail; parts?.plug(id, e.detail); });
-    inst.unsubs.push(() => { gone = true; parts?.dispose(); }, ...L.knobs.flatMap(k => (k.each ?? ['']).map((_, i) => p[local(k, i)].on(() => turn(k)))), ...toggles.map(t => p[t.id].on(() => flip(t))));
+    inst.unsubs.push(() => { gone = true; parts?.dispose(); }, ...L.knobs.flatMap(k => (k.each ?? ['']).map((_, i) => p[local(k, i)].on(() => turn(k)))), ...toggles.map(t => p[t.id].on((v, q, by) => (by === 'auto' && q.lag ? setTimeout(() => gone || flip(t), q.lag) : flip(t)))));
     const stomp = $('.stomp'), up = () => press(false);
     if (stomp) {
       stomp.setAttribute('aria-label', p[L.switch.id ?? 'on'].label);

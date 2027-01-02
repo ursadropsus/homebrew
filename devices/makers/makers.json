@@ -188,5 +188,14 @@
     "devices": ["pipes"],
     "label": {"w": 0.6, "weight": 0.17, "thin": 0.13, "corner": 0.1, "steps": 1, "space": 0.19},
     "display": {"w": 0.72, "weight": 0.25, "thin": 0.14, "corner": 0.13, "steps": 1, "space": 0.15}
+  },
+  "harz": {
+    "name": "HARZ & DRAHT",
+    "line": "so you can let go",
+    "idea": "Resin and wire. Two people who got tired of reaching for the same switch. Green circuit boards cast in slabs of clear resin, light in glass tubes instead of lamps, and at the end of every wire a hand. Letters as thin as a wire bent round a corner.",
+    "colors": {"body": "#1d6b58", "deep": "#123f35", "ink": "#f4fbf6", "accent": "#5dffb0"},
+    "devices": ["timer"],
+    "label": {"w": 0.6, "weight": 0.18, "corner": 0.26, "steps": 4, "space": 0.19},
+    "display": {"w": 1.2, "weight": 0.09, "thin": 0.09, "corner": 0.34, "space": 0.3, "swap": {"E": [[[0, 1], [1, 1]], [[0, 0.5], [1, 0.5]], [[0, 0], [1, 0]]]}}
   }
 }

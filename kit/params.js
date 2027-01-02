@@ -37,7 +37,7 @@ export class Param {
   }
   // value: what the sound uses (the setting plus any movement from cables).
   // base: where the knob is set; saves, undo and the knob itself use this.
-  get value() { return this._e ?? this._v; }
+  get value() { return this._a ?? this._e ?? this._v; }
   get base() { return this._v; }
   // can a cable move this knob? Not ones with steps or choices, or marked mod: false.
   // (mod: true lets one through that can: it jumps from step to step)
@@ -58,6 +58,12 @@ export class Param {
     this._e = e;
     this.subs.forEach(fn => fn(this.value, this, 'mod'));
   }
+  // a wire presses it (instruments/studio/signals.js): `value` is what the machine says, `base` stays the player's own. undefined = let go of.
+  // lag = ms until it's heard: who draws it waits that long. A hand on it takes it back (set), until the wire changes again
+  auto(v, lag = 0) {
+    const was = this.value; this._a = v; this.lag = Math.max(0, lag);
+    if (this.value !== was) this.subs.forEach(fn => fn(this.value, this, 'auto'));
+  }
   get option() { return this.options?.[this.value]; }
   get steps() { return this.step ? Math.round((this.max - this.min) / this.step) + 1 : 0; }
   get norm() { return this.toNorm(this._v); }
@@ -75,6 +81,10 @@ export class Param {
   set(v, source) {
     v = clamp(v, this.min, this.max);
     if (this.step) v = this.snap(v);
+    if (this._a !== undefined && source !== 'quiet' && source !== 'restore') {
+      const was = this._a; this._a = undefined;
+      if (v === this._v) { if (v !== was) this.subs.forEach(fn => fn(v, this, source)); return; }
+    }
     if (v === this._v) return;
     this._v = v;
     if (this.span) this._e = this.moved();

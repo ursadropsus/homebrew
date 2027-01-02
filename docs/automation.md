@@ -1,7 +1,7 @@
 # Automation: wires that press buttons
 
 Talked through with the user on 2027-01-02. This is the plan and the reasons for it, so that the work can be picked up from here.
-**Nothing of it is built yet.** What is settled, what is only proposed and what is open is marked as such.
+**Step 1 is built (2027-01-02): the wire, TIMER, and MUTE and SOLO as the first buttons.** What is settled, what is only proposed and what is open is marked as such.
 
 ## The idea
 Gadgets in the spirit of Oxygen Not Included's automation: small boxes that sense, wait, decide and press, joined by wires. They reach what
@@ -33,7 +33,8 @@ As everywhere (`heart-of-the-game.md`): never score it, never say what it's good
 3. **Two languages: seconds and bars.** See below.
 4. **Growth needs degrowth.** Whatever builds modules has to clear others away. "Very ecological" (the user).
 5. **The sleep machine is the first test.**
-6. LFO and TREMOLO stay as they are for now; they were only an example. (Noted for later: a new LFO starts with SYNC off, which hides that it can count in bars.)
+6. **The look** (picked from stills, 2027-01-02): boxes of clear resin with the board inside ("I love the clear resin most"), and a wire that ends in a glass hand on the button. So the finger is no box of its own.
+7. LFO and TREMOLO stay as they are for now; they were only an example. (Noted for later: a new LFO starts with SYNC off, which hides that it can count in bars.)
 
 ## Seconds and bars
 How long a bar is depends on the tempo. In 4/4 a bar is four beats, so **seconds per bar = 240 / BPM**:
@@ -64,7 +65,6 @@ Separate small boxes joined by wires, not one box with a list inside: one has to
 | **BAR SENSOR** | on during certain bars | ON |
 | **LOGIC** | AND, OR, XOR, NOT on one switch | A, B · OUT |
 | **MEMORY** | on until told otherwise | SET, RESET · OUT |
-| **FINGER** | presses or holds a button, key or note | IN |
 | **SLOW HAND** | turns a dial to a place, over a time you set | IN · DONE |
 | **BUILDER** | sets modules down and clears them away | last, see step 5 |
 
@@ -89,7 +89,8 @@ It can't be a TIMER and an OR beside it: both would finish in their own time and
 - **A wire does what the button does; it doesn't fake a mouse click.** A click needs the button on the page and in sight, and could take the mouse,
   the focus or the selection away. A little finger visibly presses it all the same.
 - **It acts only when its signal changes.** So a hand can always overrule it, until the next change.
-- **Each box takes one step (a 16th) to react.** A loop can't spin faster than that, and the delay is part of the music: a long chain is late, and at 200 BPM it thinks faster.
+- **A chain reacts within the same step (a 16th), however long it is**, so the last box is as exact as the first (built like this instead of a step of delay per box). A box thinks at most four times a step and a TIMER lasts at least a step, so a loop can't spin faster than that.
+- **Several wires on one button: it is down while any of them is on.**
 - **Switches land exactly on the step**, also in recordings and in the listening room. A sensor is always a little late: a sound has to be heard first.
 - **What a machine does is no step for undo, and isn't saved as the player's own setting.** The wiring is saved, the state it is in isn't.
 - **STOP ends everything**: all wires off, held notes let go. START begins from the beginning.
@@ -111,9 +112,9 @@ Looked up in the code on 2027-01-02.
 ## Order of work
 Each step ends in something to play with.
 
-1. **Wires and buttons.** Signals on the clock, the new cable, TIMER, and MUTE as the first button it reaches. *To try: a track that comes and goes by itself, exactly on the bar.*
+1. **Wires and buttons. Built 2027-01-02.** Signals on the clock, the new cable, TIMER, and MUTE as the first button it reaches. *To try: a track that comes and goes by itself, exactly on the bar.*
    Before modelling: stills of the wire, the boxes and the little finger, for the user to choose from.
-2. **A chain.** FINGER (notes and the first named actions), SOUND SENSOR, BAR SENSOR. *To try: a note that ends, rings out and wakes the next.*
+2. **A chain.** Wires that hold notes and press the first named actions, SOUND SENSOR, BAR SENSOR. *To try: a note that ends, rings out and wakes the next.*
 3. **The sleep machine**, with the dark mode. Left running for a whole night: no gaps, no growing memory, no hanging notes. *To try: sleep.*
 4. **LOGIC, MEMORY, SLOW HAND**, a wire into SEQUENCER's start, named actions for all modules, GAMEPAD buttons onto wires. *To try: a sequencer of one's own.*
 5. **The BUILDER**, once the rest feels good. At most so many modules alive at once, at most one built per bar, and it only builds from what it was stocked with, so a rack from a code can't fill somebody's computer. Something new in exchange for something old.
@@ -121,8 +122,8 @@ Each step ends in something to play with.
 The studio's own menus (choosing from the module list, deleting) are the BUILDER's, by name, never by moving the player's pointer.
 
 ## Open
-- Does the finger sit on the button, or does a wire run into the button itself? Proposed: the wire runs to the button and a small finger appears there. The stills should show both. If the wire goes straight in, FINGER may not need to be a box at all.
-- Who makes these boxes: Kleinkram, like the other gadgets, or a new maker?
+- The boxes' maker is a new one, Harz & Draht (resin and wire). The user hasn't said anything about the name yet.
+- The TIMER has no page in the manual yet, and nothing in it explains wires.
 - Can a knob cable (an LFO, a GAMEPAD's button) go into a wire's IN, on above the middle? Proposed: yes, GAMEPAD as a mixer needs it.
-- Where they're sold in a career, and whether creatures or sugar have a part in it. Later.
+- Where they're sold in a career (until then everybody has the TIMER: `ALWAYS` in `career.js`), and whether creatures or sugar have a part in it. Later.
 - Plugging wires into creatures and the ants' economy. Later, and only if it's lovely by itself.

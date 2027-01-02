@@ -93,6 +93,7 @@ import tinybassBody from './bodies/tinybass.js';
 import tinynoiseBody from './bodies/tinynoise.js';
 import tinygameBody from './bodies/tinygame.js';
 import tapperBody from './bodies/tapper.js';
+import timerBody from './bodies/timer.js';
 import worldBody from './bodies/world.js';
 import foodBody from './bodies/food.js';
 import tapeBody from './bodies/tape.js';
@@ -336,6 +337,12 @@ export const FACES = {
     theme: () => 'comp',
     blurb: 'tap along with anything and the whole rack takes that tempo',
     ...tapperBody,
+  },
+  timer: {
+    family: 'tool', label: 'timer', model: 'TIMER', icon: 'steps', jp: 'タイマー', deco: 'dots',
+    theme: () => 'comp',
+    blurb: 'counts bars or seconds and presses buttons for you: its wire holds a MUTE or SOLO down for as long as it runs, and the next TIMER starts when it is done',
+    ...timerBody,
   },
   world: {
     family: 'tool', label: 'track world', model: 'TRACK WORLD', icon: 'steps', jp: '音の国', deco: 'dots',
@@ -720,5 +727,6 @@ export const GROUPS = [
   ['mixing tools', ['cross', 'eq', 'comp'], '#5c626b'],
   ['tiny boxes', ['tinydrums', 'tinybass', 'tinytune', 'tinynoise', 'tinyfx'], '#456b86'],
   ['gadgets', ['gamepad', 'midikeys', 'combine', 'split', 'scaler', 'tapper', 'world', 'sugar'], '#76704f'],
+  ['press buttons by themselves', ['timer'], '#2f6f5c'],
   ['creatures', ['slime', 'fireflies', 'polyp', 'food'], '#3f6a58'],
 ];
