@@ -48,6 +48,8 @@ Pick up a module and inspect it (No! Not the back! I haven't textured the back!)
 
 A game controller? MIDI keyboard? Microphone? These all plug into the rack. So does a second person. Mic up and practice your throat singing on the steppes.  
 
+(About MIDI: the keys of any MIDI keyboard should play. The MIDI KEYBOARD module, though, was built around one keyboard, an Arturia KeyLab 61 mk3, and that is the only one tried so far. Other gear may need its knobs and pads taught with LEARN, and a box with more of them than the KeyLab won't fit all of them in yet.)
+
 ![Yellow paint going over two machines and the mixer, stroke by stroke](docs/readme/painting.webp)
 
 You can paint all of it. Yes, the mixer too.

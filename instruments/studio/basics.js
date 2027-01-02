@@ -247,6 +247,7 @@ export const TOPICS = [
       'Plug the keyboard into your computer and press <b>MIDI</b>, at the bottom right of this page. Your browser asks for permission once. Then click an instrument on the rack and play. It needs Chrome or Edge.'],
     more: [['Its dials and sliders', '<p>Rest the mouse on a dial here and turn one on your keyboard. From then on they belong together.</p>'],
       ['As a module', '<p>Add a MIDI KEYBOARD to the rack and every part of the real one has sockets, for notes and for turning dials. If a part does nothing, press LEARN on it.</p>'],
+      ['Will mine work?', '<p>The keys should, on any MIDI keyboard. The module was built around one of them, an Arturia KeyLab 61, with nine knobs, nine sliders and twelve pads, and no other has been tried so far. On yours, some knobs or pads may have to be shown to it with LEARN. If you have more of them than that, the rest find no place on the module yet.</p>'],
       ['If it feels late', '<p>The DELAY key, next to MIDI, shows how long it takes from your finger to the sound, and has settings that make it shorter.</p>'],
       ['A game controller', '<p>That works too. Add a GAMEPAD, and sticks, buttons and triggers play notes and turn dials.</p>']] },
   { id: 'modes', title: 'Tutorial, career, sandbox', blurb: 'three ways to play, each with its own rack', aim: ['sel', '#modekey'],
