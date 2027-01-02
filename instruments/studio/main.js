@@ -1105,7 +1105,7 @@ const chipColor = inst => getComputedStyle(els.get(inst.id) ?? document.body).ge
 const desk = createDesk({ studio, el: mixerEl, nameOf, color: chipColor, select, show: id => els.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) });
 // the MIXING DESK (mixdesk.js): the mixer over the whole window, in front of the place, while the rack plays on; loaded when its key is first pressed
 let bigDesk = null; async function toMixdesk() {
-  const w = await (bigDesk ??= import('./mixdesk.js').then(({ createMixdesk }) => createMixdesk({ studio, nameOf, power: setPower, key: storeKey('homebrew.studio.mixdesk'), remove: removeDevice,
+  const w = await (bigDesk ??= import('./mixdesk.js').then(({ createMixdesk }) => createMixdesk({ studio, nameOf, power: setPower, key: storeKey('homebrew.studio.mixdesk'), remove: removeDevice, lamp: () => backdrop.lamp,
     effects: () => { const have = unlocked(), first = ['eq', 'comp', 'drive', 'delay']; return [...new Set([...first, ...GROUPS.find(g => g[0] === 'effects')[1]])].filter(t => TYPES[t] && isEffect(t) && !noBus(t) && have.has(t)).map(type => ({ type, name: FACES[type].model, brief: BRIEF[type] })); },
     rest: on => { riding = on; document.body.classList.toggle('desking', on); restScreens(on); } }))).catch(err => { console.error(err); bigDesk = null; say('the mixing desk did not load', 'try again in a moment', 2500); });
   if (!w || viewing || riding) return; if (window.studio) window.studio.mixdesk = w; w.open();

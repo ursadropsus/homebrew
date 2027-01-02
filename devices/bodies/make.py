@@ -13,6 +13,7 @@ Writes into that folder:
       --only extras    the layout's "extras": parts with a picture of their own, because the page moves them
       --only pieces    the layout's "pieces": the body taken apart, every piece alone, all on one sheet (pieces.webp + pieces.json), for a page that puts it together
       --variant 0      which of the layout's "variants" (other paint): writes body-0.webp and so on
+      --only lit       the MIXING DESK under one lamp at a time: light-*.webp
       --only relief    what a scene's light has to know about the front: which way it faces, how shiny, how high (relief.webp)
       --only whole     the whole module as it is in 3D, knobs and all, for a shop or a closer look: --to some.blend, a collection by the module's name
       --only sketch    the whole module as an ink drawing (sketch.webp: only the ink, see-through elsewhere), for the book and manual
@@ -345,7 +346,7 @@ def lamp(name, at, size, power, color=(1, 1, 1)):
     scene.collection.objects.link(o); return o
 lights = [lamp('key', (-4.5, 6, 8), (3.5, 3.5), 900, (1, 0.97, 0.92)), lamp('strip', (7, -1, 5), (0.8, 6), 170, (0.8, 0.9, 1))]
 if 'wide' in L:                        # something much larger than a module (the MIXING DESK): the same lamps, as many times further away and larger
-    for o in lights: o.location *= L['wide']; o.data.size *= L['wide']; o.data.size_y *= L['wide']; o.data.energy *= L['wide'] ** 2
+    for o in lights: o.location *= L['wide']; o.data.size *= L['wide']; o.data.size_y *= L['wide']; o.data.energy *= L['wide'] ** 2 * L.get('dim', 1)
 world = bpy.data.worlds.new('room'); scene.world = world
 if not world.node_tree: world.use_nodes = True
 room = world.node_tree.nodes['Background']; room.inputs[0].default_value = (0.75, 0.82, 1, 1); room.inputs[1].default_value = 0.42
@@ -422,7 +423,7 @@ def save(name, a):
     out = a.copy(); al = np.maximum(out[..., 3:], 1e-5); out[..., :3] = np.clip(out[..., :3] / al, 0, 1)
     img = bpy.data.images.new(name, w, h, alpha=True); img.colorspace_settings.name = 'Non-Color'; img.alpha_mode = 'CHANNEL_PACKED'
     img.pixels.foreach_set(np.clip(out[::-1], 0, 1).astype(np.float32).ravel())
-    f = (HERE if name.startswith(('body', 'thumb', 'icon', 'sketch', 'pieces', 'relief', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
+    f = (HERE if name.startswith(('body', 'thumb', 'icon', 'sketch', 'pieces', 'relief', 'light-', *(e['file'] for e in L.get('extras', [])))) else LAB) / f'{name}.webp'; img.filepath_raw = str(f); img.file_format = 'WEBP'; img.save(quality=92); bpy.data.images.remove(img)
     say(f'{name}.webp {w}x{h} {f.stat().st_size // 1024} KB')
 def see(*keys):
     """only these are in the picture; the rest still throws shadows and reflections"""
@@ -436,6 +437,7 @@ def out(*keys):
 out()
 fixed = [k for k in objs if not k.startswith('knob_') and k != 'button' and k not in loose]
 g = L['margin']; FULL = (-g['left'], -g['top'], W + g['right'], H + g['bottom'])
+if VARIANT is not None and 'rect' in L['variants'][VARIANT]: FULL, feather = L['variants'][VARIANT]['rect'], lambda a: a      # only a piece of the front, to lay over another picture
 
 if 'icon' in ONLY:
     for k in L['knobs']:
@@ -497,6 +499,13 @@ if 'pieces' in ONLY:                   # { name: [what it shows] }; its rectangl
     for k, group in objs.items():
         for o in group: o.hide_render = False
     out()
+if 'lit' in ONLY:                      # the MIXING DESK: only one lamp at a time, low over the front, and at last nothing but the inlay glowing. Grey pictures, one pixel per CSS px: the page gives them the colour of the place
+    out(); see(*fixed); SCALE = 1; scene.cycles.samples = min(SAMPLES, 24); room.inputs[1].default_value = 0
+    for o in lights: o.hide_render = True
+    def grey(name):
+        a = shoot(*FULL); v = a[..., :3].mean(-1, keepdims=True); save(f'light-{name}-{VARIANT}', np.concatenate([v, v, v, np.ones_like(v)], -1))
+    for name, at in L['lit'].items(): o = lamp(name, at, (1.6, 1.6), 620); grey(name); o.hide_render = True
+    e = M['inlay'].node_tree.nodes['Principled BSDF']; e.inputs['Emission Color'].default_value = (1, 1, 1, 1); e.inputs['Emission Strength'].default_value = 1; scene.cycles.max_bounces = 0; grey('inlay')
 if 'switch' in ONLY:
     see('button'); shots = []
     for z in ('up', 'down'):

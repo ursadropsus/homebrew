@@ -1,32 +1,98 @@
 {
-  "about": "The MIXING DESK (devices/bodies/mixdesk.js): a slab of black glass over the whole window. 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Two pictures: body-0 with all sixteen strips, body-1 with none (the page cuts each used strip out of the first). What moves (caps, keys) is an extra, one of each, placed by the page. Read by ../make.py",
-  "size": [1856, 930], "depth": 46, "corner": 8, "wide": 2.5,
-  "view": {"side": 0.1, "top": 0.12},
-  "margin": {"left": 30, "top": 30, "right": 50, "bottom": 50},
-  "sweep": [-135, 270], "maker": "vantis", "knobs": [], "jacks": [],
-  "kinds": {"small": {"r": 14, "h": 15, "style": "smooth"}, "fader": {"r": 14, "h": 18, "style": "fader", "long": 34}},
-  "screens": {"view": [24, 24, 1300, 384], "focus": [1356, 24, 476, 384]},
-  "strip": {"x": 112, "w": 92, "n": 16, "name": [4, 482, 84, 76], "fader": 24, "meter": [43, 694, 9, 180], "mute": [74, 716, 28, 26], "solo": [74, 750, 28, 26], "knobs": {"cut": 582, "send": 618, "pan": 654}},
-  "fader": {"low": 868, "travel": 168},
-  "busses": {"space": [1634, [1660, 694, 12, 180]], "volume": [1752, [1778, 694, 24, 180]]},
-  "keys": [
-    ["balance", "BALANCE", 90, 444, 130], ["crowding", "CROWDING", 232, 444, 130], ["stage", "STAGE", 374, 444, 130], ["hints", "HINTS", 530, 444, 104],
-    ["down", "ALL DOWN A LITTLE", 909, 444, 170], ["silence", "FROM SILENCE", 1071, 444, 138], ["together", "MOVE TOGETHER", 1232, 444, 156],
-    ["start", "START", 1697, 444, 84], ["close", "CLOSE", 1789, 444, 84],
-    ["mixA", "A", 1626, 520, 48], ["mixB", "B", 1683, 520, 48], ["mixC", "C", 1740, 520, 48], ["mixD", "D", 1797, 520, 48],
-    ["quiet", "QUIET", 1638, 598, 70], ["mono", "MONO", 1714, 598, 70], ["phone", "PHONE", 1790, 598, 70]
+ "about": "The MIXING DESK (instruments/studio/mixdesk.js): a slab of black glass over the whole window, with a planet, orbits and constellations inlaid in metal. 1 unit = 1 CSS pixel; x right, y down from the top left of the front. Two pictures: body-0 with all sixteen strips, body-1 with none (the page cuts each used strip out of the first). What moves (caps, keys) is an extra, one of each, placed by the page. light-*: the same two with nothing but one lamp from the left, the right or below, and with nothing but the inlay glowing: the page mixes the place's own light from them (make.py -- mixdesk --only lit). Read by ../make.py",
+ "size": [1856, 930],
+ "depth": 46,
+ "corner": 8,
+ "wide": 2.5,
+ "view": {"side": 0.1, "top": 0.12 },
+ "margin": {"left": 30, "top": 30, "right": 50, "bottom": 50 },
+ "sweep": [-135, 270],
+ "maker": "vantis",
+ "knobs": [],
+ "jacks": [],
+ "kinds": {
+  "small": {"r": 14, "h": 14, "style": "knurled" },
+  "fader": {"r": 14, "h": 18, "style": "fader", "long": 34 }
+ },
+ "screens": {"view": [24, 78, 1300, 346], "focus": [1356, 78, 476, 346] },
+ "strip": {
+  "x": 112,
+  "w": 92,
+  "n": 16,
+  "name": [4, 482, 84, 76],
+  "fader": 24,
+  "meter": [43, 694, 9, 180],
+  "mute": [74, 716, 28, 26],
+  "solo": [74, 750, 28, 26],
+  "knobs": {"cut": 582, "send": 618, "pan": 654 }
+ },
+ "fader": {"low": 868, "travel": 168 },
+ "busses": {
+  "space": [
+   1634,
+   [1660, 694, 12, 180]
   ],
-  "sprites": {"dark": [300, 600, 20], "hue": [400, 600, 20], "fader": [500, 600, 24], "key": [700, 600, 46, 26], "keylit": [900, 600, 46, 26]},
-  "extras": [
-    {"file": "cap-dark", "show": ["s_dark"], "rect": [280, 580, 320, 620]}, {"file": "cap-hue", "show": ["s_hue"], "rect": [380, 580, 420, 620]},
-    {"file": "cap-fader", "show": ["s_fader"], "rect": [476, 576, 524, 624]},
-    {"file": "cap-key", "show": ["s_key"], "rect": [665, 578, 735, 622]}, {"file": "cap-lit", "show": ["s_keylit"], "rect": [865, 578, 935, 622]}
-  ],
-  "print": [
-    {"ink": "ink", "rects": [[24, 472, 1808, 0.8], [112, 484, 0.8, 410], [204, 484, 0.8, 410], [296, 484, 0.8, 410], [388, 484, 0.8, 410], [480, 484, 0.8, 410], [572, 484, 0.8, 410], [664, 484, 0.8, 410], [756, 484, 0.8, 410], [848, 484, 0.8, 410], [940, 484, 0.8, 410], [1032, 484, 0.8, 410], [1124, 484, 0.8, 410], [1216, 484, 0.8, 410], [1308, 484, 0.8, 410], [1400, 484, 0.8, 410], [1492, 484, 0.8, 410], [1584, 484, 0.8, 410]]},
-    {"ink": "accent", "poly": [[[24, 465], [24, 472], [31, 472]], [[1832, 465], [1832, 472], [1825, 472]]]},
-    {"ink": "ink", "text": "MIXING DESK", "cut": "display", "at": [1374, 455], "cap": 17}, {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [1712, 912], "cap": 8}
-  ],
-  "variants": [{"name": "strips", "paint": "#14161d", "inks": {}}, {"name": "bare", "paint": "#14161d", "inks": {}}],
-  "colors": {"paint": "#14161d", "metal": "#9aa3b5"}
+  "volume": [
+   1752,
+   [1778, 694, 24, 180]
+  ]
+ },
+ "keys": [
+  ["balance", "BALANCE", 554, 41, 168, 42],
+  ["crowding", "CROWDING", 734, 41, 168, 42],
+  ["stage", "STAGE", 914, 41, 168, 42],
+  ["start", "START", 1240, 41, 168, 42],
+  ["back", "BACK", 1732, 41, 158, 42],
+  ["hints", "HINTS", 96, 455, 144, 30],
+  ["down", "ALL DOWN A LITTLE", 846, 455, 208, 30],
+  ["silence", "FROM SILENCE", 1042, 455, 168, 30],
+  ["together", "MOVE TOGETHER", 1229, 455, 190, 30],
+  ["mixA", "A", 1626, 520, 48, 34],
+  ["mixB", "B", 1683, 520, 48, 34],
+  ["mixC", "C", 1740, 520, 48, 34],
+  ["mixD", "D", 1797, 520, 48, 34],
+  ["quiet", "QUIET", 1637, 604, 72, 44],
+  ["mono", "MONO", 1714, 604, 72, 44],
+  ["phone", "PHONE", 1791, 604, 72, 44]
+ ],
+ "sprites": {"dark": [300, 600, 20], "hue": [400, 600, 20], "steel": [200, 600, 20], "fader": [500, 600, 24], "key": [700, 600, 46, 26], "keylit": [900, 600, 46, 26], "keyback": [1100, 600, 46, 26], "keyred": [1300, 600, 46, 26] },
+ "extras": [
+  {"file": "cap-dark", "show": ["s_dark"], "rect": [280, 580, 320, 620] },
+  {"file": "cap-hue", "show": ["s_hue"], "rect": [380, 580, 420, 620] },
+  {"file": "cap-steel", "show": ["s_steel"], "rect": [180, 580, 220, 620] },
+  {"file": "cap-fader", "show": ["s_fader"], "rect": [476, 576, 524, 624] },
+  {"file": "cap-key", "show": ["s_key"], "rect": [665, 578, 735, 622] },
+  {"file": "cap-lit", "show": ["s_keylit"], "rect": [865, 578, 935, 622] },
+  {"file": "cap-back", "show": ["s_keyback"], "rect": [1065, 578, 1135, 622] },
+  {"file": "cap-red", "show": ["s_keyred"], "rect": [1265, 578, 1335, 622] }
+ ],
+ "print": [
+  {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [1362, 45], "cap": 9 }
+ ],
+ "variants": [
+  {
+   "name": "strips",
+   "paint": "#14161d",
+   "inks": {}
+  },
+  {
+   "name": "bare",
+   "paint": "#14161d",
+   "inks": {}
+  },
+  {"name": "patch", "paint": "#14161d", "inks": {}, "rect": [900, 498, 1550, 598]}
+ ],
+ "colors": {"paint": "#14161d", "metal": "#9aa3b5" },
+ "planet": {"at": [1150, 1060], "r": 430, "lean": -22, "nod": 24 },
+ "moon": {"at": [330, 812], "r": 70, "lean": 18, "nod": -14 },
+ "orbits": [
+  [820, 205, -13],
+  [1240, 420, -8],
+  [1010, 760, -24]
+ ],
+ "names": [
+  ["VANTIS", 918, 584, 72, 3.4],
+  ["MIXING DESK", 44, 52, 21, 1.9]
+ ],
+ "lit": {"left": [-12.5, 1.5, 3.4], "right": [12.5, 1.5, 3.4], "low": [0.5, -8.5, 3.0] }
 }

@@ -12,7 +12,7 @@ const counts = hz => { const w = 2 * Math.PI * hz / 48000; return w > Math.PI ? 
 
 export function createListen(studio) {
   const ears = new Map(), bins = new Float32Array(SIZE / 2); let weigh = null, steps = null, from = null, next = 0, before = 0;
-  const blank = () => ({ now: new Float64Array(BANDS), slow: new Float64Array(BANDS), loud: 0, moment: 0, heard: 0, want: new Float64Array(8), lost: new Float64Array(8), bars: [], sum: 0, n: 0 });
+  const blank = () => ({ now: new Float64Array(BANDS), slow: new Float64Array(BANDS), loud: 0, moment: 0, heard: 0, idle: 0, soft: 0, want: new Float64Array(8), lost: new Float64Array(8), bars: [], sum: 0, n: 0 });
   const gain = ch => (studio.hushed(ch.p) ? 0 : ch.p.level.value ** 4), fader = ch => ch.p.level.value ** 4;      // as power: the fader is a square already
   function tune(ac) {      // which bins make up a band, and how much each counts
     const per = ac.sampleRate / SIZE; from = ac.sampleRate; weigh = Float64Array.from({ length: SIZE / 2 }, (_, k) => counts(k * per));
@@ -30,7 +30,8 @@ export function createListen(studio) {
     let loud = 0; for (let k = 2; k < SIZE / 2; k++) if (bins[k] > -110) loud += pow(k) * weigh[k];
     const k = 1 - Math.exp(-dt / 3); e.moment = loud;
     for (let b = 0; b < BANDS; b++) { let s = 0; for (const [i, part] of steps[b]) s += pow(i) * part; e.now[b] = s; }
-    if (loud > 1e-7 && loud > e.loud * .01) {      // a pause says nothing about how loud somebody plays
+    const on = loud > 1e-7, low = loud <= e.loud * .01; e.idle = on ? 0 : e.idle + dt; e.soft = on && low ? e.soft + dt : 0;
+    if (on && (!low || e.soft > 3)) {      // a pause says nothing about how loud somebody plays; but somebody who stays softer does
       const q = e.heard ? k : 1; e.loud += (loud - e.loud) * q; for (let b = 0; b < BANDS; b++) e.slow[b] += (e.now[b] - e.slow[b]) * q; e.heard += dt; e.at = performance.now();
     }
     e.sum += loud * gain(ch); e.n++;
@@ -41,7 +42,7 @@ export function createListen(studio) {
     const list = studio.channels.map(c => [ears.get(c.id), gain(c)]).filter(q => q[0]), all = new Float64Array(BANDS), fade = Math.exp(-dt / 5);
     for (const [e, g] of list) for (let b = 0; b < BANDS; b++) all[b] += e.now[b] * g;
     for (const [e, g] of list) {
-      if (!g) continue; const want = new Float64Array(8), lost = new Float64Array(8); let any = 0;
+      if (!g) { e.want.fill(0); e.lost.fill(0); continue; } const want = new Float64Array(8), lost = new Float64Array(8); let any = 0;
       for (let b = 0; b < BANDS; b++) { const own = near(e.now, b) * g; if (own < 3e-9) continue; const w = own ** .3, z = zoneOf[b]; want[z] += w; any += w; if (near(all, b) - own > 4 * own) lost[z] += w; }
       if (any) for (let z = 0; z < 8; z++) { e.want[z] = e.want[z] * fade + want[z]; e.lost[z] = e.lost[z] * fade + lost[z]; }
     }
@@ -60,6 +61,8 @@ export function createListen(studio) {
       if (at !== bar) { if (bar != null) for (const e of ears.values()) { if (e.n) e.bars.push(e.sum / e.n); if (e.bars.length > 8) e.bars.shift(); e.sum = e.n = 0; } bar = at; }
       for (const [id, e] of ears) if (!list.some(c => c.id === id)) { e.tap.disconnect(); ears.delete(id); }
     },
+    // is it there at all: fader not at the bottom, not muted, and something came from it in the last seconds. Whoever isn't can't be buried, or be too quiet
+    there: ch => { const e = ears.get(ch.id); return !!e && e.heard > .4 && e.idle < 8 && gain(ch) > 0; },
     gain, fader, of: ch => ears.get(ch.id) ?? null,
     // how loud a channel is in the mix, in LUFS: as its fader stands, also when it's muted. null = not heard yet
     loud: ch => { const e = ears.get(ch.id); return e?.heard > .4 ? lufs(e.loud) + db(fader(ch)) : null; },
@@ -69,6 +72,7 @@ export function createListen(studio) {
     // one channel in the eight parts of hearing: [{ db, lost: 0..1 }]
     zones(ch) { const e = ears.get(ch.id), out = Array.from({ length: 8 }, () => ({ db: 0, lost: 0 })); if (!e?.heard) return out.map(() => ({ db: -99, lost: 0 })); const g = fader(ch); for (let b = 0; b < BANDS; b++) out[zoneOf[b]].db += e.slow[b] * g; return out.map((q, z) => ({ db: db(q.db), lost: e.want[z] > .02 ? e.lost[z] / e.want[z] : 0 })); },
     spectrum(ch) { const e = ears.get(ch.id), g = fader(ch); return e ? Array.from(e.slow, x => x * g) : null; },
+    fresh(ch) { const e = ears.get(ch.id), g = fader(ch); return e && studio.running ? Array.from(e.now, x => x * g) : null; },
     others(ch) { const out = new Float64Array(BANDS); for (const c of studio.channels) { const e = ears.get(c.id), g = gain(c); if (c !== ch && e && g) for (let b = 0; b < BANDS; b++) out[b] += e.slow[b] * g; } return [...out]; },
     // how loud the whole would be with other faders ({ ch1: { level, mute... } }): what each channel sounds like is known
     guess(mix) { const solo = studio.channels.some(c => (mix[c.id] ?? { solo: c.p.solo.base }).solo); let s = 0; for (const c of studio.channels) { const e = ears.get(c.id), v = mix[c.id] ?? Object.fromEntries(Object.entries(c.p).map(([k, p]) => [k, p.base])); if (e?.heard && (solo ? v.solo : !v.mute)) s += e.loud * v.level ** 4; } return lufs(s); },
