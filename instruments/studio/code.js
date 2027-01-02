@@ -27,7 +27,7 @@ export function slim(studio, art = true, shelf = null) {
       return { id, t: type, n, x, y, o: JSON.parse(JSON.stringify({ ...rest, ...(wants ? { wants } : {}), ...(rest.recipe ? { recipe: slimOf(rest.recipe, art) } : {}) }, (k, v) => round(v))), p: changed(params, inst.p) };
     }),
     c: studio.channels.map(c => [c.id, changed(doc.channels.find(x => x.id === c.id).params, c.p)]),
-    w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p),
+    w: doc.wires, s: doc.spaceFx, m: doc.masterFx, o: changed(doc.master, studio.master.p), ...(doc.mixes && { x: [doc.mixes.at, doc.mixes.kept.map(k => k && Object.fromEntries(Object.entries(k).map(([id, v]) => [id, Object.fromEntries(Object.entries(v).map(([q, n]) => [q, round(n)]))])))] }),
     k: [doc.panel.key, doc.panel.tempo, doc.panel.swing, ...(doc.panel.heard ? [doc.panel.heard] : [])].map(round), ...(art && doc.paint && { b: doc.paint }),
     ...(shelf?.length && { j: shelf.map(j => ({ n: j.name, s: j.sample, b: j.bars, t: round(j.bpm), f: j.phase, ...(j.look && { l: j.look }), ...(art && { e: j.tail, a: j.paint }), r: slimOf(j.recipe, art) })) }),
   };
@@ -138,7 +138,9 @@ export function rebuild(s, studio, depth = 0) {
   }
   const [key, tempo, swing, heard] = list(s.k), or = (v, p) => (num(v) ? v : p.default);
   const paint = Object.fromEntries(Object.entries(s.b && typeof s.b === 'object' ? s.b : {}).slice(0, 120).filter(([k, v]) => /^[a-z]{2,8}[\w]{0,30}$/.test(k) && isPaint(v)));
-  return { devices, channels, wires, spaceFx, masterFx, ...(Object.keys(paint).length && { paint }), master: { ...base(studio.master.p), ...numbers(s.o) },
+  // the other mixes of the MIXING DESK
+  const [at, kept] = list(s.x), mixes = [0, 1, 2, 3].includes(at) && Array.isArray(kept) && { at, kept: [0, 1, 2, 3].map(i => (i !== at && kept[i] && typeof kept[i] === 'object' ? Object.fromEntries(Object.entries(kept[i]).slice(0, 300).filter(([id]) => id === 'master' || channels.some(c => c.id === id)).map(([id, v]) => [id, numbers(v)])) : null)) };
+  return { devices, channels, wires, spaceFx, masterFx, ...(mixes && { mixes }), ...(Object.keys(paint).length && { paint }), master: { ...base(studio.master.p), ...numbers(s.o) },
     panel: { key: or(key, studio.keyHz), tempo: or(tempo, studio.tempo), swing: or(swing, studio.swing), ...(num(heard) && { heard: Math.max(0, Math.min(1, heard)) }) } };
 }
 

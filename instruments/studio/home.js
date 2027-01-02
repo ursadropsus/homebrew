@@ -31,6 +31,7 @@ const KEYS = {
   counts: ink('<path d="M22 20h30v6q6 4 6 12v18q0 5-5 5H21q-5 0-5-5V38q0-8 6-12z"/><path d="M20 13h34v7H20z"/><path class="red" d="M37 33l3 7 7.500 .5-6 5 2 7.500-6.500-4-6.500 4 2-7.500-6-5 7.500-.5z"/>'),
   corner: ink('<path d="M8 52Q22 30 34 44Q46 20 66 52M8 60H66"/><circle class="red" cx="24" cy="20" r="7"/>'),
   list: icon('drums'),
+  mixdesk: ink('<rect x="8" y="12" width="58" height="50" rx="5"/><path d="M20 20V54M37 20V54M54 20V54"/><path class="red" d="M14 40h12v8H14zM31 26h12v8H31zM48 33h12v8H48z"/>'),
 };
 
 const card = (attr, art, title, words, more = '') => `<button class="card ${more}" ${attr}><span class="art">${art}</span><span class="cap"><b>${title}</b><small>${words}</small></span></button>`;

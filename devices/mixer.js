@@ -1,4 +1,4 @@
-// Mixer pieces: a channel strip (level, pan, mute, send to the space bus) and a plain bus.
+// Mixer pieces: a channel strip (level, pan, mute, send to the space bus, low cut) and a plain bus.
 import { Device } from '../kit/device.js';
 import { fmt } from '../kit/params.js';
 
@@ -13,6 +13,8 @@ export class Channel extends Device {
       { id: 'send', label: 'reverb', min: 0, max: 1, default: 0.35, fmt: fmt.pct },
       { id: 'mute', label: 'mute', options: ['off', 'on'], default: 0 },
       { id: 'solo', label: 'solo', options: ['off', 'on'], default: 0 },
+      // everything below this is taken away; all the way down = off. Only the MIXING DESK has a knob for it, so no cable moves it
+      { id: 'cut', label: 'low cut', min: 20, max: 1000, curve: 'log', default: 20, mod: false, fmt: v => (v < 20.5 ? 'off' : fmt.hz(v)) },
     ];
   }
   constructor(host, p, opts) {
@@ -21,7 +23,10 @@ export class Channel extends Device {
     this.lvl = this.gain(0);
     this.sendG = this.gain(0);
     this.dip = this.gain(1);               // DRUMS' PUMP pulls this down for a moment (studio.duck)
-    inp.connect(pan).connect(this.lvl).connect(this.dip);
+    this.pre = this.gain(1);               // what the channel gets, before pan and fader: the MIXING DESK measures here
+    this.thru = this.gain(1);              // the way without LOW CUT; the other one is only there once it's needed
+    inp.connect(this.thru).connect(this.pre).connect(pan).connect(this.lvl).connect(this.dip);
+    this.inp = inp;
     this.dip.connect(this.sendG);          // post-fader send
     this.meter = this.ac.createAnalyser();
     this.meter.fftSize = 512;
@@ -37,6 +42,11 @@ export class Channel extends Device {
     this.to(this.lvl.gain, on ? p.level.value ** 2 : 0, 0.04);
     this.to(this.pan.pan, p.pan.value, 0.05);
     this.to(this.sendG.gain, p.send.value, 0.05);
+    const cut = p.cut.value > 20.5;
+    if (cut && !this.hp) { this.hp = this.biquad('highpass', p.cut.value); this.hp.Q.value = -3; this.cutG = this.gain(0); this.inp.connect(this.hp).connect(this.cutG).connect(this.pre); }
+    if (!this.hp) return;
+    if (cut) this.to(this.hp.frequency, p.cut.value, 0.03);
+    this.to(this.thru.gain, cut ? 0 : 1, 0.02); this.to(this.cutG.gain, cut ? 1 : 0, 0.02);
   }
 }
 

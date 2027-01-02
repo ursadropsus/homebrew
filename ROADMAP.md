@@ -102,6 +102,10 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [x] DEMO: the studio plays an original track by itself, turning its own knobs; your rack comes back afterwards (2026-12-19)
 - [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
 - [x] Mixer as a real desk: upright channels with a fader, a key for MUTE and a level meter, two needle meters on the master (2026-12-19)
+- [x] MIXING DESK: the mixer over the whole window, sixteen channels at a time, with a large screen (BALANCE, CROWDING, STAGE), hints, LOW CUT, mixes A to D made equally loud, other ears (2027-01-02)
+- [ ] MASTERING DESK beside it: loudness, width and the three bands as pictures, recipes to begin with, and how it holds up on other speakers
+- [ ] For the MIXING DESK later: fader moves that are recorded, real MIDI faders on it, a band in a box unfolded into its players
+- [ ] Modules that show what they do as FILTER does: EQ, COMPRESSOR and DRIVE first
 - [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)
 - [x] Keys that travel on VIDEO, MULTI-FX, FREEZE and PITCH SHIFTER, and small switch sounds with an off switch (2026-12-19)
 - [x] Light: the scene's lamp on the gear in painted strokes, lens flares, and places that change the longer the music goes on (2026-12-19)

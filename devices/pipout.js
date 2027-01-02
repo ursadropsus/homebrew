@@ -13,6 +13,7 @@ export class PipOut extends Device {
       { id: 'tone', label: 'tone', min: -1, max: 1, bipolar: true, default: 0,
         fmt: v => (v > 0 ? 'bright ' : v < 0 ? 'dark ' : '') + Math.round(Math.abs(v) * 100) + '%' },
       { id: 'volume', label: 'volume', min: 0, max: 1, default: 0.75, fmt: fmt.pct },
+      { id: 'bus', label: 'reverb', min: 0, max: 1.25, default: 1, mod: false, fmt: fmt.pct },      // how loud the reverb bus comes back (on the MIXING DESK)
     ];
   }
   constructor(host, p, opts) {
@@ -32,9 +33,10 @@ export class PipOut extends Device {
     this.comp.connect(split);
     this.meters = [0, 1].map(ch => { const a = ac.createAnalyser(); a.fftSize = 1024; split.connect(a, ch); return a; });
     this.dip = this.gain(1);                  // what comes back from the reverb bus: DRUMS' PUMP pulls it down too
+    this.back = this.gain(1); this.back.connect(this.dip);
     this.dip.connect(this.master);
     this.ins.in = { kind: 'audio', node: this.master };
-    this.ins.space = { kind: 'audio', node: this.dip };
+    this.ins.space = { kind: 'audio', node: this.back };
     this.outs.send = { kind: 'audio', node: this.master };
     this.ins.return = { kind: 'audio', node: ret, normal };
     this.outs.rec = { kind: 'audio', node: this.comp };
@@ -44,6 +46,7 @@ export class PipOut extends Device {
     const { p } = this, on = this.host.running && !this.host.singing;
     this.to(this.tiltLo.gain, -p.tone.value * 7, 0.1);
     this.to(this.tiltHi.gain, p.tone.value * 9, 0.1);
+    this.to(this.back.gain, p.bus.value ** 2, 0.04);
     this.to(this.master.gain, on ? p.volume.value : 0, on ? 0.4 : this.host.singing ? 0.05 : 0.15);
   }
 }

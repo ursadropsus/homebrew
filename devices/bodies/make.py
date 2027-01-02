@@ -344,6 +344,8 @@ def lamp(name, at, size, power, color=(1, 1, 1)):
     o = bpy.data.objects.new(name, d); o.location = at; o.rotation_euler = (Vector(at)).to_track_quat('Z', 'Y').to_euler()
     scene.collection.objects.link(o); return o
 lights = [lamp('key', (-4.5, 6, 8), (3.5, 3.5), 900, (1, 0.97, 0.92)), lamp('strip', (7, -1, 5), (0.8, 6), 170, (0.8, 0.9, 1))]
+if 'wide' in L:                        # something much larger than a module (the MIXING DESK): the same lamps, as many times further away and larger
+    for o in lights: o.location *= L['wide']; o.data.size *= L['wide']; o.data.size_y *= L['wide']; o.data.energy *= L['wide'] ** 2
 world = bpy.data.worlds.new('room'); scene.world = world
 if not world.node_tree: world.use_nodes = True
 room = world.node_tree.nodes['Background']; room.inputs[0].default_value = (0.75, 0.82, 1, 1); room.inputs[1].default_value = 0.42

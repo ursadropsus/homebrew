@@ -631,7 +631,9 @@ export class Studio extends EventTarget {
   rowsOf(id) { if (splitId(id)[1] && !this.outsOf(id).length) id = splitId(id)[0]; const outs = this.outsOf(id); if (hasOuts(this.inst.get(id)?.type) && !splitId(id)[1]) outs.push(...this.partWires(id).map(w => w[1])); const r = outs.flatMap(b => this.channels.find(c => c.id === b) ?? this.rowsOf(b)); return [...new Set(r)]; }
   channelOf(id) { return this.rowsOf(id)[0]; }
   // is a channel not heard: with any on SOLO only those are (a muted one too), else MUTE decides. Whatever only counts when heard asks here, never MUTE itself
-  hushed(p) { return this.channels.some(c => c.p.solo.value) ? !p.solo.value : !!p.mute.value; }
+  // `held` = the MIXING DESK listens to just one of them ({ p }), or to all but one ({ p, without }), while a key is down: no setting
+  hushed(p) { const only = this.held; if (only) return only.without ? p === only.p || (this.channels.some(c => c.p.solo.value) ? !p.solo.value : !!p.mute.value) : p !== only.p;
+    return this.channels.some(c => c.p.solo.value) ? !p.solo.value : !!p.mute.value; }
   silent(id) { const row = this.channelOf(id); return !!row && this.hushed(row.p); }
   hush() { for (const c of this.channels) c.dev?.apply(); }      // one SOLO changes what all the others do
   // where a new effect for this device goes: behind the effects that are only for it
@@ -822,6 +824,7 @@ export class Studio extends EventTarget {
   changed() {
     if (this.quiet) return;
     this.tidy();
+    for (const k of this.mixes?.kept ?? []) for (const id of Object.keys(k ?? {})) if (id !== 'master' && !this.channels.some(c => c.id === id)) delete k[id];      // a channel that is gone: its number may come back as another
     this.keepHearing();
     this.rewire();
     this.dispatchEvent(new Event('change'));
@@ -837,10 +840,21 @@ export class Studio extends EventTarget {
       spaceFx: [...this.spaceFx], masterFx: [...this.masterFx],   // copies: a doc must survive clearing the rack
       master: vals(this.master.p),
       panel: { key: this.keyHz.base, tempo: this.tempo.base, swing: this.swing.base, ...(this.heard.base && { heard: this.heard.base }) },
+      ...(this.mixes && { mixes: plain(this.mixes) }),
       ...(Object.keys(this.paint).length && { paint: plain(this.paint) }),      // what isn't a module and is painted (paint.js): mixer, top bar, rails
     };
   }
   paint = {};      // where → strokes
+  // four mixes of one rack (the MIXING DESK's A to D): { at: which one is heard, kept: what the others are, by channel } or null while there is only one
+  mixes = null;
+  mixNow() { const vals = (p, ks) => Object.fromEntries(ks.map(k => [k, p[k].base])); return { ...Object.fromEntries(this.channels.map(c => [c.id, vals(c.p, MIXED)])), master: vals(this.master.p, ['bus']) }; }
+  // to another mix; one that isn't there yet begins as a copy of this one
+  toMix(n) {
+    const { at, kept } = this.mixes ?? { at: 0, kept: [null, null, null, null] }; if (n === at) return;
+    const now = this.mixNow(), to = kept[n] ?? now; this.mixes = { at: n, kept: kept.map((k, i) => (i === at ? now : i === n ? null : k)) };
+    for (const [id, vals] of Object.entries(to)) { const p = id === 'master' ? this.master.p : this.channels.find(c => c.id === id)?.p; if (p) for (const [k, v] of Object.entries(vals)) p[k]?.set(v, 'ui'); }
+    this.dispatchEvent(new Event('links'));      // so undo and saving see it
+  }
   // an empty rack with every mixer and panel knob at its default
   blank() {
     const start = p => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, q.default]));
@@ -850,7 +864,7 @@ export class Studio extends EventTarget {
     this.batch(() => {
       const gone = [...this.inst.values()];
       this.inst.clear();
-      this.wires = []; this.spaceFx = []; this.masterFx = []; this.paint = {};
+      this.wires = []; this.spaceFx = []; this.masterFx = []; this.paint = {}; this.mixes = null;
       gone.forEach(i => this.retire(i));
     });
     this.counts = {};
@@ -858,7 +872,7 @@ export class Studio extends EventTarget {
   load(doc) { this.clear(); this.apply(doc); }
   // become this rack, touching only what differs (so undo doesn't interrupt the sound)
   apply(doc) {
-    doc = modern(doc); this.paint = plain(doc.paint ?? {});
+    doc = modern(doc); this.paint = plain(doc.paint ?? {}); this.mixes = doc.mixes ? plain(doc.mixes) : null;
     if (doc.devices.some(d => !TYPES[d.type])) { const known = doc.devices.filter(d => TYPES[d.type]), ids = new Set([...known, ...doc.channels].map(d => d.id)); doc = { ...doc, devices: known, wires: doc.wires.filter(([a, b]) => ids.has(splitId(a)[0]) && ids.has(b)) }; }      // a module this page doesn't have
     this.batch(() => {
       const want = new Set(doc.devices.map(d => d.id)), rows = new Map(doc.channels.map(c => [c.id, c]));
@@ -917,6 +931,7 @@ function modern(doc) {
 
 // a copy that can be saved, without the live voice shape a drone may hold (settings called 'shape' are numbers: keep them)
 const plain = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'shape' && typeof v === 'object' ? undefined : v)));
+const MIXED = ['level', 'pan', 'send', 'cut', 'mute', 'solo'];
 const FIXED = v => ({ value: v, option: v, on: () => () => {} });
 const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const fmt0 = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NOTE[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); };

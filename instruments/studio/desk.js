@@ -49,7 +49,9 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
   sEl.className = 'strip modelled grundwerk plate'; sEl.dataset.bus = 'space'; sEl.innerHTML = busHtml;
   mEl.className = `strip ${out.body} plate`; mEl.dataset.bus = 'master'; mEl.p = master.p;
   mEl.innerHTML = out.html(id => `master.${id}`, 1);
-  busses.append(sEl, mEl);
+  const wide = Object.assign(document.createElement('button'), { className: 'widekey', innerHTML: '<span>mixing desk</span>', title: 'The same mixer over the whole window: see how loud everybody is, who covers whom, and where they stand' });
+  wide.addEventListener('click', e => { e.stopPropagation(); wide.blur(); root.dispatchEvent(new Event('hb-mixdesk')); });
+  busses.append(wide, sEl, mEl);
   out.mount(mEl, master, studio); ready(mEl, 'master');
 
   root.addEventListener('click', e => {
