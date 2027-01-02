@@ -39,7 +39,7 @@ export class Engine {
     this.lead = dv.melody;
     this.analyser = dv.pipout.analyser;
     this.meters = dv.pipout.meters;
-    this.out = dv.pipout.comp;
+    this.out = dv.pipout.end;
     this.recorder = await createRecorder(ac, this.out);
 
     // event scheduler for layers and effects: look 150 ms ahead; pauses with the context

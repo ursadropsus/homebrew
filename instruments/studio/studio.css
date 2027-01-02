@@ -99,7 +99,7 @@ body:not(.staged, .moving, .pulling) .case > .dev.away { content-visibility: aut
 /* ---------- mixer: wide low strips ---------- */
 .mixer.rack { overflow: hidden auto; scrollbar-width: thin; padding: 6px 0 46px 8px; }
 .mixer .console { display: flex; flex-wrap: wrap; row-gap: 6px; width: 450px; } .mixer .busses { padding-top: 6px; }
-.mixer .widekey { position: relative; z-index: 0; display: block; width: 440px; height: 30px; margin: 0 0 6px 4px; padding: 0; border: 0 solid transparent; background: none; cursor: pointer; font: 11px/1 "vantis label", var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #cfe8ff; }
+.mixer .widekeys { display: flex; gap: 8px; width: 440px; margin: 0 0 6px 4px; } .mixer .widekey { position: relative; z-index: 0; display: block; flex: 1 1 0; height: 30px; margin: 0; padding: 0; border: 0 solid transparent; background: none; cursor: pointer; font: 11px/1 "vantis label", var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #cfe8ff; }
 .mixer .widekey::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(../../devices/bodies/key/body-4.webp) 24 24 20 20 fill / 12px 12px 10px 10px / 6px 6px 4px 4px; }
 .mixer .widekey:hover { color: #fff; } .mixer .widekey:hover::before { filter: brightness(1.3); } .mixer .widekey:active { translate: 1px -.6px; } .mixer .widekey:focus-visible { outline: 2px dashed #5fe0ff; outline-offset: 3px; }
 .mixer .strip { position: relative; flex: 0 0 auto; width: 64px; height: 353px; color: var(--ink); } .mixer .strip.plate { width: 450px; height: 154px; } .mixer .strip[data-bus="space"] { height: 52px; }

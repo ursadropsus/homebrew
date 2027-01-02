@@ -51,7 +51,9 @@ export function createDesk({ studio, el: root, nameOf, color, select, show }) {
   mEl.innerHTML = out.html(id => `master.${id}`, 1);
   const wide = Object.assign(document.createElement('button'), { className: 'widekey', innerHTML: '<span>mixing desk</span>', title: 'The same mixer over the whole window: see how loud everybody is, who covers whom, and where they stand' });
   wide.addEventListener('click', e => { e.stopPropagation(); wide.blur(); root.dispatchEvent(new Event('hb-mixdesk')); });
-  busses.append(wide, sEl, mEl);
+  const last = Object.assign(document.createElement('button'), { className: 'widekey', innerHTML: '<span>mastering desk</span>', title: 'The last step, for the whole song at once: dark or bright, held together, how wide, how loud. It explains itself as you go' });
+  last.addEventListener('click', e => { e.stopPropagation(); last.blur(); root.dispatchEvent(new Event('hb-masterdesk')); });
+  const pair = Object.assign(document.createElement('div'), { className: 'widekeys' }); pair.append(wide, last); busses.append(pair, sEl, mEl);
   out.mount(mEl, master, studio); ready(mEl, 'master');
 
   root.addEventListener('click', e => {

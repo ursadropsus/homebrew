@@ -1,0 +1,119 @@
+{
+ "about": "The MASTERING DESK (instruments/studio/masterdesk.js), made like the MIXING DESK and seen the same way (view, levels: numbers here are where a part's top is seen). Everything orbits the sun: four plates, one per stage, from left to right as the sound goes through them, then a brass ring in the sunken deck with the sun in it, drawn live: the loudness meter. Orbits are engraved round it across all plates; the small dome at the foot of each plate is its planet, which the page lights while that stage is at work. What moves is an extra. Read by ../make.py",
+ "size": [1856, 930],
+ "depth": 46,
+ "corner": 8,
+ "wide": 2.5,
+ "view": {"side": 0, "top": -0.28 },
+ "margin": {"left": 30, "top": 30, "right": 50, "bottom": 50 },
+ "sweep": [-135, 270],
+ "maker": "vantis",
+ "knobs": [],
+ "jacks": [],
+ "kinds": {
+  "large": {"r": 31, "h": 26, "style": "knurled" },
+  "small": {"r": 19, "h": 19, "style": "knurled" }
+ },
+ "levels": {"deck": -16, "house": 14, "bus": 3 },
+ "screens": {"view": [24, 78, 1190, 376], "guide": [1240, 78, 592, 376] },
+ "stages": {"tone": [12, 560], "glue": [566, 930], "width": [936, 1126], "loud": [1132, 1322] },
+ "rows": {"key": 550, "name": 592, "large": 648, "value": 704, "name2": 752, "small": 800, "value2": 842, "planet": 888 },
+ "dials": [
+  ["bass", 67, 648, "large"],
+  ["body", 176, 648, "large"],
+  ["voice", 286, 648, "large"],
+  ["air", 396, 648, "large"],
+  ["warmth", 505, 648, "large"],
+  ["bassHz", 67, 800, "small"],
+  ["bodyHz", 176, 800, "small"],
+  ["voiceHz", 286, 800, "small"],
+  ["airHz", 396, 800, "small"],
+  ["rumble", 505, 800, "small"],
+  ["above", 630, 648, "large"],
+  ["ratio", 748, 648, "large"],
+  ["blend", 866, 648, "large"],
+  ["attack", 630, 800, "small"],
+  ["release", 748, 800, "small"],
+  ["width", 1031, 648, "large"],
+  ["centre", 1031, 800, "small"],
+  ["push", 1227, 648, "large"],
+  ["ceiling", 1227, 800, "small"]
+ ],
+ "needle": [812, 768, 108, 82],
+ "sun": {"at": [1514, 722], "r": 128, "ring": 172 },
+ "plates": {"house": [12, 12, 1844, 470], "row": [12, 479, 1844, 516] },
+ "keys": [
+  ["song", "WHOLE SONG", 612, 43, 176, 42],
+  ["guide", "GUIDE", 775, 43, 130, 42],
+  ["start", "START", 916, 43, 132, 42],
+  ["mixing", "MIXING DESK", 1092, 43, 188, 42],
+  ["back", "BACK", 1744, 43, 168, 42],
+  ["gentle", "GENTLE", 196, 498, 100, 30],
+  ["warm", "WARM", 294, 498, 88, 30],
+  ["clear", "CLEAR", 386, 498, 88, 30],
+  ["loudr", "LOUD", 474, 498, 80, 30],
+  ["reset", "NEUTRAL", 570, 498, 104, 30],
+  ["before", "BEFORE", 784, 498, 104, 30],
+  ["change", "ONLY THE CHANGE", 926, 498, 172, 30],
+  ["song2", "REFERENCE", 1078, 498, 124, 30],
+  ["quiet", "QUIET", 1390, 498, 104, 30],
+  ["mono", "MONO", 1500, 498, 104, 30],
+  ["phone", "PHONE", 1610, 498, 104, 30],
+  ["mastered", "MASTERED", 1752, 498, 136, 30],
+  ["tone", "TONE", 122, 550, 196, 38],
+  ["glue", "GLUE", 676, 550, 196, 38],
+  ["width", "WIDTH", 1001, 550, 114, 38],
+  ["loud", "LOUDNESS", 1227, 550, 174, 38],
+  ["toneOn", "ON", 529, 550, 50, 38],
+  ["glueOn", "ON", 899, 550, 50, 38],
+  ["widthOn", "ON", 1093, 550, 50, 38],
+  ["calm", "CALM", 1768, 588, 130, 30],
+  ["stream", "STREAMING", 1768, 624, 130, 30],
+  ["club", "CLUB", 1768, 660, 130, 30],
+  ["reach", "GO THERE", 1768, 712, 130, 30],
+  ["fresh", "COUNT ANEW", 1768, 884, 130, 30]
+ ],
+ "sprites": {"large": [300, 620, 34], "small": [420, 620, 24], "key": [700, 620, 46, 26], "keylit": [900, 620, 46, 26], "keyback": [1100, 620, 46, 26], "keycool": [1300, 620, 46, 26] },
+ "extras": [
+  {"file": "cap-large", "show": ["s_large"], "rect": [262, 582, 338, 658] },
+  {"file": "cap-small", "show": ["s_small"], "rect": [394, 594, 446, 646] },
+  {"file": "cap-key", "show": ["s_key"], "rect": [665, 598, 735, 642] },
+  {"file": "cap-lit", "show": ["s_keylit"], "rect": [865, 598, 935, 642] },
+  {"file": "cap-back", "show": ["s_keyback"], "rect": [1065, 598, 1135, 642] },
+  {"file": "cap-cool", "show": ["s_keycool"], "rect": [1265, 598, 1335, 642] }
+ ],
+ "print": [
+  {"ink": "ink", "text": "MASTERING DESK", "cut": "display", "at": [56, 54], "cap": 20 },
+  {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [1370, 48], "cap": 10 }
+ ],
+ "variants": [
+  {
+   "name": "bronze",
+   "paint": "#14161d",
+   "inks": {"ink": "#f6e3c2" }
+  }
+ ],
+ "colors": {"paint": "#14161d", "metal": "#b3a68f" },
+ "warm": true,
+ "planet": {"at": [1514, 722], "r": 172},
+ "circles": [226, 300, 420, 560, 724, 880, 1050, 1236, 1440],
+ "orbits": [[420, 420, 0]],
+ "lit": {"left": [-12.5, 1, 3.4], "right": [12.5, 1, 3.4], "low": [0.5, -9, 3.0], "high": [0, 10, 3.6] },
+ "lamps": [
+  [
+   "key",
+   [-9, 17, 15],
+   [6, 6],
+   5000,
+   [1, 0.93, 0.82]
+  ],
+  [
+   "rim",
+   [17, 4, 9],
+   [2, 14],
+   800,
+   [1, 0.8, 0.6]
+  ]
+ ],
+ "room": 0.2
+}

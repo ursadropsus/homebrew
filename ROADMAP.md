@@ -103,7 +103,8 @@ slight side; then a video layer. Decisions, frame budget and what "done" means: 
 - [ ] More effects: VOCODER, GRAINS, SPRING or PLATE REVERB; later several modules in one box with four big knobs
 - [x] Mixer as a real desk: upright channels with a fader, a key for MUTE and a level meter, two needle meters on the master (2026-12-19)
 - [x] MIXING DESK: the mixer over the whole window, sixteen channels at a time, with a large screen (BALANCE, CROWDING, STAGE), hints, LOW CUT, mixes A to D made equally loud, other ears (2027-01-02); redone the same day: planet and constellations inlaid, lit by the place, hints that say a thing once; then rebuilt in layers, with real depth, one row of keys and a picture of its own in each window
-- [ ] MASTERING DESK beside it: loudness, width and the three bands as pictures, recipes to begin with, and how it holds up on other speakers
+- [x] MASTERING DESK beside it: four stages (TONE, GLUE, WIDTH, LOUDNESS), each with a picture of what it does, a guide in fourteen pages with things to try, recipes that listen first and say why, before and after equally loud, a song to compare with, and WHOLE SONG: record or open, trim, fade, save (2027-01-02)
+- [ ] For the MASTERING DESK later: several songs side by side, to make them equally loud
 - [ ] For the MIXING DESK later: fader moves that are recorded, real MIDI faders on it, a band in a box unfolded into its players
 - [ ] Modules that show what they do as FILTER does: EQ, COMPRESSOR and DRIVE first
 - [x] Top bar and module list as hardware: a steel plate with keys that sink in and modelled knobs; a small picture of every module in the list (2026-12-19)

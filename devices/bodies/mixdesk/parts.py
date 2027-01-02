@@ -42,7 +42,7 @@ for n, m in (('key', 'keycap'), ('keylit', 'keylit'), ('keyback', 'keyback'), ('
 # lines beside the faders, printed
 mid = F['low'] - F['travel'] / 2; x = lambda i: S['x'] + i * S['w'] + S['fader']
 L['print'].append({'ink': 'ink', 'rects': [(x(i) - 17, F['low'] - F['travel'] * n / 8 - .5, 9 if n % 2 == 0 else 5, 1) for i in range(S['n'] if not VARIANT else 0) for n in range(9)] + [(q[0] - 20, B['low'] - B['travel'] * n / 12 - .5 + down(Z['bus']), 11 if n % 3 == 0 else 6, 1.2) for q in L['busses'].values() for n in range(13)]})
-for q in L['print'][:2]: q['at'][1] += down(Z['house'])
+for q in [q for q in L['print'] if 'at' in q]: q['at'][1] += down(Z['house'])
 if VARIANT != 2 and 'letters' in L:                              # the rest of the name, standing on the deck
     word, lx, ly, cap = L['letters']; ms = raised('letters', [[(lx + a - W / 2, H / 2 - ly + b - down(DECK + 7)) for a, b in q] for q in lettering.text(word, MAKER['display'], cap)[0]], 7, 1.2, M['letter'])
     for me in ms: me.transform(Matrix.Translation((0, 0, DECK * U)))

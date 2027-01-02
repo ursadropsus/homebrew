@@ -14,6 +14,7 @@ import { define, undefine, getParam } from '../../kit/params.js';
 import { declare, fullId, Graph, RACK_FORMAT } from '../../kit/device.js';
 import { createRecorder } from '../../kit/recorder.js';
 import { PipOut } from '../../devices/pipout.js';
+import { masterParams } from '../../devices/mastering.js';
 import { SCALES, keyOf } from '../../devices/melody.js';
 import { ALWAYS, NOTES, WITH_IN, ANY_DRUM } from '../../devices/sprout.js';
 import { under } from '../../devices/sugar.js';
@@ -23,6 +24,7 @@ import { sampleStore, capture } from '../../kit/samples.js';
 import { Channel, Bus } from '../../devices/mixer.js';
 
 // The modules a page has. This file knows none of them: studio.js brings all of them, a page with fewer (piper/) only its own, so it has less to fetch.
+const MASTERING = masterParams().map(p => p.id);
 export const TYPES = {}, FRESH = {}, WORKLETS = new Set();      // FRESH: how a new one is set (studio.js)
 export function stock({ types, fresh = {}, worklets = [] }) { Object.assign(TYPES, types); Object.assign(FRESH, fresh); for (const w of worklets) WORKLETS.add(w); }
 const SOURCE_FAMILIES = ['voice', 'instrument'];
@@ -87,7 +89,7 @@ export class Studio extends EventTarget {
     this.counts = {};
     this.keyHz = define({ id: 'key', label: 'key', mod: false, min: 30, max: 480, curve: 'log', default: 55, coarse: 1 / 48, fine: 1 / 4800,
       fmt: hz => fmt0(hz), detail() { return fmt0(this.value); } });
-    this.master = { id: 'master', p: declare(PipOut, 'master') };
+    this.master = { id: 'master', p: declare(PipOut, 'master', { desk: true }) };
     // ---- clock: 16th notes, handed out a little ahead of time to every device with step() ----
     this.tempo = define({ id: 'tempo', label: 'tempo', min: 40, max: 200, step: 1, default: 84, fmt: v => v + ' bpm' });
     this.heard = define({ id: 'paint.sound', label: 'paint', min: 0, max: 1, default: 0, fmt: v => Math.round(v * 100) + '%' });      // how much paint on a module is heard (strokes())
@@ -438,7 +440,7 @@ export class Studio extends EventTarget {
     return t;
   }
   // 0 = the whole mix, n = the nth mixer row
-  sampleSource(n, opts) { const own = this.outOf(opts); return own ? own.outs.out.node : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.outs.out.node : this.master.dev.comp; }
+  sampleSource(n, opts) { const own = this.outOf(opts); return own ? own.outs.out.node : n ? this.channels.find(c => +c.id.slice(2) === n)?.dev?.outs.out.node : this.master.dev.end; }
   // the note a recording is based on: its lowest drone, else the key; folded next to the keyboard's octave
   sampleRoot(n) {
     const drones = [...this.inst.values()].filter(i => i.type === 'blip' && i.p.on.value && i.p.level.value > 0.05 && !this.silent(i.id) && (!n || +this.channelOf(i.id).id.slice(2) === n));
@@ -750,7 +752,7 @@ export class Studio extends EventTarget {
   context() { return new AudioContext({ latencyHint: 'interactive' }); }      // latency.js puts its own here: another buffer, or the sound helper. `quick` = somebody plays live (pipout.js)
   async init() {
     const made = this.context(), ac = (this.ac = made.then ? await made : made);
-    await Promise.all([...new Set([...WORKLETS, ...Object.values(TYPES).flatMap(t => t.worklets ?? [])])].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
+    await Promise.all([...new Set(['master', ...WORKLETS, ...Object.values(TYPES).flatMap(t => t.worklets ?? [])])].map(w => ac.audioWorklet.addModule(new URL(`../../kit/worklets/${w}.js`, import.meta.url))));
     this.graph = new Graph(ac);
     this.master.dev = this.make(PipOut, this.master);
     this.space = { id: 'space', dev: this.make(Bus, { id: 'space', p: {} }) };
@@ -758,7 +760,7 @@ export class Studio extends EventTarget {
     for (const inst of this.inst.values()) this.build(inst);
     this.analyser = this.master.dev.analyser;
     this.meters = this.master.dev.meters;
-    this.recorder = await createRecorder(ac, this.master.dev.comp);
+    this.recorder = await createRecorder(ac, this.master.dev.end);
     this.rewire();
     const every = [[20, () => this.modulate()], [50, () => {
       const now = this.ac.currentTime;
@@ -901,7 +903,7 @@ export class Studio extends EventTarget {
       this.spaceFx = [...doc.spaceFx ?? []].filter(id => this.inst.has(id));
       this.masterFx = [...doc.masterFx ?? []].filter(id => this.inst.has(id));
       for (const i of order) if (i.dev && i.type === 'nebula') { i.dev.wetOnly = !!i.opts.wetOnly; i.dev.apply(); }
-      put(this.master.p, doc.master);
+      put(this.master.p, { ...Object.fromEntries(MASTERING.map(k => [k, this.master.p[k].default])), ...doc.master });      // a rack from before the MASTERING DESK isn't mastered
       if (doc.panel?.key) this.keyHz.set(doc.panel.key, 'restore');
       for (const k of ['tempo', 'swing', 'heard']) this[k].set(doc.panel?.[k] ?? this[k].default, 'restore');
     });

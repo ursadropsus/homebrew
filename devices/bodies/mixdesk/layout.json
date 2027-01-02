@@ -43,6 +43,7 @@
   ["stage", "STAGE", 910, 43, 168, 42],
   ["hints", "HINTS", 1076, 43, 124, 42],
   ["start", "START", 1240, 43, 168, 42],
+  ["mastering", "MASTERING DESK", 1472, 43, 206, 42],
   ["back", "BACK", 1744, 43, 168, 42],
   ["down", "ALL DOWN A LITTLE", 208, 456, 192, 30],
   ["silence", "FROM SILENCE", 383, 456, 146, 30],
@@ -67,8 +68,7 @@
   {"file": "cap-red", "show": ["s_keyred"], "rect": [1265, 578, 1335, 622] }
  ],
  "print": [
-  {"ink": "ink", "text": "MIXING DESK", "cut": "display", "at": [56, 54], "cap": 21 },
-  {"ink": "ink", "text": "VANTIS ORBITAL", "cut": "label", "at": [1370, 48], "cap": 10 }
+  {"ink": "ink", "text": "MIXING DESK", "cut": "display", "at": [56, 54], "cap": 21 }
  ],
  "variants": [
   {

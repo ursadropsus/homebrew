@@ -8,7 +8,7 @@ const zoneOf = Array.from({ length: BANDS }, (_, b) => Math.max(0, EDGES.findInd
 export const db = x => 10 * Math.log10(x + 1e-12), lufs = x => db(x) - .691;
 // how much each pitch counts for loudness (ITU-R BS.1770: a high shelf and a low cut), as power
 const shape = (b, a, w) => { const re = k => k[0] + k[1] * Math.cos(w) + k[2] * Math.cos(2 * w), im = k => -(k[1] * Math.sin(w) + k[2] * Math.sin(2 * w)); return (re(b) ** 2 + im(b) ** 2) / (re(a) ** 2 + im(a) ** 2); };
-const counts = hz => { const w = 2 * Math.PI * hz / 48000; return w > Math.PI ? 1 : shape([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, .73248077421585], w) * shape([1, -2, 1], [1, -1.99004745483398, .99007225036621], w); };
+export const counts = hz => { const w = 2 * Math.PI * hz / 48000; return w > Math.PI ? 1 : shape([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, .73248077421585], w) * shape([1, -2, 1], [1, -1.99004745483398, .99007225036621], w); };
 
 export function createListen(studio) {
   const ears = new Map(), bins = new Float32Array(SIZE / 2); let weigh = null, steps = null, from = null, next = 0, before = 0;
@@ -88,18 +88,18 @@ export function createEars(studio) {
     if (made || !studio.ac) return made;
     const ac = studio.ac, end = studio.master.dev.analyser, g = (v, one) => { const n = ac.createGain(); n.gain.value = v; if (one) { n.channelCount = 1; n.channelCountMode = 'explicit'; } return n; }, f = (type, hz, q, gain = 0) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = hz; n.Q.value = q; n.gain.value = gain; return n; };
     const full = g(1), one = g(1, true), mono = g(0), phone = g(0), out = g(1), mix = g(1), a = f('highpass', 420, 0), b = f('highpass', 420, 0), c = f('peaking', 2400, .8, 5), d = f('lowpass', 8500, 0);
-    const spot = g(0), low = [f('highpass', 100, 0), f('highpass', 100, 0)], high = [f('lowpass', 1000, 0), f('lowpass', 1000, 0)];
-    end.connect(mix); mix.connect(full).connect(out); mix.connect(one); one.connect(mono).connect(out); one.connect(a).connect(b).connect(c).connect(d).connect(phone).connect(out);
+    const inn = g(1); const spot = g(0), low = [f('highpass', 100, 0), f('highpass', 100, 0)], high = [f('lowpass', 1000, 0), f('lowpass', 1000, 0)];
+    end.connect(mix).connect(inn); inn.connect(full).connect(out); inn.connect(one); one.connect(mono).connect(out); one.connect(a).connect(b).connect(c).connect(d).connect(phone).connect(out);
     low[0].connect(low[1]).connect(high[0]).connect(high[1]).connect(spot).connect(out);
     out.connect(ac.destination); end.disconnect(ac.destination);
-    return (made = { full, mono, phone, out, mix, spot, low, high });
+    return (made = { full, mono, phone, out, mix, inn, spot, low, high });
   }
   const to = (p, v, t = .025) => p.setTargetAtTime(v, studio.ac.currentTime, t);
-  let held = null;
+  let held = null, other = null;
   function apply() {
-    if (!made && !now.quiet && !now.mono && !now.phone && !now.even && !held) return; if (!make()) return; const { quiet, mono, phone, even } = now;
+    if (!made && !now.quiet && !now.mono && !now.phone && !now.even && !held && !other) return; if (!make()) return; const { quiet, mono, phone, even } = now;
     to(made.full.gain, mono || phone ? 0 : 1); to(made.mono.gain, mono && !phone ? 1 : 0); to(made.phone.gain, phone ? 1.3 : 0);
-    to(made.out.gain, 10 ** ((even + (quiet ? -24 : 0)) / 20), .04); to(made.mix.gain, held ? 0 : 1); to(made.spot.gain, held ? 1 : 0);
+    to(made.out.gain, 10 ** ((even + (quiet ? -24 : 0)) / 20), .04); to(made.mix.gain, held || other ? 0 : 1); to(made.spot.gain, held ? 1 : 0);
   }
   return {
     now, set(what) { Object.assign(now, what); apply(); },
@@ -108,6 +108,8 @@ export function createEars(studio) {
       if (ch?.dev && make()) { held = ch.dev.outs.out.node; for (const n of made.low) n.frequency.setValueAtTime(Math.max(10, lo), studio.ac.currentTime); for (const n of made.high) n.frequency.setValueAtTime(Math.min(hi, studio.ac.sampleRate / 2.1), studio.ac.currentTime); held.connect(made.low[0]); }
       apply();
     },
-    clear() { Object.assign(now, { quiet: false, mono: false, phone: false, even: 0 }); this.spot(null); },
+    // something else than the mix (the MASTERING DESK: a song to compare with, or only what a stage changes); null = the mix again
+    instead(node) { if (other === node) return; if (other) { const was = other; try { was.disconnect(made.inn); } catch {} } other = node; if (node && make()) node.connect(made.inn); apply(); },
+    clear() { this.instead(null); Object.assign(now, { quiet: false, mono: false, phone: false, even: 0 }); this.spot(null); },
   };
 }

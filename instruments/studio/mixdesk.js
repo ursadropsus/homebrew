@@ -13,17 +13,18 @@ const here = f => new URL(`../../devices/bodies/mixdesk/${f}`, import.meta.url).
 const COLORS = ['#ffb347', '#8f8cff', '#4fd6b0', '#ff6f91', '#5cc8ff', '#ffe066', '#c79bff', '#ff8f5a', '#7fe08a', '#ff9bd2', '#6fe3ff', '#c8e05a', '#ffb59a', '#7fa8ff', '#e0a95f', '#a8f0c8'];
 const WHITE = '#f4f9ff', DIM = '#a3bdd6', LIT = '#5fe0ff', LOW = -50, HIGH = -14, NAMES = 172;
 const VIEWS = ['balance', 'crowding', 'stage'], clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), dB = v => 40 * Math.log10(v), face = '"Barlow Semi Condensed", sans-serif', small = '"vantis label", "Barlow Semi Condensed", sans-serif';      // what one reads · what is written on a scale
-const TIPS = { balance: 'How loud everybody is, and was in the last bars. Drag a bar up or down', crowding: 'Who can be made out, from the lowest sounds to the highest. Hatched is covered by others. Hold a square to hear just that', stage: 'Louder is higher up, left is left. Drag to move, the mouse wheel is reverb',
+const TIPS = { mastering: 'To the mastering desk: the last step, for the whole song at once', balance: 'How loud everybody is, and was in the last bars. Drag a bar up or down', crowding: 'Who can be made out, from the lowest sounds to the highest. Hatched is covered by others. Hold a square to hear just that', stage: 'Louder is higher up, left is left. Drag to move, the mouse wheel is reverb',
   hints: 'On or off: now and then a line under the picture says what stands out, and something to try. Each is said once; off and on again asks for it anew', down: 'Every channel a little quieter, so nothing changes between them and there is room again', silence: 'Puts all faders down, in a mix of its own, so you can build it up again one by one', together: 'While it\'s lit, click the names of channels: their faders move as one',
   quiet: 'Listen very quietly: whoever is still there is in front. Only what you hear, never a recording', mono: 'Both sides as one, as on many small speakers. Only what you hear, never a recording', phone: 'Roughly what a phone\'s speaker leaves of it. Only what you hear, never a recording', start: 'Start and stop (space)', back: 'Back to the rack (esc)' };
 
-// deps: nameOf(inst), power(on), rest(on), key = where it remembers the picture chosen, effects() = [{ type, name, brief }] the player has, remove(id), lamp() = what lights the place (backdrop.lamp)
+// deps: nameOf(inst), power(on), rest(on), key = where it remembers the picture chosen, effects() = [{ type, name, brief }] the player has, remove(id), lamp() = what lights the place (backdrop.lamp), mastering() = over to the mastering desk
 const svg = d => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`, SIGNS = {
+  mastering: svg('<path fill-rule="evenodd" d="M10 5.5a4.5 4.5 0 1 1-.01 0zM9 0h2v3.6H9zM9 16.4h2V20H9zM0 9h3.6v2H0zM16.4 9H20v2h-3.6zM2.2 3.6l1.4-1.4 2.6 2.6-1.4 1.4zM13.8 15.2l1.4-1.4 2.6 2.6-1.4 1.4zM16.4 2.2l1.4 1.4-2.6 2.6-1.4-1.4zM4.8 13.8l1.4 1.4-2.6 2.6-1.4-1.4z"/>'),
   balance: svg('<path d="M2 18V9h3.4v9zM8.3 18V3h3.4v15zM14.6 18v-6H18v6z"/>'), crowding: svg('<path d="M2 3h7v4H2zM11 3h7v4h-7zM2 8.5h4v4H2zM8 8.5h10v4H8zM2 14h10v4H2z"/>'), stage: svg('<circle cx="4.5" cy="13" r="2.6"/><circle cx="11" cy="6" r="3.6"/><circle cx="16.6" cy="14.4" r="1.9"/>'),
   back: svg('<path d="M9.5 2.5 2 10l7.5 7.5v-5H18v-5H9.5z"/>'), start: svg('<path d="M4 2.5 17 10 4 17.5z"/>'), stop: svg('<path d="M3.5 3.5h13v13h-13z"/>'),
 }, LAMPED = ['hints', 'together', 'quiet', 'mono', 'phone'];      // keys that stay on or off: a small lamp says which
 
-export function createMixdesk({ studio, nameOf, power, rest, key, effects, remove, lamp: place = () => null }) {
+export function createMixdesk({ studio, nameOf, power, rest, key, effects, remove, lamp: place = () => null, mastering = () => {} }) {
   const listen = createListen(studio), ears = createEars(studio), $ = (tag, cls, css = '', html = '') => { const e = document.createElement(tag); e.className = cls; e.style.cssText = css; e.innerHTML = html; return e; };
   let kept = { view: 'balance', hints: true }; try { kept = { ...kept, ...JSON.parse(localStorage.getItem(key)) }; } catch {} if (!VIEWS.includes(kept.view)) kept.view = 'balance';
   const keep = () => { try { localStorage.setItem(key, JSON.stringify(kept)); } catch {} };
@@ -83,11 +84,11 @@ export function createMixdesk({ studio, nameOf, power, rest, key, effects, remov
     down: () => { for (const c of studio.channels) c.p.level.set(c.p.level.base * 10 ** (-1.5 / 40), 'ui'); },
     silence: () => { const now = studio.mixes ?? { at: 0, kept: [] }, n = [0, 1, 2, 3].find(i => i !== now.at && !now.kept[i]); if (n != null) toMix(n); for (const c of studio.channels) c.p.level.set(0, 'ui'); look('balance'); },
     together: () => { joining = !joining; if (joining && pick) joined.add(pick); if (!joining) joined.clear(); lamp(); },
-    start: () => power(!studio.running), back: () => close(), quiet: () => ear('quiet'), mono: () => ear('mono'), phone: () => ear('phone'),
+    start: () => power(!studio.running), back: () => close(), mastering: () => { close(); mastering(); }, quiet: () => ear('quiet'), mono: () => ear('mono'), phone: () => ear('phone'),
   };
   const keys = {};
   for (const [id, label, x, y, w, h] of L.keys) {
-    const mix = id.startsWith('mix'), n = 'ABCD'.indexOf(id.slice(3)), kind = VIEWS.includes(id) ? 'big' : id === 'hints' ? 'big hints' : id === 'back' ? 'big back' : id === 'start' ? 'big go' : mix ? 'mix' : 'low';
+    const mix = id.startsWith('mix'), n = 'ABCD'.indexOf(id.slice(3)), kind = VIEWS.includes(id) ? 'big' : id === 'hints' ? 'big hints' : id === 'back' ? 'big back' : id === 'start' ? 'big go' : id === 'mastering' ? 'big' : mix ? 'mix' : 'low';
     keys[id] = button(slab, label, x, y, w, h, mix ? `Mix ${label}. One that isn't there yet begins as a copy of what you hear. While you go back and forth they are equally loud, so the louder one doesn't win just for that` : TIPS[id], mix ? () => toMix(n) : acts[id], kind, SIGNS[id] ?? (LAMPED.includes(id) ? '<i class="led"></i>' : ''));
   }
   const banks = button(slab, '', 64, 510, 72, 30, 'The next sixteen channels', () => { bank = (bank + 1) % Math.ceil(studio.channels.length / S.n); build(); });
